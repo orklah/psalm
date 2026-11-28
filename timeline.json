@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-28T22:08:40Z",
+    "generated_at": "2026-11-28T22:10:46Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -9478,9 +9478,35 @@
             "pr": 14192,
             "relevant": true,
             "index": 779,
-            "n": 0,
+            "n": 1,
             "confirmed": [],
-            "pending": []
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "monolog": {
+                        "mb": 0.0,
+                        "wall": -0.00298
+                    },
+                    "php-parser": {
+                        "mb": 0.0,
+                        "wall": 0.01558
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.00365
+                    }
+                },
+                "mb": 0.0,
+                "wall": 0.00325
+            }
         },
         {
             "sha": "2eec7861b017f4135fd16814aaee1f08a884ef55",
@@ -17969,7 +17995,7 @@
     ],
     "spans": [
         {
-            "unmeasured": 1355,
+            "unmeasured": 1354,
             "base": "618ca49c75d3fd828e58ee76f166329bb56794e7",
             "head": "bd8326f11e4bcdaf93eca6e28610ed169565cf87",
             "from": 0,
@@ -17980,7 +18006,7 @@
             "mb": -0.12953,
             "wall": 0.15984,
             "steps_mb": 0.00049,
-            "steps_wall": -0.02201
+            "steps_wall": -0.01876
         }
     ]
 }
