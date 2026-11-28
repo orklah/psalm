@@ -26,6 +26,82 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Pas encore de mesure._
+_Mis à jour le 2026-11-28 20:30 UTC — 1 mesures, 1/1367 étapes pertinentes mesurées (1427 étapes depuis `7.0.0`, jusqu’à [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87))._
+
+Bruit : pas encore assez de mesures A/A.
+
+## Régressions confirmées
+
+Aucune.
+
+## À confirmer
+
+Rien en attente.
+
+## Courbes cumulées (étapes mesurées seulement)
+
+Somme des effets des étapes mesurées, moyenne sur les projets (chaque projet pèse autant), en fin de journée.
+
+```mermaid
+xychart-beta
+    title "Mémoire cumulée depuis 7.0.0 (%)"
+    x-axis ["11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"]
+    y-axis "%"
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0]
+```
+
+```mermaid
+xychart-beta
+    title "Temps cumulé depuis 7.0.0 (%)"
+    x-axis ["11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"]
+    y-axis "%"
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.39]
+```
+
+| Projet | Ref | Mémoire cumulée | Temps cumulé | Étapes |
+|---|---|---|---|---|
+| amphp-amp | `73c38b323f` | +0.0 % | +0.6 % | 1 |
+| doctrine-orm | `4487f85040` | +0.0 % | +0.4 % | 1 |
+| drupal | `2d587c5351` | -0.0 % | -0.1 % | 1 |
+| guzzle-promises | `094d0ec418` | -0.0 % | -6.1 % | 1 |
+| laravel | `1449bf2410` | -0.0 % | -1.2 % | 1 |
+| monolog | `d7059e4c69` | +0.0 % | +0.9 % | 1 |
+| php-parser | `9e33da9553` | +0.0 % | +0.7 % | 1 |
+| phpunit | `4821376960` | -0.0 % | -0.4 % | 1 |
+| psl | `f537759b58` | +0.0 % | +0.4 % | 1 |
+| symfony | `4ac528bb8c` | +0.0 % | +1.8 % | 1 |
+| tempest | `8fe1705c91` | -0.0 % | -1.1 % | 1 |
+| webmozarts-assert | `8a163706bb` | -0.0 % | -0.6 % | 1 |
+| wordpress | `97382397b2` | -0.0 % | -0.3 % | 1 |
+
+## Spans
+
+Mesure directe d’un intervalle, comparée à la somme des étapes mesurées dedans. Un écart au-delà de 1 % (mémoire) ou 5 % (temps) fait mesurer en priorité ses étapes non mesurées.
+
+Aucun span mesuré.
+
+## Plus fortes hausses de mémoire
+
+| Étape | Date | Sujet | Mémoire | Temps | Pire projet (mémoire) | Mesures |
+|---|---|---|---|---|---|---|
+| [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | -0.0 % | -0.4 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46186324074) |
+
+## Plus fortes baisses de mémoire
+
+| Étape | Date | Sujet | Mémoire | Temps | Pire projet (mémoire) | Mesures |
+|---|---|---|---|---|---|---|
+| [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | -0.0 % | -0.4 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46186324074) |
+
+## Plus fortes hausses de temps
+
+| Étape | Date | Sujet | Mémoire | Temps | Pire projet (mémoire) | Mesures |
+|---|---|---|---|---|---|---|
+| [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | -0.0 % | -0.4 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46186324074) |
+
+## Dernières mesures
+
+| Date (UTC) | Type | Base → head | Mémoire | Temps | Verdict | Run |
+|---|---|---|---|---|---|---|
+| 2026-11-28 20:30:29 | step (new merge) | [`5ad3a44c70`](https://github.com/vimeo/psalm/commit/5ad3a44c70186bdd6587dcd25b737658724f81d8) → [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87) | -0.0 % | -0.4 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46186324074) |
 
 <!-- generated:end -->
