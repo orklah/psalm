@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-28T21:52:51Z",
+    "generated_at": "2026-11-28T21:59:02Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -17782,6 +17782,76 @@
                 },
                 "mb": -0.0,
                 "wall": -0.00388
+            }
+        },
+        {
+            "sha": "a7ac8403d50a1b90bc59d90b4057498ec340f83e",
+            "parent": "bd8326f11e4bcdaf93eca6e28610ed169565cf87",
+            "time": 1795902617,
+            "subject": "perf(loops): a property not in scope at the start of a pass doesn't take a propagation pass",
+            "pr": 15365,
+            "relevant": true,
+            "index": 1427,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 2.0e-5,
+                        "wall": 0.01504
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00025,
+                        "wall": -0.0871
+                    },
+                    "drupal": {
+                        "mb": 2.0e-5,
+                        "wall": -0.00322
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00238
+                    },
+                    "monolog": {
+                        "mb": 9.0e-5,
+                        "wall": 0.03357
+                    },
+                    "php-parser": {
+                        "mb": 2.0e-5,
+                        "wall": -0.00503
+                    },
+                    "phpunit": {
+                        "mb": 0.0,
+                        "wall": 0.00754
+                    },
+                    "psl": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01212
+                    },
+                    "symfony": {
+                        "mb": 4.0e-5,
+                        "wall": -0.01891
+                    },
+                    "tempest": {
+                        "mb": 0.0,
+                        "wall": -0.00963
+                    },
+                    "webmozarts-assert": {
+                        "mb": 5.0e-5,
+                        "wall": 0.01248
+                    },
+                    "wordpress": {
+                        "mb": -0.00012,
+                        "wall": -0.03363
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": -0.00759
             }
         }
     ],
