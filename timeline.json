@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-28T21:59:02Z",
+    "generated_at": "2026-11-28T22:04:40Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -17852,6 +17852,76 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00759
+            }
+        },
+        {
+            "sha": "29080c16b766f4864177a4632501e83f74648205",
+            "parent": "a7ac8403d50a1b90bc59d90b4057498ec340f83e",
+            "time": 1795903095,
+            "subject": "Update the files composer build generates",
+            "pr": null,
+            "relevant": true,
+            "index": 1428,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 9.0e-5,
+                        "wall": 0.01205
+                    },
+                    "drupal": {
+                        "mb": -0.0,
+                        "wall": 0.00187
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00243
+                    },
+                    "monolog": {
+                        "mb": 0.00042,
+                        "wall": 0.00206
+                    },
+                    "php-parser": {
+                        "mb": 4.0e-5,
+                        "wall": 0.02064
+                    },
+                    "phpunit": {
+                        "mb": 3.0e-5,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": 7.0e-5,
+                        "wall": 0.00682
+                    },
+                    "symfony": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00604
+                    },
+                    "tempest": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00231
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00028,
+                        "wall": 0.01277
+                    },
+                    "wordpress": {
+                        "mb": -9.0e-5,
+                        "wall": -0.01409
+                    }
+                },
+                "mb": 7.0e-5,
+                "wall": 0.00407
             }
         }
     ],
