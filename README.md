@@ -26,7 +26,7 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Mis à jour le 2026-11-28 20:58 UTC — 5 mesures, 5/1367 étapes pertinentes mesurées (1427 étapes depuis `7.0.0`, jusqu’à [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87))._
+_Mis à jour le 2026-11-28 21:03 UTC — 6 mesures, 6/1367 étapes pertinentes mesurées (1427 étapes depuis `7.0.0`, jusqu’à [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87))._
 
 Bruit : pas encore assez de mesures A/A.
 
@@ -55,24 +55,24 @@ xychart-beta
     title "Temps cumulé depuis 7.0.0 (%)"
     x-axis ["11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"]
     y-axis "%"
-    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1.82]
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1.71]
 ```
 
 | Projet | Ref | Mémoire cumulée | Temps cumulé | Étapes |
 |---|---|---|---|---|
-| amphp-amp | `73c38b323f` | +0.0 % | -3.5 % | 5 |
-| doctrine-orm | `4487f85040` | -0.0 % | -2.4 % | 5 |
-| drupal | `2d587c5351` | -0.0 % | -1.5 % | 5 |
-| guzzle-promises | `094d0ec418` | +0.0 % | -6.9 % | 5 |
-| laravel | `1449bf2410` | +0.1 % | +0.9 % | 5 |
-| monolog | `d7059e4c69` | -0.0 % | -1.1 % | 5 |
-| php-parser | `9e33da9553` | +0.0 % | -0.4 % | 5 |
-| phpunit | `4821376960` | +0.1 % | +0.4 % | 5 |
-| psl | `f537759b58` | -0.0 % | -1.7 % | 5 |
-| symfony | `4ac528bb8c` | +0.0 % | +3.3 % | 5 |
-| tempest | `8fe1705c91` | -0.0 % | -4.7 % | 5 |
-| webmozarts-assert | `8a163706bb` | +0.0 % | -2.5 % | 5 |
-| wordpress | `97382397b2` | -0.0 % | -2.9 % | 5 |
+| amphp-amp | `73c38b323f` | +0.0 % | -3.5 % | 6 |
+| doctrine-orm | `4487f85040` | +0.0 % | -1.1 % | 6 |
+| drupal | `2d587c5351` | -0.0 % | -3.2 % | 6 |
+| guzzle-promises | `094d0ec418` | +0.0 % | -6.9 % | 6 |
+| laravel | `1449bf2410` | +0.1 % | +1.5 % | 6 |
+| monolog | `d7059e4c69` | -0.0 % | -1.3 % | 6 |
+| php-parser | `9e33da9553` | -0.0 % | -1.2 % | 6 |
+| phpunit | `4821376960` | +0.1 % | +1.6 % | 6 |
+| psl | `f537759b58` | -0.0 % | -1.0 % | 6 |
+| symfony | `4ac528bb8c` | +0.0 % | +3.1 % | 6 |
+| tempest | `8fe1705c91` | -0.0 % | -5.2 % | 6 |
+| webmozarts-assert | `8a163706bb` | +0.0 % | -1.9 % | 6 |
+| wordpress | `97382397b2` | -0.0 % | -2.7 % | 6 |
 
 ## Spans
 
@@ -86,6 +86,7 @@ Aucun span mesuré.
 |---|---|---|---|---|---|---|
 | [#15220](https://github.com/vimeo/psalm/pull/15220) | 2026-11-28 | Resolve method calls named by known strings | +0.0 % | -0.2 % | laravel +0.1 % | [1](https://github.com/orklah/psalm/actions/runs/46188639785) |
 | [#15231](https://github.com/vimeo/psalm/pull/15231) | 2026-11-28 | Intersect a template with an array shape | +0.0 % | -0.2 % | webmozarts-assert +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46188153992) |
+| [#15234](https://github.com/vimeo/psalm/pull/15234) | 2026-11-28 | Give each restarted Psalm process its own opcache on Windows | +0.0 % | +0.1 % | doctrine-orm +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46189145087) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | +0.0 % | -0.3 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46187209410) |
 | [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | -0.0 % | -0.4 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46186324074) |
 | [#15288](https://github.com/vimeo/psalm/pull/15288) | 2026-11-28 | fix(arguments): no crash for array_filter() and siblings called with … | -0.0 % | -0.8 % | phpunit +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46187728348) |
@@ -97,6 +98,7 @@ Aucun span mesuré.
 | [#15288](https://github.com/vimeo/psalm/pull/15288) | 2026-11-28 | fix(arguments): no crash for array_filter() and siblings called with … | -0.0 % | -0.8 % | phpunit +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46187728348) |
 | [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | -0.0 % | -0.4 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46186324074) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | +0.0 % | -0.3 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46187209410) |
+| [#15234](https://github.com/vimeo/psalm/pull/15234) | 2026-11-28 | Give each restarted Psalm process its own opcache on Windows | +0.0 % | +0.1 % | doctrine-orm +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46189145087) |
 | [#15231](https://github.com/vimeo/psalm/pull/15231) | 2026-11-28 | Intersect a template with an array shape | +0.0 % | -0.2 % | webmozarts-assert +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46188153992) |
 | [#15220](https://github.com/vimeo/psalm/pull/15220) | 2026-11-28 | Resolve method calls named by known strings | +0.0 % | -0.2 % | laravel +0.1 % | [1](https://github.com/orklah/psalm/actions/runs/46188639785) |
 
@@ -104,6 +106,7 @@ Aucun span mesuré.
 
 | Étape | Date | Sujet | Mémoire | Temps | Pire projet (mémoire) | Mesures |
 |---|---|---|---|---|---|---|
+| [#15234](https://github.com/vimeo/psalm/pull/15234) | 2026-11-28 | Give each restarted Psalm process its own opcache on Windows | +0.0 % | +0.1 % | doctrine-orm +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46189145087) |
 | [#15220](https://github.com/vimeo/psalm/pull/15220) | 2026-11-28 | Resolve method calls named by known strings | +0.0 % | -0.2 % | laravel +0.1 % | [1](https://github.com/orklah/psalm/actions/runs/46188639785) |
 | [#15231](https://github.com/vimeo/psalm/pull/15231) | 2026-11-28 | Intersect a template with an array shape | +0.0 % | -0.2 % | webmozarts-assert +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46188153992) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | +0.0 % | -0.3 % | symfony +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46187209410) |
@@ -114,6 +117,7 @@ Aucun span mesuré.
 
 | Date (UTC) | Type | Base → head | Mémoire | Temps | Verdict | Run |
 |---|---|---|---|---|---|---|
+| 2026-11-28 21:03:46 | step (new merge) | [`1fd4cfdcfc`](https://github.com/vimeo/psalm/commit/1fd4cfdcfc80e8eab8201a061650cd3f21f43b3c) → [`c966ac090b`](https://github.com/vimeo/psalm/commit/c966ac090b283e6650535cb0029ad62ece4535bb) | +0.0 % | +0.1 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46189145087) |
 | 2026-11-28 20:58:24 | step (new merge) | [`c966ac090b`](https://github.com/vimeo/psalm/commit/c966ac090b283e6650535cb0029ad62ece4535bb) → [`40eb52e26c`](https://github.com/vimeo/psalm/commit/40eb52e26c691fe43becf1f31a906728c72175ae) | +0.0 % | -0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46188639785) |
 | 2026-11-28 20:52:17 | step (new merge) | [`40eb52e26c`](https://github.com/vimeo/psalm/commit/40eb52e26c691fe43becf1f31a906728c72175ae) → [`52cdda2c2d`](https://github.com/vimeo/psalm/commit/52cdda2c2d6492c795c020afb4f97e9cc43675eb) | +0.0 % | -0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46188153992) |
 | 2026-11-28 20:46:35 | step (new merge) | [`a89d369cfd`](https://github.com/vimeo/psalm/commit/a89d369cfd97a96b46905da701a3d89f80b6ba53) → [`e7f78287e5`](https://github.com/vimeo/psalm/commit/e7f78287e59ccddb158cf9ea34f114e275ec5ce4) | -0.0 % | -0.8 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46187728348) |
