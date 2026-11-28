@@ -275,6 +275,7 @@ jobs:
     permissions:
       contents: write # commit data/ and the README
       issues: write # alert on confirmed regressions
+      actions: write # queue the next run
     steps:
       - name: Checkout tool
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
@@ -337,3 +338,10 @@ jobs:
           done
           echo "::error title=Perf history::Cannot push the measurement"
           exit 1
+
+      # Starts the next measurement right away; it waits in the concurrency group until this run ends. Only after a
+      # recorded measurement, so a run that keeps failing falls back to the cron instead of looping.
+      - name: Queue the next measurement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run perf-history.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
