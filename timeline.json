@@ -1,26 +1,12 @@
 {
-    "generated_at": "2026-11-28T22:30:39Z",
+    "generated_at": "2026-11-28T22:34:28Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
         "mb_sd": null,
         "wall_sd": null
     },
-    "refs": {
-        "laravel": "1449bf241017087fbd38c118ecaabef3f6797fdc",
-        "symfony": "4ac528bb8ca9b549af38e2ea8050fd144821516e",
-        "doctrine-orm": "4487f850401c0e1f27891cce5897fa90b3055c2a",
-        "psl": "f537759b58ba36c8093505004e1bff7578238736",
-        "phpunit": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
-        "php-parser": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
-        "tempest": "8fe1705c919fd032498f3f6d6853c046294b9615",
-        "amphp-amp": "73c38b323ff8d790abf0f76c56fcc892bda4111a",
-        "webmozarts-assert": "8a163706bbcac613733dba03f51e13b5eb1bb819",
-        "guzzle-promises": "094d0ec418eb3b1411ea271a180ec95cae6ae933",
-        "monolog": "d7059e4c691d05ea1222b5124bed0f961be46e15",
-        "drupal": "2d587c53511e71c16663b4b9d5ef12e67f18e1be",
-        "wordpress": "97382397b2bd7c85aef6d4cd1c10bafd397957fc"
-    },
+    "refs": [],
     "steps": [
         {
             "sha": "ca4690d7b17c1c0615128076a03c720db3900cc9",
@@ -1254,67 +1240,9 @@
             "pr": 13325,
             "relevant": true,
             "index": 102,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": 0.0,
-                        "wall": -0.00761
-                    },
-                    "drupal": {
-                        "mb": 0.0,
-                        "wall": 0.00059
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": -0.05782
-                    },
-                    "laravel": {
-                        "mb": 0.0,
-                        "wall": -0.004
-                    },
-                    "monolog": {
-                        "mb": 0.0,
-                        "wall": 0.00749
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": -0.00656
-                    },
-                    "phpunit": {
-                        "mb": 0.0,
-                        "wall": -0.00956
-                    },
-                    "psl": {
-                        "mb": 0.0,
-                        "wall": 0.00184
-                    },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": -0.01033
-                    },
-                    "tempest": {
-                        "mb": 0.0,
-                        "wall": -0.00642
-                    },
-                    "webmozarts-assert": {
-                        "mb": 3.0e-5,
-                        "wall": -0.00563
-                    },
-                    "wordpress": {
-                        "mb": 0.0,
-                        "wall": 0.00282
-                    }
-                },
-                "mb": 0.0,
-                "wall": -0.00732
-            }
+            "pending": []
         },
         {
             "sha": "0e5a4e818a5558c127b51f5c944732b00d1e65ba",
@@ -3580,67 +3508,9 @@
             "pr": 13457,
             "relevant": true,
             "index": 291,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": -3.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": -2.0e-5,
-                        "wall": -0.02174
-                    },
-                    "drupal": {
-                        "mb": -0.0,
-                        "wall": 0.00261
-                    },
-                    "guzzle-promises": {
-                        "mb": -2.0e-5,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": -1.0e-5,
-                        "wall": 0.00526
-                    },
-                    "monolog": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00964
-                    },
-                    "php-parser": {
-                        "mb": -2.0e-5,
-                        "wall": -0.01518
-                    },
-                    "phpunit": {
-                        "mb": -0.0,
-                        "wall": -0.0058
-                    },
-                    "psl": {
-                        "mb": -3.0e-5,
-                        "wall": 0.00261
-                    },
-                    "symfony": {
-                        "mb": -1.0e-5,
-                        "wall": 0.01796
-                    },
-                    "tempest": {
-                        "mb": -2.0e-5,
-                        "wall": 0.01646
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.00031,
-                        "wall": 0.00543
-                    },
-                    "wordpress": {
-                        "mb": -3.0e-5,
-                        "wall": -0.01204
-                    }
-                },
-                "mb": 1.0e-5,
-                "wall": -0.00108
-            }
+            "pending": []
         },
         {
             "sha": "6629631d9225ccf7d5153380ff504612ecdd3dc1",
@@ -3686,67 +3556,9 @@
             "pr": 13518,
             "relevant": true,
             "index": 295,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": 0.01081
-                    },
-                    "doctrine-orm": {
-                        "mb": 0.0,
-                        "wall": -0.01442
-                    },
-                    "drupal": {
-                        "mb": 0.0,
-                        "wall": -0.0165
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": -0.0057
-                    },
-                    "laravel": {
-                        "mb": 0.0,
-                        "wall": -0.0137
-                    },
-                    "monolog": {
-                        "mb": 0.0,
-                        "wall": -0.03219
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": -0.00849
-                    },
-                    "phpunit": {
-                        "mb": 0.0,
-                        "wall": 0.01016
-                    },
-                    "psl": {
-                        "mb": 0.0,
-                        "wall": 0.01577
-                    },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": 0.01323
-                    },
-                    "tempest": {
-                        "mb": 0.0,
-                        "wall": -0.0124
-                    },
-                    "webmozarts-assert": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00264
-                    },
-                    "wordpress": {
-                        "mb": 0.0,
-                        "wall": -0.0002
-                    }
-                },
-                "mb": -0.0,
-                "wall": -0.00433
-            }
+            "pending": []
         },
         {
             "sha": "c19b826652dfd25fbcbf39f3075b19b162694e3c",
@@ -4476,51 +4288,9 @@
             "pr": 13282,
             "relevant": true,
             "index": 356,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": -0.03195
-                    },
-                    "doctrine-orm": {
-                        "mb": 0.0,
-                        "wall": -0.00228
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "monolog": {
-                        "mb": 1.0e-5,
-                        "wall": 0.0
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": -0.00608
-                    },
-                    "phpunit": {
-                        "mb": 0.0,
-                        "wall": 0.00782
-                    },
-                    "psl": {
-                        "mb": 0.0,
-                        "wall": -0.00061
-                    },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": 0.00181
-                    },
-                    "webmozarts-assert": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00295
-                    }
-                },
-                "mb": 0.0,
-                "wall": -0.00315
-            }
+            "pending": []
         },
         {
             "sha": "8eb71d3d1491a71e259f12cc7dab7458e332bd10",
@@ -9594,35 +9364,9 @@
             "pr": 14192,
             "relevant": true,
             "index": 779,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "monolog": {
-                        "mb": 0.0,
-                        "wall": -0.00298
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": 0.01558
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.0,
-                        "wall": 0.00365
-                    }
-                },
-                "mb": 0.0,
-                "wall": 0.00325
-            }
+            "pending": []
         },
         {
             "sha": "2eec7861b017f4135fd16814aaee1f08a884ef55",
@@ -10340,67 +10084,9 @@
             "pr": 13126,
             "relevant": true,
             "index": 839,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": -0.01379
-                    },
-                    "doctrine-orm": {
-                        "mb": 0.0,
-                        "wall": 0.00062
-                    },
-                    "drupal": {
-                        "mb": 0.0,
-                        "wall": -0.00583
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": -0.00692
-                    },
-                    "laravel": {
-                        "mb": 0.0,
-                        "wall": 0.01494
-                    },
-                    "monolog": {
-                        "mb": 0.0,
-                        "wall": 0.00778
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": 0.00699
-                    },
-                    "phpunit": {
-                        "mb": 0.0,
-                        "wall": -0.0136
-                    },
-                    "psl": {
-                        "mb": 0.0,
-                        "wall": -0.01554
-                    },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": 0.01058
-                    },
-                    "tempest": {
-                        "mb": 0.0,
-                        "wall": 0.00506
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.0,
-                        "wall": 0.00617
-                    },
-                    "wordpress": {
-                        "mb": 0.0,
-                        "wall": -0.00315
-                    }
-                },
-                "mb": 0.0,
-                "wall": -0.00051
-            }
+            "pending": []
         },
         {
             "sha": "3c9f8e79e8d94aa5433beca37fa999ae9f398e01",
@@ -13974,67 +13660,9 @@
             "pr": null,
             "relevant": true,
             "index": 1137,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": -0.01015
-                    },
-                    "doctrine-orm": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00224
-                    },
-                    "drupal": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00168
-                    },
-                    "guzzle-promises": {
-                        "mb": -0.00013,
-                        "wall": -0.0093
-                    },
-                    "laravel": {
-                        "mb": -4.0e-5,
-                        "wall": -0.01881
-                    },
-                    "monolog": {
-                        "mb": 0.0001,
-                        "wall": 0.01108
-                    },
-                    "php-parser": {
-                        "mb": 0.00024,
-                        "wall": -0.00991
-                    },
-                    "phpunit": {
-                        "mb": 0.00012,
-                        "wall": -0.00313
-                    },
-                    "psl": {
-                        "mb": 0.00049,
-                        "wall": 0.01379
-                    },
-                    "symfony": {
-                        "mb": 7.0e-5,
-                        "wall": 0.01277
-                    },
-                    "tempest": {
-                        "mb": 3.0e-5,
-                        "wall": 0.00415
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.00147,
-                        "wall": 0.0
-                    },
-                    "wordpress": {
-                        "mb": 1.0e-5,
-                        "wall": 0.0016
-                    }
-                },
-                "mb": 0.00018,
-                "wall": -0.00057
-            }
+            "pending": []
         },
         {
             "sha": "42cf7ecdf423066daf73e3527091407bbb2c8d2a",
@@ -17248,67 +16876,9 @@
             "pr": 14452,
             "relevant": true,
             "index": 1405,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": -2.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": -0.0001,
-                        "wall": -0.01175
-                    },
-                    "drupal": {
-                        "mb": 0.0003,
-                        "wall": -0.02336
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": 3.0e-5,
-                        "wall": -0.00362
-                    },
-                    "monolog": {
-                        "mb": 9.0e-5,
-                        "wall": 0.01041
-                    },
-                    "php-parser": {
-                        "mb": 4.0e-5,
-                        "wall": 0.01245
-                    },
-                    "phpunit": {
-                        "mb": 5.0e-5,
-                        "wall": 0.00686
-                    },
-                    "psl": {
-                        "mb": -2.0e-5,
-                        "wall": -0.00498
-                    },
-                    "symfony": {
-                        "mb": 0.00087,
-                        "wall": 0.00777
-                    },
-                    "tempest": {
-                        "mb": 0.00028,
-                        "wall": 0.02167
-                    },
-                    "webmozarts-assert": {
-                        "mb": -0.00015,
-                        "wall": -0.03134
-                    },
-                    "wordpress": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00517
-                    }
-                },
-                "mb": 0.00011,
-                "wall": -0.00083
-            }
+            "pending": []
         },
         {
             "sha": "12c66b03e91a0db41d3d22b941337f18f329c9ef",
@@ -17462,67 +17032,9 @@
             "pr": 15229,
             "relevant": true,
             "index": 1418,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": 9.0e-5,
-                        "wall": 0.00508
-                    },
-                    "drupal": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00158
-                    },
-                    "guzzle-promises": {
-                        "mb": 2.0e-5,
-                        "wall": 0.01058
-                    },
-                    "laravel": {
-                        "mb": -6.0e-5,
-                        "wall": -0.0086
-                    },
-                    "monolog": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "php-parser": {
-                        "mb": -9.0e-5,
-                        "wall": -0.00874
-                    },
-                    "phpunit": {
-                        "mb": 3.0e-5,
-                        "wall": 0.0022
-                    },
-                    "psl": {
-                        "mb": 3.0e-5,
-                        "wall": 0.00479
-                    },
-                    "symfony": {
-                        "mb": -0.0003,
-                        "wall": -0.04042
-                    },
-                    "tempest": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00679
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.0,
-                        "wall": 0.01487
-                    },
-                    "wordpress": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00396
-                    }
-                },
-                "mb": -2.0e-5,
-                "wall": -0.00165
-            }
+            "pending": []
         },
         {
             "sha": "c966ac090b283e6650535cb0029ad62ece4535bb",
@@ -17532,67 +17044,9 @@
             "pr": 15234,
             "relevant": true,
             "index": 1419,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": 0.00022,
-                        "wall": 0.01349
-                    },
-                    "drupal": {
-                        "mb": -9.0e-5,
-                        "wall": -0.01682
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": 9.0e-5,
-                        "wall": 0.00627
-                    },
-                    "monolog": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00221
-                    },
-                    "php-parser": {
-                        "mb": -7.0e-5,
-                        "wall": -0.00805
-                    },
-                    "phpunit": {
-                        "mb": 0.00017,
-                        "wall": 0.01195
-                    },
-                    "psl": {
-                        "mb": -1.0e-5,
-                        "wall": 0.00773
-                    },
-                    "symfony": {
-                        "mb": 1.0e-5,
-                        "wall": -0.00233
-                    },
-                    "tempest": {
-                        "mb": -4.0e-5,
-                        "wall": -0.0049
-                    },
-                    "webmozarts-assert": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00592
-                    },
-                    "wordpress": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00261
-                    }
-                },
-                "mb": 2.0e-5,
-                "wall": 0.00105
-            }
+            "pending": []
         },
         {
             "sha": "40eb52e26c691fe43becf1f31a906728c72175ae",
@@ -17602,67 +17056,9 @@
             "pr": 15220,
             "relevant": true,
             "index": 1420,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": -4.0e-5,
-                        "wall": -0.01223
-                    },
-                    "drupal": {
-                        "mb": -0.0,
-                        "wall": -0.00929
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.00755
-                    },
-                    "laravel": {
-                        "mb": 0.00122,
-                        "wall": 0.01006
-                    },
-                    "monolog": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00418
-                    },
-                    "php-parser": {
-                        "mb": -0.0,
-                        "wall": -0.00651
-                    },
-                    "phpunit": {
-                        "mb": 0.00038,
-                        "wall": -0.01657
-                    },
-                    "psl": {
-                        "mb": 1.0e-5,
-                        "wall": -0.00348
-                    },
-                    "symfony": {
-                        "mb": 9.0e-5,
-                        "wall": -0.00383
-                    },
-                    "tempest": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00958
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.00011,
-                        "wall": 0.02423
-                    },
-                    "wordpress": {
-                        "mb": 8.0e-5,
-                        "wall": 0.00216
-                    }
-                },
-                "mb": 0.00014,
-                "wall": -0.00167
-            }
+            "pending": []
         },
         {
             "sha": "52cdda2c2d6492c795c020afb4f97e9cc43675eb",
@@ -17672,67 +17068,9 @@
             "pr": 15231,
             "relevant": true,
             "index": 1421,
-            "n": 2,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00167
-                    },
-                    "drupal": {
-                        "mb": 3.0e-5,
-                        "wall": 0.0065
-                    },
-                    "guzzle-promises": {
-                        "mb": 3.0e-5,
-                        "wall": 0.00697
-                    },
-                    "laravel": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00731
-                    },
-                    "monolog": {
-                        "mb": 2.0e-5,
-                        "wall": -0.00108
-                    },
-                    "php-parser": {
-                        "mb": 5.0e-5,
-                        "wall": 0.02256
-                    },
-                    "phpunit": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00167
-                    },
-                    "psl": {
-                        "mb": -1.0e-5,
-                        "wall": 0.00283
-                    },
-                    "symfony": {
-                        "mb": 8.0e-5,
-                        "wall": 0.00875
-                    },
-                    "tempest": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00377
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.00035,
-                        "wall": -0.02316
-                    },
-                    "wordpress": {
-                        "mb": -2.0e-5,
-                        "wall": -0.0155
-                    }
-                },
-                "mb": 5.0e-5,
-                "wall": 0.00113
-            }
+            "pending": []
         },
         {
             "sha": "a89d369cfd97a96b46905da701a3d89f80b6ba53",
@@ -17754,67 +17092,9 @@
             "pr": 15288,
             "relevant": true,
             "index": 1423,
-            "n": 2,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": -1.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": -0.00014,
-                        "wall": -0.02181
-                    },
-                    "drupal": {
-                        "mb": 3.0e-5,
-                        "wall": 0.00296
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": -0.01149
-                    },
-                    "laravel": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00562
-                    },
-                    "monolog": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00112
-                    },
-                    "php-parser": {
-                        "mb": -3.0e-5,
-                        "wall": -0.00707
-                    },
-                    "phpunit": {
-                        "mb": -8.0e-5,
-                        "wall": 0.00212
-                    },
-                    "psl": {
-                        "mb": -2.0e-5,
-                        "wall": -0.01041
-                    },
-                    "symfony": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00207
-                    },
-                    "tempest": {
-                        "mb": -4.0e-5,
-                        "wall": -0.01638
-                    },
-                    "webmozarts-assert": {
-                        "mb": -0.0,
-                        "wall": 0.00148
-                    },
-                    "wordpress": {
-                        "mb": 9.0e-5,
-                        "wall": 0.00509
-                    }
-                },
-                "mb": -1.0e-5,
-                "wall": -0.00391
-            }
+            "pending": []
         },
         {
             "sha": "f20d070ec2d734c0164c2765a7a9e3944cd19e4e",
@@ -17824,67 +17104,9 @@
             "pr": 15327,
             "relevant": true,
             "index": 1424,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": -0.0418
-                    },
-                    "doctrine-orm": {
-                        "mb": 5.0e-5,
-                        "wall": 0.01156
-                    },
-                    "drupal": {
-                        "mb": -5.0e-5,
-                        "wall": -0.00277
-                    },
-                    "guzzle-promises": {
-                        "mb": 2.0e-5,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": -0.0,
-                        "wall": -0.00163
-                    },
-                    "monolog": {
-                        "mb": -0.0002,
-                        "wall": -0.0203
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": -0.02143
-                    },
-                    "phpunit": {
-                        "mb": 0.00014,
-                        "wall": 0.01448
-                    },
-                    "psl": {
-                        "mb": -0.0,
-                        "wall": -0.00222
-                    },
-                    "symfony": {
-                        "mb": 0.00022,
-                        "wall": 0.01718
-                    },
-                    "tempest": {
-                        "mb": 4.0e-5,
-                        "wall": 0.01215
-                    },
-                    "webmozarts-assert": {
-                        "mb": 2.0e-5,
-                        "wall": -0.00821
-                    },
-                    "wordpress": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00093
-                    }
-                },
-                "mb": 2.0e-5,
-                "wall": -0.00324
-            }
+            "pending": []
         },
         {
             "sha": "5ad3a44c70186bdd6587dcd25b737658724f81d8",
@@ -17906,67 +17128,9 @@
             "pr": 15331,
             "relevant": true,
             "index": 1426,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 0.0,
-                        "wall": 0.00608
-                    },
-                    "doctrine-orm": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00408
-                    },
-                    "drupal": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00097
-                    },
-                    "guzzle-promises": {
-                        "mb": -2.0e-5,
-                        "wall": -0.06318
-                    },
-                    "laravel": {
-                        "mb": -8.0e-5,
-                        "wall": -0.01179
-                    },
-                    "monolog": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00938
-                    },
-                    "php-parser": {
-                        "mb": 0.0,
-                        "wall": 0.00744
-                    },
-                    "phpunit": {
-                        "mb": -1.0e-5,
-                        "wall": -0.00355
-                    },
-                    "psl": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00394
-                    },
-                    "symfony": {
-                        "mb": 0.00011,
-                        "wall": 0.0182
-                    },
-                    "tempest": {
-                        "mb": -4.0e-5,
-                        "wall": -0.01103
-                    },
-                    "webmozarts-assert": {
-                        "mb": -2.0e-5,
-                        "wall": -0.00574
-                    },
-                    "wordpress": {
-                        "mb": -5.0e-5,
-                        "wall": -0.0033
-                    }
-                },
-                "mb": -0.0,
-                "wall": -0.00388
-            }
+            "pending": []
         },
         {
             "sha": "a7ac8403d50a1b90bc59d90b4057498ec340f83e",
@@ -17976,67 +17140,9 @@
             "pr": 15365,
             "relevant": true,
             "index": 1427,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": 0.01504
-                    },
-                    "doctrine-orm": {
-                        "mb": -0.00025,
-                        "wall": -0.0871
-                    },
-                    "drupal": {
-                        "mb": 2.0e-5,
-                        "wall": -0.00322
-                    },
-                    "guzzle-promises": {
-                        "mb": -2.0e-5,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00238
-                    },
-                    "monolog": {
-                        "mb": 9.0e-5,
-                        "wall": 0.03357
-                    },
-                    "php-parser": {
-                        "mb": 2.0e-5,
-                        "wall": -0.00503
-                    },
-                    "phpunit": {
-                        "mb": 0.0,
-                        "wall": 0.00754
-                    },
-                    "psl": {
-                        "mb": -2.0e-5,
-                        "wall": -0.01212
-                    },
-                    "symfony": {
-                        "mb": 4.0e-5,
-                        "wall": -0.01891
-                    },
-                    "tempest": {
-                        "mb": 0.0,
-                        "wall": -0.00963
-                    },
-                    "webmozarts-assert": {
-                        "mb": 5.0e-5,
-                        "wall": 0.01248
-                    },
-                    "wordpress": {
-                        "mb": -0.00012,
-                        "wall": -0.03363
-                    }
-                },
-                "mb": -1.0e-5,
-                "wall": -0.00759
-            }
+            "pending": []
         },
         {
             "sha": "29080c16b766f4864177a4632501e83f74648205",
@@ -18046,97 +17152,10 @@
             "pr": null,
             "relevant": true,
             "index": 1428,
-            "n": 1,
+            "n": 0,
             "confirmed": [],
-            "pending": [],
-            "effect": {
-                "projects": {
-                    "amphp-amp": {
-                        "mb": 2.0e-5,
-                        "wall": 0.0
-                    },
-                    "doctrine-orm": {
-                        "mb": 9.0e-5,
-                        "wall": 0.01205
-                    },
-                    "drupal": {
-                        "mb": -0.0,
-                        "wall": 0.00187
-                    },
-                    "guzzle-promises": {
-                        "mb": 0.0,
-                        "wall": 0.0
-                    },
-                    "laravel": {
-                        "mb": 2.0e-5,
-                        "wall": 0.00243
-                    },
-                    "monolog": {
-                        "mb": 0.00042,
-                        "wall": 0.00206
-                    },
-                    "php-parser": {
-                        "mb": 4.0e-5,
-                        "wall": 0.02064
-                    },
-                    "phpunit": {
-                        "mb": 3.0e-5,
-                        "wall": 0.0
-                    },
-                    "psl": {
-                        "mb": 7.0e-5,
-                        "wall": 0.00682
-                    },
-                    "symfony": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00604
-                    },
-                    "tempest": {
-                        "mb": -1.0e-5,
-                        "wall": 0.00231
-                    },
-                    "webmozarts-assert": {
-                        "mb": 0.00028,
-                        "wall": 0.01277
-                    },
-                    "wordpress": {
-                        "mb": -9.0e-5,
-                        "wall": -0.01409
-                    }
-                },
-                "mb": 7.0e-5,
-                "wall": 0.00407
-            }
+            "pending": []
         }
     ],
-    "spans": [
-        {
-            "unmeasured": 1352,
-            "base": "618ca49c75d3fd828e58ee76f166329bb56794e7",
-            "head": "bd8326f11e4bcdaf93eca6e28610ed169565cf87",
-            "from": 0,
-            "to": 1426,
-            "run_id": "46191865322",
-            "run_url": "https://github.com/orklah/psalm/actions/runs/46191865322",
-            "measured_at": "2026-11-28T21:42:13Z",
-            "mb": -0.12953,
-            "wall": 0.15984,
-            "steps_mb": 0.00049,
-            "steps_wall": -0.0267
-        },
-        {
-            "unmeasured": 30,
-            "base": "b3dc12fe6cf1f93a2ed82accfa61a918992110e0",
-            "head": "f915ebc51b3a91937c175f19d90fb5c4e23a30a5",
-            "from": 364,
-            "to": 395,
-            "run_id": "46196661142",
-            "run_url": "https://github.com/orklah/psalm/actions/runs/46196661142",
-            "measured_at": "2026-11-28T22:30:39Z",
-            "mb": 8.0e-5,
-            "wall": 0.00168,
-            "steps_mb": 0.0,
-            "steps_wall": 0.0
-        }
-    ]
+    "spans": []
 }
