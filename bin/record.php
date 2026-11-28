@@ -33,6 +33,7 @@ function measurement(array $target, array $meta, ?array $summary, string $runId,
         'measured_at' => gmdate('Y-m-d\TH:i:s\Z'),
         'harness' => $meta['harness_sha'],
         'corpus' => $meta['corpus_hash'],
+        'php' => $meta['php'] ?? null,
         'deps_changed' => $meta['deps_changed'] === '1',
     ];
     if ($summary === null) {

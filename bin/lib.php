@@ -56,11 +56,17 @@ function options(array $argv, array $names): array
     return $out;
 }
 
+/** Must match PERF_PHP_VERSION in perf-history.yml; measurements on another PHP are ignored. */
+const MEASURED_PHP = '8.5';
+
 /** @return list<array<string, mixed>> oldest first */
 function loadMeasurements(string $dir): array
 {
     $files = glob("{$dir}/*.json") ?: [];
-    $all = array_map(readJson(...), $files);
+    $all = array_values(array_filter(
+        array_map(readJson(...), $files),
+        static fn(array $m): bool => ($m['php'] ?? null) === MEASURED_PHP,
+    ));
     usort($all, static fn(array $a, array $b): int => [$a['measured_at'], $a['run_id']] <=> [$b['measured_at'], $b['run_id']]);
 
     return $all;

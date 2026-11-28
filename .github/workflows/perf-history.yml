@@ -27,6 +27,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Same PHP for the whole history: every commit since 7.0.0 supports 8.5, while commits of mid-November crash on
+  # 8.6 (SORT_LOCALE_STRING deprecation), which the corpus of master now asks for.
+  PERF_PHP_VERSION: "8.5"
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
@@ -108,10 +111,10 @@ jobs:
           yq -o=json upstream/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"
           php upstream/bin/perf/perf.php plan --corpus "$RUNNER_TEMP/corpus.json" > "$RUNNER_TEMP/plan/plan.json"
           echo "matrix=$(jq -c '{include: .jobs}' "$RUNNER_TEMP/plan/plan.json")" >> "$GITHUB_OUTPUT"
-          echo "php_version=$(jq -r '.php' "$RUNNER_TEMP/corpus.json")" >> "$GITHUB_OUTPUT"
-          jq -n --arg b "$BASE_SHA" --arg h "$HEAD_SHA" --arg d "$DEPS_CHANGED" --arg s "$HARNESS_SHA" \
+          echo "php_version=$PERF_PHP_VERSION" >> "$GITHUB_OUTPUT"
+          jq -n --arg b "$BASE_SHA" --arg h "$HEAD_SHA" --arg d "$DEPS_CHANGED" --arg s "$HARNESS_SHA" --arg p "$PERF_PHP_VERSION" \
             --arg c "$(jq -cS . "$RUNNER_TEMP/corpus.json" | sha256sum | cut -c1-16)" \
-            '{base_sha: $b, head_sha: $h, deps_changed: $d, harness_sha: $s, corpus_hash: $c}' > "$RUNNER_TEMP/target/meta.json"
+            '{base_sha: $b, head_sha: $h, deps_changed: $d, harness_sha: $s, corpus_hash: $c, php: $p}' > "$RUNNER_TEMP/target/meta.json"
 
       - name: Upload plan
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
