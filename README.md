@@ -26,7 +26,7 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Mis à jour le 2026-11-28 22:26 UTC — 20 mesures, 17/1369 étapes pertinentes mesurées (1429 étapes depuis `7.0.0`, jusqu’à [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205))._
+_Mis à jour le 2026-11-28 22:30 UTC — 21 mesures, 17/1369 étapes pertinentes mesurées (1429 étapes depuis `7.0.0`, jusqu’à [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205))._
 
 Bruit : pas encore assez de mesures A/A.
 
@@ -80,6 +80,7 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 
 | Base → head | Étapes | Mémoire (span / étapes) | Temps (span / étapes) | Non mesurées | Run |
 |---|---|---|---|---|---|
+| [`b3dc12fe6c`](https://github.com/vimeo/psalm/commit/b3dc12fe6cf1f93a2ed82accfa61a918992110e0) → [`f915ebc51b`](https://github.com/vimeo/psalm/commit/f915ebc51b3a91937c175f19d90fb5c4e23a30a5) | 32 | +0.0 % / +0.0 % | +0.2 % / +0.0 % | 30 | [run](https://github.com/orklah/psalm/actions/runs/46196661142) |
 | [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87) | 1427 | -12.1 % / +0.0 % | +17.3 % / -2.6 % | 1352 | [run](https://github.com/orklah/psalm/actions/runs/46191865322) |
 
 ## Plus fortes hausses de mémoire
@@ -146,6 +147,7 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 
 | Date (UTC) | Type | Base → head | Mémoire | Temps | Verdict | Run |
 |---|---|---|---|---|---|---|
+| 2026-11-28 22:30:39 | span (32 steps) | [`b3dc12fe6c`](https://github.com/vimeo/psalm/commit/b3dc12fe6cf1f93a2ed82accfa61a918992110e0) → [`f915ebc51b`](https://github.com/vimeo/psalm/commit/f915ebc51b3a91937c175f19d90fb5c4e23a30a5) | +0.0 % | +0.2 % | warn | [run](https://github.com/orklah/psalm/actions/runs/46196661142) |
 | 2026-11-28 22:26:21 | step (inside an unexplained span) | [`974db42721`](https://github.com/vimeo/psalm/commit/974db42721fd5dcb7f849c3a32902db0b8e7308b) → [`5f0a5c3252`](https://github.com/vimeo/psalm/commit/5f0a5c32525ee169f4a5e8a48dfa30ff5b6c1124) | +0.0 % | -0.7 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46196271879) |
 | 2026-11-28 22:21:47 | control (repeat a measured step) | [`a89d369cfd`](https://github.com/vimeo/psalm/commit/a89d369cfd97a96b46905da701a3d89f80b6ba53) → [`e7f78287e5`](https://github.com/vimeo/psalm/commit/e7f78287e59ccddb158cf9ea34f114e275ec5ce4) | -0.0 % | -0.0 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46195768123) |
 | 2026-11-28 22:15:49 | step (inside an unexplained span) | [`8db2487e9c`](https://github.com/vimeo/psalm/commit/8db2487e9c0b155edbc495e03198173cfb87c691) → [`58aa90687e`](https://github.com/vimeo/psalm/commit/58aa90687e0b53120f5ff88aedd5afa9d640f6bb) | -0.0 % | -0.4 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46195338785) |
@@ -165,6 +167,5 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 | 2026-11-28 20:52:17 | step (new merge) | [`40eb52e26c`](https://github.com/vimeo/psalm/commit/40eb52e26c691fe43becf1f31a906728c72175ae) → [`52cdda2c2d`](https://github.com/vimeo/psalm/commit/52cdda2c2d6492c795c020afb4f97e9cc43675eb) | +0.0 % | -0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46188153992) |
 | 2026-11-28 20:46:35 | step (new merge) | [`a89d369cfd`](https://github.com/vimeo/psalm/commit/a89d369cfd97a96b46905da701a3d89f80b6ba53) → [`e7f78287e5`](https://github.com/vimeo/psalm/commit/e7f78287e59ccddb158cf9ea34f114e275ec5ce4) | -0.0 % | -0.8 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46187728348) |
 | 2026-11-28 20:41:34 | step (new merge) | [`e7f78287e5`](https://github.com/vimeo/psalm/commit/e7f78287e59ccddb158cf9ea34f114e275ec5ce4) → [`f20d070ec2`](https://github.com/vimeo/psalm/commit/f20d070ec2d734c0164c2765a7a9e3944cd19e4e) | +0.0 % | -0.3 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46187209410) |
-| 2026-11-28 20:30:29 | step (new merge) | [`5ad3a44c70`](https://github.com/vimeo/psalm/commit/5ad3a44c70186bdd6587dcd25b737658724f81d8) → [`bd8326f11e`](https://github.com/vimeo/psalm/commit/bd8326f11e4bcdaf93eca6e28610ed169565cf87) | -0.0 % | -0.4 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46186324074) |
 
 <!-- generated:end -->
