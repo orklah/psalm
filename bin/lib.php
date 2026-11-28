@@ -14,7 +14,7 @@ const MAX_MEASUREMENTS = 4;
 const SPAN_UNEXPLAINED_MB_PCT = 1.0;
 const SPAN_UNEXPLAINED_WALL_PCT = 5.0;
 /** Unmeasured steps committed this recently are measured first, newest first. */
-const NEW_WINDOW_HOURS = 72;
+const NEW_WINDOW_HOURS = 6;
 /** Paths that cannot change how fast Psalm runs (the harness comes from master anyway). */
 const IRRELEVANT_PATH = '#^(docs/|tests/|\.github/|\.agents/|skills/|bin/perf/)|\.md$#';
 
