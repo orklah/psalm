@@ -29,7 +29,7 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Mis à jour le 2026-11-28 23:06 UTC — 6 mesures, 5/1369 étapes pertinentes mesurées (1429 étapes depuis `7.0.0`, jusqu’à [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205))._
+_Mis à jour le 2026-11-28 23:11 UTC — 7 mesures, 6/1369 étapes pertinentes mesurées (1429 étapes depuis `7.0.0`, jusqu’à [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205))._
 
 Bruit : pas encore assez de mesures A/A.
 
@@ -58,24 +58,24 @@ xychart-beta
     title "Temps cumulé depuis 7.0.0 (%)"
     x-axis ["11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"]
     y-axis "%"
-    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 2.97]
+    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 4.65, 3.29]
 ```
 
 | Projet | Ref | Mémoire cumulée | Temps cumulé | Étapes |
 |---|---|---|---|---|
-| amphp-amp | `73c38b323f` | -0.3 % | -0.7 % | 5 |
-| doctrine-orm | `4487f85040` | -6.7 % | -6.9 % | 5 |
-| drupal | `2d587c5351` | -7.3 % | +4.2 % | 5 |
-| guzzle-promises | `094d0ec418` | -0.8 % | +1.1 % | 5 |
-| laravel | `1449bf2410` | -4.0 % | +5.6 % | 5 |
-| monolog | `d7059e4c69` | -4.2 % | +5.9 % | 5 |
-| php-parser | `9e33da9553` | -3.3 % | +7.0 % | 5 |
-| phpunit | `4821376960` | -3.8 % | +5.2 % | 5 |
-| psl | `f537759b58` | -2.1 % | +3.7 % | 5 |
-| symfony | `4ac528bb8c` | -7.8 % | +1.3 % | 5 |
-| tempest | `8fe1705c91` | -1.9 % | +3.7 % | 5 |
-| webmozarts-assert | `8a163706bb` | +1.2 % | +3.3 % | 5 |
-| wordpress | `97382397b2` | -12.2 % | +6.1 % | 5 |
+| amphp-amp | `73c38b323f` | -0.3 % | -2.1 % | 6 |
+| doctrine-orm | `4487f85040` | -6.7 % | -6.0 % | 6 |
+| drupal | `2d587c5351` | -7.3 % | +5.1 % | 6 |
+| guzzle-promises | `094d0ec418` | -0.8 % | +3.0 % | 6 |
+| laravel | `1449bf2410` | -4.0 % | +5.4 % | 6 |
+| monolog | `d7059e4c69` | -4.2 % | +2.0 % | 6 |
+| php-parser | `9e33da9553` | -3.3 % | +8.4 % | 6 |
+| phpunit | `4821376960` | -3.8 % | +6.4 % | 6 |
+| psl | `f537759b58` | -2.1 % | +5.2 % | 6 |
+| symfony | `4ac528bb8c` | -7.8 % | +0.8 % | 6 |
+| tempest | `8fe1705c91` | -1.9 % | +4.1 % | 6 |
+| webmozarts-assert | `8a163706bb` | +1.2 % | +4.3 % | 6 |
+| wordpress | `97382397b2` | -12.2 % | +7.0 % | 6 |
 
 ## Spans
 
@@ -89,6 +89,7 @@ Aucun span mesuré.
 |---|---|---|---|---|---|---|
 | [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | +0.0 % | +0.1 % | php-parser +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198278309) |
 | [#15365](https://github.com/vimeo/psalm/pull/15365) | 2026-11-28 | perf(loops): a property not in scope at the start of a pass doesn't t… | +0.0 % | -1.1 % | phpunit +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46197854543) |
+| [#13627](https://github.com/vimeo/psalm/pull/13627) | 2026-11-13 | fix(control-flow): preserve outer loop exits across switch cases #136… | +0.0 % | +0.3 % | amphp-amp +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46199997568) |
 | [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205) | 2026-11-28 | Update the files composer build generates | -0.0 % | -0.1 % | drupal +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46197340235) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | -0.0 % | -0.2 % | tempest +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198778455) |
 | [#13536](https://github.com/vimeo/psalm/pull/13536) | 2026-11-13 | [7.x] Keep taint graph nodes as compact rows: worker results ~600 MB … | -4.1 % | +4.3 % | webmozarts-assert +1.2 % | [1](https://github.com/orklah/psalm/actions/runs/46199173542) [2](https://github.com/orklah/psalm/actions/runs/46199587894) |
@@ -100,6 +101,7 @@ Aucun span mesuré.
 | [#13536](https://github.com/vimeo/psalm/pull/13536) | 2026-11-13 | [7.x] Keep taint graph nodes as compact rows: worker results ~600 MB … | -4.1 % | +4.3 % | webmozarts-assert +1.2 % | [1](https://github.com/orklah/psalm/actions/runs/46199173542) [2](https://github.com/orklah/psalm/actions/runs/46199587894) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | -0.0 % | -0.2 % | tempest +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198778455) |
 | [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205) | 2026-11-28 | Update the files composer build generates | -0.0 % | -0.1 % | drupal +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46197340235) |
+| [#13627](https://github.com/vimeo/psalm/pull/13627) | 2026-11-13 | fix(control-flow): preserve outer loop exits across switch cases #136… | +0.0 % | +0.3 % | amphp-amp +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46199997568) |
 | [#15365](https://github.com/vimeo/psalm/pull/15365) | 2026-11-28 | perf(loops): a property not in scope at the start of a pass doesn't t… | +0.0 % | -1.1 % | phpunit +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46197854543) |
 | [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | +0.0 % | +0.1 % | php-parser +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198278309) |
 
@@ -108,6 +110,7 @@ Aucun span mesuré.
 | Étape | Date | Sujet | Mémoire | Temps | Pire projet (mémoire) | Mesures |
 |---|---|---|---|---|---|---|
 | [#13536](https://github.com/vimeo/psalm/pull/13536) | 2026-11-13 | [7.x] Keep taint graph nodes as compact rows: worker results ~600 MB … | -4.1 % | +4.3 % | webmozarts-assert +1.2 % | [1](https://github.com/orklah/psalm/actions/runs/46199173542) [2](https://github.com/orklah/psalm/actions/runs/46199587894) |
+| [#13627](https://github.com/vimeo/psalm/pull/13627) | 2026-11-13 | fix(control-flow): preserve outer loop exits across switch cases #136… | +0.0 % | +0.3 % | amphp-amp +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46199997568) |
 | [#15331](https://github.com/vimeo/psalm/pull/15331) | 2026-11-28 | Forget the detached mark of a reference when it is rebound or released | +0.0 % | +0.1 % | php-parser +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198278309) |
 | [`29080c16b7`](https://github.com/vimeo/psalm/commit/29080c16b766f4864177a4632501e83f74648205) | 2026-11-28 | Update the files composer build generates | -0.0 % | -0.1 % | drupal +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46197340235) |
 | [#15327](https://github.com/vimeo/psalm/pull/15327) | 2026-11-28 | Only look for isset-guarded properties when the constructor returns e… | -0.0 % | -0.2 % | tempest +0.0 % | [1](https://github.com/orklah/psalm/actions/runs/46198778455) |
@@ -117,6 +120,7 @@ Aucun span mesuré.
 
 | Date (UTC) | Type | Base → head | Mémoire | Temps | Verdict | Run |
 |---|---|---|---|---|---|---|
+| 2026-11-28 23:11:20 | queued (suspect #13627) | [`5eb3adffc6`](https://github.com/vimeo/psalm/commit/5eb3adffc629cc237d01832ce1c141b95782fe73) → [`2380fbada2`](https://github.com/vimeo/psalm/commit/2380fbada2de39ef28a43984b31da353675f2d92) | +0.0 % | +0.3 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46199997568) |
 | 2026-11-28 23:06:55 | queued (suspect #13536) | [`5137f40b1f`](https://github.com/vimeo/psalm/commit/5137f40b1fdd4211fd4e7f2bfc358768c42e5dd4) → [`cc077f504d`](https://github.com/vimeo/psalm/commit/cc077f504d5580fdba3e2e6f8376ca00bbb4cccd) | -4.1 % | +4.3 % | warn | [run](https://github.com/orklah/psalm/actions/runs/46199587894) |
 | 2026-11-28 23:02:00 | queued (suspect #13536) | [`5137f40b1f`](https://github.com/vimeo/psalm/commit/5137f40b1fdd4211fd4e7f2bfc358768c42e5dd4) → [`cc077f504d`](https://github.com/vimeo/psalm/commit/cc077f504d5580fdba3e2e6f8376ca00bbb4cccd) | -4.1 % | +4.4 % | warn | [run](https://github.com/orklah/psalm/actions/runs/46199173542) |
 | 2026-11-28 22:57:00 | step (new merge) | [`e7f78287e5`](https://github.com/vimeo/psalm/commit/e7f78287e59ccddb158cf9ea34f114e275ec5ce4) → [`f20d070ec2`](https://github.com/vimeo/psalm/commit/f20d070ec2d734c0164c2765a7a9e3944cd19e4e) | -0.0 % | -0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46198778455) |
