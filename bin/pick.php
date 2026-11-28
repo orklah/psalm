@@ -31,7 +31,11 @@ function any(array $xs): mixed
     return $xs[array_rand($xs)];
 }
 
-function pick(array $history, array $agg, ?string $base, ?string $head): array
+/**
+ * @param list<array<string, mixed>> $measurements
+ * @param list<array{head: string, base?: string, times?: int, why?: string}> $queue queue.json, in order
+ */
+function pick(array $history, array $agg, array $measurements, array $queue, ?string $base, ?string $head): array
 {
     if ($base !== null || $head !== null) {
         if ($base === null || $head === null) {
@@ -49,6 +53,19 @@ function pick(array $history, array $agg, ?string $base, ?string $head): array
         $s = end($pending);
 
         return $stepTarget($s, 'confirm', 'confirm ' . implode(', ', $s['pending']));
+    }
+
+    $parents = array_column($history, 'parent', 'sha');
+    foreach ($queue as $q) {
+        $qBase = $q['base'] ?? $parents[$q['head']] ?? null;
+        if ($qBase === null) {
+            fwrite(STDERR, "pick: queued {$q['head']} is not on the first-parent history, give its base\n");
+            continue;
+        }
+        $done = count(array_filter($measurements, static fn(array $m): bool => $m['base'] === $qBase && $m['head'] === $q['head']));
+        if ($done < ($q['times'] ?? 2)) {
+            return ['kind' => 'queued', 'base' => $qBase, 'head' => $q['head'], 'why' => $q['why'] ?? 'queued'];
+        }
     }
 
     $cut = time() - NEW_WINDOW_HOURS * 3600;
@@ -98,14 +115,16 @@ function pick(array $history, array $agg, ?string $base, ?string $head): array
 }
 
 try {
-    $o = options($argv, ['repo', 'data', 'out-history', 'base', 'head']);
+    $o = options($argv, ['repo', 'data', 'queue', 'out-history', 'base', 'head']);
     $history = gitHistory($o['repo']);
     if ($history === []) {
         throw new RuntimeException('no commit after ' . START_TAG);
     }
     writeJson($o['out-history'], $history);
-    $agg = aggregate($history, loadMeasurements($o['data']));
-    echo json_encode(pick($history, $agg, $o['base'] ?? null, $o['head'] ?? null), JSON_UNESCAPED_SLASHES), "\n";
+    $measurements = loadMeasurements($o['data']);
+    $queue = isset($o['queue']) && is_file($o['queue']) ? readJson($o['queue']) : [];
+    $target = pick($history, aggregate($history, $measurements), $measurements, $queue, $o['base'] ?? null, $o['head'] ?? null);
+    echo json_encode($target, JSON_UNESCAPED_SLASHES), "\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'pick: ' . $e->getMessage() . "\n");
     exit(1);

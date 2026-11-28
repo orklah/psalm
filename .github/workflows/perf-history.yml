@@ -81,7 +81,7 @@ jobs:
             args=(--base "$(git -C upstream rev-parse --verify "$INPUT_BASE^{commit}")" \
               --head "$(git -C upstream rev-parse --verify "$INPUT_HEAD^{commit}")")
           fi
-          php tool/bin/pick.php --repo upstream --data tool/data --out-history "$RUNNER_TEMP/target/history.json" \
+          php tool/bin/pick.php --repo upstream --data tool/data --queue tool/queue.json --out-history "$RUNNER_TEMP/target/history.json" \
             "${args[@]}" > "$RUNNER_TEMP/target/target.json"
           jq -r '"Target: \(.kind) (\(.why)): \(.base) -> \(.head)"' "$RUNNER_TEMP/target/target.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
