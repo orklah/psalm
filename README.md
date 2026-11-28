@@ -4,7 +4,7 @@ Mesure en continu les étapes de l’historique first-parent de `vimeo/psalm` ma
 
 ## Fonctionnement
 
-`.github/workflows/perf-history.yml` tourne toutes les 10 minutes (une mesure à la fois) et `bin/pick.php` choisit quoi mesurer, dans cet ordre :
+`.github/workflows/perf-history.yml` tourne toutes les 5 minutes (une seule mesure à la fois, groupe de concurrence `perf-history`) et `bin/pick.php` choisit quoi mesurer, dans cet ordre :
 
 1. **confirm** : une étape suspecte sur une seule mesure est re-mesurée (jusqu’à 4 fois) ;
 2. **step (new merge)** : les étapes non mesurées des dernières 72 h, la plus récente d’abord ;
