@@ -1,10 +1,10 @@
 {
-    "generated_at": "2026-11-29T05:55:11Z",
+    "generated_at": "2026-11-29T06:00:46Z",
     "start": "7.0.0",
     "noise": {
-        "n": 2,
+        "n": 3,
         "mb_sd": 0.0,
-        "wall_sd": 0.22232
+        "wall_sd": 0.2233
     },
     "refs": {
         "laravel": "1449bf241017087fbd38c118ecaabef3f6797fdc",
