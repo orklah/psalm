@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T17:48:47Z",
+    "generated_at": "2026-11-29T17:54:06Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -24284,66 +24284,66 @@
             "pr": 15242,
             "relevant": true,
             "index": 1436,
-            "n": 1,
+            "n": 2,
             "confirmed": [],
             "pending": [],
             "effect": {
                 "projects": {
                     "amphp-amp": {
                         "mb": 0.0,
-                        "wall": 0.01143
+                        "wall": -0.00042
                     },
                     "doctrine-orm": {
-                        "mb": -8.0e-5,
-                        "wall": -0.00553
+                        "mb": -2.0e-5,
+                        "wall": -0.00332
                     },
                     "drupal": {
-                        "mb": -4.0e-5,
-                        "wall": -0.005
+                        "mb": -3.0e-5,
+                        "wall": -0.00163
                     },
                     "guzzle-promises": {
-                        "mb": 4.0e-5,
-                        "wall": 0.01058
+                        "mb": 3.0e-5,
+                        "wall": 0.01369
                     },
                     "laravel": {
                         "mb": 3.0e-5,
-                        "wall": 0.0039
+                        "wall": -0.00189
                     },
                     "monolog": {
-                        "mb": -0.00019,
-                        "wall": -0.00748
+                        "mb": -0.0002,
+                        "wall": -0.00994
                     },
                     "php-parser": {
-                        "mb": -7.0e-5,
-                        "wall": -0.01633
+                        "mb": -2.0e-5,
+                        "wall": -0.00087
                     },
                     "phpunit": {
-                        "mb": 9.0e-5,
-                        "wall": 0.01202
+                        "mb": 1.0e-5,
+                        "wall": -0.00337
                     },
                     "psl": {
-                        "mb": 4.0e-5,
-                        "wall": 0.01256
+                        "mb": 1.0e-5,
+                        "wall": 0.00628
                     },
                     "symfony": {
-                        "mb": 6.0e-5,
-                        "wall": 0.00832
+                        "mb": 3.0e-5,
+                        "wall": 0.0027
                     },
                     "tempest": {
-                        "mb": 6.0e-5,
-                        "wall": 0.01324
+                        "mb": 4.0e-5,
+                        "wall": 0.00934
                     },
                     "webmozarts-assert": {
-                        "mb": 4.0e-5,
-                        "wall": -0.01119
+                        "mb": 2.0e-5,
+                        "wall": -0.01165
                     },
                     "wordpress": {
-                        "mb": 4.0e-5,
-                        "wall": 0.00594
+                        "mb": -7.0e-5,
+                        "wall": -0.00353
                     }
                 },
-                "mb": 0.0,
-                "wall": 0.0025
+                "mb": -1.0e-5,
+                "wall": -0.00035
             }
         },
         {
@@ -25255,8 +25255,8 @@
             "measured_at": "2026-11-29T15:26:50Z",
             "mb": -0.12798,
             "wall": 0.14606,
-            "steps_mb": -0.03494,
-            "steps_wall": 0.02047
+            "steps_mb": -0.03496,
+            "steps_wall": 0.01762
         },
         {
             "unmeasured": 8,
