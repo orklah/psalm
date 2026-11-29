@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T23:27:58Z",
+    "generated_at": "2026-11-29T23:33:11Z",
     "start": "7.0.0",
     "noise": {
         "n": 5,
@@ -27294,6 +27294,100 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00832
+            }
+        },
+        {
+            "sha": "0a116cb8be3ba65c66998bc30dbd384ad90a943e",
+            "parent": "3c6ed2ec0b0814e9a49717335dc9c1ae38f02ad9",
+            "time": 1795994712,
+            "subject": "fix(reconciler): an optional object shape property may stay unset after an alternative of !isset",
+            "pr": 15424,
+            "relevant": true,
+            "index": 1446,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "3763654077497c4bb4430f70bd121545718ca576",
+            "parent": "0a116cb8be3ba65c66998bc30dbd384ad90a943e",
+            "time": 1795994721,
+            "subject": "fix(assertions): get_class($o) !== $t of a template class-string narrows $o where it is false",
+            "pr": 15408,
+            "relevant": true,
+            "index": 1447,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "f19b3197543805fdfd1f8518e79a8e4d455e8a71",
+            "parent": "3763654077497c4bb4430f70bd121545718ca576",
+            "time": 1795994729,
+            "subject": "fix(arrays): a write to an array shape in a union with an object updates the shape",
+            "pr": 15436,
+            "relevant": true,
+            "index": 1448,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -3.0e-5,
+                        "wall": -0.0016
+                    },
+                    "drupal": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00024
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -0.00034,
+                        "wall": -0.04273
+                    },
+                    "monolog": {
+                        "mb": 0.00011,
+                        "wall": 0.03623
+                    },
+                    "php-parser": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00582
+                    },
+                    "phpunit": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01317
+                    },
+                    "psl": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00201
+                    },
+                    "symfony": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01634
+                    },
+                    "tempest": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00415
+                    },
+                    "webmozarts-assert": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": 0.00013,
+                        "wall": 0.01226
+                    }
+                },
+                "mb": -2.0e-5,
+                "wall": -0.00254
             }
         }
     ],
