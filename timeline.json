@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T00:30:35Z",
+    "generated_at": "2026-11-29T00:38:34Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -17763,6 +17763,42 @@
             "n": 0,
             "confirmed": [],
             "pending": []
+        },
+        {
+            "sha": "0cc973b7781019a41ac857a23f9a58e793918eb3",
+            "parent": "b36a22dc3dcae086078a0e53d4fd237f9aeaf52a",
+            "time": 1795911814,
+            "subject": "Read more PHPDoc forms (constant masks with *, self:: and static:: in the @template bound of a method, ...<V> in a shape, and shapes without fields, enum-string<Foo>, and other)",
+            "pr": 15235,
+            "relevant": true,
+            "index": 1430,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "54a95284fcd13eeaa225226b22f4ef104c921b35",
+            "parent": "0cc973b7781019a41ac857a23f9a58e793918eb3",
+            "time": 1795911968,
+            "subject": "fix(extensions): defined() of a class constant guards the extension of the class",
+            "pr": 15315,
+            "relevant": true,
+            "index": 1431,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "36c827380c598f0c3ed13bed3930d63a6fced70a",
+            "parent": "54a95284fcd13eeaa225226b22f4ef104c921b35",
+            "time": 1795911977,
+            "subject": "fix(constants): a circular class constant as a template default no longer crashes",
+            "pr": 15321,
+            "relevant": true,
+            "index": 1432,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
         }
     ],
     "spans": [
@@ -17833,6 +17869,20 @@
             "measured_at": "2026-11-29T00:30:35Z",
             "mb": 0.00766,
             "wall": 0.05677,
+            "steps_mb": 0.0,
+            "steps_wall": -0.00153
+        },
+        {
+            "unmeasured": 209,
+            "base": "4303c7dbbc23efaac3d988707b4acf4d5508a9cc",
+            "head": "9e0d0f88bc0a4233357a9aeb4b32da060644e196",
+            "from": 567,
+            "to": 779,
+            "run_id": "46206723448",
+            "run_url": "https://github.com/orklah/psalm/actions/runs/46206723448",
+            "measured_at": "2026-11-29T00:38:34Z",
+            "mb": 0.00766,
+            "wall": 0.05287,
             "steps_mb": 0.0,
             "steps_wall": -0.00153
         }
