@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T13:45:18Z",
+    "generated_at": "2026-11-29T13:57:27Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -22802,6 +22802,76 @@
                 },
                 "mb": -0.0,
                 "wall": -0.00202
+            }
+        },
+        {
+            "sha": "27de7066a5c2a44c088a3e198e904b55c85be82a",
+            "parent": "098c590b3689188d985588cff92ece91fa04d05f",
+            "time": 1795958606,
+            "subject": "Say that the array is set after !empty() of an offset without an id",
+            "pr": 15432,
+            "relevant": true,
+            "index": 1439,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 2.0e-5,
+                        "wall": -0.02214
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00019,
+                        "wall": 0.01987
+                    },
+                    "drupal": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01144
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.03345
+                    },
+                    "laravel": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00271
+                    },
+                    "monolog": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00818
+                    },
+                    "php-parser": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00093
+                    },
+                    "phpunit": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00119
+                    },
+                    "psl": {
+                        "mb": -4.0e-5,
+                        "wall": -0.00428
+                    },
+                    "symfony": {
+                        "mb": 5.0e-5,
+                        "wall": 0.01056
+                    },
+                    "tempest": {
+                        "mb": 6.0e-5,
+                        "wall": 0.0111
+                    },
+                    "webmozarts-assert": {
+                        "mb": -3.0e-5,
+                        "wall": -0.01013
+                    },
+                    "wordpress": {
+                        "mb": -4.0e-5,
+                        "wall": -0.00478
+                    }
+                },
+                "mb": 0.0,
+                "wall": -0.00444
             }
         }
     ],
