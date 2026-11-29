@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T08:05:56Z",
+    "generated_at": "2026-11-29T08:12:23Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -20430,6 +20430,76 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00225
+            }
+        },
+        {
+            "sha": "7457201d769adaf7a25b1c05f7d03b9ee81ec72d",
+            "parent": "c5032797ab25277b8cf7a59e724595ebf8fca08b",
+            "time": 1795939452,
+            "subject": "fix(array_map): infer the zip of arrays that aren't sealed shapes",
+            "pr": 15191,
+            "relevant": true,
+            "index": 1435,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00472
+                    },
+                    "drupal": {
+                        "mb": -3.0e-5,
+                        "wall": -0.0082
+                    },
+                    "guzzle-promises": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -4.0e-5,
+                        "wall": -0.00828
+                    },
+                    "monolog": {
+                        "mb": 1.0e-5,
+                        "wall": 0.01013
+                    },
+                    "php-parser": {
+                        "mb": 0.0,
+                        "wall": 0.00339
+                    },
+                    "phpunit": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00516
+                    },
+                    "psl": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00438
+                    },
+                    "symfony": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01092
+                    },
+                    "tempest": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00323
+                    },
+                    "webmozarts-assert": {
+                        "mb": -2.0e-5,
+                        "wall": -0.017
+                    },
+                    "wordpress": {
+                        "mb": -6.0e-5,
+                        "wall": -0.0056
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": -0.00118
             }
         }
     ],
