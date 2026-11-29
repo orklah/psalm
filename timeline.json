@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T00:58:02Z",
+    "generated_at": "2026-11-29T01:06:28Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -8,7 +8,7 @@
     },
     "refs": {
         "laravel": "1449bf241017087fbd38c118ecaabef3f6797fdc",
-        "symfony": "4ac528bb8ca9b549af38e2ea8050fd144821516e",
+        "symfony": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
         "doctrine-orm": "4487f850401c0e1f27891cce5897fa90b3055c2a",
         "psl": "f537759b58ba36c8093505004e1bff7578238736",
         "phpunit": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
@@ -5723,10 +5723,6 @@
                         "mb": 0.0,
                         "wall": 0.01046
                     },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": -0.0015
-                    },
                     "tempest": {
                         "mb": 0.0,
                         "wall": -0.0017
@@ -5741,7 +5737,7 @@
                     }
                 },
                 "mb": 0.0,
-                "wall": 0.00131
+                "wall": 0.00154
             }
         },
         {
@@ -5925,10 +5921,6 @@
                         "mb": -0.02113,
                         "wall": 0.04892
                     },
-                    "symfony": {
-                        "mb": -0.08133,
-                        "wall": 0.045
-                    },
                     "tempest": {
                         "mb": -0.0186,
                         "wall": 0.05728
@@ -5942,8 +5934,8 @@
                         "wall": 0.07024
                     }
                 },
-                "mb": -0.04238,
-                "wall": 0.0424
+                "mb": -0.03913,
+                "wall": 0.04218
             }
         },
         {
@@ -7771,10 +7763,6 @@
                         "mb": 0.0,
                         "wall": 0.0007
                     },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": 0.00917
-                    },
                     "tempest": {
                         "mb": 0.0,
                         "wall": 0.00131
@@ -7789,7 +7777,7 @@
                     }
                 },
                 "mb": 0.0,
-                "wall": -0.00153
+                "wall": -0.00242
             }
         },
         {
@@ -11237,10 +11225,6 @@
                         "mb": 0.0,
                         "wall": 0.01179
                     },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": 0.01597
-                    },
                     "tempest": {
                         "mb": 0.0,
                         "wall": -0.00745
@@ -11255,7 +11239,7 @@
                     }
                 },
                 "mb": 0.0,
-                "wall": 0.00192
+                "wall": 0.00075
             }
         },
         {
@@ -14583,10 +14567,6 @@
                         "mb": 0.0001,
                         "wall": 0.01829
                     },
-                    "symfony": {
-                        "mb": 2.0e-5,
-                        "wall": -0.00083
-                    },
                     "tempest": {
                         "mb": 4.0e-5,
                         "wall": 0.00627
@@ -14601,7 +14581,7 @@
                     }
                 },
                 "mb": 1.0e-5,
-                "wall": 0.00222
+                "wall": 0.00247
             }
         },
         {
@@ -15543,10 +15523,6 @@
                         "mb": 0.00017,
                         "wall": 0.03125
                     },
-                    "symfony": {
-                        "mb": 0.0129,
-                        "wall": 8.0e-5
-                    },
                     "tempest": {
                         "mb": 0.01033,
                         "wall": -0.02646
@@ -15560,8 +15536,8 @@
                         "wall": -0.01123
                     }
                 },
-                "mb": 0.00585,
-                "wall": -0.00106
+                "mb": 0.00527,
+                "wall": -0.00116
             }
         },
         {
@@ -17509,10 +17485,6 @@
                         "mb": 2.0e-5,
                         "wall": -0.00171
                     },
-                    "symfony": {
-                        "mb": -4.0e-5,
-                        "wall": -0.00995
-                    },
                     "tempest": {
                         "mb": 9.0e-5,
                         "wall": 0.01745
@@ -17527,7 +17499,7 @@
                     }
                 },
                 "mb": -3.0e-5,
-                "wall": -0.00229
+                "wall": -0.00165
             }
         },
         {
@@ -17591,10 +17563,6 @@
                         "mb": -1.0e-5,
                         "wall": -0.00312
                     },
-                    "symfony": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00284
-                    },
                     "tempest": {
                         "mb": -2.0e-5,
                         "wall": -0.00802
@@ -17609,7 +17577,7 @@
                     }
                 },
                 "mb": 1.0e-5,
-                "wall": 0.00092
+                "wall": 0.00076
             }
         },
         {
@@ -17661,10 +17629,6 @@
                         "mb": -1.0e-5,
                         "wall": -0.01136
                     },
-                    "symfony": {
-                        "mb": 0.0,
-                        "wall": -0.02691
-                    },
                     "tempest": {
                         "mb": -6.0e-5,
                         "wall": -0.00892
@@ -17679,7 +17643,7 @@
                     }
                 },
                 "mb": 1.0e-5,
-                "wall": -0.01098
+                "wall": -0.00965
             }
         },
         {
@@ -17731,10 +17695,6 @@
                         "mb": 0.0,
                         "wall": 0.0037
                     },
-                    "symfony": {
-                        "mb": 1.0e-5,
-                        "wall": 0.00145
-                    },
                     "tempest": {
                         "mb": -0.00017,
                         "wall": -0.02112
@@ -17749,7 +17709,7 @@
                     }
                 },
                 "mb": -1.0e-5,
-                "wall": -0.00082
+                "wall": -0.00101
             }
         },
         {
@@ -17799,6 +17759,18 @@
             "n": 0,
             "confirmed": [],
             "pending": []
+        },
+        {
+            "sha": "a04057e888a9dbe29d4f9213b78385d56dc4f37a",
+            "parent": "36c827380c598f0c3ed13bed3930d63a6fced70a",
+            "time": 1795913804,
+            "subject": "Bump the perf corpus Symfony to 8.2.0",
+            "pr": 15388,
+            "relevant": false,
+            "index": 1433,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
         }
     ],
     "spans": [
@@ -17811,8 +17783,8 @@
             "run_id": "46204449941",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46204449941",
             "measured_at": "2026-11-29T00:07:45Z",
-            "mb": 0.0102,
-            "wall": 0.03588,
+            "mb": 0.0108,
+            "wall": 0.03615,
             "steps_mb": 0.0,
             "steps_wall": 0.0
         },
@@ -17825,8 +17797,8 @@
             "run_id": "46204890056",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46204890056",
             "measured_at": "2026-11-29T00:12:40Z",
-            "mb": 0.0102,
-            "wall": 0.03471,
+            "mb": 0.0108,
+            "wall": 0.03485,
             "steps_mb": 0.0,
             "steps_wall": 0.0
         },
@@ -17839,10 +17811,10 @@
             "run_id": "46205288230",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46205288230",
             "measured_at": "2026-11-29T00:17:58Z",
-            "mb": -0.06589,
-            "wall": 0.00976,
-            "steps_mb": -0.04238,
-            "steps_wall": 0.04371
+            "mb": -0.06223,
+            "wall": 0.00647,
+            "steps_mb": -0.03913,
+            "steps_wall": 0.04372
         },
         {
             "unmeasured": 97,
@@ -17853,10 +17825,10 @@
             "run_id": "46205711543",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46205711543",
             "measured_at": "2026-11-29T00:22:41Z",
-            "mb": -0.06589,
-            "wall": 0.0116,
-            "steps_mb": -0.04238,
-            "steps_wall": 0.04371
+            "mb": -0.06223,
+            "wall": 0.00876,
+            "steps_mb": -0.03913,
+            "steps_wall": 0.04372
         },
         {
             "unmeasured": 209,
@@ -17867,10 +17839,10 @@
             "run_id": "46206091426",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46206091426",
             "measured_at": "2026-11-29T00:30:35Z",
-            "mb": 0.00766,
-            "wall": 0.05677,
+            "mb": 0.00823,
+            "wall": 0.05467,
             "steps_mb": 0.0,
-            "steps_wall": -0.00153
+            "steps_wall": -0.00242
         },
         {
             "unmeasured": 209,
@@ -17881,10 +17853,10 @@
             "run_id": "46206723448",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46206723448",
             "measured_at": "2026-11-29T00:38:34Z",
-            "mb": 0.00766,
-            "wall": 0.05287,
+            "mb": 0.00823,
+            "wall": 0.05092,
             "steps_mb": 0.0,
-            "steps_wall": -0.00153
+            "steps_wall": -0.00242
         },
         {
             "unmeasured": 148,
@@ -17895,10 +17867,10 @@
             "run_id": "46207366069",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46207366069",
             "measured_at": "2026-11-29T00:48:55Z",
-            "mb": -0.06499,
-            "wall": -0.02756,
+            "mb": -0.07036,
+            "wall": -0.0316,
             "steps_mb": 0.0,
-            "steps_wall": 0.00192
+            "steps_wall": 0.00075
         },
         {
             "unmeasured": 148,
@@ -17909,10 +17881,24 @@
             "run_id": "46208197715",
             "run_url": "https://github.com/orklah/psalm/actions/runs/46208197715",
             "measured_at": "2026-11-29T00:58:02Z",
-            "mb": -0.06499,
-            "wall": -0.02406,
+            "mb": -0.07036,
+            "wall": -0.0275,
             "steps_mb": 0.0,
-            "steps_wall": 0.00192
+            "steps_wall": 0.00075
+        },
+        {
+            "unmeasured": 148,
+            "base": "11ded6cb8dae91ced2889895a9ae4231ec178cc2",
+            "head": "c55cedc048aa9f2e8add0a6e4fd2754265f2837c",
+            "from": 935,
+            "to": 1086,
+            "run_id": "46208924702",
+            "run_url": "https://github.com/orklah/psalm/actions/runs/46208924702",
+            "measured_at": "2026-11-29T01:06:28Z",
+            "mb": -0.00037,
+            "wall": 0.01725,
+            "steps_mb": 0.0,
+            "steps_wall": 0.0
         }
     ]
 }
