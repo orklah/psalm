@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T10:48:18Z",
+    "generated_at": "2026-11-29T10:53:07Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -3978,9 +3978,67 @@
             "pr": 13416,
             "relevant": true,
             "index": 271,
-            "n": 0,
+            "n": 1,
             "confirmed": [],
-            "pending": []
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.01786
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.0,
+                        "wall": 0.00218
+                    },
+                    "drupal": {
+                        "mb": 0.0,
+                        "wall": 0.0118
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.07222
+                    },
+                    "laravel": {
+                        "mb": 0.0,
+                        "wall": 0.00816
+                    },
+                    "monolog": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "php-parser": {
+                        "mb": 0.0,
+                        "wall": -0.00664
+                    },
+                    "phpunit": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": -0.01781
+                    },
+                    "symfony": {
+                        "mb": 0.0,
+                        "wall": 0.00419
+                    },
+                    "tempest": {
+                        "mb": 0.0,
+                        "wall": 0.00669
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.01594
+                    },
+                    "wordpress": {
+                        "mb": 0.0,
+                        "wall": -0.00893
+                    }
+                },
+                "mb": 0.0,
+                "wall": -0.00298
+            }
         },
         {
             "sha": "8c3c7e8d850acb16978ea3340085bba6bda41f0f",
@@ -21669,7 +21727,7 @@
     ],
     "spans": [
         {
-            "unmeasured": 338,
+            "unmeasured": 337,
             "base": "9c011f73d6b19042c929a78fbd8e8d5f8d6f891a",
             "head": "5ae5547150b3b097f8027e64770abaf1a5ef761c",
             "from": 92,
@@ -21680,10 +21738,10 @@
             "mb": 0.0108,
             "wall": 0.03615,
             "steps_mb": 3.0e-5,
-            "steps_wall": 0.00201
+            "steps_wall": -0.00097
         },
         {
-            "unmeasured": 338,
+            "unmeasured": 337,
             "base": "9c011f73d6b19042c929a78fbd8e8d5f8d6f891a",
             "head": "5ae5547150b3b097f8027e64770abaf1a5ef761c",
             "from": 92,
@@ -21694,7 +21752,7 @@
             "mb": 0.0108,
             "wall": 0.03485,
             "steps_mb": 3.0e-5,
-            "steps_wall": 0.00201
+            "steps_wall": -0.00097
         },
         {
             "unmeasured": 89,
@@ -21977,7 +22035,7 @@
             "steps_wall": 0.00088
         },
         {
-            "unmeasured": 1298,
+            "unmeasured": 1297,
             "base": "618ca49c75d3fd828e58ee76f166329bb56794e7",
             "head": "a04057e888a9dbe29d4f9213b78385d56dc4f37a",
             "from": 0,
@@ -21988,10 +22046,10 @@
             "mb": -0.12799,
             "wall": 0.1346,
             "steps_mb": -0.03592,
-            "steps_wall": 0.0097
+            "steps_wall": 0.00672
         },
         {
-            "unmeasured": 1298,
+            "unmeasured": 1297,
             "base": "618ca49c75d3fd828e58ee76f166329bb56794e7",
             "head": "a04057e888a9dbe29d4f9213b78385d56dc4f37a",
             "from": 0,
@@ -22002,7 +22060,7 @@
             "mb": -0.12799,
             "wall": 0.13145,
             "steps_mb": -0.03592,
-            "steps_wall": 0.0097
+            "steps_wall": 0.00672
         },
         {
             "unmeasured": 8,
@@ -22033,7 +22091,7 @@
             "steps_wall": 0.00461
         },
         {
-            "unmeasured": 1298,
+            "unmeasured": 1297,
             "base": "618ca49c75d3fd828e58ee76f166329bb56794e7",
             "head": "a04057e888a9dbe29d4f9213b78385d56dc4f37a",
             "from": 0,
@@ -22044,7 +22102,7 @@
             "mb": -0.12799,
             "wall": 0.13919,
             "steps_mb": -0.03592,
-            "steps_wall": 0.0097
+            "steps_wall": 0.00672
         },
         {
             "unmeasured": 56,
