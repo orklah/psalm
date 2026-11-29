@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T14:45:18Z",
+    "generated_at": "2026-11-29T14:50:45Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -23116,6 +23116,76 @@
                 },
                 "mb": 1.0e-5,
                 "wall": -0.00105
+            }
+        },
+        {
+            "sha": "f122213b0d88408dec37d084afa477ee00ad6da1",
+            "parent": "49b269e2cb6991f69ecd50947be4d5961b4d7ef1",
+            "time": 1795963010,
+            "subject": "Read an offset of an iterable from its array and its Traversable",
+            "pr": 15430,
+            "relevant": true,
+            "index": 1441,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00015,
+                        "wall": 0.02133
+                    },
+                    "drupal": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00722
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00545
+                    },
+                    "laravel": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00145
+                    },
+                    "monolog": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00463
+                    },
+                    "php-parser": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00066
+                    },
+                    "phpunit": {
+                        "mb": -0.00041,
+                        "wall": -0.02019
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": -0.00128
+                    },
+                    "symfony": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01136
+                    },
+                    "tempest": {
+                        "mb": -2.0e-5,
+                        "wall": -0.0051
+                    },
+                    "webmozarts-assert": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00382
+                    },
+                    "wordpress": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00507
+                    }
+                },
+                "mb": -2.0e-5,
+                "wall": -0.00153
             }
         }
     ],
