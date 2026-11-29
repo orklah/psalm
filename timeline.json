@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T18:10:23Z",
+    "generated_at": "2026-11-29T18:16:10Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -3998,66 +3998,66 @@
             "pr": 13310,
             "relevant": true,
             "index": 234,
-            "n": 2,
+            "n": 3,
             "confirmed": [],
             "pending": [],
             "effect": {
                 "projects": {
                     "amphp-amp": {
                         "mb": 0.0,
-                        "wall": 0.0023
+                        "wall": 5.0e-5
                     },
                     "doctrine-orm": {
                         "mb": 0.0,
-                        "wall": -0.01147
+                        "wall": -0.00677
                     },
                     "drupal": {
                         "mb": 0.0,
-                        "wall": 0.0032
+                        "wall": -0.00117
                     },
                     "guzzle-promises": {
                         "mb": 0.0,
-                        "wall": 0.01339
+                        "wall": 0.01202
                     },
                     "laravel": {
                         "mb": 0.0,
-                        "wall": 0.01363
+                        "wall": 0.00828
                     },
                     "monolog": {
                         "mb": 0.0,
-                        "wall": 0.00431
+                        "wall": 0.0117
                     },
                     "php-parser": {
                         "mb": 0.0,
-                        "wall": -0.00881
+                        "wall": -0.00399
                     },
                     "phpunit": {
                         "mb": 0.0,
-                        "wall": -0.01067
+                        "wall": -0.00635
                     },
                     "psl": {
                         "mb": 0.0,
-                        "wall": 0.00492
+                        "wall": 0.01471
                     },
                     "symfony": {
                         "mb": 0.0,
-                        "wall": -0.0042
+                        "wall": -0.00636
                     },
                     "tempest": {
                         "mb": 0.0,
-                        "wall": 0.00668
+                        "wall": 0.00445
                     },
                     "webmozarts-assert": {
                         "mb": 0.0,
-                        "wall": -0.02724
+                        "wall": -0.01816
                     },
                     "wordpress": {
                         "mb": 0.0,
-                        "wall": 0.00661
+                        "wall": 0.00843
                     }
                 },
                 "mb": 0.0,
-                "wall": -0.00057
+                "wall": 0.0013
             }
         },
         {
@@ -24884,7 +24884,7 @@
             "mb": 0.0108,
             "wall": 0.03615,
             "steps_mb": 0.00013,
-            "steps_wall": -0.0003
+            "steps_wall": 0.00156
         },
         {
             "unmeasured": 324,
@@ -24898,7 +24898,7 @@
             "mb": 0.0108,
             "wall": 0.03485,
             "steps_mb": 0.00013,
-            "steps_wall": -0.0003
+            "steps_wall": 0.00156
         },
         {
             "unmeasured": 87,
@@ -25192,7 +25192,7 @@
             "mb": -0.12799,
             "wall": 0.1346,
             "steps_mb": -0.03461,
-            "steps_wall": 0.01765
+            "steps_wall": 0.01951
         },
         {
             "unmeasured": 1250,
@@ -25206,7 +25206,7 @@
             "mb": -0.12799,
             "wall": 0.13145,
             "steps_mb": -0.03461,
-            "steps_wall": 0.01765
+            "steps_wall": 0.01951
         },
         {
             "unmeasured": 8,
@@ -25248,7 +25248,7 @@
             "mb": -0.12799,
             "wall": 0.13919,
             "steps_mb": -0.03461,
-            "steps_wall": 0.01765
+            "steps_wall": 0.01951
         },
         {
             "unmeasured": 54,
@@ -25388,7 +25388,7 @@
             "mb": -0.12799,
             "wall": 0.14565,
             "steps_mb": -0.03462,
-            "steps_wall": 0.01646
+            "steps_wall": 0.01832
         },
         {
             "unmeasured": 5,
@@ -25430,7 +25430,7 @@
             "mb": -0.12798,
             "wall": 0.14606,
             "steps_mb": -0.03464,
-            "steps_wall": 0.00846
+            "steps_wall": 0.01032
         },
         {
             "unmeasured": 8,
