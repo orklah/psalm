@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T20:49:14Z",
+    "generated_at": "2026-11-29T20:55:10Z",
     "start": "7.0.0",
     "noise": {
         "n": 4,
@@ -26052,6 +26052,76 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00063
+            }
+        },
+        {
+            "sha": "8759576d3068902973351d3c42b6790f54bdacc5",
+            "parent": "82aef43f7c0142f094cf4caeb8105b0123f64a80",
+            "time": 1795984984,
+            "subject": "Require psalm/psalm-plugin-api 0.5.4",
+            "pr": 15455,
+            "relevant": true,
+            "index": 1444,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.0076
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00012,
+                        "wall": -0.02048
+                    },
+                    "drupal": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00189
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -9.0e-5,
+                        "wall": -0.01338
+                    },
+                    "monolog": {
+                        "mb": 4.0e-5,
+                        "wall": 0.01179
+                    },
+                    "php-parser": {
+                        "mb": 4.0e-5,
+                        "wall": 0.0063
+                    },
+                    "phpunit": {
+                        "mb": -1.0e-5,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": -4.0e-5,
+                        "wall": -0.01296
+                    },
+                    "symfony": {
+                        "mb": -0.00011,
+                        "wall": -0.01627
+                    },
+                    "tempest": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00698
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.0071
+                    },
+                    "wordpress": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00312
+                    }
+                },
+                "mb": -2.0e-5,
+                "wall": -0.00287
             }
         }
     ],
