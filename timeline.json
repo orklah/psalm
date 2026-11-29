@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T00:02:19Z",
+    "generated_at": "2026-11-29T00:07:45Z",
     "start": "7.0.0",
     "noise": {
         "n": 0,
@@ -17751,7 +17751,34 @@
                 "mb": -1.0e-5,
                 "wall": -0.00082
             }
+        },
+        {
+            "sha": "b36a22dc3dcae086078a0e53d4fd237f9aeaf52a",
+            "parent": "29080c16b766f4864177a4632501e83f74648205",
+            "time": 1795910355,
+            "subject": "Don't narrow the receiver of a method call when an argument writes its variable",
+            "pr": 15367,
+            "relevant": true,
+            "index": 1429,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
         }
     ],
-    "spans": []
+    "spans": [
+        {
+            "unmeasured": 356,
+            "base": "9c011f73d6b19042c929a78fbd8e8d5f8d6f891a",
+            "head": "5ae5547150b3b097f8027e64770abaf1a5ef761c",
+            "from": 92,
+            "to": 462,
+            "run_id": "46204449941",
+            "run_url": "https://github.com/orklah/psalm/actions/runs/46204449941",
+            "measured_at": "2026-11-29T00:07:45Z",
+            "mb": 0.0102,
+            "wall": 0.03588,
+            "steps_mb": 0.0,
+            "steps_wall": 0.0
+        }
+    ]
 }
