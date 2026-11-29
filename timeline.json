@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T04:42:05Z",
+    "generated_at": "2026-11-29T04:47:22Z",
     "start": "7.0.0",
     "noise": {
         "n": 2,
@@ -19453,6 +19453,20 @@
             "wall": -0.00165,
             "steps_mb": 0.0,
             "steps_wall": 0.0
+        },
+        {
+            "unmeasured": 31,
+            "base": "4469b8569d7ecf713b034da6bc71583e7781fa6e",
+            "head": "fdaf68d91103c5e1c9203c36bd6536bac6acdce7",
+            "from": 125,
+            "to": 156,
+            "run_id": "46225949565",
+            "run_url": "https://github.com/orklah/psalm/actions/runs/46225949565",
+            "measured_at": "2026-11-29T04:47:22Z",
+            "mb": 0.00056,
+            "wall": 0.0047,
+            "steps_mb": 0.0,
+            "steps_wall": -0.00442
         }
     ]
 }
