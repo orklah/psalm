@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T22:22:35Z",
+    "generated_at": "2026-11-29T22:27:07Z",
     "start": "7.0.0",
     "noise": {
         "n": 4,
@@ -616,66 +616,66 @@
             "pr": 13297,
             "relevant": true,
             "index": 44,
-            "n": 1,
+            "n": 2,
             "confirmed": [],
             "pending": [],
             "effect": {
                 "projects": {
                     "amphp-amp": {
                         "mb": 0.0,
-                        "wall": 0.01869
+                        "wall": 0.00593
                     },
                     "doctrine-orm": {
                         "mb": 0.0,
-                        "wall": -0.00341
+                        "wall": 0.00116
                     },
                     "drupal": {
                         "mb": 0.00032,
-                        "wall": 0.00622
+                        "wall": 0.00042
                     },
                     "guzzle-promises": {
                         "mb": 0.0,
-                        "wall": -0.01361
+                        "wall": -0.01024
                     },
                     "laravel": {
                         "mb": -1.0e-5,
-                        "wall": 0.00304
+                        "wall": -0.00373
                     },
                     "monolog": {
                         "mb": 0.0,
-                        "wall": 0.02909
+                        "wall": 0.01194
                     },
                     "php-parser": {
                         "mb": 0.0,
-                        "wall": -0.00794
+                        "wall": -0.00528
                     },
                     "phpunit": {
                         "mb": 0.0,
-                        "wall": 0.01444
+                        "wall": 0.00752
                     },
                     "psl": {
                         "mb": 0.0,
-                        "wall": -0.01239
+                        "wall": -0.00199
                     },
                     "symfony": {
                         "mb": -8.0e-5,
-                        "wall": 0.00686
+                        "wall": -0.00302
                     },
                     "tempest": {
                         "mb": -1.0e-5,
-                        "wall": 0.01057
+                        "wall": 0.00219
                     },
                     "webmozarts-assert": {
                         "mb": 0.00036,
-                        "wall": 0.01041
+                        "wall": 0.00829
                     },
                     "wordpress": {
                         "mb": 0.00107,
-                        "wall": 0.01407
+                        "wall": 0.01117
                     }
                 },
                 "mb": 0.00013,
-                "wall": 0.00585
+                "wall": 0.00187
             }
         },
         {
@@ -27200,7 +27200,7 @@
             "mb": -0.12799,
             "wall": 0.1346,
             "steps_mb": -0.03208,
-            "steps_wall": 0.00683
+            "steps_wall": 0.00285
         },
         {
             "unmeasured": 1219,
@@ -27214,7 +27214,7 @@
             "mb": -0.12799,
             "wall": 0.13145,
             "steps_mb": -0.03208,
-            "steps_wall": 0.00683
+            "steps_wall": 0.00285
         },
         {
             "unmeasured": 6,
@@ -27256,7 +27256,7 @@
             "mb": -0.12799,
             "wall": 0.13919,
             "steps_mb": -0.03208,
-            "steps_wall": 0.00683
+            "steps_wall": 0.00285
         },
         {
             "unmeasured": 52,
@@ -27396,7 +27396,7 @@
             "mb": -0.12799,
             "wall": 0.14565,
             "steps_mb": -0.03209,
-            "steps_wall": 0.00563
+            "steps_wall": 0.00166
         },
         {
             "unmeasured": 5,
@@ -27438,7 +27438,7 @@
             "mb": -0.12798,
             "wall": 0.14606,
             "steps_mb": -0.03211,
-            "steps_wall": -0.00236
+            "steps_wall": -0.00634
         },
         {
             "unmeasured": 7,
