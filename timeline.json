@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T12:08:29Z",
+    "generated_at": "2026-11-29T12:14:34Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -22360,6 +22360,88 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00118
+            }
+        },
+        {
+            "sha": "05a1f10b78f9591ce9c921ccca21b78432f43def",
+            "parent": "7457201d769adaf7a25b1c05f7d03b9ee81ec72d",
+            "time": 1795953829,
+            "subject": "perf(language-server): read a message body at once instead of byte by byte",
+            "pr": 15242,
+            "relevant": true,
+            "index": 1436,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "693a040938edcaeb12b2aed2dc6091e5eb0d8823",
+            "parent": "05a1f10b78f9591ce9c921ccca21b78432f43def",
+            "time": 1795953875,
+            "subject": "fix(language-server): accept $/cancelRequest notifications",
+            "pr": 15394,
+            "relevant": true,
+            "index": 1437,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0059
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00017,
+                        "wall": -0.01636
+                    },
+                    "drupal": {
+                        "mb": 0.00011,
+                        "wall": 0.02322
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00841
+                    },
+                    "monolog": {
+                        "mb": -0.00026,
+                        "wall": -0.03156
+                    },
+                    "php-parser": {
+                        "mb": -1.0e-5,
+                        "wall": 0.02345
+                    },
+                    "phpunit": {
+                        "mb": 0.00021,
+                        "wall": 0.0044
+                    },
+                    "psl": {
+                        "mb": -3.0e-5,
+                        "wall": -0.01765
+                    },
+                    "symfony": {
+                        "mb": 6.0e-5,
+                        "wall": 0.00539
+                    },
+                    "tempest": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00292
+                    },
+                    "webmozarts-assert": {
+                        "mb": -1.0e-5,
+                        "wall": 0.01845
+                    },
+                    "wordpress": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00468
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": 0.00123
             }
         }
     ],
