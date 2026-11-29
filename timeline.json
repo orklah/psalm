@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T23:12:15Z",
+    "generated_at": "2026-11-29T23:17:38Z",
     "start": "7.0.0",
     "noise": {
         "n": 4,
@@ -27166,6 +27166,76 @@
                 },
                 "mb": -2.0e-5,
                 "wall": -0.00287
+            }
+        },
+        {
+            "sha": "3c6ed2ec0b0814e9a49717335dc9c1ae38f02ad9",
+            "parent": "8759576d3068902973351d3c42b6790f54bdacc5",
+            "time": 1795993498,
+            "subject": "Fix: boolean-variable narrowing kept after reassignment in an elseif condition, a reference binding, or an && before ||",
+            "pr": 12291,
+            "relevant": true,
+            "index": 1445,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": -0.08516
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00028,
+                        "wall": -0.03463
+                    },
+                    "drupal": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00849
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00707
+                    },
+                    "laravel": {
+                        "mb": 0.00018,
+                        "wall": 0.02526
+                    },
+                    "monolog": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "php-parser": {
+                        "mb": 7.0e-5,
+                        "wall": 0.00452
+                    },
+                    "phpunit": {
+                        "mb": -0.00029,
+                        "wall": -0.02358
+                    },
+                    "psl": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00083
+                    },
+                    "symfony": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00903
+                    },
+                    "tempest": {
+                        "mb": 0.00012,
+                        "wall": 0.00695
+                    },
+                    "webmozarts-assert": {
+                        "mb": -1.0e-5,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00523
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": -0.00832
             }
         }
     ],
