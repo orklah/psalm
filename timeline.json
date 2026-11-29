@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T20:40:12Z",
+    "generated_at": "2026-11-29T20:49:14Z",
     "start": "7.0.0",
     "noise": {
         "n": 4,
@@ -25970,6 +25970,88 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00137
+            }
+        },
+        {
+            "sha": "e176f95ece2b0e6d47112a6b96cb582fd1c1c449",
+            "parent": "f122213b0d88408dec37d084afa477ee00ad6da1",
+            "time": 1795984505,
+            "subject": "Remove Context::$fully_assigned_var_ids",
+            "pr": 15326,
+            "relevant": true,
+            "index": 1442,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "82aef43f7c0142f094cf4caeb8105b0123f64a80",
+            "parent": "e176f95ece2b0e6d47112a6b96cb582fd1c1c449",
+            "time": 1795984526,
+            "subject": "Keep the references an if/else rebinds in its IfScope",
+            "pr": 15329,
+            "relevant": true,
+            "index": 1443,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00011,
+                        "wall": 0.01218
+                    },
+                    "drupal": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00195
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00358
+                    },
+                    "monolog": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01454
+                    },
+                    "php-parser": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00842
+                    },
+                    "phpunit": {
+                        "mb": 0.0,
+                        "wall": -0.00061
+                    },
+                    "psl": {
+                        "mb": -0.0,
+                        "wall": -0.00654
+                    },
+                    "symfony": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01302
+                    },
+                    "tempest": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00429
+                    },
+                    "webmozarts-assert": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00274
+                    },
+                    "wordpress": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00164
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": 0.00063
             }
         }
     ],
