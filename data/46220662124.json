@@ -1,0 +1,676 @@
+{
+    "schema": 1,
+    "kind": "span",
+    "why": "32 steps",
+    "base": "f9c2a56b71efcadd0c05658f6fb5b38bf9b0ee29",
+    "head": "306b998fcd46b5ac90d9edb3b000f698ff0b631b",
+    "run_id": "46220662124",
+    "run_url": "https://github.com/orklah/psalm/actions/runs/46220662124",
+    "measured_at": "2026-11-29T03:34:36Z",
+    "harness": "a04057e888a9dbe29d4f9213b78385d56dc4f37a",
+    "corpus": "82b4a0950a84b832",
+    "php": "8.5",
+    "deps_changed": true,
+    "verdict": "pass",
+    "total_wall_delta": 0.34969091300815386,
+    "projects": {
+        "laravel": {
+            "ref": "1449bf241017087fbd38c118ecaabef3f6797fdc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -1.0421261193141689,
+            "wall_delta": -0.24038461538461023,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1713.996,
+                "wall": 66.56,
+                "cpu": 66.48
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1696.134,
+                "wall": 66.4,
+                "cpu": 66.31
+            },
+            "issues": {
+                "base": 26057,
+                "head": 26024,
+                "added": 126,
+                "removed": 159,
+                "types": {
+                    "FalsableReturnStatement": {
+                        "added": 18,
+                        "removed": 18
+                    },
+                    "ImplicitToStringCast": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "InvalidFalsableReturnType": {
+                        "added": 16,
+                        "removed": 16
+                    },
+                    "InvalidNullableReturnType": {
+                        "added": 9,
+                        "removed": 9
+                    },
+                    "InvalidReturnType": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "InvalidStringClass": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MixedArgument": {
+                        "added": 74,
+                        "removed": 74
+                    },
+                    "MixedAssignment": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "MixedMethodCall": {
+                        "added": 0,
+                        "removed": 9
+                    },
+                    "MixedReturnStatement": {
+                        "added": 0,
+                        "removed": 9
+                    },
+                    "MixedReturnTypeCoercion": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "PossiblyInvalidArgument": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "TaintedCallable": {
+                        "added": 0,
+                        "removed": 3
+                    },
+                    "TooManyArguments": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "TypeDoesNotContainNull": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "UndefinedDocblockClass": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "UndefinedInterfaceMethod": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "UndefinedMagicMethod": {
+                        "added": 0,
+                        "removed": 15
+                    }
+                }
+            }
+        },
+        "symfony": {
+            "ref": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.000935939613179062,
+            "wall_delta": 0.9760541384695471,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3632.713,
+                "wall": 153.68,
+                "cpu": 152.95
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3632.679,
+                "wall": 155.18,
+                "cpu": 154.59
+            },
+            "issues": {
+                "base": 51595,
+                "head": 51571,
+                "added": 81,
+                "removed": 105,
+                "types": {
+                    "DocblockTypeContradiction": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "FalsableReturnStatement": {
+                        "added": 14,
+                        "removed": 14
+                    },
+                    "ImplicitToStringCast": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "InvalidFalsableReturnType": {
+                        "added": 8,
+                        "removed": 8
+                    },
+                    "InvalidNullableReturnType": {
+                        "added": 2,
+                        "removed": 2
+                    },
+                    "InvalidStringClass": {
+                        "added": 7,
+                        "removed": 0
+                    },
+                    "MismatchingDocblockPropertyType": {
+                        "added": 2,
+                        "removed": 2
+                    },
+                    "MixedArgument": {
+                        "added": 47,
+                        "removed": 47
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 27
+                    },
+                    "TypeDoesNotContainType": {
+                        "added": 0,
+                        "removed": 2
+                    }
+                }
+            }
+        },
+        "doctrine-orm": {
+            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.06456618161216036,
+            "wall_delta": -0.8953168044077068,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 391.846,
+                "wall": 14.52,
+                "cpu": 14.46
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 392.099,
+                "wall": 14.39,
+                "cpu": 14.34
+            },
+            "issues": {
+                "base": 3536,
+                "head": 3536,
+                "added": 12,
+                "removed": 12,
+                "types": {
+                    "InvalidNullableReturnType": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "MixedArgument": {
+                        "added": 11,
+                        "removed": 11
+                    }
+                }
+            }
+        },
+        "psl": {
+            "ref": "f537759b58ba36c8093505004e1bff7578238736",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.0780765755932458,
+            "wall_delta": -0.5646527385657901,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 627.589,
+                "wall": 17.71,
+                "cpu": 17.66
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 628.079,
+                "wall": 17.61,
+                "cpu": 17.56
+            },
+            "issues": {
+                "base": 1338,
+                "head": 1337,
+                "added": 8,
+                "removed": 9,
+                "types": {
+                    "MixedArgument": {
+                        "added": 8,
+                        "removed": 8
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "phpunit": {
+            "ref": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.08714661939299755,
+            "wall_delta": 2.17955371043073,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 469.324,
+                "wall": 19.27,
+                "cpu": 19.18
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 469.733,
+                "wall": 19.69,
+                "cpu": 19.62
+            },
+            "issues": {
+                "base": 1612,
+                "head": 1611,
+                "added": 5,
+                "removed": 6,
+                "types": {
+                    "InvalidStringClass": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "MixedArgument": {
+                        "added": 3,
+                        "removed": 3
+                    },
+                    "TypeDoesNotContainType": {
+                        "added": 0,
+                        "removed": 3
+                    }
+                }
+            }
+        },
+        "php-parser": {
+            "ref": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.06015909700763025,
+            "wall_delta": 1.384311140408707,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 231.054,
+                "wall": 15.17,
+                "cpu": 15.1
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 231.193,
+                "wall": 15.38,
+                "cpu": 15.31
+            },
+            "issues": {
+                "base": 17168,
+                "head": 17168,
+                "added": 4,
+                "removed": 4,
+                "types": {
+                    "MixedArgument": {
+                        "added": 4,
+                        "removed": 4
+                    }
+                }
+            }
+        },
+        "tempest": {
+            "ref": "8fe1705c919fd032498f3f6d6853c046294b9615",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.07750142631998548,
+            "wall_delta": 1.236429433051881,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 885.145,
+                "wall": 33.16,
+                "cpu": 33.07
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 885.831,
+                "wall": 33.57,
+                "cpu": 33.46
+            },
+            "issues": {
+                "base": 4911,
+                "head": 4911,
+                "added": 13,
+                "removed": 13,
+                "types": {
+                    "ImplicitToStringCast": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "MixedArgument": {
+                        "added": 12,
+                        "removed": 12
+                    }
+                }
+            }
+        },
+        "amphp-amp": {
+            "ref": "73c38b323ff8d790abf0f76c56fcc892bda4111a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.11996713229252323,
+            "wall_delta": 1.3513513513513424,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 60.85,
+                "wall": 2.22,
+                "cpu": 2.14
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 60.923,
+                "wall": 2.25,
+                "cpu": 2.18
+            },
+            "issues": {
+                "base": 32,
+                "head": 32,
+                "added": 2,
+                "removed": 2,
+                "types": {
+                    "MixedArgument": {
+                        "added": 2,
+                        "removed": 2
+                    }
+                }
+            }
+        },
+        "webmozarts-assert": {
+            "ref": "8a163706bbcac613733dba03f51e13b5eb1bb819",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.4148988706532082,
+            "wall_delta": 0.3853564547206083,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 277.417,
+                "wall": 5.19,
+                "cpu": 5.1
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 278.568,
+                "wall": 5.21,
+                "cpu": 5.15
+            },
+            "issues": {
+                "base": 577,
+                "head": 577,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "guzzle-promises": {
+            "ref": "094d0ec418eb3b1411ea271a180ec95cae6ae933",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.11099384984897549,
+            "wall_delta": -0.8810572687224677,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 54.958,
+                "wall": 2.27,
+                "cpu": 2.21
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 55.019,
+                "wall": 2.25,
+                "cpu": 2.18
+            },
+            "issues": {
+                "base": 162,
+                "head": 161,
+                "added": 4,
+                "removed": 5,
+                "types": {
+                    "MixedArgument": {
+                        "added": 4,
+                        "removed": 4
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "monolog": {
+            "ref": "d7059e4c691d05ea1222b5124bed0f961be46e15",
+            "verdict": "pass",
+            "notes": [
+                "drift: same issue count, weight changed"
+            ],
+            "mb_delta": -0.13339698025854121,
+            "wall_delta": 2.4549918166939353,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 152.927,
+                "wall": 6.11,
+                "cpu": 6.04
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 152.723,
+                "wall": 6.26,
+                "cpu": 6.19
+            },
+            "issues": {
+                "base": 914,
+                "head": 914,
+                "added": 6,
+                "removed": 6,
+                "types": {
+                    "InvalidStringClass": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MixedArgument": {
+                        "added": 5,
+                        "removed": 5
+                    },
+                    "TypeDoesNotContainType": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "drupal": {
+            "ref": "2d587c53511e71c16663b4b9d5ef12e67f18e1be",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.03184923765504372,
+            "wall_delta": -0.9709323362682338,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 4737.947,
+                "wall": 165.82,
+                "cpu": 165.27
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 4739.456,
+                "wall": 164.21,
+                "cpu": 163.68
+            },
+            "issues": {
+                "base": 98428,
+                "head": 98412,
+                "added": 121,
+                "removed": 137,
+                "types": {
+                    "FalsableReturnStatement": {
+                        "added": 2,
+                        "removed": 2
+                    },
+                    "ImplicitToStringCast": {
+                        "added": 7,
+                        "removed": 7
+                    },
+                    "InvalidFalsableReturnType": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "InvalidNullableReturnType": {
+                        "added": 8,
+                        "removed": 8
+                    },
+                    "InvalidReturnType": {
+                        "added": 6,
+                        "removed": 6
+                    },
+                    "InvalidStringClass": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "InvalidToString": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "MismatchingDocblockPropertyType": {
+                        "added": 15,
+                        "removed": 15
+                    },
+                    "MixedArgument": {
+                        "added": 79,
+                        "removed": 79
+                    },
+                    "NullArrayAccess": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "PossiblyNullArgument": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 15
+                    },
+                    "TypeDoesNotContainType": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "wordpress": {
+            "ref": "97382397b2bd7c85aef6d4cd1c10bafd397957fc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.0058788512033076945,
+            "wall_delta": 1.3666306164585593,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2024.205,
+                "wall": 101.71,
+                "cpu": 101.47
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2024.086,
+                "wall": 103.1,
+                "cpu": 102.96
+            },
+            "issues": {
+                "base": 142582,
+                "head": 142578,
+                "added": 370,
+                "removed": 374,
+                "types": {
+                    "DocblockTypeContradiction": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "FalsableReturnStatement": {
+                        "added": 2,
+                        "removed": 2
+                    },
+                    "InvalidFalsableReturnType": {
+                        "added": 4,
+                        "removed": 4
+                    },
+                    "InvalidNullableReturnType": {
+                        "added": 8,
+                        "removed": 8
+                    },
+                    "InvalidReturnType": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "InvalidStringClass": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MissingReturnType": {
+                        "added": 2,
+                        "removed": 2
+                    },
+                    "MixedArgument": {
+                        "added": 348,
+                        "removed": 348
+                    },
+                    "MixedArrayOffset": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MixedArrayTypeCoercion": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "ParadoxicalCondition": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "PossiblyNullArrayAccess": {
+                        "added": 0,
+                        "removed": 9
+                    }
+                }
+            }
+        }
+    }
+}
