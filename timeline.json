@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-29T14:33:46Z",
+    "generated_at": "2026-11-29T14:45:18Z",
     "start": "7.0.0",
     "noise": {
         "n": 3,
@@ -23046,6 +23046,76 @@
                 },
                 "mb": 0.0,
                 "wall": -0.00444
+            }
+        },
+        {
+            "sha": "49b269e2cb6991f69ecd50947be4d5961b4d7ef1",
+            "parent": "27de7066a5c2a44c088a3e198e904b55c85be82a",
+            "time": 1795962262,
+            "subject": "Bind static to the class of a receiver that isn't late static",
+            "pr": 15431,
+            "relevant": true,
+            "index": 1440,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.0125
+                    },
+                    "doctrine-orm": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00224
+                    },
+                    "drupal": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00523
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0113
+                    },
+                    "laravel": {
+                        "mb": 0.0001,
+                        "wall": 0.00944
+                    },
+                    "monolog": {
+                        "mb": -0.0001,
+                        "wall": -0.01218
+                    },
+                    "php-parser": {
+                        "mb": 1.0e-5,
+                        "wall": 0.0
+                    },
+                    "phpunit": {
+                        "mb": 7.0e-5,
+                        "wall": -0.00248
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": 0.0031
+                    },
+                    "symfony": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01147
+                    },
+                    "tempest": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00176
+                    },
+                    "webmozarts-assert": {
+                        "mb": 1.0e-5,
+                        "wall": -0.02176
+                    },
+                    "wordpress": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00573
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": -0.00105
             }
         }
     ],
