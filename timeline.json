@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T22:16:24Z",
+    "generated_at": "2026-11-30T22:21:46Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -37646,6 +37646,100 @@
                 },
                 "mb": 0.0001,
                 "wall": 0.00609
+            }
+        },
+        {
+            "sha": "a65052e8a132893a74b880f06547379838b37d2f",
+            "parent": "53a227e6a10a38f39d5403df8062a315ed6978fb",
+            "time": 1796076672,
+            "subject": "Fix false PossiblyUndefinedVariable after a try for a variable a while (true) loop in it defines",
+            "pr": 15340,
+            "relevant": true,
+            "index": 1479,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "a37506631deba661a295ddfdd03e4d298ff3f316",
+            "parent": "a65052e8a132893a74b880f06547379838b37d2f",
+            "time": 1796076685,
+            "subject": "fix(loops): keep arithmetic exact on a variable the same pass assigned a value the loop doesn't change",
+            "pr": 15422,
+            "relevant": true,
+            "index": 1480,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d131f535a8fa3549dc35874e74927a811d5e755f",
+            "parent": "a37506631deba661a295ddfdd03e4d298ff3f316",
+            "time": 1796076714,
+            "subject": "fix(cache): the analysis PHP version is part of the cache hash",
+            "pr": 15317,
+            "relevant": true,
+            "index": 1481,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.0059
+                    },
+                    "doctrine-orm": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00986
+                    },
+                    "drupal": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00404
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.00542
+                    },
+                    "laravel": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00863
+                    },
+                    "monolog": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01021
+                    },
+                    "php-parser": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00975
+                    },
+                    "phpunit": {
+                        "mb": 0.0001,
+                        "wall": 0.01199
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": 0.00128
+                    },
+                    "symfony": {
+                        "mb": 8.0e-5,
+                        "wall": 0.01654
+                    },
+                    "tempest": {
+                        "mb": 3.0e-5,
+                        "wall": 0.01185
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00015,
+                        "wall": 0.00961
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.004
+                    }
+                },
+                "mb": 3.0e-5,
+                "wall": 0.00397
             }
         }
     ],
