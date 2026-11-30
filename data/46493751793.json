@@ -1,0 +1,382 @@
+{
+    "schema": 1,
+    "kind": "step",
+    "why": "new merge",
+    "base": "6352f8ca3d815176abbc7f8c56fe12dbd6a47bae",
+    "head": "d982eea43ed76cc50e5ab3bc0e4de818cc734084",
+    "run_id": "46493751793",
+    "run_url": "https://github.com/orklah/psalm/actions/runs/46493751793",
+    "measured_at": "2026-11-30T19:32:02Z",
+    "harness": "be91d660c7a8ac29636d493b3ea5480b1c67e9ca",
+    "corpus": "82b4a0950a84b832",
+    "php": "8.5",
+    "deps_changed": false,
+    "verdict": "pass",
+    "total_wall_delta": -0.4946163381377208,
+    "projects": {
+        "laravel": {
+            "ref": "1449bf241017087fbd38c118ecaabef3f6797fdc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.0012225529907348204,
+            "wall_delta": 0.06885274119975755,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1799.513,
+                "wall": 116.19,
+                "cpu": 116.03
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1799.535,
+                "wall": 116.27,
+                "cpu": 116.07
+            },
+            "issues": {
+                "base": 25828,
+                "head": 25828,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "symfony": {
+            "ref": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.00013894207282979818,
+            "wall_delta": -0.11484098939930183,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3598.622,
+                "wall": 226.4,
+                "cpu": 226.17
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3598.627,
+                "wall": 226.14,
+                "cpu": 225.86
+            },
+            "issues": {
+                "base": 52450,
+                "head": 52450,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "doctrine-orm": {
+            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.003550968230671031,
+            "wall_delta": -0.2767017155506403,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 337.936,
+                "wall": 18.07,
+                "cpu": 18
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 337.924,
+                "wall": 18.02,
+                "cpu": 17.95
+            },
+            "issues": {
+                "base": 3352,
+                "head": 3352,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "psl": {
+            "ref": "f537759b58ba36c8093505004e1bff7578238736",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.00417366960269351,
+            "wall_delta": 0.737527114967454,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 622.953,
+                "wall": 23.05,
+                "cpu": 22.98
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 622.979,
+                "wall": 23.22,
+                "cpu": 23.15
+            },
+            "issues": {
+                "base": 1296,
+                "head": 1296,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "phpunit": {
+            "ref": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.006218132073122195,
+            "wall_delta": 1.2126461671719408,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 434.214,
+                "wall": 23.09,
+                "cpu": 23.02
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 434.241,
+                "wall": 23.37,
+                "cpu": 23.29
+            },
+            "issues": {
+                "base": 1575,
+                "head": 1575,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "php-parser": {
+            "ref": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.007009335558793489,
+            "wall_delta": -0.1253132832080285,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 228.267,
+                "wall": 15.96,
+                "cpu": 15.9
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 228.251,
+                "wall": 15.94,
+                "cpu": 15.86
+            },
+            "issues": {
+                "base": 17032,
+                "head": 17032,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "tempest": {
+            "ref": "8fe1705c919fd032498f3f6d6853c046294b9615",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.006445804982713125,
+            "wall_delta": -1.7639077340569904,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 915.324,
+                "wall": 44.22,
+                "cpu": 44.13
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 915.265,
+                "wall": 43.44,
+                "cpu": 43.34
+            },
+            "issues": {
+                "base": 5505,
+                "head": 5505,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "amphp-amp": {
+            "ref": "73c38b323ff8d790abf0f76c56fcc892bda4111a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.002078267556160337,
+            "wall_delta": -0.6369426751592362,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 48.117,
+                "wall": 1.57,
+                "cpu": 1.51
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 48.116,
+                "wall": 1.56,
+                "cpu": 1.5
+            },
+            "issues": {
+                "base": 30,
+                "head": 30,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "webmozarts-assert": {
+            "ref": "8a163706bbcac613733dba03f51e13b5eb1bb819",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.002481380782062099,
+            "wall_delta": -1.1999999999999922,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 282.101,
+                "wall": 5,
+                "cpu": 4.94
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 282.094,
+                "wall": 4.94,
+                "cpu": 4.88
+            },
+            "issues": {
+                "base": 576,
+                "head": 576,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "guzzle-promises": {
+            "ref": "094d0ec418eb3b1411ea271a180ec95cae6ae933",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0,
+            "wall_delta": 1.1627906976744196,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 46.429,
+                "wall": 1.72,
+                "cpu": 1.66
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 46.429,
+                "wall": 1.74,
+                "cpu": 1.68
+            },
+            "issues": {
+                "base": 148,
+                "head": 148,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "monolog": {
+            "ref": "d7059e4c691d05ea1222b5124bed0f961be46e15",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.019341112758698296,
+            "wall_delta": 1.7322834645669343,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 139.599,
+                "wall": 6.35,
+                "cpu": 6.29
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 139.626,
+                "wall": 6.46,
+                "cpu": 6.4
+            },
+            "issues": {
+                "base": 937,
+                "head": 937,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "drupal": {
+            "ref": "2d587c53511e71c16663b4b9d5ef12e67f18e1be",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.0033620014407508485,
+            "wall_delta": -1.2829484487986937,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 5086.256,
+                "wall": 214.35,
+                "cpu": 213.2
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 5086.085,
+                "wall": 211.6,
+                "cpu": 210.66
+            },
+            "issues": {
+                "base": 97865,
+                "head": 97865,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "wordpress": {
+            "ref": "97382397b2bd7c85aef6d4cd1c10bafd397957fc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": -0.004635007918962849,
+            "wall_delta": -0.6304673339112595,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2028.044,
+                "wall": 126.89,
+                "cpu": 126.72
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2027.95,
+                "wall": 126.09,
+                "cpu": 125.81
+            },
+            "issues": {
+                "base": 143503,
+                "head": 143503,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        }
+    }
+}
