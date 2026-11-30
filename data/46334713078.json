@@ -1,0 +1,354 @@
+{
+    "schema": 1,
+    "kind": "step",
+    "why": "inside an unexplained span",
+    "base": "3e18fa0e43480ec19213d4161fdf435bd6395fe1",
+    "head": "47d003917382b7d14c80921d4a70e3a1a2c68c28",
+    "run_id": "46334713078",
+    "run_url": "https://github.com/orklah/psalm/actions/runs/46334713078",
+    "measured_at": "2026-11-30T01:31:11Z",
+    "harness": "a269933bc8bcd14d304a23c7ecb4a32efe8989c5",
+    "corpus": "82b4a0950a84b832",
+    "php": "8.5",
+    "deps_changed": false,
+    "verdict": "fail",
+    "total_wall_delta": 0.3057384760112781,
+    "projects": {
+        "laravel": {
+            "ref": "1449bf241017087fbd38c118ecaabef3f6797fdc",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1767.698,
+                "wall": 107.34,
+                "cpu": 107.17
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 18.06,
+                "cpu": 17.98
+            },
+            "issues": null
+        },
+        "symfony": {
+            "ref": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3689.034,
+                "wall": 309.1,
+                "cpu": 308.11
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 52.36,
+                "cpu": 52.16
+            },
+            "issues": null
+        },
+        "doctrine-orm": {
+            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.0013021070696589397,
+            "wall_delta": -0.05878894767784575,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 383.993,
+                "wall": 17.01,
+                "cpu": 16.94
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 383.998,
+                "wall": 17,
+                "cpu": 16.93
+            },
+            "issues": {
+                "base": 3453,
+                "head": 3453,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "psl": {
+            "ref": "f537759b58ba36c8093505004e1bff7578238736",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 620.711,
+                "wall": 18.83,
+                "cpu": 18.76
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 9.17,
+                "cpu": 9.1
+            },
+            "issues": null
+        },
+        "phpunit": {
+            "ref": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.005109684012493493,
+            "wall_delta": 0.5385996409335718,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 430.555,
+                "wall": 16.71,
+                "cpu": 16.5
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 430.577,
+                "wall": 16.8,
+                "cpu": 16.59
+            },
+            "issues": {
+                "base": 1590,
+                "head": 1590,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "php-parser": {
+            "ref": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 226.995,
+                "wall": 10.44,
+                "cpu": 10.37
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 3.25,
+                "cpu": 3.18
+            },
+            "issues": null
+        },
+        "tempest": {
+            "ref": "8fe1705c919fd032498f3f6d6853c046294b9615",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 892.89,
+                "wall": 29.64,
+                "cpu": 29.55
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 10.36,
+                "cpu": 10.29
+            },
+            "issues": null
+        },
+        "amphp-amp": {
+            "ref": "73c38b323ff8d790abf0f76c56fcc892bda4111a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.008478887569946122,
+            "wall_delta": 0,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 47.176,
+                "wall": 1.06,
+                "cpu": 1.01
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 47.18,
+                "wall": 1.06,
+                "cpu": 1
+            },
+            "issues": {
+                "base": 31,
+                "head": 31,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "webmozarts-assert": {
+            "ref": "8a163706bbcac613733dba03f51e13b5eb1bb819",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.0025533839632914585,
+            "wall_delta": -0.7092198581560291,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 274.146,
+                "wall": 2.82,
+                "cpu": 2.76
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 274.153,
+                "wall": 2.8,
+                "cpu": 2.75
+            },
+            "issues": {
+                "base": 576,
+                "head": 576,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "guzzle-promises": {
+            "ref": "094d0ec418eb3b1411ea271a180ec95cae6ae933",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.01319290221860689,
+            "wall_delta": 0,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 45.479,
+                "wall": 1.08,
+                "cpu": 1.03
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 45.485,
+                "wall": 1.08,
+                "cpu": 1.04
+            },
+            "issues": {
+                "base": 155,
+                "head": 155,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "monolog": {
+            "ref": "d7059e4c691d05ea1222b5124bed0f961be46e15",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.008955290711125049,
+            "wall_delta": 1.822916666666674,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 133.999,
+                "wall": 3.84,
+                "cpu": 3.78
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 134.011,
+                "wall": 3.91,
+                "cpu": 3.86
+            },
+            "issues": {
+                "base": 918,
+                "head": 918,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "drupal": {
+            "ref": "2d587c53511e71c16663b4b9d5ef12e67f18e1be",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 4789.771,
+                "wall": 199.87,
+                "cpu": 198.88
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 15.6,
+                "cpu": 15.46
+            },
+            "issues": null
+        },
+        "wordpress": {
+            "ref": "97382397b2bd7c85aef6d4cd1c10bafd397957fc",
+            "verdict": "fail",
+            "notes": [
+                "head crashed (Psalm exited with code 1)"
+            ],
+            "mb_delta": null,
+            "wall_delta": null,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2019.935,
+                "wall": 106.98,
+                "cpu": 106.8
+            },
+            "head": {
+                "status": "crash",
+                "reason": "Psalm exited with code 1",
+                "psalm_mb": null,
+                "wall": 7.21,
+                "cpu": 7.16
+            },
+            "issues": null
+        }
+    }
+}
