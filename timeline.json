@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T13:17:41Z",
+    "generated_at": "2026-11-30T13:24:13Z",
     "start": "7.0.0",
     "noise": {
         "n": 7,
@@ -33856,6 +33856,76 @@
                 },
                 "mb": -3.0e-5,
                 "wall": -0.00692
+            }
+        },
+        {
+            "sha": "ce88a9a2600632afa7af8da767ce1d14e46a9213",
+            "parent": "57b980e3d9fa2266bc0848db1c6543a13a1c8b0c",
+            "time": 1796044484,
+            "subject": "Keep what __get() returns on a read of a magic property a sealed class doesn't define",
+            "pr": 15204,
+            "relevant": true,
+            "index": 1458,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00612
+                    },
+                    "drupal": {
+                        "mb": -0.00013,
+                        "wall": -0.00017
+                    },
+                    "guzzle-promises": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 0.00235,
+                        "wall": 0.00762
+                    },
+                    "monolog": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00797
+                    },
+                    "php-parser": {
+                        "mb": 0.00025,
+                        "wall": 0.0188
+                    },
+                    "phpunit": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00168
+                    },
+                    "psl": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00309
+                    },
+                    "symfony": {
+                        "mb": -0.0,
+                        "wall": 0.00561
+                    },
+                    "tempest": {
+                        "mb": 8.0e-5,
+                        "wall": 0.01484
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": 7.0e-5,
+                        "wall": -0.00401
+                    }
+                },
+                "mb": 0.0002,
+                "wall": 0.00354
             }
         }
     ],
