@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T21:01:29Z",
+    "generated_at": "2026-11-30T21:06:55Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -36970,6 +36970,88 @@
                 },
                 "mb": -1.0e-5,
                 "wall": -0.00124
+            }
+        },
+        {
+            "sha": "73e44f0e29e2e4c0e27a2e88e9a18f9556c4fdd8",
+            "parent": "be91d660c7a8ac29636d493b3ea5480b1c67e9ca",
+            "time": 1796072264,
+            "subject": "fix(taint): an unpacked array of unknown shape keeps its taint in the parameters it fills",
+            "pr": 15035,
+            "relevant": true,
+            "index": 1471,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "55885bfc5921939244fb9e1e713f960a35751095",
+            "parent": "73e44f0e29e2e4c0e27a2e88e9a18f9556c4fdd8",
+            "time": 1796072325,
+            "subject": "Fix taint flows of @psalm-taint-specialize objects through temporary receivers and callables",
+            "pr": 15494,
+            "relevant": true,
+            "index": 1472,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": 0.01136
+                    },
+                    "doctrine-orm": {
+                        "mb": 9.0e-5,
+                        "wall": 0.00043
+                    },
+                    "drupal": {
+                        "mb": -0.00011,
+                        "wall": -0.01933
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01567
+                    },
+                    "laravel": {
+                        "mb": -0.00033,
+                        "wall": -0.0077
+                    },
+                    "monolog": {
+                        "mb": -9.0e-5,
+                        "wall": -0.01744
+                    },
+                    "php-parser": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00459
+                    },
+                    "phpunit": {
+                        "mb": 0.0001,
+                        "wall": -0.00961
+                    },
+                    "psl": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00586
+                    },
+                    "symfony": {
+                        "mb": -0.00102,
+                        "wall": -0.01809
+                    },
+                    "tempest": {
+                        "mb": -0.00041,
+                        "wall": -0.00161
+                    },
+                    "webmozarts-assert": {
+                        "mb": 2.0e-5,
+                        "wall": -0.00526
+                    },
+                    "wordpress": {
+                        "mb": -0.00013,
+                        "wall": -0.0175
+                    }
+                },
+                "mb": -0.00015,
+                "wall": -0.00853
             }
         }
     ],
