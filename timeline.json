@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T10:44:23Z",
+    "generated_at": "2026-11-30T10:50:31Z",
     "start": "7.0.0",
     "noise": {
         "n": 6,
@@ -32590,6 +32590,76 @@
                 },
                 "mb": -5.0e-5,
                 "wall": -0.00929
+            }
+        },
+        {
+            "sha": "e11ccdbe3edab93053e15688f8220af91d15853d",
+            "parent": "cd2b9e31a709d493cd7545c91eacdb5c9eddb1ea",
+            "time": 1796035316,
+            "subject": "Avoid copying unchanged tokens during type qualification (#15472)",
+            "pr": null,
+            "relevant": true,
+            "index": 1454,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01011
+                    },
+                    "drupal": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00981
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00158
+                    },
+                    "monolog": {
+                        "mb": -8.0e-5,
+                        "wall": 0.01114
+                    },
+                    "php-parser": {
+                        "mb": -3.0e-5,
+                        "wall": 0.00661
+                    },
+                    "phpunit": {
+                        "mb": -0.00041,
+                        "wall": -0.01061
+                    },
+                    "psl": {
+                        "mb": -0.00011,
+                        "wall": -0.01144
+                    },
+                    "symfony": {
+                        "mb": -2.0e-5,
+                        "wall": 0.00044
+                    },
+                    "tempest": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00097
+                    },
+                    "webmozarts-assert": {
+                        "mb": -0.00031,
+                        "wall": 0.00211
+                    },
+                    "wordpress": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00814
+                    }
+                },
+                "mb": -7.0e-5,
+                "wall": 0.00207
             }
         }
     ],
