@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T21:22:34Z",
+    "generated_at": "2026-11-30T21:28:59Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -37226,6 +37226,88 @@
                 },
                 "mb": -0.00015,
                 "wall": -0.00853
+            }
+        },
+        {
+            "sha": "81829f7049ab321739be6f30d5537a0a2d0fd16b",
+            "parent": "55885bfc5921939244fb9e1e713f960a35751095",
+            "time": 1796073628,
+            "subject": "fix(language-server): analyze a pending file before a request reads its analysis",
+            "pr": 15491,
+            "relevant": true,
+            "index": 1473,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8781723dfffb3257eeab1a59b16924bc5c1c00ac",
+            "parent": "81829f7049ab321739be6f30d5537a0a2d0fd16b",
+            "time": 1796073639,
+            "subject": "Compare the type params of every generic part of an intersection",
+            "pr": 15308,
+            "relevant": true,
+            "index": 1474,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.00647
+                    },
+                    "doctrine-orm": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00824
+                    },
+                    "drupal": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00324
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00284
+                    },
+                    "monolog": {
+                        "mb": 0.0,
+                        "wall": -0.00322
+                    },
+                    "php-parser": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00654
+                    },
+                    "phpunit": {
+                        "mb": -0.00018,
+                        "wall": -0.01775
+                    },
+                    "psl": {
+                        "mb": 1.0e-5,
+                        "wall": -0.0074
+                    },
+                    "symfony": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01161
+                    },
+                    "tempest": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01336
+                    },
+                    "webmozarts-assert": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00203
+                    },
+                    "wordpress": {
+                        "mb": 0.00014,
+                        "wall": 0.02018
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": -0.00105
             }
         }
     ],
