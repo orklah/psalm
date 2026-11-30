@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T22:03:03Z",
+    "generated_at": "2026-11-30T22:09:35Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -37518,6 +37518,76 @@
                 },
                 "mb": -0.0,
                 "wall": -0.0019
+            }
+        },
+        {
+            "sha": "53a227e6a10a38f39d5403df8062a315ed6978fb",
+            "parent": "79a60d7e4fd328f44fca77c76d8cae5f2793e7a4",
+            "time": 1796075962,
+            "subject": "Report a negated array_is_list() of a docblock list over a native array as DocblockTypeContradiction",
+            "pr": 15362,
+            "relevant": true,
+            "index": 1478,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 8.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00013,
+                        "wall": 0.01326
+                    },
+                    "drupal": {
+                        "mb": 0.00023,
+                        "wall": 0.01735
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.00011,
+                        "wall": 0.00778
+                    },
+                    "laravel": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00439
+                    },
+                    "monolog": {
+                        "mb": 5.0e-5,
+                        "wall": -0.0021
+                    },
+                    "php-parser": {
+                        "mb": 4.0e-5,
+                        "wall": 0.01164
+                    },
+                    "phpunit": {
+                        "mb": 0.00016,
+                        "wall": 0.01004
+                    },
+                    "psl": {
+                        "mb": 8.0e-5,
+                        "wall": 0.00439
+                    },
+                    "symfony": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01048
+                    },
+                    "tempest": {
+                        "mb": 9.0e-5,
+                        "wall": 0.01215
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00021,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": -0.0,
+                        "wall": -0.00137
+                    }
+                },
+                "mb": 0.0001,
+                "wall": 0.00609
             }
         }
     ],
