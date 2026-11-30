@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T22:27:07Z",
+    "generated_at": "2026-11-30T22:32:39Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -37798,6 +37798,88 @@
                 },
                 "mb": 3.0e-5,
                 "wall": 0.00397
+            }
+        },
+        {
+            "sha": "65ef517e9299bdf75921ed303c5a6ef9cc04af76",
+            "parent": "d131f535a8fa3549dc35874e74927a811d5e755f",
+            "time": 1796077355,
+            "subject": "fix(isset): read the receiver of a call under isset(), empty() or ?? as anywhere else",
+            "pr": 15458,
+            "relevant": true,
+            "index": 1482,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "ed8aeaba9d1851142111fb6d80a53a94ec180bb3",
+            "parent": "65ef517e9299bdf75921ed303c5a6ef9cc04af76",
+            "time": 1796077610,
+            "subject": "Evaluate defined() of a class constant when scanning conditional declarations",
+            "pr": 15354,
+            "relevant": true,
+            "index": 1483,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0081
+                    },
+                    "doctrine-orm": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00165
+                    },
+                    "drupal": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00631
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00092
+                    },
+                    "monolog": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01581
+                    },
+                    "php-parser": {
+                        "mb": 8.0e-5,
+                        "wall": 0.01024
+                    },
+                    "phpunit": {
+                        "mb": 0.0001,
+                        "wall": 0.00389
+                    },
+                    "psl": {
+                        "mb": -4.0e-5,
+                        "wall": -0.0106
+                    },
+                    "symfony": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00333
+                    },
+                    "tempest": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00595
+                    },
+                    "webmozarts-assert": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00778
+                    },
+                    "wordpress": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00319
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": 0.00276
             }
         }
     ],
