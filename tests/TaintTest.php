@@ -5508,6 +5508,40 @@ final class TaintTest extends TestCase
                     echo $safe->text;',
                 'php_version' => '8.4',
             ],
+            'dontTaintAReadonlyObjectAsTheReceiverOfCallUserFunc' => [
+                'code' => '<?php // --taint-analysis
+                    final readonly class Loader {
+                        public function __construct(private string $p) {}
+                        public function name(): string { return "safe"; }
+                    }
+
+                    $o = new Loader((string) $_GET["x"]);
+                    echo call_user_func([$o, "name"]);',
+                'php_version' => '8.2',
+            ],
+            'dontTaintAReadonlyObjectAsTheReceiverOfAnArrayCallable' => [
+                'code' => '<?php // --taint-analysis
+                    final readonly class Loader {
+                        public function __construct(private string $p) {}
+                        public function name(): string { return "safe"; }
+                    }
+
+                    $o = new Loader((string) $_GET["x"]);
+                    $m = [$o, "name"];
+                    echo $m();',
+                'php_version' => '8.2',
+            ],
+            'dontTaintATaintSpecializedObjectAsTheReceiverOfCallUserFunc' => [
+                'code' => '<?php // --taint-analysis
+                    /** @psalm-taint-specialize */
+                    final class Loader {
+                        public function __construct(private string $p) {}
+                        public function name(): string { return "safe"; }
+                    }
+
+                    $o = new Loader((string) $_GET["x"]);
+                    echo call_user_func([$o, "name"]);',
+            ],
             'dontTaintAContainerWithWhatAnotherOneHolds' => [
                 'code' => '<?php // --taint-analysis
                     $tainted = new SplQueue();
@@ -11879,6 +11913,44 @@ final class TaintTest extends TestCase
 
                     echo (new Cfg((string) $_GET["x"]))->name;',
                 'error_message' => 'TaintedHtml',
+            ],
+            'taintThroughTheThisOfAFirstClassCallableOfAReadonlyObject' => [
+                'code' => '<?php // --taint-analysis
+                    final readonly class Loader {
+                        public function __construct(private string $p) {}
+                        public function find(): string { return $this->p; }
+                    }
+
+                    $f = (new Loader((string) $_GET["x"]))->find(...);
+                    echo $f();',
+                'error_message' => 'TaintedHtml',
+                'php_version' => '8.2',
+            ],
+            'taintThroughTheThisOfAFirstClassCallableOfATaintSpecializedObject' => [
+                'code' => '<?php // --taint-analysis
+                    /** @psalm-taint-specialize */
+                    final class Loader {
+                        public function __construct(private string $p) {}
+                        public function find(): string { return $this->p; }
+                    }
+
+                    $f = (new Loader((string) $_GET["x"]))->find(...);
+                    echo $f();',
+                'error_message' => 'TaintedHtml',
+                'php_version' => '8.1',
+            ],
+            'taintTheMethodNameOfACallableArrayOfAReadonlyObject' => [
+                'code' => '<?php // --taint-analysis
+                    final readonly class Loader {
+                        public function __construct(private string $p) {}
+                        public function name(): string { return "safe"; }
+                    }
+
+                    $o = new Loader("safe");
+                    /** @psalm-suppress MixedArgument */
+                    echo call_user_func([$o, (string) $_GET["m"]]);',
+                'error_message' => 'TaintedCallable',
+                'php_version' => '8.2',
             ],
             'taintAPrivatelyMutablePropertyAcrossInstances' => [
                 'code' => '<?php // --taint-analysis
