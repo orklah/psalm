@@ -1,0 +1,752 @@
+{
+    "schema": 1,
+    "kind": "span",
+    "why": "32 steps",
+    "base": "177a64989e46de4434da1eb6492178d75e70fa83",
+    "head": "f1521c1712fe068239c2159202df66d3c8e0d628",
+    "run_id": "46354070787",
+    "run_url": "https://github.com/orklah/psalm/actions/runs/46354070787",
+    "measured_at": "2026-11-30T04:40:47Z",
+    "harness": "1a5cfe993f8cb566807633682812463c4c73ac50",
+    "corpus": "82b4a0950a84b832",
+    "php": "8.5",
+    "deps_changed": true,
+    "verdict": "pass",
+    "total_wall_delta": 1.1514652130738936,
+    "projects": {
+        "laravel": {
+            "ref": "1449bf241017087fbd38c118ecaabef3f6797fdc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.1849502054970938,
+            "wall_delta": 4.424323490070992,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1773.991,
+                "wall": 97.19,
+                "cpu": 97.04
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 1777.272,
+                "wall": 101.49,
+                "cpu": 101.26
+            },
+            "issues": {
+                "base": 25660,
+                "head": 25751,
+                "added": 92,
+                "removed": 1,
+                "types": {
+                    "MissingExtensionRequirement": {
+                        "added": 30,
+                        "removed": 0
+                    },
+                    "TaintedCallable": {
+                        "added": 31,
+                        "removed": 0
+                    },
+                    "TaintedFile": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "TaintedInclude": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "TaintedSSRF": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "TaintedSql": {
+                        "added": 28,
+                        "removed": 0
+                    },
+                    "TaintedUnserialize": {
+                        "added": 1,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "symfony": {
+            "ref": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.42141828786186936,
+            "wall_delta": 2.0277273905156745,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3641.038,
+                "wall": 308.72,
+                "cpu": 307.78
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 3656.382,
+                "wall": 314.98,
+                "cpu": 313.82
+            },
+            "issues": {
+                "base": 51247,
+                "head": 52421,
+                "added": 1190,
+                "removed": 16,
+                "types": {
+                    "ArgumentTypeCoercion": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "LessSpecificImplementedReturnType": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "LessSpecificReturnStatement": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "MissingExtensionRequirement": {
+                        "added": 1120,
+                        "removed": 0
+                    },
+                    "MixedArrayAssignment": {
+                        "added": 4,
+                        "removed": 1
+                    },
+                    "MoreSpecificReturnType": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "PossiblyInvalidArrayAssignment": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "PossiblyNullArgument": {
+                        "added": 0,
+                        "removed": 4
+                    },
+                    "PossiblyNullArrayAssignment": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "PossiblyUndefinedArrayOffset": {
+                        "added": 1,
+                        "removed": 2
+                    },
+                    "PropertyTypeCoercion": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "RedundantCondition": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "TaintedCallable": {
+                        "added": 19,
+                        "removed": 0
+                    },
+                    "TaintedFile": {
+                        "added": 14,
+                        "removed": 0
+                    },
+                    "TaintedHeader": {
+                        "added": 5,
+                        "removed": 0
+                    },
+                    "TaintedHtml": {
+                        "added": 8,
+                        "removed": 0
+                    },
+                    "TaintedTextWithQuotes": {
+                        "added": 8,
+                        "removed": 0
+                    },
+                    "TaintedXpath": {
+                        "added": 6,
+                        "removed": 0
+                    },
+                    "TypeDoesNotContainType": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "doctrine-orm": {
+            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
+            "verdict": "pass",
+            "notes": [
+                "drift: same issue count, weight changed"
+            ],
+            "mb_delta": 0.18812599186539222,
+            "wall_delta": 0.4452359750667759,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 380.596,
+                "wall": 22.46,
+                "cpu": 22.34
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 381.312,
+                "wall": 22.56,
+                "cpu": 22.45
+            },
+            "issues": {
+                "base": 3481,
+                "head": 3481,
+                "added": 6,
+                "removed": 6,
+                "types": {
+                    "InvalidReturnType": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MissingExtensionRequirement": {
+                        "added": 5,
+                        "removed": 0
+                    },
+                    "MixedMethodCall": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "MixedReturnStatement": {
+                        "added": 0,
+                        "removed": 4
+                    },
+                    "MixedReturnTypeCoercion": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "psl": {
+            "ref": "f537759b58ba36c8093505004e1bff7578238736",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.10332773709010659,
+            "wall_delta": 0.7207207207207181,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 616.485,
+                "wall": 27.75,
+                "cpu": 27.68
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 617.122,
+                "wall": 27.95,
+                "cpu": 27.86
+            },
+            "issues": {
+                "base": 1375,
+                "head": 1395,
+                "added": 23,
+                "removed": 3,
+                "types": {
+                    "IncompatibleTypeParameters": {
+                        "added": 3,
+                        "removed": 0
+                    },
+                    "InvalidPropertyAssignmentValue": {
+                        "added": 0,
+                        "removed": 3
+                    },
+                    "MissingExtensionRequirement": {
+                        "added": 20,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "phpunit": {
+            "ref": "4821376960d0e1e5a7b7b700955ebcab33ecd71b",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.1644204673767373,
+            "wall_delta": 0.6419400855920104,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 454.323,
+                "wall": 14.02,
+                "cpu": 13.95
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 455.07,
+                "wall": 14.11,
+                "cpu": 14.05
+            },
+            "issues": {
+                "base": 1731,
+                "head": 1735,
+                "added": 4,
+                "removed": 0,
+                "types": {
+                    "MissingExtensionRequirement": {
+                        "added": 4,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "php-parser": {
+            "ref": "9e33da9553fe7786f0962b35f4e4ecf01be89def",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.23353261449770724,
+            "wall_delta": -2.3965141612200314,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 224.808,
+                "wall": 9.18,
+                "cpu": 9.11
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 225.333,
+                "wall": 8.96,
+                "cpu": 8.9
+            },
+            "issues": {
+                "base": 17154,
+                "head": 17116,
+                "added": 1,
+                "removed": 39,
+                "types": {
+                    "MixedArgument": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "MixedArgumentTypeCoercion": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "MixedArrayOffset": {
+                        "added": 0,
+                        "removed": 11
+                    },
+                    "MixedArrayTypeCoercion": {
+                        "added": 0,
+                        "removed": 7
+                    },
+                    "MixedAssignment": {
+                        "added": 0,
+                        "removed": 3
+                    },
+                    "MixedOperand": {
+                        "added": 0,
+                        "removed": 4
+                    },
+                    "PossiblyNullArgument": {
+                        "added": 0,
+                        "removed": 3
+                    },
+                    "PossiblyNullArrayOffset": {
+                        "added": 0,
+                        "removed": 4
+                    },
+                    "PossiblyNullOperand": {
+                        "added": 0,
+                        "removed": 4
+                    },
+                    "PossiblyUndefinedVariable": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "tempest": {
+            "ref": "8fe1705c919fd032498f3f6d6853c046294b9615",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.36755497110550905,
+            "wall_delta": 1.5276145710928342,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 894.288,
+                "wall": 25.53,
+                "cpu": 25.45
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 897.575,
+                "wall": 25.92,
+                "cpu": 25.83
+            },
+            "issues": {
+                "base": 5041,
+                "head": 5087,
+                "added": 63,
+                "removed": 17,
+                "types": {
+                    "ArgumentTypeCoercion": {
+                        "added": 0,
+                        "removed": 7
+                    },
+                    "MissingExtensionRequirement": {
+                        "added": 30,
+                        "removed": 0
+                    },
+                    "PossiblyInvalidArgument": {
+                        "added": 10,
+                        "removed": 10
+                    },
+                    "TaintedCallable": {
+                        "added": 5,
+                        "removed": 0
+                    },
+                    "TaintedFile": {
+                        "added": 6,
+                        "removed": 0
+                    },
+                    "TaintedHtml": {
+                        "added": 3,
+                        "removed": 0
+                    },
+                    "TaintedSSRF": {
+                        "added": 6,
+                        "removed": 0
+                    },
+                    "TaintedTextWithQuotes": {
+                        "added": 3,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "amphp-amp": {
+            "ref": "73c38b323ff8d790abf0f76c56fcc892bda4111a",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 4.810143566349112,
+            "wall_delta": -2.7272727272727297,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 44.718,
+                "wall": 1.1,
+                "cpu": 1.05
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 46.869,
+                "wall": 1.07,
+                "cpu": 1.02
+            },
+            "issues": {
+                "base": 29,
+                "head": 29,
+                "added": 0,
+                "removed": 0,
+                "types": []
+            }
+        },
+        "webmozarts-assert": {
+            "ref": "8a163706bbcac613733dba03f51e13b5eb1bb819",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.2455817378497692,
+            "wall_delta": 1.4184397163120581,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 271.6,
+                "wall": 2.82,
+                "cpu": 2.75
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 272.267,
+                "wall": 2.86,
+                "cpu": 2.8
+            },
+            "issues": {
+                "base": 577,
+                "head": 575,
+                "added": 0,
+                "removed": 2,
+                "types": {
+                    "LessSpecificReturnStatement": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "MoreSpecificReturnType": {
+                        "added": 0,
+                        "removed": 1
+                    }
+                }
+            }
+        },
+        "guzzle-promises": {
+            "ref": "094d0ec418eb3b1411ea271a180ec95cae6ae933",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 3.625169427278356,
+            "wall_delta": 5.714285714285719,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 43.529,
+                "wall": 1.05,
+                "cpu": 1
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 45.107,
+                "wall": 1.11,
+                "cpu": 1.05
+            },
+            "issues": {
+                "base": 155,
+                "head": 156,
+                "added": 1,
+                "removed": 0,
+                "types": {
+                    "MissingExtensionRequirement": {
+                        "added": 1,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "monolog": {
+            "ref": "d7059e4c691d05ea1222b5124bed0f961be46e15",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.5356066861567981,
+            "wall_delta": 2.3809523809523894,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 134.427,
+                "wall": 3.78,
+                "cpu": 3.72
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 135.147,
+                "wall": 3.87,
+                "cpu": 3.81
+            },
+            "issues": {
+                "base": 913,
+                "head": 918,
+                "added": 5,
+                "removed": 0,
+                "types": {
+                    "MissingExtensionRequirement": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "RedundantCondition": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "TaintedNosql": {
+                        "added": 1,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "drupal": {
+            "ref": "2d587c53511e71c16663b4b9d5ef12e67f18e1be",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.09948895660182397,
+            "wall_delta": -1.1029271457466652,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 4838.728,
+                "wall": 262.03,
+                "cpu": 260.54
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 4843.542,
+                "wall": 259.14,
+                "cpu": 257.62
+            },
+            "issues": {
+                "base": 97578,
+                "head": 97840,
+                "added": 307,
+                "removed": 45,
+                "types": {
+                    "InvalidArgument": {
+                        "added": 3,
+                        "removed": 3
+                    },
+                    "InvalidArrayOffset": {
+                        "added": 5,
+                        "removed": 2
+                    },
+                    "InvalidPropertyAssignmentValue": {
+                        "added": 4,
+                        "removed": 4
+                    },
+                    "LessSpecificReturnStatement": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "MissingExtensionRequirement": {
+                        "added": 190,
+                        "removed": 0
+                    },
+                    "MixedArgument": {
+                        "added": 11,
+                        "removed": 11
+                    },
+                    "MixedArrayAssignment": {
+                        "added": 53,
+                        "removed": 0
+                    },
+                    "MixedAssignment": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MixedStringOffsetAssignment": {
+                        "added": 1,
+                        "removed": 0
+                    },
+                    "MoreSpecificReturnType": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "PossiblyInvalidArgument": {
+                        "added": 11,
+                        "removed": 11
+                    },
+                    "PossiblyInvalidArrayAssignment": {
+                        "added": 2,
+                        "removed": 0
+                    },
+                    "PossiblyInvalidArrayOffset": {
+                        "added": 16,
+                        "removed": 0
+                    },
+                    "ReferenceConstraintViolation": {
+                        "added": 1,
+                        "removed": 1
+                    },
+                    "TaintedCallable": {
+                        "added": 1,
+                        "removed": 5
+                    },
+                    "TaintedFile": {
+                        "added": 0,
+                        "removed": 5
+                    },
+                    "TaintedSSRF": {
+                        "added": 1,
+                        "removed": 3
+                    },
+                    "TaintedUnserialize": {
+                        "added": 3,
+                        "removed": 0
+                    }
+                }
+            }
+        },
+        "wordpress": {
+            "ref": "97382397b2bd7c85aef6d4cd1c10bafd397957fc",
+            "verdict": "pass",
+            "notes": [],
+            "mb_delta": 0.1898788534634813,
+            "wall_delta": 1.4679221007076384,
+            "base": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2037.615,
+                "wall": 170.99,
+                "cpu": 170.89
+            },
+            "head": {
+                "status": "ok",
+                "reason": null,
+                "psalm_mb": 2041.484,
+                "wall": 173.5,
+                "cpu": 173.38
+            },
+            "issues": {
+                "base": 142703,
+                "head": 143516,
+                "added": 845,
+                "removed": 32,
+                "types": {
+                    "MissingExtensionRequirement": {
+                        "added": 686,
+                        "removed": 0
+                    },
+                    "MixedArgument": {
+                        "added": 6,
+                        "removed": 5
+                    },
+                    "MixedArrayAccess": {
+                        "added": 2,
+                        "removed": 1
+                    },
+                    "MixedArrayAssignment": {
+                        "added": 128,
+                        "removed": 0
+                    },
+                    "PossiblyFalseArgument": {
+                        "added": 0,
+                        "removed": 1
+                    },
+                    "PossiblyInvalidArgument": {
+                        "added": 1,
+                        "removed": 3
+                    },
+                    "PossiblyInvalidArrayAccess": {
+                        "added": 1,
+                        "removed": 16
+                    },
+                    "PossiblyInvalidArrayAssignment": {
+                        "added": 13,
+                        "removed": 3
+                    },
+                    "PossiblyNullArgument": {
+                        "added": 2,
+                        "removed": 1
+                    },
+                    "PossiblyUndefinedArrayOffset": {
+                        "added": 0,
+                        "removed": 2
+                    },
+                    "RedundantCondition": {
+                        "added": 5,
+                        "removed": 0
+                    },
+                    "RedundantConditionGivenDocblockType": {
+                        "added": 1,
+                        "removed": 0
+                    }
+                }
+            }
+        }
+    }
+}
