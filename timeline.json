@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T18:41:14Z",
+    "generated_at": "2026-11-30T18:48:22Z",
     "start": "7.0.0",
     "noise": {
         "n": 8,
@@ -36400,6 +36400,76 @@
                 },
                 "mb": 3.0e-5,
                 "wall": 0.00097
+            }
+        },
+        {
+            "sha": "6352f8ca3d815176abbc7f8c56fe12dbd6a47bae",
+            "parent": "ab8c4e50925ac6098a5bd4079b0d10d5b54b651d",
+            "time": 1796063744,
+            "subject": "fix(language-server): coalesce pending analyses instead of dropping them",
+            "pr": 15241,
+            "relevant": true,
+            "index": 1467,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 9.0e-5,
+                        "wall": 0.00894
+                    },
+                    "drupal": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00251
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00588
+                    },
+                    "monolog": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00622
+                    },
+                    "php-parser": {
+                        "mb": -4.0e-5,
+                        "wall": 0.00262
+                    },
+                    "phpunit": {
+                        "mb": -7.0e-5,
+                        "wall": -0.02437
+                    },
+                    "psl": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00535
+                    },
+                    "symfony": {
+                        "mb": -0.00021,
+                        "wall": -0.02063
+                    },
+                    "tempest": {
+                        "mb": -0.0,
+                        "wall": 0.00909
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00049,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00023
+                    }
+                },
+                "mb": 2.0e-5,
+                "wall": -0.00218
             }
         }
     ],
