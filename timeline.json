@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T22:55:26Z",
+    "generated_at": "2026-11-30T23:00:41Z",
     "start": "7.0.0",
     "noise": {
         "n": 9,
@@ -38124,6 +38124,88 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00268
+            }
+        },
+        {
+            "sha": "f313a8860cef80c9ab72a6c3594be596173e411a",
+            "parent": "b4c4c1208b725812b146282217878a7b403b4909",
+            "time": 1796079104,
+            "subject": "test(callmap): compare static in a call map return type as the class of the method",
+            "pr": 15456,
+            "relevant": false,
+            "index": 1485,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "58cdddb390c1aca118c32a5c5dc29803ab93046a",
+            "parent": "f313a8860cef80c9ab72a6c3594be596173e411a",
+            "time": 1796079115,
+            "subject": "fix(inheritance): keep the return type of a method whose documenting method only documents its params",
+            "pr": 15439,
+            "relevant": true,
+            "index": 1486,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00026,
+                        "wall": -0.01427
+                    },
+                    "drupal": {
+                        "mb": 0.00016,
+                        "wall": 0.00954
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.01626
+                    },
+                    "laravel": {
+                        "mb": 4.0e-5,
+                        "wall": 0.01017
+                    },
+                    "monolog": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00941
+                    },
+                    "php-parser": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00229
+                    },
+                    "phpunit": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00913
+                    },
+                    "psl": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00065
+                    },
+                    "symfony": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00155
+                    },
+                    "tempest": {
+                        "mb": 4.0e-5,
+                        "wall": -0.00245
+                    },
+                    "webmozarts-assert": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00606
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00491
+                    }
+                },
+                "mb": 0.0,
+                "wall": 0.00334
             }
         }
     ],
