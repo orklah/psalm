@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T13:41:22Z",
+    "generated_at": "2026-11-30T13:46:44Z",
     "start": "7.0.0",
     "noise": {
         "n": 7,
@@ -34136,6 +34136,100 @@
                 },
                 "mb": 2.0e-5,
                 "wall": 0.00605
+            }
+        },
+        {
+            "sha": "0fb93c0c1b36f05e1f4daa1342cc7d8214b77b78",
+            "parent": "17032f1da17f2395c0ec8986ac383389185b3889",
+            "time": 1796045785,
+            "subject": "Take the string start of a method or function from all its returns",
+            "pr": 15193,
+            "relevant": true,
+            "index": 1462,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "bc8da70370b4c3ebfda7e0492762c72db039e731",
+            "parent": "0fb93c0c1b36f05e1f4daa1342cc7d8214b77b78",
+            "time": 1796045916,
+            "subject": "Don't crash on properties with integer-like names set and got by name",
+            "pr": 15481,
+            "relevant": true,
+            "index": 1463,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c7ef6207e9aff10f694d0d042138c44d706dc5ef",
+            "parent": "bc8da70370b4c3ebfda7e0492762c72db039e731",
+            "time": 1796046045,
+            "subject": "Don't read the storage of class-likes that may not be scanned yet when scanning docblocks",
+            "pr": 15480,
+            "relevant": true,
+            "index": 1464,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.00131,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00532
+                    },
+                    "drupal": {
+                        "mb": -9.0e-5,
+                        "wall": -0.01509
+                    },
+                    "guzzle-promises": {
+                        "mb": 4.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00171
+                    },
+                    "monolog": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01103
+                    },
+                    "php-parser": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01025
+                    },
+                    "phpunit": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01294
+                    },
+                    "psl": {
+                        "mb": 5.0e-5,
+                        "wall": -0.00224
+                    },
+                    "symfony": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00474
+                    },
+                    "tempest": {
+                        "mb": -4.0e-5,
+                        "wall": -0.0128
+                    },
+                    "webmozarts-assert": {
+                        "mb": -0.00011,
+                        "wall": -0.0163
+                    },
+                    "wordpress": {
+                        "mb": 0.0001,
+                        "wall": 0.00817
+                    }
+                },
+                "mb": 9.0e-5,
+                "wall": -0.00449
             }
         }
     ],
