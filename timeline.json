@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T13:24:13Z",
+    "generated_at": "2026-11-30T13:29:35Z",
     "start": "7.0.0",
     "noise": {
         "n": 7,
@@ -33926,6 +33926,88 @@
                 },
                 "mb": 0.0002,
                 "wall": 0.00354
+            }
+        },
+        {
+            "sha": "0393e3d57b348df85805558c01e174bb8f9212fd",
+            "parent": "ce88a9a2600632afa7af8da767ce1d14e46a9213",
+            "time": 1796044938,
+            "subject": "Don't report the negated left side of an || at an array_key_exists() on the right",
+            "pr": 15055,
+            "relevant": true,
+            "index": 1459,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "7355fffdc4b0a540ac67efc1bd4bef8c18831557",
+            "parent": "0393e3d57b348df85805558c01e174bb8f9212fd",
+            "time": 1796044967,
+            "subject": "Bound the documents of MongoDB CursorInterface to array|object as Cursor does",
+            "pr": 15054,
+            "relevant": true,
+            "index": 1460,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.00778
+                    },
+                    "doctrine-orm": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01813
+                    },
+                    "drupal": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00403
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.01408
+                    },
+                    "laravel": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "monolog": {
+                        "mb": 5.0e-5,
+                        "wall": 0.01232
+                    },
+                    "php-parser": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00467
+                    },
+                    "phpunit": {
+                        "mb": 4.0e-5,
+                        "wall": -0.00936
+                    },
+                    "psl": {
+                        "mb": 8.0e-5,
+                        "wall": 0.01875
+                    },
+                    "symfony": {
+                        "mb": 0.00014,
+                        "wall": 0.00578
+                    },
+                    "tempest": {
+                        "mb": 0.0001,
+                        "wall": 0.01224
+                    },
+                    "webmozarts-assert": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00515
+                    },
+                    "wordpress": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00518
+                    }
+                },
+                "mb": 5.0e-5,
+                "wall": 0.00543
             }
         }
     ],
