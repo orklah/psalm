@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T13:29:35Z",
+    "generated_at": "2026-11-30T13:35:03Z",
     "start": "7.0.0",
     "noise": {
         "n": 7,
@@ -34008,6 +34008,76 @@
                 },
                 "mb": 5.0e-5,
                 "wall": 0.00543
+            }
+        },
+        {
+            "sha": "17032f1da17f2395c0ec8986ac383389185b3889",
+            "parent": "7355fffdc4b0a540ac67efc1bd4bef8c18831557",
+            "time": 1796045355,
+            "subject": "Resolve magic constants in the string starts of a class's methods",
+            "pr": 15192,
+            "relevant": true,
+            "index": 1461,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -8.0e-5,
+                        "wall": -0.00634
+                    },
+                    "drupal": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01443
+                    },
+                    "guzzle-promises": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00531
+                    },
+                    "laravel": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01696
+                    },
+                    "monolog": {
+                        "mb": 8.0e-5,
+                        "wall": 0.01762
+                    },
+                    "php-parser": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00461
+                    },
+                    "phpunit": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00486
+                    },
+                    "psl": {
+                        "mb": -0.0,
+                        "wall": 0.00773
+                    },
+                    "symfony": {
+                        "mb": 0.00027,
+                        "wall": 0.02664
+                    },
+                    "tempest": {
+                        "mb": -2.0e-5,
+                        "wall": 0.00128
+                    },
+                    "webmozarts-assert": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00714
+                    },
+                    "wordpress": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00269
+                    }
+                },
+                "mb": 2.0e-5,
+                "wall": 0.00605
             }
         }
     ],
