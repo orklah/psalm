@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-11-30T13:59:15Z",
+    "generated_at": "2026-11-30T14:05:21Z",
     "start": "7.0.0",
     "noise": {
         "n": 7,
@@ -34346,6 +34346,76 @@
                 },
                 "mb": 9.0e-5,
                 "wall": -0.00449
+            }
+        },
+        {
+            "sha": "3d82fcd1d8d7215312129b7b1af2341bc526bd24",
+            "parent": "c7ef6207e9aff10f694d0d042138c44d706dc5ef",
+            "time": 1796047089,
+            "subject": "Keep the type arguments of a generic object when expanding an inferred closure param",
+            "pr": 15073,
+            "relevant": true,
+            "index": 1465,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00011,
+                        "wall": -0.02026
+                    },
+                    "drupal": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00284
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -0.0,
+                        "wall": 0.00688
+                    },
+                    "monolog": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01619
+                    },
+                    "php-parser": {
+                        "mb": 3.0e-5,
+                        "wall": 0.0152
+                    },
+                    "phpunit": {
+                        "mb": 0.00019,
+                        "wall": 0.00519
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": -0.0017
+                    },
+                    "symfony": {
+                        "mb": 0.00011,
+                        "wall": 0.00834
+                    },
+                    "tempest": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01402
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00775
+                    }
+                },
+                "mb": -0.0,
+                "wall": -0.00209
             }
         }
     ],
