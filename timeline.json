@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T13:55:46Z",
+    "generated_at": "2026-12-01T14:02:45Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -45785,6 +45785,76 @@
                 },
                 "mb": 0.00022,
                 "wall": -0.00204
+            }
+        },
+        {
+            "sha": "91f587df89c4632c05b9c584b01b4c1ddfd501ef",
+            "parent": "a72b67763fb6dd80f5c8cd603db1ada33b070c3e",
+            "time": 1796133337,
+            "subject": "fix(types): compare the parent class with null where TypeExpander replaces parent",
+            "pr": 15521,
+            "relevant": true,
+            "index": 1512,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01449
+                    },
+                    "doctrine-orm": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00335
+                    },
+                    "drupal": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01153
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00058
+                    },
+                    "monolog": {
+                        "mb": 3.0e-5,
+                        "wall": 0.02446
+                    },
+                    "php-parser": {
+                        "mb": -4.0e-5,
+                        "wall": -0.00274
+                    },
+                    "phpunit": {
+                        "mb": -6.0e-5,
+                        "wall": 0.00314
+                    },
+                    "psl": {
+                        "mb": -0.0,
+                        "wall": 0.0
+                    },
+                    "symfony": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00173
+                    },
+                    "tempest": {
+                        "mb": 0.00016,
+                        "wall": 0.02178
+                    },
+                    "webmozarts-assert": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00241
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00663
+                    }
+                },
+                "mb": -0.0,
+                "wall": 0.00106
             }
         }
     ],
