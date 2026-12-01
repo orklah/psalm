@@ -1,0 +1,159 @@
+name: Perf snapshots
+
+# Measures one corpus job of several vimeo/psalm revisions against one fixed base (by default 7.0.0-beta1), each pair
+# on its own runner, for a curve of that job's time and memory since the base. Results only go to the artifacts.
+
+on:
+  push:
+    paths:
+      - .github/workflows/perf-snapshots.yml
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base commit of vimeo/psalm
+        required: false
+        type: string
+      heads:
+        description: Head commits of vimeo/psalm, space-separated
+        required: false
+        type: string
+      job:
+        description: Corpus job of bin/perf/corpus.yml
+        required: false
+        type: string
+
+permissions: {}
+
+env:
+  # 7.0.0-beta1, then master's first-parent history at regular dates, 7.0.0 and master at the time of writing.
+  DEFAULT_BASE: 83dea78b8fe3a29339278e06db2830eb35af0960
+  DEFAULT_HEADS: >-
+    83dea78b8fe3a29339278e06db2830eb35af0960
+    1288d7a06a0c142cfdeabee8e597aa38a3fe4661
+    9b0b4bd058e178ff6e29ebcf6760d89eb3fe04cf
+    ad4b7b67c11ebe41a2ee2cc427a27e71be203d00
+    cdceda044f0255e4eb1da0557ff1479e6d317e01
+    6d1a2239413f68665600834202ccf6605a42a97c
+    491dd740b8862db7d4fe8c1f6c161055c32ad651
+    d38e042a96f71d656bfef68f9e4905c161b2f27b
+    7e751c06a756fa64dc4c759c09fe4a173afcb433
+    290eaec245d021880976e69aaec2ef095a63f0f8
+    99e6f6ee4a70eaf0806423c9ac9f2bd19c26e057
+    42a483a8aee98aba95692b14f7057ad697f07f2c
+    da930193817b48b9702124b65b0359679fc38d13
+    6974595aadb5c76f3f4292afbf64d3b82eb3d373
+    02c09b68f1bd06f3a4100e5695650176ef5c691d
+    618ca49c75d3fd828e58ee76f166329bb56794e7
+    129ca68e7e926921d1c32c735f1cc2f6dfba3f6b
+    1bb13123a761becb007413566ebb780df65f9a17
+    8c1971a8e58e10c1161875c825dfcc8ac1274b0b
+  DEFAULT_JOB: wordpress
+  # The only version every revision since 7.0.0-beta1 allows.
+  PERF_PHP_VERSION: "8.4"
+  PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      heads: ${{ steps.plan.outputs.heads }}
+      job: ${{ steps.plan.outputs.job }}
+    steps:
+      - id: plan
+        env:
+          INPUT_BASE: ${{ inputs.base }}
+          INPUT_HEADS: ${{ inputs.heads }}
+          INPUT_JOB: ${{ inputs.job }}
+        run: |
+          base=${INPUT_BASE:-$DEFAULT_BASE}
+          heads=${INPUT_HEADS:-$DEFAULT_HEADS}
+          job=${INPUT_JOB:-$DEFAULT_JOB}
+          for sha in $base $heads; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$sha' is not a full commit SHA"; exit 1; }
+          done
+          [[ "$job" =~ ^[a-z0-9-]+$ ]] || { echo "::error::bad job '$job'"; exit 1; }
+          {
+            echo "base=$base"
+            echo "heads=$(printf '%s\n' $heads | jq -R . | jq -cs .)"
+            echo "job=$job"
+          } >> "$GITHUB_OUTPUT"
+
+  measure:
+    name: Measure ${{ matrix.head }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        head: ${{ fromJSON(needs.plan.outputs.heads) }}
+    env:
+      COMPOSER_ROOT_VERSION: dev-master
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          repository: vimeo/psalm
+          ref: master
+          path: harness
+          sparse-checkout: bin/perf
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.plan.outputs.base }}
+          path: psalm-base
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          repository: vimeo/psalm
+          ref: ${{ matrix.head }}
+          path: psalm-head
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ env.PERF_PHP_VERSION }}
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: ${{ env.PERF_PHP_EXTENSIONS }}
+        env:
+          fail-fast: true
+
+      - name: Install Psalm dependencies
+        run: |
+          for side in base head; do
+            composer update --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+
+      - name: Measure
+        env:
+          JOB: ${{ needs.plan.outputs.job }}
+          BASE_SHA: ${{ needs.plan.outputs.base }}
+          HEAD_SHA: ${{ matrix.head }}
+        run: |
+          harness/bin/perf/run-shard.sh --job "$JOB" \
+            --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
+            --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --out "$RUNNER_TEMP/out"
+          jq -n --arg sha "$HEAD_SHA" --arg date "$(git -C psalm-head log -1 --format=%cs)" '{sha: $sha, date: $date}' \
+            > "$RUNNER_TEMP/out/head-commit.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: snapshot-${{ matrix.head }}
+          path: ${{ runner.temp }}/out
+          retention-days: 30
+          if-no-files-found: warn
