@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T09:55:06Z",
+    "generated_at": "2026-12-01T10:02:01Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -43598,6 +43598,112 @@
                 },
                 "mb": 0.00147,
                 "wall": 0.00267
+            }
+        },
+        {
+            "sha": "ca8744548f7cb47c9dc7eaa9a64bc4c58507970d",
+            "parent": "af9c9494e2b48577675da38b0157f4ee0b802c13",
+            "time": 1796118758,
+            "subject": "Report a value after a literal URL start again once text is put before it",
+            "pr": 15205,
+            "relevant": true,
+            "index": 1494,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "51a9ffe84320ace72f606bb28c839e80e00c5fae",
+            "parent": "ca8744548f7cb47c9dc7eaa9a64bc4c58507970d",
+            "time": 1796118771,
+            "subject": "Report a value after a literal URL start again once a builtin cuts the string",
+            "pr": 15485,
+            "relevant": true,
+            "index": 1495,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "956d794462e2374e6b390195cc3ef5abdb8d9943",
+            "parent": "51a9ffe84320ace72f606bb28c839e80e00c5fae",
+            "time": 1796118783,
+            "subject": "Report a value after a literal URL start again in the characters of the string",
+            "pr": 15486,
+            "relevant": true,
+            "index": 1496,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8b7558278b9e39adc71697bbcbbaf4e1f1ba6812",
+            "parent": "956d794462e2374e6b390195cc3ef5abdb8d9943",
+            "time": 1796118796,
+            "subject": "Report a redirect to a value continuing the first segment of a path with text before it",
+            "pr": 15487,
+            "relevant": true,
+            "index": 1497,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00642
+                    },
+                    "drupal": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00634
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01333
+                    },
+                    "laravel": {
+                        "mb": 0.00011,
+                        "wall": 0.0
+                    },
+                    "monolog": {
+                        "mb": -9.0e-5,
+                        "wall": -0.01898
+                    },
+                    "php-parser": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00287
+                    },
+                    "phpunit": {
+                        "mb": 0.00012,
+                        "wall": 0.00835
+                    },
+                    "psl": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00568
+                    },
+                    "symfony": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00549
+                    },
+                    "tempest": {
+                        "mb": -2.0e-5,
+                        "wall": 0.00076
+                    },
+                    "webmozarts-assert": {
+                        "mb": -4.0e-5,
+                        "wall": -0.01634
+                    },
+                    "wordpress": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01081
+                    }
+                },
+                "mb": 0.0,
+                "wall": -0.00244
             }
         }
     ],
