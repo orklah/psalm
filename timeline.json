@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T10:57:58Z",
+    "generated_at": "2026-12-01T11:03:09Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44298,6 +44298,79 @@
                 },
                 "mb": 0.00015,
                 "wall": 0.00137
+            }
+        },
+        {
+            "sha": "78601fd0f2f89ae551042d37786aab99e2073810",
+            "parent": "3d61475117b404f0be864e36a0826ae984a2f90e",
+            "time": 1796122455,
+            "subject": "Follow the taints of properties fetched and assigned under names that are not literals",
+            "pr": 15484,
+            "relevant": true,
+            "index": 1504,
+            "n": 1,
+            "confirmed": [],
+            "pending": [
+                "mb:symfony",
+                "mb:wordpress"
+            ],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00639
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00115,
+                        "wall": 0.01328
+                    },
+                    "drupal": {
+                        "mb": -0.03661,
+                        "wall": -0.0458
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00583
+                    },
+                    "laravel": {
+                        "mb": 0.01922,
+                        "wall": -0.01127
+                    },
+                    "monolog": {
+                        "mb": 6.0e-5,
+                        "wall": 0.00955
+                    },
+                    "php-parser": {
+                        "mb": 0.00326,
+                        "wall": 0.01299
+                    },
+                    "phpunit": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": -0.00017,
+                        "wall": -0.0144
+                    },
+                    "symfony": {
+                        "mb": 0.021,
+                        "wall": -0.00854
+                    },
+                    "tempest": {
+                        "mb": 0.00025,
+                        "wall": -0.00208
+                    },
+                    "webmozarts-assert": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01227
+                    },
+                    "wordpress": {
+                        "mb": 0.02942,
+                        "wall": 0.00389
+                    }
+                },
+                "mb": 0.00289,
+                "wall": -0.00514
             }
         }
     ],
