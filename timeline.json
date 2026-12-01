@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:25:24Z",
+    "generated_at": "2026-12-01T22:29:21Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55385,6 +55385,30 @@
             "pr": 15275,
             "relevant": true,
             "index": 2155,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "78a41e0bbb4b4d86d730d12d9c955014d50a1a6b",
+            "parent": "e6d7caa6952b94b50a54e44af81b9365586e443a",
+            "time": 1796163716,
+            "subject": "fix(docblock): a @var on a yield sees the templates and type aliases",
+            "pr": 15279,
+            "relevant": true,
+            "index": 2156,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "63c4876a00f4598743d5d456e793d1e54b3f1eeb",
+            "parent": "78a41e0bbb4b4d86d730d12d9c955014d50a1a6b",
+            "time": 1796163729,
+            "subject": "fix(assertion): report an impossible gettype() or get_debug_type() comparison of an expression",
+            "pr": 15280,
+            "relevant": true,
+            "index": 2157,
             "n": 0,
             "confirmed": [],
             "pending": []
