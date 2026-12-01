@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T16:06:39Z",
+    "generated_at": "2026-12-01T16:13:40Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46967,69 +46967,81 @@
             "pr": 15530,
             "relevant": true,
             "index": 1531,
-            "n": 1,
-            "confirmed": [],
-            "pending": [
+            "n": 2,
+            "confirmed": [
                 "mb:drupal"
             ],
+            "pending": [],
             "effect": {
                 "projects": {
                     "amphp-amp": {
-                        "mb": 4.0e-5,
-                        "wall": 0.01266
+                        "mb": 5.0e-5,
+                        "wall": 0.00274
                     },
                     "doctrine-orm": {
                         "mb": 0.00215,
-                        "wall": 0.0
+                        "wall": -0.001
                     },
                     "drupal": {
-                        "mb": 0.1039,
-                        "wall": 0.00502
+                        "mb": 0.10396,
+                        "wall": 0.0088
                     },
                     "guzzle-promises": {
                         "mb": 2.0e-5,
-                        "wall": -0.01064
+                        "wall": -0.00532
                     },
                     "laravel": {
-                        "mb": 0.00234,
-                        "wall": -0.01529
+                        "mb": 0.00239,
+                        "wall": -0.00787
                     },
                     "monolog": {
-                        "mb": 0.0019,
-                        "wall": 0.00881
+                        "mb": 0.00188,
+                        "wall": 0.00441
                     },
                     "php-parser": {
-                        "mb": 0.00047,
-                        "wall": 0.00548
+                        "mb": 0.00045,
+                        "wall": 0.00243
                     },
                     "phpunit": {
-                        "mb": 0.00059,
-                        "wall": 0.00851
+                        "mb": 0.00045,
+                        "wall": -0.00385
                     },
                     "psl": {
-                        "mb": 0.00024,
-                        "wall": -0.00333
+                        "mb": 0.00025,
+                        "wall": -0.00139
                     },
                     "symfony": {
-                        "mb": 0.0041,
-                        "wall": 0.03014
+                        "mb": 0.00409,
+                        "wall": 0.02503
                     },
                     "tempest": {
-                        "mb": 0.00167,
-                        "wall": 0.00188
+                        "mb": 0.00165,
+                        "wall": -8.0e-5
                     },
                     "webmozarts-assert": {
-                        "mb": 0.0002,
-                        "wall": -0.00878
+                        "mb": 0.00021,
+                        "wall": 0.00208
                     },
                     "wordpress": {
                         "mb": -0.02547,
-                        "wall": -0.01193
+                        "wall": -0.00966
                     }
                 },
-                "mb": 0.00709,
-                "wall": 0.00173
+                "mb": 0.00708,
+                "wall": 0.00125
             }
+        },
+        {
+            "sha": "8c1971a8e58e10c1161875c825dfcc8ac1274b0b",
+            "parent": "e82e49f4884723f53073dc3f61fdddfb23738dd1",
+            "time": 1796140839,
+            "subject": "Require psalm/psalm-plugin-api 0.5.5",
+            "pr": 15533,
+            "relevant": true,
+            "index": 1532,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
         }
     ],
     "spans": [
