@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T14:14:21Z",
+    "generated_at": "2026-12-01T14:21:08Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46055,6 +46055,81 @@
                 },
                 "mb": 5.0e-5,
                 "wall": 0.00279
+            }
+        },
+        {
+            "sha": "0113a4d416a77021dbb423bf8fccc4dfac97da72",
+            "parent": "8035259c4b9776e94755447555ece60b926249db",
+            "time": 1796134422,
+            "subject": "Load the stub of an extension composer.json doesn't require when the code uses it",
+            "pr": 14231,
+            "relevant": true,
+            "index": 1520,
+            "n": 1,
+            "confirmed": [],
+            "pending": [
+                "mb:doctrine-orm",
+                "mb:webmozarts-assert",
+                "mb:monolog",
+                "mb:index"
+            ],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0012,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.06704,
+                        "wall": 0.00481
+                    },
+                    "drupal": {
+                        "mb": 0.0019,
+                        "wall": 0.00119
+                    },
+                    "guzzle-promises": {
+                        "mb": -9.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 0.01578,
+                        "wall": 0.00532
+                    },
+                    "monolog": {
+                        "mb": 0.13555,
+                        "wall": 0.05314
+                    },
+                    "php-parser": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01476
+                    },
+                    "phpunit": {
+                        "mb": 0.00045,
+                        "wall": 0.02186
+                    },
+                    "psl": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00738
+                    },
+                    "symfony": {
+                        "mb": 0.00925,
+                        "wall": 0.0027
+                    },
+                    "tempest": {
+                        "mb": 0.01389,
+                        "wall": -0.00597
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.02363,
+                        "wall": 0.0198
+                    },
+                    "wordpress": {
+                        "mb": 0.01815,
+                        "wall": 0.00481
+                    }
+                },
+                "mb": 0.02205,
+                "wall": 0.00658
             }
         }
     ],
