@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T11:29:03Z",
+    "generated_at": "2026-12-01T11:35:41Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44581,6 +44581,76 @@
                 },
                 "mb": 0.00033,
                 "wall": 0.00159
+            }
+        },
+        {
+            "sha": "72bd9e531e2c4e8c22b30ac73b7c64cbe9638028",
+            "parent": "3a3fa2aec1bd43d5d539fa7f73b97e2d4e42ceaf",
+            "time": 1796124205,
+            "subject": "Expand the types of a class constant and its override before comparing them",
+            "pr": 15515,
+            "relevant": true,
+            "index": 1508,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.00816
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.00018,
+                        "wall": -0.00868
+                    },
+                    "drupal": {
+                        "mb": -0.0001,
+                        "wall": -0.01771
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -5.0e-5,
+                        "wall": 0.00527
+                    },
+                    "monolog": {
+                        "mb": -3.0e-5,
+                        "wall": -0.01587
+                    },
+                    "php-parser": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00538
+                    },
+                    "phpunit": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01
+                    },
+                    "psl": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01604
+                    },
+                    "symfony": {
+                        "mb": -0.00042,
+                        "wall": -0.01121
+                    },
+                    "tempest": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00759
+                    },
+                    "webmozarts-assert": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00519
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.0027
+                    }
+                },
+                "mb": -6.0e-5,
+                "wall": -0.00469
             }
         }
     ],
