@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T09:43:35Z",
+    "generated_at": "2026-12-01T09:50:18Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -43458,6 +43458,76 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00038
+            }
+        },
+        {
+            "sha": "96a45a1d6a145bca53529beefcf58d4d665ccfc1",
+            "parent": "0c625623ad8c02d35370cce35286f8e460de4fd2",
+            "time": 1796117800,
+            "subject": "Forget the properties of the receiver of a builtin method that may write them",
+            "pr": 15057,
+            "relevant": true,
+            "index": 1492,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 8.0e-5,
+                        "wall": 0.02204
+                    },
+                    "drupal": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00792
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00727
+                    },
+                    "laravel": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00739
+                    },
+                    "monolog": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00201
+                    },
+                    "php-parser": {
+                        "mb": 0.0,
+                        "wall": -0.00822
+                    },
+                    "phpunit": {
+                        "mb": 0.0001,
+                        "wall": 0.01813
+                    },
+                    "psl": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00153
+                    },
+                    "symfony": {
+                        "mb": 0.0,
+                        "wall": -0.00343
+                    },
+                    "tempest": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00633
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": -0.00259
+                    },
+                    "wordpress": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00851
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": 0.00127
             }
         }
     ],
