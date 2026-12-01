@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:21:34Z",
+    "generated_at": "2026-12-01T22:25:24Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55373,6 +55373,18 @@
             "pr": 15273,
             "relevant": true,
             "index": 2154,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "e6d7caa6952b94b50a54e44af81b9365586e443a",
+            "parent": "fa6e64ca1ec364fc8497b149e21fa1b64b75ebb9",
+            "time": 1796163703,
+            "subject": "fix(comparator): contravariant never holds every projected argument",
+            "pr": 15275,
+            "relevant": true,
+            "index": 2155,
             "n": 0,
             "confirmed": [],
             "pending": []
