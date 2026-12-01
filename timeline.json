@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T15:08:18Z",
+    "generated_at": "2026-12-01T15:14:40Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46538,6 +46538,88 @@
                 },
                 "mb": 0.00247,
                 "wall": 0.00585
+            }
+        },
+        {
+            "sha": "c3e772c1898b92035f21ebc2360ff18e547b9643",
+            "parent": "5e244cbedba9110a25c9db50f6d88a3cd8cd4ced",
+            "time": 1796137475,
+            "subject": "Cut long results of the MCP server's psalm_check, and stop all the processes of a cancelled one",
+            "pr": 15518,
+            "relevant": true,
+            "index": 1526,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5ef3c0bd708509f30895869f2f3b2beb6962d9d0",
+            "parent": "c3e772c1898b92035f21ebc2360ff18e547b9643",
+            "time": 1796137494,
+            "subject": "Find references with several threads, imports included, and report the progress of MCP calls",
+            "pr": 15526,
+            "relevant": true,
+            "index": 1527,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 5.0e-5,
+                        "wall": 0.0
+                    },
+                    "drupal": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00544
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00528
+                    },
+                    "laravel": {
+                        "mb": 5.0e-5,
+                        "wall": 0.00774
+                    },
+                    "monolog": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01315
+                    },
+                    "php-parser": {
+                        "mb": -0.00023,
+                        "wall": -0.01925
+                    },
+                    "phpunit": {
+                        "mb": 1.0e-5,
+                        "wall": -0.01372
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": -0.00294
+                    },
+                    "symfony": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00765
+                    },
+                    "tempest": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00634
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00013,
+                        "wall": 0.00185
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00321
+                    }
+                },
+                "mb": -1.0e-5,
+                "wall": -0.00435
             }
         }
     ],
