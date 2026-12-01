@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T14:07:48Z",
+    "generated_at": "2026-12-01T14:14:21Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -45973,6 +45973,88 @@
                 },
                 "mb": 6.0e-5,
                 "wall": 0.00102
+            }
+        },
+        {
+            "sha": "ef67f6810be3b6b24035eaf89431f3d740662f08",
+            "parent": "543767b5d601104f7ecf9cbec9ff12210dfa376d",
+            "time": 1796133801,
+            "subject": "Notice a file written again with its size and modification time in the MCP server",
+            "pr": 15525,
+            "relevant": true,
+            "index": 1518,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8035259c4b9776e94755447555ece60b926249db",
+            "parent": "ef67f6810be3b6b24035eaf89431f3d740662f08",
+            "time": 1796133807,
+            "subject": "Codebase::addTaintDatabaseWrite() and addTaintDatabaseRead(): plugins store in and read the database columns",
+            "pr": 14382,
+            "relevant": true,
+            "index": 1519,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.00583
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.0,
+                        "wall": 0.00751
+                    },
+                    "drupal": {
+                        "mb": 0.0001,
+                        "wall": 0.01343
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.01026
+                    },
+                    "laravel": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00357
+                    },
+                    "monolog": {
+                        "mb": 3.0e-5,
+                        "wall": 0.02321
+                    },
+                    "php-parser": {
+                        "mb": -1.0e-5,
+                        "wall": -0.01797
+                    },
+                    "phpunit": {
+                        "mb": 3.0e-5,
+                        "wall": -0.01422
+                    },
+                    "psl": {
+                        "mb": 3.0e-5,
+                        "wall": 0.0084
+                    },
+                    "symfony": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00956
+                    },
+                    "tempest": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00827
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00033,
+                        "wall": 0.00697
+                    },
+                    "wordpress": {
+                        "mb": 0.00019,
+                        "wall": 0.01884
+                    }
+                },
+                "mb": 5.0e-5,
+                "wall": 0.00279
             }
         }
     ],
