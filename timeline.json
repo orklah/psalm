@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T07:00:20Z",
+    "generated_at": "2026-12-01T07:06:46Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -42198,6 +42198,76 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00299
+            }
+        },
+        {
+            "sha": "0c625623ad8c02d35370cce35286f8e460de4fd2",
+            "parent": "48badb5864ac771aa077c1c81409235feb9f97d5",
+            "time": 1796108139,
+            "subject": "perf(language-server): don't write the reference cache to disk",
+            "pr": 15496,
+            "relevant": true,
+            "index": 1491,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00017,
+                        "wall": 0.01378
+                    },
+                    "drupal": {
+                        "mb": -4.0e-5,
+                        "wall": -0.00667
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 1.0e-5,
+                        "wall": 0.01075
+                    },
+                    "monolog": {
+                        "mb": -5.0e-5,
+                        "wall": 0.0
+                    },
+                    "php-parser": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00276
+                    },
+                    "phpunit": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00298
+                    },
+                    "psl": {
+                        "mb": -6.0e-5,
+                        "wall": -0.00186
+                    },
+                    "symfony": {
+                        "mb": 7.0e-5,
+                        "wall": 0.00938
+                    },
+                    "tempest": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01347
+                    },
+                    "webmozarts-assert": {
+                        "mb": -5.0e-5,
+                        "wall": -0.03175
+                    },
+                    "wordpress": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00792
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": 0.00038
             }
         }
     ],
