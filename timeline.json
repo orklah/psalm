@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:04:25Z",
+    "generated_at": "2026-12-01T22:14:00Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55277,6 +55277,66 @@
             "pr": 15258,
             "relevant": true,
             "index": 2146,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "93775d804ae0f2bdc9882552982dfc349849b8e5",
+            "parent": "59832d34ff942a8f00df703c38d2c630e0128c33",
+            "time": 1796162343,
+            "subject": "fix(properties): an undefined static property is reported once by the assignment writing it",
+            "pr": 15259,
+            "relevant": true,
+            "index": 2147,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "24c65ece3ea0e86d03262f0b98f7f792e758cdf9",
+            "parent": "93775d804ae0f2bdc9882552982dfc349849b8e5",
+            "time": 1796162356,
+            "subject": "fix(switch): a switch on strings compares them as == does",
+            "pr": 15302,
+            "relevant": true,
+            "index": 2148,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "6c56d3ad02f75a6d0d6cfa545d6c059ad7964790",
+            "parent": "24c65ece3ea0e86d03262f0b98f7f792e758cdf9",
+            "time": 1796162370,
+            "subject": "fix(templates): a covariant or contravariant template nested in an invariant extended param is reported",
+            "pr": 15410,
+            "relevant": true,
+            "index": 2149,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "9fb43745fe43c874e4d37829f1e1339caaf617ad",
+            "parent": "6c56d3ad02f75a6d0d6cfa545d6c059ad7964790",
+            "time": 1796162384,
+            "subject": "fix(assertions): a comparison with a constant that is true or false narrows like the literal",
+            "pr": 15418,
+            "relevant": true,
+            "index": 2150,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "92969e00636be344eee80f8f018edd8a855fcf2d",
+            "parent": "9fb43745fe43c874e4d37829f1e1339caaf617ad",
+            "time": 1796162432,
+            "subject": "fix(properties): report a readonly property redeclared as non-readonly, or the reverse, and one without a native type",
+            "pr": 15448,
+            "relevant": true,
+            "index": 2151,
             "n": 0,
             "confirmed": [],
             "pending": []
