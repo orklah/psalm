@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T11:09:25Z",
+    "generated_at": "2026-12-01T11:15:35Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44371,6 +44371,76 @@
                 },
                 "mb": 0.00291,
                 "wall": -0.00275
+            }
+        },
+        {
+            "sha": "051dfe351098bfb2f8cf72a4e573bf0be7ba9ac8",
+            "parent": "78601fd0f2f89ae551042d37786aab99e2073810",
+            "time": 1796123010,
+            "subject": "Add an MCP server, and make the agent skill a Claude Code plugin",
+            "pr": 15004,
+            "relevant": true,
+            "index": 1505,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01176
+                    },
+                    "doctrine-orm": {
+                        "mb": 9.0e-5,
+                        "wall": 0.00861
+                    },
+                    "drupal": {
+                        "mb": 3.0e-5,
+                        "wall": -0.00172
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00533
+                    },
+                    "laravel": {
+                        "mb": -5.0e-5,
+                        "wall": -0.00533
+                    },
+                    "monolog": {
+                        "mb": -0.00017,
+                        "wall": -0.01508
+                    },
+                    "php-parser": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00536
+                    },
+                    "phpunit": {
+                        "mb": -7.0e-5,
+                        "wall": -0.01685
+                    },
+                    "psl": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00364
+                    },
+                    "symfony": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00644
+                    },
+                    "tempest": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00795
+                    },
+                    "webmozarts-assert": {
+                        "mb": 6.0e-5,
+                        "wall": 0.00539
+                    },
+                    "wordpress": {
+                        "mb": 8.0e-5,
+                        "wall": 0.00826
+                    }
+                },
+                "mb": -0.0,
+                "wall": -0.00318
             }
         }
     ],
