@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:29:21Z",
+    "generated_at": "2026-12-01T22:33:35Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55409,6 +55409,18 @@
             "pr": 15280,
             "relevant": true,
             "index": 2157,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "3c0eb7f36cb72ea4a86b621e3554a59ba518c2ce",
+            "parent": "63c4876a00f4598743d5d456e793d1e54b3f1eeb",
+            "time": 1796164020,
+            "subject": "fix(template): check the variance of a template in class-string<T>",
+            "pr": 15285,
+            "relevant": true,
+            "index": 2158,
             "n": 0,
             "confirmed": [],
             "pending": []
