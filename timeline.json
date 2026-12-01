@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T23:22:26Z",
+    "generated_at": "2026-12-01T23:25:54Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55457,6 +55457,18 @@
             "pr": 15541,
             "relevant": true,
             "index": 2161,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "0716f04f5d7201e83387416202d28fdb3fba2faa",
+            "parent": "916d73c73092da7e7c297bfed5abbd0ade332a16",
+            "time": 1796167276,
+            "subject": "fix(constants): keep a namespaced const out of other namespaces of the file",
+            "pr": 15507,
+            "relevant": true,
+            "index": 2162,
             "n": 0,
             "confirmed": [],
             "pending": []
