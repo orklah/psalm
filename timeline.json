@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T23:18:59Z",
+    "generated_at": "2026-12-01T23:22:26Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55445,6 +55445,18 @@
             "pr": 15546,
             "relevant": true,
             "index": 2160,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "916d73c73092da7e7c297bfed5abbd0ade332a16",
+            "parent": "4549c00dddd93d9f2069d2143cafd3859f0f77c8",
+            "time": 1796167000,
+            "subject": "Negating an int that may be PHP_INT_MIN may overflow to a float",
+            "pr": 15541,
+            "relevant": true,
+            "index": 2161,
             "n": 0,
             "confirmed": [],
             "pending": []
