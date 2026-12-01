@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T20:56:32Z",
+    "generated_at": "2026-12-01T21:00:11Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55181,6 +55181,30 @@
             "pr": 15233,
             "relevant": true,
             "index": 2138,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "638aa43699221e7b49c4e9d25bac2bb26b1a447a",
+            "parent": "16e71b67c6d2f35709a4b263388bac4dee1fdd9f",
+            "time": 1796158564,
+            "subject": "Report a hyphenated name with generic params as an unrecognized type",
+            "pr": 15498,
+            "relevant": true,
+            "index": 2139,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "626349abfb2f98ce6841e43d3562dbf07a70b54e",
+            "parent": "638aa43699221e7b49c4e9d25bac2bb26b1a447a",
+            "time": 1796158578,
+            "subject": "Don't report UnnecessaryVarAnnotation on a destructuring foreach inside another loop",
+            "pr": 15239,
+            "relevant": true,
+            "index": 2140,
             "n": 0,
             "confirmed": [],
             "pending": []
