@@ -1006,7 +1006,9 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        TaintMemDebug::line('before prepareGraph');
         $this->prepareGraph();
+        TaintMemDebug::counts('after prepareGraph', $this, 10000);
 
         $sources = $this->sources;
         ksort($sources);
@@ -1048,13 +1050,19 @@ final class TaintFlowResolution
             }
 
             $progress->taskDone(0);
+            static $round = 0;
+            ++$round;
+            TaintMemDebug::line("round $round queue=" . count($queue) . ' states=' . count($this->state_nodes));
+            if ($round % 20 === 0) { TaintMemDebug::counts("round $round", $this, 100000); }
 
             if (Perf\Collector::$enabled) {
                 Perf\Collector::taintRound();
             }
         }
 
+        TaintMemDebug::counts('before reportFlows', $this, 10000);
         $this->reportFlows();
+        TaintMemDebug::line('after reportFlows');
     }
 
     /**

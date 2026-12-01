@@ -296,7 +296,9 @@ final class Analyzer
         );
 
         Perf\Collector::stage('analysis.files');
+        \Psalm\Internal\Codebase\TaintMemDebug::line('before analysis');
         $this->doAnalysis($project_analyzer, $pool_size);
+        \Psalm\Internal\Codebase\TaintMemDebug::line('after analysis+merge');
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 

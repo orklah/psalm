@@ -1377,6 +1377,8 @@ final class TaintFlowGraph extends DataFlowGraph
     public function connectSinksAndSources(Progress $progress): void
     {
         $progress->startPhase(Phase::TAINT_GRAPH_RESOLUTION);
+        TaintMemDebug::counts('graph at start', $this);
+        if (TaintMemDebug::enabled()) { TaintMemDebug::counts('table', $this->table, 1); }
         Perf\Collector::step('taint.prepare');
 
         // the graph is dumped in the same order whichever order the analysis of the files added it in
@@ -1433,7 +1435,15 @@ final class TaintFlowGraph extends DataFlowGraph
         $this->sinks = [];
         $this->sources = [];
 
+        TaintMemDebug::line('resolution constructed');
         $resolution->resolve($progress);
+        TaintMemDebug::counts('resolution at end', $resolution, 10000);
+        TaintMemDebug::drop('resolution', $resolution);
+        unset($resolution);
+        TaintMemDebug::line('resolution freed');
+        TaintMemDebug::counts('graph at end', $this);
+        TaintMemDebug::drop('graph', $this);
+        if (TaintMemDebug::enabled()) { exit(0); }
 
         $progress->taskDone(0);
     }
