@@ -21,6 +21,10 @@ on:
         description: Corpus job of bin/perf/corpus.yml
         required: false
         type: string
+      attributes:
+        description: JSON object of psalm.xml attributes set on every project of the corpus, e.g. {"runTaintAnalysis":"true"}
+        required: false
+        type: string
 
 permissions: {}
 
@@ -65,12 +69,14 @@ jobs:
       base: ${{ steps.plan.outputs.base }}
       heads: ${{ steps.plan.outputs.heads }}
       job: ${{ steps.plan.outputs.job }}
+      attributes: ${{ steps.plan.outputs.attributes }}
     steps:
       - id: plan
         env:
           INPUT_BASE: ${{ inputs.base }}
           INPUT_HEADS: ${{ inputs.heads }}
           INPUT_JOB: ${{ inputs.job }}
+          INPUT_ATTRIBUTES: ${{ inputs.attributes }}
         run: |
           base=${INPUT_BASE:-$DEFAULT_BASE}
           heads=${INPUT_HEADS:-$DEFAULT_HEADS}
@@ -79,10 +85,13 @@ jobs:
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$sha' is not a full commit SHA"; exit 1; }
           done
           [[ "$job" =~ ^[a-z0-9-]+$ ]] || { echo "::error::bad job '$job'"; exit 1; }
+          attributes=${INPUT_ATTRIBUTES:-'{}'}
+          attributes=$(jq -ce 'select(type == "object")' <<< "$attributes") || { echo "::error::attributes is not a JSON object"; exit 1; }
           {
             echo "base=$base"
             echo "heads=$(printf '%s\n' $heads | jq -R . | jq -cs .)"
             echo "job=$job"
+            echo "attributes=$attributes"
           } >> "$GITHUB_OUTPUT"
 
   measure:
@@ -143,7 +152,12 @@ jobs:
           JOB: ${{ needs.plan.outputs.job }}
           BASE_SHA: ${{ needs.plan.outputs.base }}
           HEAD_SHA: ${{ matrix.head }}
+          ATTRIBUTES: ${{ needs.plan.outputs.attributes }}
         run: |
+          yq -o=json harness/bin/perf/corpus.yml \
+            | jq --argjson a "$ATTRIBUTES" '.projects |= map_values(.psalm.attributes = ((.psalm.attributes // {}) + $a))' \
+            > "$RUNNER_TEMP/corpus.json"
+          export PERF_CORPUS="$RUNNER_TEMP/corpus.json"
           harness/bin/perf/run-shard.sh --job "$JOB" \
             --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
             --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --out "$RUNNER_TEMP/out"
