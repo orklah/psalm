@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T09:50:18Z",
+    "generated_at": "2026-12-01T09:55:06Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -43528,6 +43528,76 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00127
+            }
+        },
+        {
+            "sha": "af9c9494e2b48577675da38b0157f4ee0b802c13",
+            "parent": "96a45a1d6a145bca53529beefcf58d4d665ccfc1",
+            "time": 1796118480,
+            "subject": "Treat what filter_input(), getallheaders() and other request functions return as user input",
+            "pr": 15488,
+            "relevant": true,
+            "index": 1493,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0015,
+                        "wall": -0.00635
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00033,
+                        "wall": 0.01384
+                    },
+                    "drupal": {
+                        "mb": 0.0132,
+                        "wall": 0.00567
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.00155,
+                        "wall": 0.01163
+                    },
+                    "laravel": {
+                        "mb": 0.00012,
+                        "wall": 0.01833
+                    },
+                    "monolog": {
+                        "mb": 0.00077,
+                        "wall": 0.0126
+                    },
+                    "php-parser": {
+                        "mb": 0.00031,
+                        "wall": -0.0034
+                    },
+                    "phpunit": {
+                        "mb": 0.00019,
+                        "wall": 0.00763
+                    },
+                    "psl": {
+                        "mb": 4.0e-5,
+                        "wall": -0.01484
+                    },
+                    "symfony": {
+                        "mb": 0.00046,
+                        "wall": 0.00539
+                    },
+                    "tempest": {
+                        "mb": 0.00016,
+                        "wall": 0.00121
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00049,
+                        "wall": -0.01015
+                    },
+                    "wordpress": {
+                        "mb": 3.0e-5,
+                        "wall": -0.00682
+                    }
+                },
+                "mb": 0.00147,
+                "wall": 0.00267
             }
         }
     ],
