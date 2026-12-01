@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T15:59:42Z",
+    "generated_at": "2026-12-01T16:06:39Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46957,6 +46957,78 @@
                 },
                 "mb": 0.02843,
                 "wall": 0.00442
+            }
+        },
+        {
+            "sha": "e82e49f4884723f53073dc3f61fdddfb23738dd1",
+            "parent": "5d4aaa7f31385ec7598b9fe3a99f347766bfef6c",
+            "time": 1796140355,
+            "subject": "Follow taints into the keys written to arrays",
+            "pr": 15530,
+            "relevant": true,
+            "index": 1531,
+            "n": 1,
+            "confirmed": [],
+            "pending": [
+                "mb:drupal"
+            ],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 4.0e-5,
+                        "wall": 0.01266
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00215,
+                        "wall": 0.0
+                    },
+                    "drupal": {
+                        "mb": 0.1039,
+                        "wall": 0.00502
+                    },
+                    "guzzle-promises": {
+                        "mb": 2.0e-5,
+                        "wall": -0.01064
+                    },
+                    "laravel": {
+                        "mb": 0.00234,
+                        "wall": -0.01529
+                    },
+                    "monolog": {
+                        "mb": 0.0019,
+                        "wall": 0.00881
+                    },
+                    "php-parser": {
+                        "mb": 0.00047,
+                        "wall": 0.00548
+                    },
+                    "phpunit": {
+                        "mb": 0.00059,
+                        "wall": 0.00851
+                    },
+                    "psl": {
+                        "mb": 0.00024,
+                        "wall": -0.00333
+                    },
+                    "symfony": {
+                        "mb": 0.0041,
+                        "wall": 0.03014
+                    },
+                    "tempest": {
+                        "mb": 0.00167,
+                        "wall": 0.00188
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0002,
+                        "wall": -0.00878
+                    },
+                    "wordpress": {
+                        "mb": -0.02547,
+                        "wall": -0.01193
+                    }
+                },
+                "mb": 0.00709,
+                "wall": 0.00173
             }
         }
     ],
