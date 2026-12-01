@@ -27,9 +27,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Same PHP for the whole history: every commit since 7.0.0 supports 8.5, while commits of mid-November crash on
-  # 8.6 (SORT_LOCALE_STRING deprecation), which the corpus of master now asks for.
+  # PHP 8.5 for the whole history, while commits of mid-November crash on 8.6 (SORT_LOCALE_STRING deprecation),
+  # which the corpus of master now asks for. Commits before December 2025 do not allow 8.5 in composer.json: a
+  # measurement with such a side runs both sides on PERF_PHP_FALLBACK_VERSION.
   PERF_PHP_VERSION: "8.5"
+  PERF_PHP_FALLBACK_VERSION: "8.4"
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
@@ -111,8 +113,13 @@ jobs:
           yq -o=json upstream/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"
           php upstream/bin/perf/perf.php plan --corpus "$RUNNER_TEMP/corpus.json" > "$RUNNER_TEMP/plan/plan.json"
           echo "matrix=$(jq -c '{include: .jobs}' "$RUNNER_TEMP/plan/plan.json")" >> "$GITHUB_OUTPUT"
-          echo "php_version=$PERF_PHP_VERSION" >> "$GITHUB_OUTPUT"
-          jq -n --arg b "$BASE_SHA" --arg h "$HEAD_SHA" --arg d "$DEPS_CHANGED" --arg s "$HARNESS_SHA" --arg p "$PERF_PHP_VERSION" \
+          php_version=$PERF_PHP_VERSION
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            constraint=$(git -C upstream show "$sha:composer.json" | jq -r '.require["php-64bit"] // .require.php')
+            [[ "$constraint" == *"~$PERF_PHP_VERSION."* ]] || php_version=$PERF_PHP_FALLBACK_VERSION
+          done
+          echo "php_version=$php_version" >> "$GITHUB_OUTPUT"
+          jq -n --arg b "$BASE_SHA" --arg h "$HEAD_SHA" --arg d "$DEPS_CHANGED" --arg s "$HARNESS_SHA" --arg p "$php_version" \
             --arg c "$(jq -cS . "$RUNNER_TEMP/corpus.json" | sha256sum | cut -c1-16)" \
             '{base_sha: $b, head_sha: $h, deps_changed: $d, harness_sha: $s, corpus_hash: $c, php: $p}' > "$RUNNER_TEMP/target/meta.json"
 

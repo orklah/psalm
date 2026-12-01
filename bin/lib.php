@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /** Shared by pick.php and record.php. See README.md. PHP 8.3 (system PHP of ubuntu-latest). */
 
-const START_TAG = '7.0.0';
+const START_TAG = '7.0.0-beta1';
 /** A step is suspect on one measurement, confirmed when the same reason shows on at least 2 and most of them. */
 const MB_PROJECT_ALERT_PCT = 2.0;
 const MB_INDEX_ALERT_PCT = 1.0;

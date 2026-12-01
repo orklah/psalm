@@ -1,6 +1,6 @@
 # Historique des perfs de Psalm master
 
-Mesure en continu les étapes de l’historique first-parent de `vimeo/psalm` master depuis `7.0.0` (surtout des merges de PR), chacune contre son premier parent, avec le harness `bin/perf` de vimeo/psalm master (même corpus, base et head côte à côte sur le même runner). Les résultats s’accumulent dans `data/`, la chronologie est dans `timeline.json` et ci-dessous.
+Mesure en continu les étapes de l’historique first-parent de `vimeo/psalm` master depuis `7.0.0-beta1` (surtout des merges de PR), chacune contre son premier parent, avec le harness `bin/perf` de vimeo/psalm master (même corpus, base et head côte à côte sur le même runner). Les résultats s’accumulent dans `data/`, la chronologie est dans `timeline.json` et ci-dessous.
 
 ## Fonctionnement
 
@@ -12,10 +12,10 @@ Mesure en continu les étapes de l’historique first-parent de `vimeo/psalm` ma
 4. tirage aléatoire :
    - 7 % **control** : re-mesure d’une étape déjà mesurée ;
    - 3 % **aa** : le même commit des deux côtés, pour mesurer le bruit ;
-   - 15 % **span** : un intervalle de 8 à 64 étapes, ou tout depuis `7.0.0` (une fois sur cinq) ;
+   - 15 % **span** : un intervalle de 8 à 64 étapes, ou tout depuis `7.0.0-beta1` (une fois sur cinq) ;
    - sinon **step** : une étape non mesurée, prise 6 fois sur 10 dans un span dont les étapes mesurées n’expliquent pas l’écart.
 
-**Versions figées** : tout l’historique tourne en PHP 8.5 (des commits de mi-novembre plantent en 8.6 sur la dépréciation de `SORT_LOCALE_STRING`), et le corpus (projets et leurs `ref`) est toujours celui de `bin/perf/corpus.yml` sur master au moment du run, quel que soit l’âge des commits mesurés. Les dépendances de Psalm comme celles des projets sont résolues au moment du run, les mêmes pour base et head (sauf si le `composer.json` de Psalm diffère entre les deux).
+**Versions figées** : l’historique tourne en PHP 8.5 (des commits de mi-novembre plantent en 8.6 sur la dépréciation de `SORT_LOCALE_STRING`), sauf les mesures dont un côté date d’avant décembre 2025 et n’accepte pas 8.5 dans son `composer.json` : les deux côtés tournent alors en PHP 8.4, et le corpus (projets et leurs `ref`) est toujours celui de `bin/perf/corpus.yml` sur master au moment du run, quel que soit l’âge des commits mesurés. Les dépendances de Psalm comme celles des projets sont résolues au moment du run, les mêmes pour base et head (sauf si le `composer.json` de Psalm diffère entre les deux).
 
 Les étapes qui ne touchent que `docs/`, `tests/`, `.github/`, `.agents/`, `skills/`, `bin/perf/` ou des `.md` sont ignorées.
 

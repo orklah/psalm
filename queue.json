@@ -1,4 +1,6 @@
 [
+  {"head": "514e954c3f85d0669cecd8dc3e56f6c082339728", "times": 2, "why": "first PR after 7.0.0-beta1 (#11364)"},
+  {"base": "83dea78b8fe3a29339278e06db2830eb35af0960", "head": "618ca49c75d3fd828e58ee76f166329bb56794e7", "times": 1, "why": "span 7.0.0-beta1 -> 7.0.0"},
   {"head": "cc077f504d5580fdba3e2e6f8376ca00bbb4cccd", "times": 2, "why": "suspect #13536"},
   {"head": "2380fbada2de39ef28a43984b31da353675f2d92", "times": 2, "why": "suspect #13627"},
   {"head": "cc4500a7ab0f6fdde61774a1160239816e19a4e5", "times": 2, "why": "suspect #12830"},
