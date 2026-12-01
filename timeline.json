@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T10:31:54Z",
+    "generated_at": "2026-12-01T10:38:26Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44030,6 +44030,76 @@
                 },
                 "mb": 0.00012,
                 "wall": 0.00304
+            }
+        },
+        {
+            "sha": "5de3c48e916b7ac2575beb3fc38710b20b0d4c9a",
+            "parent": "a8e0db93fa9cf31fdafdab17d167a6739b91311e",
+            "time": 1796120796,
+            "subject": "Populate again the class-likes populated before the interfaces and traits of the stubs",
+            "pr": 14964,
+            "relevant": true,
+            "index": 1501,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -4.0e-5,
+                        "wall": 0.00557
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00017,
+                        "wall": 0.01035
+                    },
+                    "drupal": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00181
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 3.0e-5,
+                        "wall": -0.00034
+                    },
+                    "monolog": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00307
+                    },
+                    "php-parser": {
+                        "mb": -0.0,
+                        "wall": 0.00187
+                    },
+                    "phpunit": {
+                        "mb": 8.0e-5,
+                        "wall": 0.0032
+                    },
+                    "psl": {
+                        "mb": 4.0e-5,
+                        "wall": 0.02044
+                    },
+                    "symfony": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00379
+                    },
+                    "tempest": {
+                        "mb": 5.0e-5,
+                        "wall": 0.01165
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00042,
+                        "wall": -0.0037
+                    },
+                    "wordpress": {
+                        "mb": 8.0e-5,
+                        "wall": 0.00728
+                    }
+                },
+                "mb": 6.0e-5,
+                "wall": 0.00425
             }
         }
     ],
