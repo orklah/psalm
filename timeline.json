@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T15:14:40Z",
+    "generated_at": "2026-12-01T15:20:36Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46548,9 +46548,67 @@
             "pr": 15518,
             "relevant": true,
             "index": 1526,
-            "n": 0,
+            "n": 1,
             "confirmed": [],
-            "pending": []
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.00743
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00012,
+                        "wall": 0.01452
+                    },
+                    "drupal": {
+                        "mb": 0.0,
+                        "wall": 0.00267
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 4.0e-5,
+                        "wall": 0.01018
+                    },
+                    "monolog": {
+                        "mb": -5.0e-5,
+                        "wall": -0.01347
+                    },
+                    "php-parser": {
+                        "mb": 0.00011,
+                        "wall": 0.00798
+                    },
+                    "phpunit": {
+                        "mb": 0.00026,
+                        "wall": 0.02757
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": 0.00134
+                    },
+                    "symfony": {
+                        "mb": 0.0001,
+                        "wall": 0.01553
+                    },
+                    "tempest": {
+                        "mb": 0.00039,
+                        "wall": 0.02277
+                    },
+                    "webmozarts-assert": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0213
+                    },
+                    "wordpress": {
+                        "mb": -0.0,
+                        "wall": -0.00023
+                    }
+                },
+                "mb": 7.0e-5,
+                "wall": 0.00905
+            }
         },
         {
             "sha": "5ef3c0bd708509f30895869f2f3b2beb6962d9d0",
