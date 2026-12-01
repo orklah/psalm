@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T13:36:07Z",
+    "generated_at": "2026-12-01T13:42:37Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -45575,6 +45575,100 @@
                 },
                 "mb": -6.0e-5,
                 "wall": -0.00469
+            }
+        },
+        {
+            "sha": "1d836269dcdb3fe62651a80bb5b651cf8a03b5b8",
+            "parent": "72bd9e531e2c4e8c22b30ac73b7c64cbe9638028",
+            "time": 1796131877,
+            "subject": "Follow the taints of the callables given to Closure::fromCallable()",
+            "pr": 15517,
+            "relevant": true,
+            "index": 1509,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "2671383c9ba39b5013a358bc8092e18596f05b50",
+            "parent": "1d836269dcdb3fe62651a80bb5b651cf8a03b5b8",
+            "time": 1796132123,
+            "subject": "Give back the taints escapes removed to what builtins decode",
+            "pr": 15511,
+            "relevant": true,
+            "index": 1510,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "a72b67763fb6dd80f5c8cd603db1ada33b070c3e",
+            "parent": "2671383c9ba39b5013a358bc8092e18596f05b50",
+            "time": 1796132137,
+            "subject": "Find the subclasses of a class at any depth",
+            "pr": 15510,
+            "relevant": true,
+            "index": 1511,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.0,
+                        "wall": 0.0027
+                    },
+                    "drupal": {
+                        "mb": 0.00242,
+                        "wall": 0.01915
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00669
+                    },
+                    "laravel": {
+                        "mb": 0.00035,
+                        "wall": -0.0008
+                    },
+                    "monolog": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00889
+                    },
+                    "php-parser": {
+                        "mb": -4.0e-5,
+                        "wall": -0.01465
+                    },
+                    "phpunit": {
+                        "mb": 0.00017,
+                        "wall": 0.02457
+                    },
+                    "psl": {
+                        "mb": -0.0,
+                        "wall": 0.0034
+                    },
+                    "symfony": {
+                        "mb": 9.0e-5,
+                        "wall": -0.01251
+                    },
+                    "tempest": {
+                        "mb": -6.0e-5,
+                        "wall": -0.01067
+                    },
+                    "webmozarts-assert": {
+                        "mb": -1.0e-5,
+                        "wall": -0.01865
+                    },
+                    "wordpress": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00344
+                    }
+                },
+                "mb": 0.00022,
+                "wall": -0.00204
             }
         }
     ],
