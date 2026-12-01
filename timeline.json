@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T10:38:26Z",
+    "generated_at": "2026-12-01T10:45:42Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44100,6 +44100,88 @@
                 },
                 "mb": 6.0e-5,
                 "wall": 0.00425
+            }
+        },
+        {
+            "sha": "61ac64f95a7185c117f934a9d1556d5bfe330b8d",
+            "parent": "5de3c48e916b7ac2575beb3fc38710b20b0d4c9a",
+            "time": 1796121168,
+            "subject": "Check the extensions of a file against the composer.json of its package in a monorepo",
+            "pr": 14953,
+            "relevant": true,
+            "index": 1502,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "3d61475117b404f0be864e36a0826ae984a2f90e",
+            "parent": "61ac64f95a7185c117f934a9d1556d5bfe330b8d",
+            "time": 1796121243,
+            "subject": "Apply the assertions of each receiver type of a union to the variables as they were before the call",
+            "pr": 15047,
+            "relevant": true,
+            "index": 1503,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": -0.00749
+                    },
+                    "doctrine-orm": {
+                        "mb": -0.0002,
+                        "wall": -0.01309
+                    },
+                    "drupal": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00255
+                    },
+                    "guzzle-promises": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00766
+                    },
+                    "laravel": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00884
+                    },
+                    "monolog": {
+                        "mb": -9.0e-5,
+                        "wall": -0.02694
+                    },
+                    "php-parser": {
+                        "mb": 0.0003,
+                        "wall": 0.03124
+                    },
+                    "phpunit": {
+                        "mb": 0.00011,
+                        "wall": 0.00639
+                    },
+                    "psl": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00499
+                    },
+                    "symfony": {
+                        "mb": 0.00036,
+                        "wall": 0.00254
+                    },
+                    "tempest": {
+                        "mb": 6.0e-5,
+                        "wall": 0.00851
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00143,
+                        "wall": 0.01058
+                    },
+                    "wordpress": {
+                        "mb": 8.0e-5,
+                        "wall": 0.00731
+                    }
+                },
+                "mb": 0.00015,
+                "wall": 0.00137
             }
         }
     ],
