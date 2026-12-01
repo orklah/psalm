@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:14:00Z",
+    "generated_at": "2026-12-01T22:17:55Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55337,6 +55337,42 @@
             "pr": 15448,
             "relevant": true,
             "index": 2151,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "2e109b8e40154081999fa1d1ea4d7bd22cd18d65",
+            "parent": "92969e00636be344eee80f8f018edd8a855fcf2d",
+            "time": 1796162982,
+            "subject": "fix(baseline): match issues whose selected text has a lone CR",
+            "pr": 15267,
+            "relevant": true,
+            "index": 2152,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "ee2d7e95804bee2a65f597dc99ad4f24a92c7e19",
+            "parent": "2e109b8e40154081999fa1d1ea4d7bd22cd18d65",
+            "time": 1796163125,
+            "subject": "fix(arguments): report array_find, array_any, array_all and array_find_key without a callback",
+            "pr": 15271,
+            "relevant": true,
+            "index": 2153,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "fa6e64ca1ec364fc8497b149e21fa1b64b75ebb9",
+            "parent": "ee2d7e95804bee2a65f597dc99ad4f24a92c7e19",
+            "time": 1796163140,
+            "subject": "fix(callmap): date_interval_create_from_date_string() returns false on an invalid string",
+            "pr": 15273,
+            "relevant": true,
+            "index": 2154,
             "n": 0,
             "confirmed": [],
             "pending": []
