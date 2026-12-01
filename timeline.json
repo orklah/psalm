@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T10:13:27Z",
+    "generated_at": "2026-12-01T10:19:00Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -43820,6 +43820,88 @@
                 },
                 "mb": 0.0,
                 "wall": -0.00244
+            }
+        },
+        {
+            "sha": "b415037cbdc076f4be106d3cd7a825ea2377f3c7",
+            "parent": "8b7558278b9e39adc71697bbcbbaf4e1f1ba6812",
+            "time": 1796119794,
+            "subject": "Leave a specialized call only through its own call site when other parameters are tainted",
+            "pr": 15190,
+            "relevant": true,
+            "index": 1498,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "db302fb5520b24ddf4a446f403a060e5e683683c",
+            "parent": "b415037cbdc076f4be106d3cd7a825ea2377f3c7",
+            "time": 1796119987,
+            "subject": "Bind the class templates of an inherited constructor's params as the subclass does",
+            "pr": 15053,
+            "relevant": true,
+            "index": 1499,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": -2.0e-5,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00842
+                    },
+                    "drupal": {
+                        "mb": 0.0001,
+                        "wall": 0.01637
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00539
+                    },
+                    "monolog": {
+                        "mb": 4.0e-5,
+                        "wall": 0.0
+                    },
+                    "php-parser": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00127
+                    },
+                    "phpunit": {
+                        "mb": 5.0e-5,
+                        "wall": -0.00331
+                    },
+                    "psl": {
+                        "mb": -0.0,
+                        "wall": 0.00052
+                    },
+                    "symfony": {
+                        "mb": 2.0e-5,
+                        "wall": -0.00173
+                    },
+                    "tempest": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00227
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00023,
+                        "wall": 0.03714
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": 0.00066
+                    }
+                },
+                "mb": 3.0e-5,
+                "wall": 0.00413
             }
         }
     ],
