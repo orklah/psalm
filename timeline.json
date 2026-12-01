@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T21:55:37Z",
+    "generated_at": "2026-12-01T22:04:25Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55229,6 +55229,54 @@
             "pr": 15503,
             "relevant": true,
             "index": 2142,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c2d8715dfc54e9912928727b5d0951db6a59f2ca",
+            "parent": "0582aa47516903e738666458ed71373227887734",
+            "time": 1796161946,
+            "subject": "fix(templates): the default of a template is a type written in a docblock",
+            "pr": 15012,
+            "relevant": true,
+            "index": 2143,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d24fd59f51a37bf6218c9525e132c548334209e2",
+            "parent": "c2d8715dfc54e9912928727b5d0951db6a59f2ca",
+            "time": 1796161959,
+            "subject": "fix(arrays): an empty array is no coercion for a list shape with required elements",
+            "pr": 15255,
+            "relevant": true,
+            "index": 2144,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "154a1cfe79ce9ecaaa1c6a1d3ae41ed1dcffafa8",
+            "parent": "d24fd59f51a37bf6218c9525e132c548334209e2",
+            "time": 1796161973,
+            "subject": "fix(assertions): is_scalar() keeps the callable-string of a callable",
+            "pr": 15256,
+            "relevant": true,
+            "index": 2145,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "59832d34ff942a8f00df703c38d2c630e0128c33",
+            "parent": "154a1cfe79ce9ecaaa1c6a1d3ae41ed1dcffafa8",
+            "time": 1796161986,
+            "subject": "fix(taint): a numeric string is as safe as a numeric value",
+            "pr": 15258,
+            "relevant": true,
+            "index": 2146,
             "n": 0,
             "confirmed": [],
             "pending": []
