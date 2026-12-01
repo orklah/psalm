@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T14:02:45Z",
+    "generated_at": "2026-12-01T14:07:48Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -45855,6 +45855,124 @@
                 },
                 "mb": -0.0,
                 "wall": 0.00106
+            }
+        },
+        {
+            "sha": "c614210265e92f8dba7c3baf03d2ee7a651636db",
+            "parent": "91f587df89c4632c05b9c584b01b4c1ddfd501ef",
+            "time": 1796133448,
+            "subject": "Make @psalm-flow of the elements of a property bag act on its properties",
+            "pr": 15509,
+            "relevant": true,
+            "index": 1513,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "09af8a8472f3aae486900bb9d1d71547ff044b07",
+            "parent": "c614210265e92f8dba7c3baf03d2ee7a651636db",
+            "time": 1796133468,
+            "subject": "Report a value after a literal URL start again once a character of the string is overwritten",
+            "pr": 15513,
+            "relevant": true,
+            "index": 1514,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "e1faeb9f2273081836ea6b9f7adf3a4c34eda880",
+            "parent": "09af8a8472f3aae486900bb9d1d71547ff044b07",
+            "time": 1796133489,
+            "subject": "Pass the taints of magic calls through __call() and __callStatic()",
+            "pr": 15512,
+            "relevant": true,
+            "index": 1515,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "77918fc589bc94f597476370eec4c35174cc64c6",
+            "parent": "e1faeb9f2273081836ea6b9f7adf3a4c34eda880",
+            "time": 1796133499,
+            "subject": "Enter the overrides specialized by call with a specialization of each virtual call",
+            "pr": 14957,
+            "relevant": true,
+            "index": 1516,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "543767b5d601104f7ecf9cbec9ff12210dfa376d",
+            "parent": "77918fc589bc94f597476370eec4c35174cc64c6",
+            "time": 1796133506,
+            "subject": "Add sinks on the values under keys of array parameters",
+            "pr": 14955,
+            "relevant": true,
+            "index": 1517,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 1.0e-5,
+                        "wall": -0.00084
+                    },
+                    "drupal": {
+                        "mb": 0.0,
+                        "wall": 0.00133
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": -0.00692
+                    },
+                    "laravel": {
+                        "mb": -2.0e-5,
+                        "wall": -0.00252
+                    },
+                    "monolog": {
+                        "mb": 6.0e-5,
+                        "wall": 0.01388
+                    },
+                    "php-parser": {
+                        "mb": 7.0e-5,
+                        "wall": 0.01875
+                    },
+                    "phpunit": {
+                        "mb": 3.0e-5,
+                        "wall": -0.00161
+                    },
+                    "psl": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00489
+                    },
+                    "symfony": {
+                        "mb": -0.0,
+                        "wall": -0.00579
+                    },
+                    "tempest": {
+                        "mb": -1.0e-5,
+                        "wall": -0.00857
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0006,
+                        "wall": 0.0049
+                    },
+                    "wordpress": {
+                        "mb": -3.0e-5,
+                        "wall": -0.00427
+                    }
+                },
+                "mb": 6.0e-5,
+                "wall": 0.00102
             }
         }
     ],
