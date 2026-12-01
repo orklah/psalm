@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T06:54:57Z",
+    "generated_at": "2026-12-01T07:00:20Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -42116,6 +42116,88 @@
                 },
                 "mb": 1.0e-5,
                 "wall": 0.00172
+            }
+        },
+        {
+            "sha": "2453f7b13d9349f809ff8b27b8023ea18909e17d",
+            "parent": "b4f69099f186586abd8478e6ab04284b8d611748",
+            "time": 1796107783,
+            "subject": "Fix qualified constant resolution fallback",
+            "pr": 15502,
+            "relevant": true,
+            "index": 1489,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "48badb5864ac771aa077c1c81409235feb9f97d5",
+            "parent": "2453f7b13d9349f809ff8b27b8023ea18909e17d",
+            "time": 1796107935,
+            "subject": "fix(types): unary minus and plus keep the possible float overflow of their operand",
+            "pr": 15504,
+            "relevant": true,
+            "index": 1490,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 1.0e-5,
+                        "wall": 0.00899
+                    },
+                    "drupal": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00967
+                    },
+                    "guzzle-promises": {
+                        "mb": 2.0e-5,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": -0.0001,
+                        "wall": -0.01356
+                    },
+                    "monolog": {
+                        "mb": 0.00032,
+                        "wall": 0.01446
+                    },
+                    "php-parser": {
+                        "mb": 3.0e-5,
+                        "wall": 0.01036
+                    },
+                    "phpunit": {
+                        "mb": -8.0e-5,
+                        "wall": -0.00324
+                    },
+                    "psl": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00791
+                    },
+                    "symfony": {
+                        "mb": -0.00023,
+                        "wall": -0.00799
+                    },
+                    "tempest": {
+                        "mb": -7.0e-5,
+                        "wall": -0.00908
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.0,
+                        "wall": 0.00825
+                    },
+                    "wordpress": {
+                        "mb": 0.00018,
+                        "wall": 0.01316
+                    }
+                },
+                "mb": 1.0e-5,
+                "wall": 0.00299
             }
         }
     ],
