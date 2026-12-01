@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T21:40:56Z",
+    "generated_at": "2026-12-01T21:44:33Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55205,6 +55205,30 @@
             "pr": 15239,
             "relevant": true,
             "index": 2140,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "cc0c569c86a8bcc90719193cb9033af393cc13fe",
+            "parent": "626349abfb2f98ce6841e43d3562dbf07a70b54e",
+            "time": 1796161090,
+            "subject": "fix(types): account for overflow in negated float checks",
+            "pr": 15495,
+            "relevant": true,
+            "index": 2141,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "0582aa47516903e738666458ed71373227887734",
+            "parent": "cc0c569c86a8bcc90719193cb9033af393cc13fe",
+            "time": 1796161100,
+            "subject": "feat(language-server): provide document symbols",
+            "pr": 15503,
+            "relevant": true,
+            "index": 2142,
             "n": 0,
             "confirmed": [],
             "pending": []
