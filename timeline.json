@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T11:15:35Z",
+    "generated_at": "2026-12-01T11:22:21Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -44441,6 +44441,88 @@
                 },
                 "mb": -0.0,
                 "wall": -0.00318
+            }
+        },
+        {
+            "sha": "d2d332ab2aed8089286931b0e9cf15c5ad1912eb",
+            "parent": "051dfe351098bfb2f8cf72a4e573bf0be7ba9ac8",
+            "time": 1796123599,
+            "subject": "Treat what readline callbacks and SplFileObject read from the terminal and the request as user input",
+            "pr": 15514,
+            "relevant": true,
+            "index": 1506,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "3a3fa2aec1bd43d5d539fa7f73b97e2d4e42ceaf",
+            "parent": "d2d332ab2aed8089286931b0e9cf15c5ad1912eb",
+            "time": 1796123634,
+            "subject": "Give func_get_args() and func_get_arg() the taints of the arguments",
+            "pr": 15516,
+            "relevant": true,
+            "index": 1507,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.00019,
+                        "wall": -0.01096
+                    },
+                    "drupal": {
+                        "mb": 0.00033,
+                        "wall": 0.00415
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.0,
+                        "wall": 0.00533
+                    },
+                    "laravel": {
+                        "mb": 0.00309,
+                        "wall": -0.00883
+                    },
+                    "monolog": {
+                        "mb": 6.0e-5,
+                        "wall": 0.00584
+                    },
+                    "php-parser": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00138
+                    },
+                    "phpunit": {
+                        "mb": -0.00016,
+                        "wall": -0.00864
+                    },
+                    "psl": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00889
+                    },
+                    "symfony": {
+                        "mb": 0.00069,
+                        "wall": 0.0005
+                    },
+                    "tempest": {
+                        "mb": 3.0e-5,
+                        "wall": 0.00317
+                    },
+                    "webmozarts-assert": {
+                        "mb": 8.0e-5,
+                        "wall": 0.02639
+                    },
+                    "wordpress": {
+                        "mb": -1.0e-5,
+                        "wall": -0.0066
+                    }
+                },
+                "mb": 0.00033,
+                "wall": 0.00159
             }
         }
     ],
