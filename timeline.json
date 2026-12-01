@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T22:48:28Z",
+    "generated_at": "2026-12-01T22:52:19Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55421,6 +55421,30 @@
             "pr": 15285,
             "relevant": true,
             "index": 2158,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "6266cfc9eed6ba311f470b2a3dc1b90c9c40394a",
+            "parent": "3c0eb7f36cb72ea4a86b621e3554a59ba518c2ce",
+            "time": 1796165126,
+            "subject": "Report InvalidDocblock for a @template whose as/of/super has no bound type",
+            "pr": 15499,
+            "relevant": true,
+            "index": 2159,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "4549c00dddd93d9f2069d2143cafd3859f0f77c8",
+            "parent": "6266cfc9eed6ba311f470b2a3dc1b90c9c40394a",
+            "time": 1796165140,
+            "subject": "fix(language-server): reanalyze the open files when a closed file changes on disk",
+            "pr": 15546,
+            "relevant": true,
+            "index": 2160,
             "n": 0,
             "confirmed": [],
             "pending": []
