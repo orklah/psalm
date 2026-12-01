@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T10:25:29Z",
+    "generated_at": "2026-12-01T10:31:54Z",
     "start": "7.0.0",
     "noise": {
         "n": 13,
@@ -43960,6 +43960,76 @@
                 },
                 "mb": 3.0e-5,
                 "wall": 0.00413
+            }
+        },
+        {
+            "sha": "a8e0db93fa9cf31fdafdab17d167a6739b91311e",
+            "parent": "db302fb5520b24ddf4a446f403a060e5e683683c",
+            "time": 1796120379,
+            "subject": "Pass the taints of an unpacked array or iterable to the parameters given its elements",
+            "pr": 14961,
+            "relevant": true,
+            "index": 1500,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.0,
+                        "wall": 0.00643
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.0,
+                        "wall": -0.01016
+                    },
+                    "drupal": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00155
+                    },
+                    "guzzle-promises": {
+                        "mb": 2.0e-5,
+                        "wall": 0.00576
+                    },
+                    "laravel": {
+                        "mb": 9.0e-5,
+                        "wall": -0.00203
+                    },
+                    "monolog": {
+                        "mb": 0.00044,
+                        "wall": 0.00799
+                    },
+                    "php-parser": {
+                        "mb": 7.0e-5,
+                        "wall": 0.00918
+                    },
+                    "phpunit": {
+                        "mb": 1.0e-5,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": 0.0,
+                        "wall": 0.00938
+                    },
+                    "symfony": {
+                        "mb": 0.00051,
+                        "wall": 0.01102
+                    },
+                    "tempest": {
+                        "mb": 0.00037,
+                        "wall": 0.00883
+                    },
+                    "webmozarts-assert": {
+                        "mb": -2.0e-5,
+                        "wall": -0.01026
+                    },
+                    "wordpress": {
+                        "mb": 4.0e-5,
+                        "wall": 0.00185
+                    }
+                },
+                "mb": 0.00012,
+                "wall": 0.00304
             }
         }
     ],
