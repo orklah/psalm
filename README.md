@@ -29,7 +29,7 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Mis à jour le 2026-12-01 00:33 UTC — 500 mesures, 366/1426 étapes pertinentes mesurées (1489 étapes depuis `7.0.0`, jusqu’à [`b4f69099f1`](https://github.com/vimeo/psalm/commit/b4f69099f186586abd8478e6ab04284b8d611748))._
+_Mis à jour le 2026-12-01 00:40 UTC — 501 mesures, 367/1426 étapes pertinentes mesurées (1489 étapes depuis `7.0.0`, jusqu’à [`b4f69099f1`](https://github.com/vimeo/psalm/commit/b4f69099f186586abd8478e6ab04284b8d611748))._
 
 Bruit mesuré (A/A, 10 mesures) : écart-type 0.00 % en mémoire, 0.36 % en temps.
 
@@ -61,24 +61,24 @@ xychart-beta
     title "Temps cumulé depuis 7.0.0 (%)"
     x-axis ["11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30"]
     y-axis "%"
-    line [0.01, 0.24, -0.17, 0.64, -0.11, -0.14, -3.99, -4.77, -4.26, -5.94, -6.87, -3.14, -4.67, -4.75, -6.64, -6.44, -8.01, -6.38, -4.9, -4.44, -6.14, -6.14, -3.91, -3.23, -4.59, -3.92, -4.8, -5.71, -7.02]
+    line [0.01, 0.24, -0.17, 0.64, -0.11, -0.14, -3.99, -4.77, -4.26, -5.94, -6.87, -3.14, -4.67, -4.75, -6.64, -6.44, -8.01, -6.38, -4.9, -4.44, -6.14, -6.14, -3.91, -3.32, -4.67, -4, -4.88, -5.79, -7.1]
 ```
 
 | Projet | Ref | Mémoire cumulée | Temps cumulé | Étapes |
 |---|---|---|---|---|
-| amphp-amp | `73c38b323f` | +3.3 % | -39.8 % | 366 |
-| doctrine-orm | `4487f85040` | -6.2 % | -4.8 % | 366 |
-| drupal | `2d587c5351` | -3.4 % | -9.8 % | 364 |
-| guzzle-promises | `094d0ec418` | +1.8 % | -0.2 % | 366 |
-| laravel | `1449bf2410` | -1.3 % | -39.9 % | 364 |
-| monolog | `d7059e4c69` | -3.3 % | +3.5 % | 366 |
-| php-parser | `9e33da9553` | -1.9 % | +12.8 % | 364 |
-| phpunit | `4821376960` | -3.3 % | +16.8 % | 366 |
-| psl | `f537759b58` | -1.7 % | +4.2 % | 364 |
-| symfony | `bf87b9fa8f` | -6.6 % | -7.7 % | 357 |
-| tempest | `8fe1705c91` | +0.5 % | -6.7 % | 364 |
-| webmozarts-assert | `8a163706bb` | +4.9 % | -41.5 % | 366 |
-| wordpress | `97382397b2` | -10.2 % | +62.7 % | 364 |
+| amphp-amp | `73c38b323f` | +3.4 % | -39.8 % | 367 |
+| doctrine-orm | `4487f85040` | -6.2 % | -3.7 % | 367 |
+| drupal | `2d587c5351` | -3.4 % | -10.0 % | 365 |
+| guzzle-promises | `094d0ec418` | +1.8 % | -0.8 % | 367 |
+| laravel | `1449bf2410` | -1.3 % | -39.9 % | 365 |
+| monolog | `d7059e4c69` | -3.2 % | +5.0 % | 367 |
+| php-parser | `9e33da9553` | -1.9 % | +11.7 % | 365 |
+| phpunit | `4821376960` | -3.3 % | +15.5 % | 367 |
+| psl | `f537759b58` | -1.7 % | +4.9 % | 365 |
+| symfony | `bf87b9fa8f` | -6.6 % | -7.1 % | 358 |
+| tempest | `8fe1705c91` | +0.5 % | -7.1 % | 365 |
+| webmozarts-assert | `8a163706bb` | +4.8 % | -42.7 % | 367 |
+| wordpress | `97382397b2` | -10.2 % | +63.6 % | 365 |
 
 ## Spans
 
@@ -91,16 +91,16 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 | [`d4779facdd`](https://github.com/vimeo/psalm/commit/d4779facddcfec9d35746a465bf38a8792f09f04) → [`58aa90687e`](https://github.com/vimeo/psalm/commit/58aa90687e0b53120f5ff88aedd5afa9d640f6bb) | 8 | +0.0 % / -0.0 % | -0.3 % / +0.0 % | 5 | [run](https://github.com/orklah/psalm/actions/runs/46521061042) |
 | [`014b81bdf8`](https://github.com/vimeo/psalm/commit/014b81bdf85be92330da6ac1617af10d00669639) → [`b342ca87f9`](https://github.com/vimeo/psalm/commit/b342ca87f9f40b5fda23f35290f55a1a113e4068) | 8 | +0.0 % / +0.0 % | -0.8 % / -0.1 % | 4 | [run](https://github.com/orklah/psalm/actions/runs/46520246595) |
 | [`fce0108542`](https://github.com/vimeo/psalm/commit/fce01085428c460f336521acd37711362a79c8e3) → [`32b410c2e6`](https://github.com/vimeo/psalm/commit/32b410c2e60dbb565dc523c829f2f66293bda6f0) | 32 | +0.1 % / +0.0 % | +0.3 % / +0.2 % | 26 | [run](https://github.com/orklah/psalm/actions/runs/46519316659) |
-| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`be91d660c7`](https://github.com/vimeo/psalm/commit/be91d660c7a8ac29636d493b3ea5480b1c67e9ca) | 1471 | -12.0 % / -2.2 % | +14.8 % / -7.5 % | 1060 | [run](https://github.com/orklah/psalm/actions/runs/46503056223) |
-| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`6352f8ca3d`](https://github.com/vimeo/psalm/commit/6352f8ca3d815176abbc7f8c56fe12dbd6a47bae) | 1468 | -12.0 % / -2.2 % | +15.5 % / -7.4 % | 1060 | [run](https://github.com/orklah/psalm/actions/runs/46489487472) |
+| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`be91d660c7`](https://github.com/vimeo/psalm/commit/be91d660c7a8ac29636d493b3ea5480b1c67e9ca) | 1471 | -12.0 % / -2.2 % | +14.8 % / -7.6 % | 1059 | [run](https://github.com/orklah/psalm/actions/runs/46503056223) |
+| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`6352f8ca3d`](https://github.com/vimeo/psalm/commit/6352f8ca3d815176abbc7f8c56fe12dbd6a47bae) | 1468 | -12.0 % / -2.2 % | +15.5 % / -7.5 % | 1059 | [run](https://github.com/orklah/psalm/actions/runs/46489487472) |
 | [`e2603ed227`](https://github.com/vimeo/psalm/commit/e2603ed227219ce05a855c306a495c9b2518c0a2) → [`4303c7dbbc`](https://github.com/vimeo/psalm/commit/4303c7dbbc23efaac3d988707b4acf4d5508a9cc) | 64 | +0.1 % / +0.1 % | -0.8 % / -1.0 % | 46 | [run](https://github.com/orklah/psalm/actions/runs/46476317796) |
 | [`2da2040e23`](https://github.com/vimeo/psalm/commit/2da2040e23d8b54e61be22618bd53517b6bd43df) → [`472dc11acf`](https://github.com/vimeo/psalm/commit/472dc11acf181497607d1b7ea55cabf0d6d7dc5d) | 8 | -0.0 % / +0.0 % | -0.1 % / +0.0 % | 5 | [run](https://github.com/orklah/psalm/actions/runs/46475401645) |
 | [`708bf98874`](https://github.com/vimeo/psalm/commit/708bf98874d359acbdcedb84f8624e9ec215867d) → [`1be6e367ba`](https://github.com/vimeo/psalm/commit/1be6e367ba239389b5b7f2dab0e41f4142d3323e) | 32 | +0.0 % / +0.0 % | +0.2 % / +1.6 % | 23 | [run](https://github.com/orklah/psalm/actions/runs/46472170806) |
 | [`cad5c51fa0`](https://github.com/vimeo/psalm/commit/cad5c51fa0342a3cab322c1697c89f1561de0afb) → [`9fff9a5170`](https://github.com/vimeo/psalm/commit/9fff9a51700565bacdcb3a2fb381116740f53149) | 64 | -1.1 % / +0.0 % | +0.9 % / +1.4 % | 40 | [run](https://github.com/orklah/psalm/actions/runs/46467300642) |
-| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`ab8c4e5092`](https://github.com/vimeo/psalm/commit/ab8c4e50925ac6098a5bd4079b0d10d5b54b651d) | 1467 | -12.0 % / -2.2 % | +16.3 % / -7.2 % | 1060 | [run](https://github.com/orklah/psalm/actions/runs/46461045167) |
+| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`ab8c4e5092`](https://github.com/vimeo/psalm/commit/ab8c4e50925ac6098a5bd4079b0d10d5b54b651d) | 1467 | -12.0 % / -2.2 % | +16.3 % / -7.3 % | 1059 | [run](https://github.com/orklah/psalm/actions/runs/46461045167) |
 | [`f4d20eb3cd`](https://github.com/vimeo/psalm/commit/f4d20eb3cd50eaac079ba92ffd5c119bceca335f) → [`6ac6a2ac55`](https://github.com/vimeo/psalm/commit/6ac6a2ac55703efe180026d470a942a4d422caf9) | 32 | +0.1 % / +0.0 % | +1.2 % / -1.5 % | 26 | [run](https://github.com/orklah/psalm/actions/runs/46450723782) |
 | [`552ec0d66a`](https://github.com/vimeo/psalm/commit/552ec0d66a2bf3083e93f1b14ce243ec47cd0a35) → [`c2ce1af8db`](https://github.com/vimeo/psalm/commit/c2ce1af8db6d73cf8b11bc2d05ec0d85b9e5de2a) | 8 | +0.0 % / -0.0 % | -0.1 % / +0.1 % | 6 | [run](https://github.com/orklah/psalm/actions/runs/46414739081) |
-| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`57b980e3d9`](https://github.com/vimeo/psalm/commit/57b980e3d9fa2266bc0848db1c6543a13a1c8b0c) | 1458 | -12.0 % / -2.3 % | +13.3 % / -7.8 % | 1060 | [run](https://github.com/orklah/psalm/actions/runs/46410626062) |
+| [`618ca49c75`](https://github.com/vimeo/psalm/commit/618ca49c75d3fd828e58ee76f166329bb56794e7) → [`57b980e3d9`](https://github.com/vimeo/psalm/commit/57b980e3d9fa2266bc0848db1c6543a13a1c8b0c) | 1458 | -12.0 % / -2.3 % | +13.3 % / -7.9 % | 1059 | [run](https://github.com/orklah/psalm/actions/runs/46410626062) |
 | [`d587ee474c`](https://github.com/vimeo/psalm/commit/d587ee474cc48d76e2ca595fadc963cb0f84a604) → [`feca249d5d`](https://github.com/vimeo/psalm/commit/feca249d5d1da4000b7cdfce2500737f4c9eecb8) | 16 | +0.0 % / +0.0 % | -0.0 % / +0.0 % | 11 | [run](https://github.com/orklah/psalm/actions/runs/46409276848) |
 | [`49a8baef0a`](https://github.com/vimeo/psalm/commit/49a8baef0a907bfaeb399a19e2dfa7341d2aaae8) → [`95662739df`](https://github.com/vimeo/psalm/commit/95662739dfceaf2cb3e1797ea8cf4de0543c0634) | 16 | +0.1 % / +0.0 % | +0.1 % / -0.5 % | 13 | [run](https://github.com/orklah/psalm/actions/runs/46408290434) |
 | [`e3250d13ba`](https://github.com/vimeo/psalm/commit/e3250d13bab421024b36c842676a8cf2f2ab2dde) → [`6ac6a2ac55`](https://github.com/vimeo/psalm/commit/6ac6a2ac55703efe180026d470a942a4d422caf9) | 8 | +0.0 % / +0.0 % | +0.2 % / -0.1 % | 7 | [run](https://github.com/orklah/psalm/actions/runs/46399889582) |
@@ -171,6 +171,7 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 
 | Date (UTC) | Type | Base → head | Mémoire | Temps | Verdict | Run |
 |---|---|---|---|---|---|---|
+| 2026-12-01 00:40:20 | step (random unmeasured step) | [`df8cd983bc`](https://github.com/vimeo/psalm/commit/df8cd983bc6c4a3f4401e8a38cff0938c3210474) → [`c83cfb0d98`](https://github.com/vimeo/psalm/commit/c83cfb0d988fff2fe266508d3931d60065b7dbbd) | +0.0 % | -0.1 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46546243617) |
 | 2026-12-01 00:33:54 | step (inside an unexplained span) | [`fc220568bc`](https://github.com/vimeo/psalm/commit/fc220568bcc822046026579f84616b43cd89410a) → [`b02af830e7`](https://github.com/vimeo/psalm/commit/b02af830e7822f1256ef843b280d7ec106402ec7) | -0.0 % | -0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46545325282) |
 | 2026-12-01 00:27:11 | step (random unmeasured step) | [`0ae0b17baa`](https://github.com/vimeo/psalm/commit/0ae0b17baacde46c14631260b170053accd11c64) → [`a89b642f53`](https://github.com/vimeo/psalm/commit/a89b642f534c6a14b35b3c38607ac5645065f62f) | +0.0 % | -0.5 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46544674618) |
 | 2026-12-01 00:22:26 | step (random unmeasured step) | [`d81b766163`](https://github.com/vimeo/psalm/commit/d81b76616369b8609f505bd9f8455cba798ca305) → [`c532255eb6`](https://github.com/vimeo/psalm/commit/c532255eb68e292f1f72df567709523f53f285c1) | +0.0 % | -0.1 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46543872887) |
@@ -190,6 +191,5 @@ Mesure directe d’un intervalle, comparée à la somme des étapes mesurées de
 | 2026-11-30 23:06:26 | step (new merge) | [`0d0ffe163e`](https://github.com/vimeo/psalm/commit/0d0ffe163e898d747a36ebd084573a7b97bd4af3) → [`b4f69099f1`](https://github.com/vimeo/psalm/commit/b4f69099f186586abd8478e6ab04284b8d611748) | +0.0 % | +0.2 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46532613201) |
 | 2026-11-30 23:00:41 | step (new merge) | [`f313a8860c`](https://github.com/vimeo/psalm/commit/f313a8860cef80c9ab72a6c3594be596173e411a) → [`58cdddb390`](https://github.com/vimeo/psalm/commit/58cdddb390c1aca118c32a5c5dc29803ab93046a) | +0.0 % | +0.3 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46531804462) |
 | 2026-11-30 22:55:25 | step (random unmeasured step) | [`9c011f73d6`](https://github.com/vimeo/psalm/commit/9c011f73d6b19042c929a78fbd8e8d5f8d6f891a) → [`31916e132b`](https://github.com/vimeo/psalm/commit/31916e132b1edfcbc5ef07581f5bad67774660fa) | +0.0 % | -0.4 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46530976014) |
-| 2026-11-30 22:50:09 | step (new merge) | [`53a227e6a1`](https://github.com/vimeo/psalm/commit/53a227e6a10a38f39d5403df8062a315ed6978fb) → [`a65052e8a1`](https://github.com/vimeo/psalm/commit/a65052e8a132893a74b880f06547379838b37d2f) | +0.0 % | -0.3 % | pass | [run](https://github.com/orklah/psalm/actions/runs/46529946673) |
 
 <!-- generated:end -->
