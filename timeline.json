@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T14:54:27Z",
+    "generated_at": "2026-12-01T15:01:13Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46362,6 +46362,124 @@
                 },
                 "mb": 0.02205,
                 "wall": 0.00667
+            }
+        },
+        {
+            "sha": "990579631cd6db6d44719d070b6b5b94075699bd",
+            "parent": "0113a4d416a77021dbb423bf8fccc4dfac97da72",
+            "time": 1796136506,
+            "subject": "Keep the template a conditional return type makes of a parameter of an inherited type",
+            "pr": 14068,
+            "relevant": true,
+            "index": 1521,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "4fc4bf70d6258a3f9cb33a60075cec3574410619",
+            "parent": "990579631cd6db6d44719d070b6b5b94075699bd",
+            "time": 1796136523,
+            "subject": "Give an override the method templates that the parameter types it inherits name",
+            "pr": 15519,
+            "relevant": true,
+            "index": 1522,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c9f7923f4c51d8d03ab57a8a42dee6af332a25b1",
+            "parent": "4fc4bf70d6258a3f9cb33a60075cec3574410619",
+            "time": 1796136541,
+            "subject": "Report an object a pure function hands to a fiber or a generator",
+            "pr": 15523,
+            "relevant": true,
+            "index": 1523,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d5cb743ce91f75a465d2e91f9fc001eed2033068",
+            "parent": "c9f7923f4c51d8d03ab57a8a42dee6af332a25b1",
+            "time": 1796136560,
+            "subject": "Don't report a value after a literal ? or # as choosing where a redirect goes",
+            "pr": 15168,
+            "relevant": true,
+            "index": 1524,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5e244cbedba9110a25c9db50f6d88a3cd8cd4ced",
+            "parent": "d5cb743ce91f75a465d2e91f9fc001eed2033068",
+            "time": 1796136578,
+            "subject": "Don't take what an object's construction gave for all it can hold in the taint analysis",
+            "pr": 15527,
+            "relevant": true,
+            "index": 1525,
+            "n": 1,
+            "confirmed": [],
+            "pending": [],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.00438,
+                        "wall": -0.01418
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.0031,
+                        "wall": 0.01762
+                    },
+                    "drupal": {
+                        "mb": 0.00059,
+                        "wall": 0.0121
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.00398,
+                        "wall": 0.0
+                    },
+                    "laravel": {
+                        "mb": 0.00258,
+                        "wall": 0.01239
+                    },
+                    "monolog": {
+                        "mb": 0.00339,
+                        "wall": 0.00959
+                    },
+                    "php-parser": {
+                        "mb": 0.00166,
+                        "wall": 0.01389
+                    },
+                    "phpunit": {
+                        "mb": 0.00232,
+                        "wall": 0.00642
+                    },
+                    "psl": {
+                        "mb": 0.00178,
+                        "wall": 0.00084
+                    },
+                    "symfony": {
+                        "mb": 0.00098,
+                        "wall": 0.00407
+                    },
+                    "tempest": {
+                        "mb": 0.00222,
+                        "wall": 0.00906
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.00439,
+                        "wall": 0.0
+                    },
+                    "wordpress": {
+                        "mb": 0.00069,
+                        "wall": 0.00422
+                    }
+                },
+                "mb": 0.00247,
+                "wall": 0.00585
             }
         }
     ],
