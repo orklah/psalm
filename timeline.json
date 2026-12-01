@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T20:22:57Z",
+    "generated_at": "2026-12-01T20:26:14Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55172,6 +55172,18 @@
                 "mb": -2.0e-5,
                 "wall": -0.0039
             }
+        },
+        {
+            "sha": "16e71b67c6d2f35709a4b263388bac4dee1fdd9f",
+            "parent": "8c1971a8e58e10c1161875c825dfcc8ac1274b0b",
+            "time": 1796156564,
+            "subject": "Leave null for the negated isset() of a nullable optional offset",
+            "pr": 15233,
+            "relevant": true,
+            "index": 2138,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
         }
     ],
     "spans": [
