@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-01T15:32:34Z",
+    "generated_at": "2026-12-01T15:38:32Z",
     "start": "7.0.0",
     "noise": {
         "n": 14,
@@ -46806,6 +46806,95 @@
                 },
                 "mb": 4.0e-5,
                 "wall": -0.0006
+            }
+        },
+        {
+            "sha": "9de62aff2532ec5a2123c16853a1386014e5b8ac",
+            "parent": "3ce4c4b6066bcdd934ed1a7c41e11e9bef9c69d6",
+            "time": 1796138858,
+            "subject": "Follow the object and keyed stores into the arguments of callables, and the flows of constructors",
+            "pr": 14966,
+            "relevant": true,
+            "index": 1529,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5d4aaa7f31385ec7598b9fe3a99f347766bfef6c",
+            "parent": "9de62aff2532ec5a2123c16853a1386014e5b8ac",
+            "time": 1796138865,
+            "subject": "Load the stubs of the extensions named in strings and by dependencies",
+            "pr": 15529,
+            "relevant": true,
+            "index": 1530,
+            "n": 1,
+            "confirmed": [],
+            "pending": [
+                "mb:doctrine-orm",
+                "mb:psl",
+                "mb:tempest",
+                "mb:webmozarts-assert",
+                "mb:guzzle-promises",
+                "mb:index"
+            ],
+            "effect": {
+                "projects": {
+                    "amphp-amp": {
+                        "mb": 0.00585,
+                        "wall": 0.0
+                    },
+                    "doctrine-orm": {
+                        "mb": 0.05759,
+                        "wall": -0.01168
+                    },
+                    "drupal": {
+                        "mb": 0.00705,
+                        "wall": -0.00749
+                    },
+                    "guzzle-promises": {
+                        "mb": 0.06134,
+                        "wall": 0.01342
+                    },
+                    "laravel": {
+                        "mb": 0.0123,
+                        "wall": -0.0257
+                    },
+                    "monolog": {
+                        "mb": 0.00166,
+                        "wall": -0.0019
+                    },
+                    "php-parser": {
+                        "mb": 0.01337,
+                        "wall": -0.00697
+                    },
+                    "phpunit": {
+                        "mb": 0.00054,
+                        "wall": 0.0
+                    },
+                    "psl": {
+                        "mb": 0.0291,
+                        "wall": -0.00899
+                    },
+                    "symfony": {
+                        "mb": 0.00405,
+                        "wall": -0.00027
+                    },
+                    "tempest": {
+                        "mb": 0.02633,
+                        "wall": 0.0061
+                    },
+                    "webmozarts-assert": {
+                        "mb": 0.15009,
+                        "wall": 0.06294
+                    },
+                    "wordpress": {
+                        "mb": -1.0e-5,
+                        "wall": 0.00554
+                    }
+                },
+                "mb": 0.0284,
+                "wall": 0.00192
             }
         }
     ],
