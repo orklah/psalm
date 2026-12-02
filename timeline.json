@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T22:50:23Z",
+    "generated_at": "2026-12-02T23:29:49Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55925,6 +55925,18 @@
             "pr": 15520,
             "relevant": true,
             "index": 2200,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d32ef80df0f27a5aa7a64eb8403361e2d957f973",
+            "parent": "97e079caa2deb38fc94b8623d312b800d20e212f",
+            "time": 1796251359,
+            "subject": "Pack the state of taint resolution in ints",
+            "pr": 15584,
+            "relevant": true,
+            "index": 2201,
             "n": 0,
             "confirmed": [],
             "pending": []
