@@ -32,14 +32,12 @@ use function is_array;
 use function ksort;
 use function max;
 use function min;
-use function pack;
 use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
 use function strlen;
 use function strpos;
 use function substr;
-use function unpack;
 
 use const PHP_INT_MAX;
 use const SORT_STRING;
@@ -273,9 +271,8 @@ final class TaintFlowResolution
     private const NO_REACH = -1;
     private const FIRST_REACH = -2;
 
-    /** The bytes of the taints all the later reaches of a state gave it, and of each of them (see $later_reaches) */
-    private const LATER_REACHES_HEADER = 16;
-    private const LATER_REACH_SIZE = 48;
+    /** The ints of a later reach of a state (see $later_reaches) */
+    private const LATER_REACH_SIZE = 6;
 
     /** @var array<string, true> */
     private array $sink_reachable = [];
@@ -510,12 +507,11 @@ final class TaintFlowResolution
     private array $state_path_types = [];
 
     /**
-     * State => how the flows that gave it more taints reached it, packed as 64-bit ints: the kept and the added taints
-     * all of them gave it (the rest of its taints are those of its first reach), then for each, in order, its
-     * predecessor, caller link, path type, sequence number, kept taints added and added taints added (see
-     * getLaterReach()). As a list of arrays per state, they took a sixth of the memory of the resolution.
+     * State => how the flows that gave it more taints reached it, LATER_REACH_SIZE ints each, in order: predecessor,
+     * caller link, path type, sequence number, kept taints added and added taints added (see getLaterReach()). As a
+     * list of arrays per state, they took a sixth of the memory of the resolution.
      *
-     * @var array<int, string>
+     * @var array<int, non-empty-list<int>>
      */
     private array $later_reaches = [];
 
@@ -2258,16 +2254,12 @@ final class TaintFlowResolution
 
         $this->state_kept[$state] |= $new_kept;
         $this->state_added[$state] |= $new_added;
-        $later_reach = pack('q6', $predecessor, $link, $path_type, $this->sequence++, $new_kept, $new_added);
-
-        if (isset($this->later_reaches[$state])) {
-            $later_reaches = $this->later_reaches[$state];
-            [1 => $later_kept, 2 => $later_added] = unpack('q2', $later_reaches);
-            $this->later_reaches[$state] = pack('q2', $later_kept | $new_kept, $later_added | $new_added)
-                . substr($later_reaches, self::LATER_REACHES_HEADER) . $later_reach;
-        } else {
-            $this->later_reaches[$state] = pack('q2', $new_kept, $new_added) . $later_reach;
-        }
+        $this->later_reaches[$state][] = $predecessor;
+        $this->later_reaches[$state][] = $link;
+        $this->later_reaches[$state][] = $path_type;
+        $this->later_reaches[$state][] = $this->sequence++;
+        $this->later_reaches[$state][] = $new_kept;
+        $this->later_reaches[$state][] = $new_added;
 
         if (!isset($this->queued[$state])) {
             $this->queue[] = $state;
@@ -5275,7 +5267,7 @@ final class TaintFlowResolution
     private function countLaterReaches(int $state): int
     {
         return isset($this->later_reaches[$state])
-            ? intdiv(strlen($this->later_reaches[$state]) - self::LATER_REACHES_HEADER, self::LATER_REACH_SIZE)
+            ? intdiv(count($this->later_reaches[$state]), self::LATER_REACH_SIZE)
             : 0;
     }
 
@@ -5287,14 +5279,15 @@ final class TaintFlowResolution
      */
     private function getLaterTaints(int $state, int $which): int
     {
-        if (!isset($this->later_reaches[$state])) {
-            return 0;
+        $taints = 0;
+        $later_reaches = $this->later_reaches[$state] ?? [];
+        $count = count($later_reaches);
+
+        for ($i = $which === self::TRACE_KEPT ? 4 : 5; $i < $count; $i += self::LATER_REACH_SIZE) {
+            $taints |= $later_reaches[$i];
         }
 
-        /** @var array{1: int} */
-        $taints = unpack('q', $this->later_reaches[$state], $which === self::TRACE_KEPT ? 0 : 8);
-
-        return $taints[1];
+        return $taints;
     }
 
     /**
@@ -5306,26 +5299,22 @@ final class TaintFlowResolution
      */
     private function getLaterReach(int $state, int $index): array
     {
-        /** @var array{1: int, 2: int, 3: int, 4: int, 5: int, 6: int} */
-        $reach = unpack(
-            'q6',
-            $this->later_reaches[$state],
-            self::LATER_REACHES_HEADER + $index * self::LATER_REACH_SIZE,
-        );
+        $later_reaches = $this->later_reaches[$state];
+        $offset = $index * self::LATER_REACH_SIZE;
 
-        return [$reach[1], $reach[2], $reach[3], $reach[4], $reach[5], $reach[6]];
+        return [
+            $later_reaches[$offset],
+            $later_reaches[$offset + 1],
+            $later_reaches[$offset + 2],
+            $later_reaches[$offset + 3],
+            $later_reaches[$offset + 4],
+            $later_reaches[$offset + 5],
+        ];
     }
 
     /** @psalm-mutation-free */
     private function getLaterReachSequence(int $state, int $index): int
     {
-        /** @var array{1: int} */
-        $sequence = unpack(
-            'q',
-            $this->later_reaches[$state],
-            self::LATER_REACHES_HEADER + $index * self::LATER_REACH_SIZE + 24,
-        );
-
-        return $sequence[1];
+        return $this->later_reaches[$state][$index * self::LATER_REACH_SIZE + 3];
     }
 }
