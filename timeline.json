@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T11:02:47Z",
+    "generated_at": "2026-12-02T11:06:46Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55757,6 +55757,18 @@
             "pr": 15588,
             "relevant": true,
             "index": 2186,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "798703a797070e09bdbfcace0f21a629176dc348",
+            "parent": "050cd95f44604668d2c2aa0aec8935d346613519",
+            "time": 1796209295,
+            "subject": "Give an object read as an array the taints of its properties",
+            "pr": 15591,
+            "relevant": true,
+            "index": 2187,
             "n": 0,
             "confirmed": [],
             "pending": []

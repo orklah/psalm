@@ -29,7 +29,7 @@ Les seuils et les parts du tirage sont en tête de `bin/lib.php` et `bin/pick.ph
 
 <!-- generated:start -->
 
-_Mis à jour le 2026-12-02 11:02 UTC — 683 mesures, 510/2055 étapes pertinentes mesurées (2187 étapes depuis `7.0.0-beta1`, jusqu’à [`050cd95f44`](https://github.com/vimeo/psalm/commit/050cd95f44604668d2c2aa0aec8935d346613519))._
+_Mis à jour le 2026-12-02 11:06 UTC — 683 mesures, 510/2056 étapes pertinentes mesurées (2188 étapes depuis `7.0.0-beta1`, jusqu’à [`798703a797`](https://github.com/vimeo/psalm/commit/798703a797070e09bdbfcace0f21a629176dc348))._
 
 Bruit mesuré (A/A, 14 mesures) : écart-type 0.00 % en mémoire, 0.40 % en temps.
 
