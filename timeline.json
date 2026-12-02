@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T19:47:09Z",
+    "generated_at": "2026-12-02T19:58:10Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55889,6 +55889,42 @@
             "pr": 15601,
             "relevant": true,
             "index": 2197,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "332ebb799a1d24916dda0aa7e49286748abd827c",
+            "parent": "14b07ba5f5bd6fba61ccfcfb33760ca80516909c",
+            "time": 1796240488,
+            "subject": "fix(property): an optional object shape property reads as its type or null, not possibly undefined",
+            "pr": 15576,
+            "relevant": true,
+            "index": 2198,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "9a652c3752ef009e65e2eeaa9fc77745dc8e4e87",
+            "parent": "332ebb799a1d24916dda0aa7e49286748abd827c",
+            "time": 1796240499,
+            "subject": "fix(language-server): reanalyze the methods that use an inherited member that changed",
+            "pr": 15542,
+            "relevant": true,
+            "index": 2199,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "97e079caa2deb38fc94b8623d312b800d20e212f",
+            "parent": "9a652c3752ef009e65e2eeaa9fc77745dc8e4e87",
+            "time": 1796240513,
+            "subject": "fix(template): bind templates for non-first generic members in intersections",
+            "pr": 15520,
+            "relevant": true,
+            "index": 2200,
             "n": 0,
             "confirmed": [],
             "pending": []
