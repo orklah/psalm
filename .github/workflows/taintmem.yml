@@ -3,7 +3,7 @@ on: push
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
     - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -16,4 +16,4 @@ jobs:
       env:
         COMPOSER_ROOT_VERSION: dev-master
     - run: free -g; nproc
-    - run: PSALM_TAINT_MEM=1 ./psalm --output-format=compact --no-progress 2>&1 | grep -v '^INFO' | tail -400
+    - run: PSALM_TAINT_MEM=1 ./psalm --output-format=compact --no-progress 2>&1 | grep --line-buffered -E 'taintmem|took|Checks'
