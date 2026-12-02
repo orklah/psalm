@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T11:14:43Z",
+    "generated_at": "2026-12-02T11:18:53Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55793,6 +55793,18 @@
             "pr": 15528,
             "relevant": true,
             "index": 2189,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c23caa4bec7443840f772cf3169e759b21b55103",
+            "parent": "5685fe938a1f7f718eb85a01360236a6d47da277",
+            "time": 1796209872,
+            "subject": "Give back the taints that replacements decode",
+            "pr": 15571,
+            "relevant": true,
+            "index": 2190,
             "n": 0,
             "confirmed": [],
             "pending": []
