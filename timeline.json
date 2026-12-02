@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T09:56:59Z",
+    "generated_at": "2026-12-02T10:01:05Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55469,6 +55469,30 @@
             "pr": 15507,
             "relevant": true,
             "index": 2162,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "e3d3a48b8422be919a85b6ee6a7c7187fcf68f5b",
+            "parent": "0716f04f5d7201e83387416202d28fdb3fba2faa",
+            "time": 1796205401,
+            "subject": "Test the closures calling a static method with conditional capabilities",
+            "pr": 15539,
+            "relevant": false,
+            "index": 2163,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8e17e116b1735b1f1382e8e1aac8460700c9e672",
+            "parent": "e3d3a48b8422be919a85b6ee6a7c7187fcf68f5b",
+            "time": 1796205406,
+            "subject": "Add --dry-run to psalm-refactor",
+            "pr": 15549,
+            "relevant": true,
+            "index": 2164,
             "n": 0,
             "confirmed": [],
             "pending": []
