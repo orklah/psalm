@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T13:05:59Z",
+    "generated_at": "2026-12-02T13:09:22Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55853,6 +55853,30 @@
             "pr": 15596,
             "relevant": true,
             "index": 2194,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "81377b621707ea41235fec56e9d6cf653864bbb9",
+            "parent": "24ea0c9e68fba78931b91971ea5f65dc7d06da95",
+            "time": 1796216707,
+            "subject": "Sort the use statements of PluginTest",
+            "pr": 15597,
+            "relevant": false,
+            "index": 2195,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8d91712526c89ab56846b8bbb255a7e3121c75cb",
+            "parent": "81377b621707ea41235fec56e9d6cf653864bbb9",
+            "time": 1796216734,
+            "subject": "Run the phar's MCP check from a file",
+            "pr": 15598,
+            "relevant": true,
+            "index": 2196,
             "n": 0,
             "confirmed": [],
             "pending": []
