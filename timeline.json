@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T11:06:46Z",
+    "generated_at": "2026-12-02T11:10:54Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55769,6 +55769,30 @@
             "pr": 15591,
             "relevant": true,
             "index": 2187,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b84614906d8e04cf583ab73c2724f3f3314c002f",
+            "parent": "798703a797070e09bdbfcace0f21a629176dc348",
+            "time": 1796209496,
+            "subject": "Keep the taints numbers carry through arithmetic and narrowing",
+            "pr": 15589,
+            "relevant": true,
+            "index": 2188,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5685fe938a1f7f718eb85a01360236a6d47da277",
+            "parent": "b84614906d8e04cf583ab73c2724f3f3314c002f",
+            "time": 1796209564,
+            "subject": "Let only this user connect to the language server's socket, and send it only text",
+            "pr": 15528,
+            "relevant": true,
+            "index": 2189,
             "n": 0,
             "confirmed": [],
             "pending": []
