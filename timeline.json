@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T12:47:18Z",
+    "generated_at": "2026-12-02T12:50:29Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55841,6 +55841,18 @@
             "pr": 15595,
             "relevant": true,
             "index": 2193,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "24ea0c9e68fba78931b91971ea5f65dc7d06da95",
+            "parent": "345f0703912a387fb4349acb2a9e1e455cbbf7ac",
+            "time": 1796215488,
+            "subject": "Keep PHP 8.6's own classes unprefixed in the phar",
+            "pr": 15596,
+            "relevant": true,
+            "index": 2194,
             "n": 0,
             "confirmed": [],
             "pending": []
