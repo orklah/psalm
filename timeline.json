@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T11:50:51Z",
+    "generated_at": "2026-12-02T11:54:28Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55817,6 +55817,18 @@
             "pr": 15559,
             "relevant": true,
             "index": 2191,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5d5863e4b83406df9519efbc4126fbc32dd9683f",
+            "parent": "52511396a24e5f677fd29cecc98d8153a758c36b",
+            "time": 1796212132,
+            "subject": "Answer requests while the language server analyses the open files",
+            "pr": 15569,
+            "relevant": true,
+            "index": 2192,
             "n": 0,
             "confirmed": [],
             "pending": []
