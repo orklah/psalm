@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T11:40:14Z",
+    "generated_at": "2026-12-02T11:44:07Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55805,6 +55805,18 @@
             "pr": 15571,
             "relevant": true,
             "index": 2190,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "52511396a24e5f677fd29cecc98d8153a758c36b",
+            "parent": "c23caa4bec7443840f772cf3169e759b21b55103",
+            "time": 1796211459,
+            "subject": "Leave the receivers whose method never returns out of what a call on a union asserts",
+            "pr": 15559,
+            "relevant": true,
+            "index": 2191,
             "n": 0,
             "confirmed": [],
             "pending": []
