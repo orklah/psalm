@@ -16,6 +16,7 @@ use function getenv;
 use function is_array;
 use function memory_get_peak_usage;
 use function memory_get_usage;
+use function microtime;
 use function round;
 use function sprintf;
 
@@ -43,7 +44,8 @@ final class TaintMemDebug
             return;
         }
         fwrite(STDERR, sprintf(
-            "[taintmem] %s usage=%s peak=%s\n",
+            "[taintmem] %.1fs %s usage=%s peak=%s\n",
+            microtime(true) - (float) $_SERVER['REQUEST_TIME_FLOAT'],
             $label,
             self::mb(memory_get_usage()),
             self::mb(memory_get_peak_usage()),
