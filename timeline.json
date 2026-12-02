@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T10:59:14Z",
+    "generated_at": "2026-12-02T11:02:47Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55697,6 +55697,66 @@
             "pr": 15593,
             "relevant": false,
             "index": 2181,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "dbd57e361e7f93a6d18321e441b37f69993b8214",
+            "parent": "5634e56b7c499420b254e3bfb577471fd772ffb8",
+            "time": 1796208916,
+            "subject": "Accept any argument for a template bounded by a class template of mixed",
+            "pr": 15534,
+            "relevant": true,
+            "index": 2182,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "2eba6a75090d6542d04486aabf503e7dc2b92d83",
+            "parent": "dbd57e361e7f93a6d18321e441b37f69993b8214",
+            "time": 1796208923,
+            "subject": "Resolve conditional capabilities over documented, templated and variadic parameters",
+            "pr": 15535,
+            "relevant": true,
+            "index": 2183,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "6e95f89910f204ecf47dfd21e9a9fc8287262492",
+            "parent": "2eba6a75090d6542d04486aabf503e7dc2b92d83",
+            "time": 1796208929,
+            "subject": "Add MCP tools to find symbols and members, trace taint issues, and fix, rename and move code",
+            "pr": 15554,
+            "relevant": true,
+            "index": 2184,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "cea2c15ef4bd93bc3cec112b61d26f3b9651347d",
+            "parent": "6e95f89910f204ecf47dfd21e9a9fc8287262492",
+            "time": 1796208937,
+            "subject": "Add new test cases next to related ones, not at the start or end of a provider",
+            "pr": 15592,
+            "relevant": false,
+            "index": 2185,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "050cd95f44604668d2c2aa0aec8935d346613519",
+            "parent": "cea2c15ef4bd93bc3cec112b61d26f3b9651347d",
+            "time": 1796208943,
+            "subject": "Follow taints through XML and HTML documents",
+            "pr": 15588,
+            "relevant": true,
+            "index": 2186,
             "n": 0,
             "confirmed": [],
             "pending": []
