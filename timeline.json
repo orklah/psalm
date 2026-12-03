@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T00:16:53Z",
+    "generated_at": "2026-12-03T00:28:39Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55985,6 +55985,18 @@
             "pr": 15616,
             "relevant": true,
             "index": 2205,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "39cd7ff8e54cb33eca84f81d073ebf0598bc2a7b",
+            "parent": "2f06705f42778b4c0ea0aa68b6f410a13b341ec3",
+            "time": 1796255357,
+            "subject": "Keep the taints written to a property of a DOM node in that node",
+            "pr": 15618,
+            "relevant": true,
+            "index": 2206,
             "n": 0,
             "confirmed": [],
             "pending": []
