@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T12:33:38Z",
+    "generated_at": "2026-12-03T12:37:12Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56021,6 +56021,18 @@
             "pr": 15600,
             "relevant": true,
             "index": 2208,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "57b17781c645c3bb4e99f3cc0da8c9f9c0473e7d",
+            "parent": "c3795ea7f4dcae283cc969e3e4978b670faa1670",
+            "time": 1796301042,
+            "subject": "Add a write-caches capability, allowed in the methods of specialized classes",
+            "pr": 15625,
+            "relevant": true,
+            "index": 2209,
             "n": 0,
             "confirmed": [],
             "pending": []
