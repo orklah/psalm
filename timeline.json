@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T19:23:28Z",
+    "generated_at": "2026-12-03T19:26:46Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56117,6 +56117,30 @@
             "pr": null,
             "relevant": true,
             "index": 2216,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "a6b9b635d57a9da052695ba0c258a8755689fbb1",
+            "parent": "fa29291253217c2c946e56b5dc0db682a51ab2a0",
+            "time": 1796325590,
+            "subject": "Narrow the bound of a template when an offset of it is known to be set",
+            "pr": 15622,
+            "relevant": true,
+            "index": 2217,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "334ce3b3f850dda55a35f321b4103f190ce45ed3",
+            "parent": "a6b9b635d57a9da052695ba0c258a8755689fbb1",
+            "time": 1796325604,
+            "subject": "Don't report MissingAbstractPureAnnotation on abstract methods of a class with a purity annotation",
+            "pr": 15628,
+            "relevant": true,
+            "index": 2218,
             "n": 0,
             "confirmed": [],
             "pending": []
