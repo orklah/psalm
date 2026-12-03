@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T09:44:31Z",
+    "generated_at": "2026-12-03T09:48:50Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55997,6 +55997,18 @@
             "pr": 15618,
             "relevant": true,
             "index": 2206,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "95af00388596b1cd1f9e19e37f5c19bd410ecc88",
+            "parent": "39cd7ff8e54cb33eca84f81d073ebf0598bc2a7b",
+            "time": 1796291065,
+            "subject": "Take nothing assigned to the keys of an array a call is given in a fetch of its values",
+            "pr": 15605,
+            "relevant": true,
+            "index": 2207,
             "n": 0,
             "confirmed": [],
             "pending": []
