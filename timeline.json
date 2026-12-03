@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T15:30:50Z",
+    "generated_at": "2026-12-03T15:33:58Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56045,6 +56045,18 @@
             "pr": null,
             "relevant": true,
             "index": 2210,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5da9996765bfc589d8110eef06cf9a3aecdb9f8e",
+            "parent": "004b716ef0728a7d72335c794275569624d3a329",
+            "time": 1796311785,
+            "subject": "Say in the output of psalm --init that a lenient errorLevel is where the project starts",
+            "pr": 15633,
+            "relevant": true,
+            "index": 2211,
             "n": 0,
             "confirmed": [],
             "pending": []
