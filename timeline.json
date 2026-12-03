@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T11:13:30Z",
+    "generated_at": "2026-12-03T11:17:02Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56009,6 +56009,18 @@
             "pr": 15605,
             "relevant": true,
             "index": 2207,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c3795ea7f4dcae283cc969e3e4978b670faa1670",
+            "parent": "95af00388596b1cd1f9e19e37f5c19bd410ecc88",
+            "time": 1796296416,
+            "subject": "Enter despecialized calls made in specialized calls as entries of their own",
+            "pr": 15600,
+            "relevant": true,
+            "index": 2208,
             "n": 0,
             "confirmed": [],
             "pending": []
