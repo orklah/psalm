@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T23:15:49Z",
+    "generated_at": "2026-12-03T23:19:10Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56321,6 +56321,66 @@
             "pr": 15253,
             "relevant": true,
             "index": 2233,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "5b92e6ea1134d899feee9c98ac71f38460890846",
+            "parent": "1efd02e51bb648008141aec96cbcc024c6f45414",
+            "time": 1796339635,
+            "subject": "fix(unused): an empty private constructor without parameters is not an unused constructor",
+            "pr": 15453,
+            "relevant": true,
+            "index": 2234,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "52fa271b52423cdb458c93608af2c99e73a2da22",
+            "parent": "5b92e6ea1134d899feee9c98ac71f38460890846",
+            "time": 1796339647,
+            "subject": "fix(templates): the caller's static given to a template is not rebound to the called class",
+            "pr": 15401,
+            "relevant": true,
+            "index": 2235,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "72f2a37e01a78468534c26efe86ab31763010e2c",
+            "parent": "52fa271b52423cdb458c93608af2c99e73a2da22",
+            "time": 1796339659,
+            "subject": "fix(reconciler): a subclass asserted of a generic parent class takes the type arguments of the parent",
+            "pr": 15387,
+            "relevant": true,
+            "index": 2236,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "a32bc281a4cdb46543f04af8554aa9f9d8f52d9d",
+            "parent": "72f2a37e01a78468534c26efe86ab31763010e2c",
+            "time": 1796339671,
+            "subject": "fix(array_walk): give the untyped parameters of the callback the value and the key",
+            "pr": 15419,
+            "relevant": true,
+            "index": 2237,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "1a0dfce1b7f6e14744eaa80d9d6ef36a9f23175c",
+            "parent": "a32bc281a4cdb46543f04af8554aa9f9d8f52d9d",
+            "time": 1796339683,
+            "subject": "fix(templates): a contravariant argument is read through its bound by a first-class callable, and is exact when it is the bound",
+            "pr": 15402,
+            "relevant": true,
+            "index": 2238,
             "n": 0,
             "confirmed": [],
             "pending": []
