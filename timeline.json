@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-02T23:29:49Z",
+    "generated_at": "2026-12-03T00:16:53Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -55937,6 +55937,54 @@
             "pr": 15584,
             "relevant": true,
             "index": 2201,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b3439ebbfe74ae8d4818aaf06af321002f1e0284",
+            "parent": "d32ef80df0f27a5aa7a64eb8403361e2d957f973",
+            "time": 1796254064,
+            "subject": "Write an offset of a template through each type of its bound",
+            "pr": 15585,
+            "relevant": true,
+            "index": 2202,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "1fcc05fc7278f6c53a2e98b53188681c8ec94a3d",
+            "parent": "b3439ebbfe74ae8d4818aaf06af321002f1e0284",
+            "time": 1796254076,
+            "subject": "fix(constants): define() inside a namespace defines the constant by its full name",
+            "pr": 15586,
+            "relevant": true,
+            "index": 2203,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d7ccb24972a270251ed73d0ca312e4d9d95c5e6d",
+            "parent": "1fcc05fc7278f6c53a2e98b53188681c8ec94a3d",
+            "time": 1796254380,
+            "subject": "Evict the statements of each file from the parser cache once it is analysed",
+            "pr": 15617,
+            "relevant": true,
+            "index": 2204,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "2f06705f42778b4c0ea0aa68b6f410a13b341ec3",
+            "parent": "d7ccb24972a270251ed73d0ca312e4d9d95c5e6d",
+            "time": 1796254597,
+            "subject": "Speed up the analysis of count() assertions on lists, many keyed arrays and many literals",
+            "pr": 15616,
+            "relevant": true,
+            "index": 2205,
             "n": 0,
             "confirmed": [],
             "pending": []
