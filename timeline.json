@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T21:51:56Z",
+    "generated_at": "2026-12-03T21:57:54Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56201,6 +56201,18 @@
             "pr": 15264,
             "relevant": true,
             "index": 2223,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "3d530ad7e8a9109a17b91a59b6502cf756adfa04",
+            "parent": "c7b378da2b678b4f947c13eb64cd43929ed5346c",
+            "time": 1796334526,
+            "subject": "feat(language-server): apply every client setting, also pushed ones",
+            "pr": 15540,
+            "relevant": true,
+            "index": 2224,
             "n": 0,
             "confirmed": [],
             "pending": []
