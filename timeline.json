@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T19:40:58Z",
+    "generated_at": "2026-12-03T19:45:31Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56141,6 +56141,42 @@
             "pr": 15628,
             "relevant": true,
             "index": 2218,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "1f62f462cc4af74d17fd203d1699033c0a4d38e1",
+            "parent": "334ce3b3f850dda55a35f321b4103f190ce45ed3",
+            "time": 1796326763,
+            "subject": "Report an undefined static property bound by reference",
+            "pr": 15583,
+            "relevant": true,
+            "index": 2219,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "ad286b5075cc2f94b8e25792e00a0a154a4893f2",
+            "parent": "1f62f462cc4af74d17fd203d1699033c0a4d38e1",
+            "time": 1796326775,
+            "subject": "Infer a generator's return type when its yield is inside echo, a condition or another statement's expression",
+            "pr": 15607,
+            "relevant": true,
+            "index": 2220,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b84e7f21dcad8b7680d911e5890bea7ebfcc668b",
+            "parent": "ad286b5075cc2f94b8e25792e00a0a154a4893f2",
+            "time": 1796326787,
+            "subject": "fix(language-server): analyze the saved text after a save without the text",
+            "pr": 15642,
+            "relevant": true,
+            "index": 2221,
             "n": 0,
             "confirmed": [],
             "pending": []
