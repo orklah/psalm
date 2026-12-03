@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T12:51:40Z",
+    "generated_at": "2026-12-03T12:55:39Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56033,6 +56033,18 @@
             "pr": 15625,
             "relevant": true,
             "index": 2209,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "004b716ef0728a7d72335c794275569624d3a329",
+            "parent": "57b17781c645c3bb4e99f3cc0da8c9f9c0473e7d",
+            "time": 1796302173,
+            "subject": "Treat info issues as bugs to fix in the MCP server and the skill, up to errorLevel 1",
+            "pr": null,
+            "relevant": true,
+            "index": 2210,
             "n": 0,
             "confirmed": [],
             "pending": []
