@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T22:47:46Z",
+    "generated_at": "2026-12-03T22:52:05Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56261,6 +56261,18 @@
             "pr": 15274,
             "relevant": true,
             "index": 2228,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b876878494aaa90a217adadecc18d1bd3c4693e2",
+            "parent": "b94c957fe93afbba4b704105d55da0c947a40f01",
+            "time": 1796337975,
+            "subject": "Update the files composer build generates",
+            "pr": null,
+            "relevant": true,
+            "index": 2229,
             "n": 0,
             "confirmed": [],
             "pending": []
