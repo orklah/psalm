@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T22:39:36Z",
+    "generated_at": "2026-12-03T22:43:45Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56213,6 +56213,54 @@
             "pr": 15540,
             "relevant": true,
             "index": 2224,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "74aa86cd09bdf34c0e32e9cbfa2b590f81f002a4",
+            "parent": "3d530ad7e8a9109a17b91a59b6502cf756adfa04",
+            "time": 1796337379,
+            "subject": "fix(nullsafe): isset() and empty() of a nullsafe fetch with an offset narrow the receiver",
+            "pr": 15575,
+            "relevant": true,
+            "index": 2225,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "7c0b7a7d7b96d9a41b3a2879a6d9f3088f16c1e8",
+            "parent": "74aa86cd09bdf34c0e32e9cbfa2b590f81f002a4",
+            "time": 1796337392,
+            "subject": "fix(closure): keep the declared literals a called closure does not change",
+            "pr": 15609,
+            "relevant": true,
+            "index": 2226,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "7d67db415518ccf4b2a86cd52ae89719eee77372",
+            "parent": "7c0b7a7d7b96d9a41b3a2879a6d9f3088f16c1e8",
+            "time": 1796337404,
+            "subject": "Report an override that drops a mixed return type",
+            "pr": 15610,
+            "relevant": true,
+            "index": 2227,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b94c957fe93afbba4b704105d55da0c947a40f01",
+            "parent": "7d67db415518ccf4b2a86cd52ae89719eee77372",
+            "time": 1796337416,
+            "subject": "fix(template): a rejected extends argument is still the argument the author gave",
+            "pr": 15274,
+            "relevant": true,
+            "index": 2228,
             "n": 0,
             "confirmed": [],
             "pending": []
