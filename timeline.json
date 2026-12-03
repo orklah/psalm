@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T22:52:05Z",
+    "generated_at": "2026-12-03T22:55:55Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56273,6 +56273,54 @@
             "pr": null,
             "relevant": true,
             "index": 2229,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "cab87035b0955878797fe1c172811da7a2c2ff1b",
+            "parent": "b876878494aaa90a217adadecc18d1bd3c4693e2",
+            "time": 1796338186,
+            "subject": "fix(types): a type after the ... of a shape is an InvalidDocblock",
+            "pr": 14597,
+            "relevant": true,
+            "index": 2230,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "f37ee5611669b997be83875d401dba45dd74da6d",
+            "parent": "cab87035b0955878797fe1c172811da7a2c2ff1b",
+            "time": 1796338199,
+            "subject": "fix(mixed): no MixedAssignment for a variable the following if types on every way through it",
+            "pr": 14630,
+            "relevant": true,
+            "index": 2231,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "b075d1397a4e77448da14df2fdff1f9c44b273c4",
+            "parent": "f37ee5611669b997be83875d401dba45dd74da6d",
+            "time": 1796338212,
+            "subject": "fix(templates): a null or false value assigned to a type variable records a bound",
+            "pr": 15247,
+            "relevant": true,
+            "index": 2232,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "1efd02e51bb648008141aec96cbcc024c6f45414",
+            "parent": "b075d1397a4e77448da14df2fdff1f9c44b273c4",
+            "time": 1796338224,
+            "subject": "fix(types): the class-string of an enum case is the class-string of the enum",
+            "pr": 15253,
+            "relevant": true,
+            "index": 2233,
             "n": 0,
             "confirmed": [],
             "pending": []
