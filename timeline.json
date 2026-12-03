@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T23:25:18Z",
+    "generated_at": "2026-12-03T23:28:54Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56381,6 +56381,54 @@
             "pr": 15402,
             "relevant": true,
             "index": 2238,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "760570cd2025be2e0d9ea3975ca1a6ee71a912bb",
+            "parent": "1a0dfce1b7f6e14744eaa80d9d6ef36a9f23175c",
+            "time": 1796340284,
+            "subject": "fix(templates): class-string<static> of a method called on a template receiver is class-string of the template",
+            "pr": 15399,
+            "relevant": true,
+            "index": 2239,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "8867139ff7c0e5dffbc38dff817223dcf1cf460e",
+            "parent": "760570cd2025be2e0d9ea3975ca1a6ee71a912bb",
+            "time": 1796340296,
+            "subject": "fix(types): a combined generic object or iterable is only intersected with what all its members are",
+            "pr": 15374,
+            "relevant": true,
+            "index": 2240,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "ee494af4f42a934b9f8048b2b9a03c2010669ce2",
+            "parent": "8867139ff7c0e5dffbc38dff817223dcf1cf460e",
+            "time": 1796340308,
+            "subject": "fix(scanner): a class_exists() guard is true for a class the file declared before it",
+            "pr": 15457,
+            "relevant": true,
+            "index": 2241,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "cdb652bc2cb7564503a2bf7bb5c6b7a61c627e6d",
+            "parent": "ee494af4f42a934b9f8048b2b9a03c2010669ce2",
+            "time": 1796340317,
+            "subject": "fix(traits): no InvalidStaticInvocation for a constructor inherited from a trait",
+            "pr": 15115,
+            "relevant": true,
+            "index": 2242,
             "n": 0,
             "confirmed": [],
             "pending": []
