@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-03T18:44:53Z",
+    "generated_at": "2026-12-03T18:49:12Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56093,6 +56093,18 @@
             "pr": 15639,
             "relevant": true,
             "index": 2214,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "d7e7b6d457f5c25b8c5c0061d47b65bb180c3080",
+            "parent": "bcece2740cda03c503dfc07df654f6f45d9a7e65",
+            "time": 1796323360,
+            "subject": "Empty every autoloaded function file while generating the preloader list",
+            "pr": 15641,
+            "relevant": true,
+            "index": 2215,
             "n": 0,
             "confirmed": [],
             "pending": []
