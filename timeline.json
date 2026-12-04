@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-04T01:03:02Z",
+    "generated_at": "2026-12-04T07:25:15Z",
     "start": "7.0.0-beta1",
     "noise": {
         "n": 14,
@@ -56429,6 +56429,30 @@
             "pr": 15115,
             "relevant": true,
             "index": 2242,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "c7f58d19604bcbc77f379e19a99e808b6445f9af",
+            "parent": "cdb652bc2cb7564503a2bf7bb5c6b7a61c627e6d",
+            "time": 1796367736,
+            "subject": "Keep PHPUnit below 13.5 until paratest supports it",
+            "pr": 15656,
+            "relevant": true,
+            "index": 2243,
+            "n": 0,
+            "confirmed": [],
+            "pending": []
+        },
+        {
+            "sha": "543272dc8ee475bcb5c59ff1551135f959160e7d",
+            "parent": "c7f58d19604bcbc77f379e19a99e808b6445f9af",
+            "time": 1796368588,
+            "subject": "test(templates): a call on a receiver that isn't late static leaves no &static in the result",
+            "pr": 15650,
+            "relevant": false,
+            "index": 2244,
             "n": 0,
             "confirmed": [],
             "pending": []
