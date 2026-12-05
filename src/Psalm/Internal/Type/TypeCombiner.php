@@ -96,7 +96,7 @@ final class TypeCombiner
      * Any greater number of literals of one kind is merged to their scalar type. 512 keeps every set of a 9-bit
      * mask, such as capability sets.
      */
-    public const LITERAL_LIMIT = 512;
+    public const LITERAL_LIMIT = 128;
 
     /**
      * Combines the parts of a declared type. A type variable that stands for `never` until bound adds no value to a
