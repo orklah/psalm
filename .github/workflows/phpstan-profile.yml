@@ -47,10 +47,16 @@ jobs:
           path: psalm
           persist-credentials: false
 
+      - name: Checkout phpstan-src
+        uses: actions/checkout@v4
+        with:
+          repository: phpstan/phpstan-src
+          ref: ${{ env.PHPSTAN_REF }}
+          path: phpstan
+          persist-credentials: false
+
       - name: Fetch phpstan functionMap
-        run: |
-          curl -fsSL "https://raw.githubusercontent.com/phpstan/phpstan-src/${PHPSTAN_REF}/resources/functionMap.php" \
-            -o harness/snippets/funcmap/functionMap.php
+        run: cp phpstan/resources/functionMap.php harness/snippets/funcmap/functionMap.php
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -62,23 +68,35 @@ jobs:
           ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
 
       - name: Install
-        run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          composer install --working-dir=phpstan --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          sed "s#<file name=\"a.php\"/>#<directory name=\"src\"/>#" harness/snippets/funcmap/psalm.xml > phpstan/psalm-profile.xml
 
       - name: Profile
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
         run: |
           mkdir -p out
-          for s in kindmask funcmap; do
-            ( cd "harness/snippets/$s" && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$s.collapsed" \
-              /usr/bin/time -f "$s: %e s wall, %M KB" php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
-              "$GITHUB_WORKSPACE/psalm/psalm" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=compact \
-              --debug-performance="$GITHUB_WORKSPACE/out/$s.profile.json" ) || true
+          prof() { # name dir files...
+            local name=$1 dir=$2; shift 2
+            ( cd "$dir" && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$name.collapsed" \
+              /usr/bin/time -f "$name: %e s wall, %M KB" php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+              "$GITHUB_WORKSPACE/psalm/psalm" -c "$CONFIG" --no-cache --no-progress --threads=1 --output-format=compact \
+              --debug-performance="$GITHUB_WORKSPACE/out/$name.profile.json" "$@" > "$GITHUB_WORKSPACE/out/$name.log" 2>&1 ) || true
+            tail -n 3 "out/$name.log"
             {
-              echo "## $s"
+              echo "## $name"
               echo '```'
-              php harness/snippets/top.php "out/$s.collapsed"
+              php harness/snippets/top.php "out/$name.collapsed" | sed 's/Psalm.Internal.//g'
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-          done
+          }
+          CONFIG=psalm.xml prof funcmap harness/snippets/funcmap
+          CONFIG=psalm-profile.xml prof typecombinator phpstan src/Type/TypeCombinator.php
+          CONFIG=psalm-profile.xml prof templateselfref phpstan src/Type/Generic/TemplateSelfReferenceType.php
+          CONFIG=psalm-profile.xml prof keyoftype phpstan src/Type/KeyOfType.php
+          CONFIG=psalm-profile.xml prof none phpstan src/Type/TypeKind.php
 
       - name: Upload
         if: always()
