@@ -1,0 +1,115 @@
+name: Method mutations probe
+
+# Psalm master with counters on the cache candidates found in the excimer profiles (snippets/probe-apply.php inserts
+# them, snippets/probe-prepend.php counts): how often each one gets inputs it already got, whether it then returns
+# the same result, and how much CPU those repeats take. Measured by vimeo/psalm's bin/perf/run-shard.sh, master as
+# base and master + counters as head (which also shows the counters' overhead).
+
+on:
+  push:
+    paths:
+      - .github/workflows/mm-probe.yml
+      - snippets/mm-*.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: master
+          path: psalm
+          persist-credentials: false
+
+      - name: Base and probed copies
+        run: |
+          cp -R psalm psalm-base
+          cp -R psalm psalm-head
+          php harness/snippets/mm-apply.php psalm-head
+          echo "SHA=$(git -C psalm rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "master $(git -C psalm rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+        env:
+          fail-fast: true
+
+      - name: Install Psalm dependencies
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+
+      - name: Measure
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          out="$GITHUB_WORKSPACE/probe/$PROJECT"
+          mkdir -p "$out/probe" "$out/out"
+          yq -o=json ".jobs = {\"$PROJECT\": [\"$PROJECT\"]}
+              | .php_ini.auto_prepend_file = \"$GITHUB_WORKSPACE/harness/snippets/mm-prepend.php\"" \
+            psalm/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"
+          PROBE_DIR="$out/probe" PERF_CORPUS="$RUNNER_TEMP/corpus.json" \
+            psalm/bin/perf/run-shard.sh --job "$PROJECT" \
+            --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
+            --base-sha "$SHA" --head-sha "$SHA" --out "$out/out"
+          ls -la "$out/probe"
+          cat "$out/out/base/$PROJECT.json" "$out/out/head/$PROJECT.json"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.project }}
+          path: probe
+          retention-days: 14
+
+  summary:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: probe-*
+          path: probe
+          merge-multiple: true
+
+      - name: Summary
+        run: php harness/snippets/mm-summary.php probe | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-summary
+          path: summary.md
+          retention-days: 14
