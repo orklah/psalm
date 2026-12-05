@@ -41,4 +41,8 @@ return [
         'NodeTable::encode' => '/NodeTable::encode/',
         'CodeLocation::getCompactState' => '/CodeLocation::getCompactState/',
     ],
+    15843 => [
+        'returnsThisArgument' => '/MethodCallPurityAnalyzer::returnsThisArgument/',
+        'markFuncCallReturningThis' => '/MethodCallPurityAnalyzer::markFuncCallReturningThis/',
+    ],
 ];
