@@ -1,0 +1,139 @@
+name: Cache PRs A/B profile
+
+# For each cache PR and project: Psalm at the PR's merge-base with master and at the PR head, measured side by side
+# by vimeo/psalm's own bin/perf/run-shard.sh (same corpus pins and config as the perf report), each run under
+# excimer. The summary compares the CPU spent in the frames each PR changes (snippets/ab-targets.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/cache-ab.yml
+      - snippets/ab-*.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PHP_EXTENSIONS: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [15757, 15758, 15759, 15760, 15762, 15763, 15764, 15765, 15767, 15769]
+        project: [laravel, symfony, psl]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm history
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: master
+          path: psalm
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Base and head worktrees
+        env:
+          PR: ${{ matrix.pr }}
+        run: |
+          cd psalm
+          git fetch --no-tags -q origin "refs/pull/$PR/head"
+          head=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base origin/master "$head")
+          git worktree add -q --detach ../psalm-base "$base"
+          git worktree add -q --detach ../psalm-head "$head"
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+          echo "HEAD_SHA=$head" >> "$GITHUB_ENV"
+          echo "#$PR ${{ matrix.project }}: base $base, head $head" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: ${{ env.PHP_EXTENSIONS }}
+        env:
+          fail-fast: true
+
+      - name: Install Psalm dependencies
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+
+      - name: Measure
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/excimer" "$RUNNER_TEMP/out"
+          # One job per project, and every run loads the excimer prepend through the corpus php_ini.
+          yq -o=json ".jobs = {\"$PROJECT\": [\"$PROJECT\"]}
+              | .php_ini.auto_prepend_file = \"$GITHUB_WORKSPACE/harness/snippets/ab-prepend.php\"" \
+            psalm/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"
+          EXCIMER_DIR="$RUNNER_TEMP/excimer" PERF_CORPUS="$RUNNER_TEMP/corpus.json" \
+            psalm/bin/perf/run-shard.sh --job "$PROJECT" \
+            --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
+            --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --out "$RUNNER_TEMP/out"
+          ls -la "$RUNNER_TEMP/excimer"
+          cat "$RUNNER_TEMP/out/base/$PROJECT.json" "$RUNNER_TEMP/out/head/$PROJECT.json"
+
+      - name: Reduce
+        if: always()
+        env:
+          PR: ${{ matrix.pr }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          mkdir -p ab
+          php harness/snippets/ab-reduce.php "$PR" "$PROJECT" "$RUNNER_TEMP/excimer" "$RUNNER_TEMP/out" "ab/$PR-$PROJECT.json"
+          cat "ab/$PR-$PROJECT.json"
+          gzip -c "$(jq -r '.sides.base.profile // empty' "ab/$PR-$PROJECT.json")" > "ab/$PR-$PROJECT-base.collapsed.gz" || true
+          gzip -c "$(jq -r '.sides.head.profile // empty' "ab/$PR-$PROJECT.json")" > "ab/$PR-$PROJECT-head.collapsed.gz" || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ab-${{ matrix.pr }}-${{ matrix.project }}
+          path: ab
+          retention-days: 14
+
+  summary:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ab-*
+          path: ab
+          merge-multiple: true
+
+      - name: Summary
+        run: |
+          php harness/snippets/ab-summary.php ab | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: summary.md
+          retention-days: 14
