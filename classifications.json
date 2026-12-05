@@ -66733,18 +66733,16 @@
             "side": "new",
             "type": "PossiblyNullIterator",
             "file": "src/wp-admin/includes/menu.php",
-            "verdict": "false-positive",
-            "note": "Loop-typing regression of 7.24 (new since 7.22; 07e7354108 / 963235f68f / 073dde9c60 suspected): in a top-level file where $submenu/$menu are undefined before the loop, a nested foreach inside `foreach ($menu ...) { if (empty($submenu[$k])) continue; ... }` sees $submenu as possibly undefined (read as |null) although the empty() guard, and a trace just before, show it defined (snippet vd-wp7-menu a1.php: PossiblyNullArrayAccess / PossiblyNullIterator + PossiblyUndefinedGlobalVariable \"first seen on line 11\"). The wrong PossiblyUndefinedGlobalVariable is old (6.21.4 and 7.22.0 report it too); new in 7.24 is that the loop-written type reaches the inner foreach, so the possibly undefined read becomes array|null and gives PossiblyNullArrayAccess/PossiblyNullIterator (6.21.4 / 7.22.0: none).",
-            "link": "https://github.com/vimeo/psalm/issues/15426"
+            "verdict": "expected",
+            "note": "Cascade of an undefined global: $menu is never defined in this file (UndefinedGlobalVariable at its first foreach), so after a loop that only sometimes assigns it 7.x types it non-empty-array|null; the null is the undefined variable itself (snippet vd8-menu15426). Not #15426, which is fixed."
         },
         {
             "project": "wordpress",
             "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/wp-admin/includes/menu.php",
-            "verdict": "false-positive",
-            "note": "Loop-typing regression of 7.24 (new since 7.22; 07e7354108 / 963235f68f / 073dde9c60 suspected): in a top-level file where $submenu/$menu are undefined before the loop, a nested foreach inside `foreach ($menu ...) { if (empty($submenu[$k])) continue; ... }` sees $submenu as possibly undefined (read as |null) although the empty() guard, and a trace just before, show it defined (snippet vd-wp7-menu a1.php: PossiblyNullArrayAccess / PossiblyNullIterator + PossiblyUndefinedGlobalVariable \"first seen on line 11\"). The wrong PossiblyUndefinedGlobalVariable is old (6.21.4 and 7.22.0 report it too); new in 7.24 is that the loop-written type reaches the inner foreach, so the possibly undefined read becomes array|null and gives PossiblyNullArrayAccess/PossiblyNullIterator (6.21.4 / 7.22.0: none).",
-            "link": "https://github.com/vimeo/psalm/issues/15426"
+            "verdict": "expected",
+            "note": "Cascade of an undefined global: $menu is never defined in this file (UndefinedGlobalVariable at its first foreach), so after a loop that only sometimes assigns it 7.x types it non-empty-array|null; the null is the undefined variable itself (snippet vd8-menu15426). Not #15426, which is fixed."
         },
         {
             "project": "wordpress",
