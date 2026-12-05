@@ -45,4 +45,7 @@ return [
         'returnsThisArgument' => '/MethodCallPurityAnalyzer::returnsThisArgument/',
         'markFuncCallReturningThis' => '/MethodCallPurityAnalyzer::markFuncCallReturningThis/',
     ],
+    15845 => [
+        'linkGeneratorSends' => '/TaintFlowGraph::linkGeneratorSends/',
+    ],
 ];
