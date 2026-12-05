@@ -33,6 +33,16 @@ jobs:
   snippets:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: before
+            psalm_ref: master
+            symfony_plugin: ''
+          - variant: after
+            psalm_ref: refs/pull/15701/head
+            symfony_plugin: service-locator-early-exit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vimeo/psalm
-          ref: ${{ env.PSALM_REF }}
+          ref: ${{ matrix.psalm_ref }}
           path: psalm
           persist-credentials: false
 
@@ -72,6 +82,12 @@ jobs:
           composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
           composer install --working-dir=phpstan --no-scripts --no-interaction --no-progress --ignore-platform-reqs
           sed "s#<file name=\"a.php\"/>#<directory name=\"src\"/>#" harness/snippets/funcmap/psalm.xml > phpstan/psalm-profile.xml
+          if [ -n "${{ matrix.symfony_plugin }}" ]; then
+            git clone -q --depth 1 -b "${{ matrix.symfony_plugin }}" https://github.com/orklah/psalm-plugin-symfony.git plugin-symfony
+            rm -rf psalm/vendor/psalm/plugin-symfony/src
+            cp -R plugin-symfony/src psalm/vendor/psalm/plugin-symfony/src
+          fi
+          echo "${{ matrix.variant }}: Psalm $(git -C psalm rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Profile
         env:
@@ -92,18 +108,14 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           }
-          CONFIG=psalm.xml prof funcmap harness/snippets/funcmap
-          CONFIG=psalm-profile.xml prof typecombinator phpstan src/Type/TypeCombinator.php
-          CONFIG=psalm-profile.xml prof templateselfref phpstan src/Type/Generic/TemplateSelfReferenceType.php
-          CONFIG=psalm-profile.xml prof keyoftype phpstan src/Type/KeyOfType.php
-          CONFIG=psalm-profile.xml prof none phpstan src/Type/TypeKind.php
           CONFIG=psalm-profile.xml prof full phpstan
+          jq -r '.hooks | sort_by(-.wall_us) | .[:15][] | "\(.wall_us / 1000 | round) ms  \(.calls)  \(.hook)  \(.handler)"' out/full.profile.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: snippets-profile
+          name: snippets-profile-${{ matrix.variant }}
           path: out
           retention-days: 14
 
