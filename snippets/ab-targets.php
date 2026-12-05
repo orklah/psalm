@@ -37,4 +37,8 @@ return [
         'ConstantTypeResolver::resolve' => '/ConstantTypeResolver::resolve/',
         'getClassConstantType' => '/ClassLikes::getClassConstantType/',
     ],
+    15842 => [
+        'NodeTable::encode' => '/NodeTable::encode/',
+        'CodeLocation::getCompactState' => '/CodeLocation::getCompactState/',
+    ],
 ];
