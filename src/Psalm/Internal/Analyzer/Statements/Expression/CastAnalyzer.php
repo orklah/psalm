@@ -9,6 +9,7 @@ use Psalm\CodeLocation;
 use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\FileManipulation;
+use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\ArithmeticOpAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\Method\MethodCallReturnTypeFetcher;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
@@ -551,7 +552,7 @@ final class CastAnalyzer
         if ($atomic_type instanceof TIntRange
             && $atomic_type->min_bound !== null
             && $atomic_type->max_bound !== null
-            && ($atomic_type->max_bound - $atomic_type->min_bound) < TypeCombiner::LITERAL_LIMIT
+            && ($atomic_type->max_bound - $atomic_type->min_bound) < ArithmeticOpAnalyzer::PRODUCT_LIMIT
         ) {
             $floats = [];
 
@@ -896,7 +897,7 @@ final class CastAnalyzer
             if ($atomic_type instanceof TIntRange
                 && $atomic_type->min_bound !== null
                 && $atomic_type->max_bound !== null
-                && ($atomic_type->max_bound - $atomic_type->min_bound) < TypeCombiner::LITERAL_LIMIT
+                && ($atomic_type->max_bound - $atomic_type->min_bound) < ArithmeticOpAnalyzer::PRODUCT_LIMIT
             ) {
                 $strings = [];
                 foreach (range($atomic_type->min_bound, $atomic_type->max_bound) as $literal_int_value) {

@@ -80,6 +80,8 @@ use const PHP_INT_MIN;
  */
 final class ArithmeticOpAnalyzer
 {
+    public const PRODUCT_LIMIT = 256;
+
     /** @var array<lowercase-string, string> classes whose instances overload the arithmetic operators */
     private const OPERATOR_OVERLOADING_CLASSES = [
         'decimal\\decimal' => 'Decimal\\Decimal',
@@ -324,8 +326,8 @@ final class ArithmeticOpAnalyzer
         // the result comes first, as when each literal is combined into it: past the literal limit, the literals it
         // widens by are the ones seen first
         $result_type = $result_type === null
-            ? TypeCombiner::combine(array_values($literal_results))
-            : Type::combineUnionTypes($result_type, new Union(array_values($literal_results)));
+            ? TypeCombiner::combine(array_values($literal_results), null, false, true, self::PRODUCT_LIMIT)
+            : Type::combineUnionTypes($result_type, new Union(array_values($literal_results)), null, false, true, self::PRODUCT_LIMIT);
         $literal_results = [];
     }
 
@@ -420,7 +422,7 @@ final class ArithmeticOpAnalyzer
                 }
 
                 // the result keeps no more literals than the literal limit of the combination
-                if (count($literal_results) >= TypeCombiner::LITERAL_LIMIT) {
+                if (count($literal_results) >= self::PRODUCT_LIMIT) {
                     self::combineLiteralResults($literal_results, $result_type);
                 }
 
@@ -1520,7 +1522,7 @@ final class ArithmeticOpAnalyzer
         }
 
         // as many literals as Type::combineUnionTypes() keeps: beyond that, the operation gives an int
-        if (count($values) > TypeCombiner::LITERAL_LIMIT) {
+        if (count($values) > self::PRODUCT_LIMIT) {
             return null;
         }
 
