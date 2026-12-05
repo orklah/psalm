@@ -30,7 +30,66 @@ defaults:
     shell: bash
 
 jobs:
+  snippets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Fetch phpstan functionMap
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/phpstan/phpstan-src/${PHPSTAN_REF}/resources/functionMap.php" \
+            -o harness/snippets/funcmap/functionMap.php
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+
+      - name: Profile
+        run: |
+          mkdir -p out
+          for s in kindmask funcmap; do
+            ( cd "harness/snippets/$s" && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$s.collapsed" \
+              /usr/bin/time -f "$s: %e s wall, %M KB" php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+              "$GITHUB_WORKSPACE/psalm/psalm" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=compact \
+              --debug-performance="$GITHUB_WORKSPACE/out/$s.profile.json" ) || true
+            {
+              echo "## $s"
+              echo '```'
+              php harness/snippets/top.php "out/$s.collapsed"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snippets-profile
+          path: out
+          retention-days: 14
+
   profile:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
