@@ -80,7 +80,7 @@ use const PHP_INT_MIN;
  */
 final class ArithmeticOpAnalyzer
 {
-    public const PRODUCT_LIMIT = 256;
+    public const PRODUCT_LIMIT = 128;
 
     /** @var array<lowercase-string, string> classes whose instances overload the arithmetic operators */
     private const OPERATOR_OVERLOADING_CLASSES = [
