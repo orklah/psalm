@@ -24,6 +24,8 @@ permissions:
 env:
   PSALM_REF: ${{ inputs.psalm_ref || 'master' }}
   PHPSTAN_REF: ${{ inputs.phpstan_ref || '6dae0cabedce8c3dd965d54fd1c469c2f3d23777' }}
+  # A pinned commit has no branch for Composer to read the root version from, and the bundled plugins require vimeo/psalm.
+  COMPOSER_ROOT_VERSION: dev-master
 
 defaults:
   run:
