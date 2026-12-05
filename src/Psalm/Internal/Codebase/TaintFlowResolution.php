@@ -260,7 +260,7 @@ final class TaintFlowResolution
      *
      * 8 rather than 32: on Psalm's own code, 32 made 630k convergences, two thirds of the memory of the resolution.
      */
-    private const MAX_CONVERGENCE_KEYS = 8;
+    private const MAX_CONVERGENCE_KEYS = 16;
 
     /**
      * The bits of a packed observable depth (see computeObservableDepths()) for each expression type
