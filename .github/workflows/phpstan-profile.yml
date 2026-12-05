@@ -1,0 +1,129 @@
+name: Profile Psalm on phpstan-src
+
+# Runs vimeo/psalm (master by default) once on phpstan-src with --debug-performance, single-threaded, taint off,
+# and ranks the analysed files by CPU. The profile, report and log go to the artifacts.
+
+on:
+  push:
+    paths:
+      - .github/workflows/phpstan-profile.yml
+  workflow_dispatch:
+    inputs:
+      psalm_ref:
+        description: vimeo/psalm ref
+        required: false
+        type: string
+      phpstan_ref:
+        description: phpstan/phpstan-src ref
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: ${{ inputs.psalm_ref || 'master' }}
+  PHPSTAN_REF: ${{ inputs.phpstan_ref || '6dae0cabedce8c3dd965d54fd1c469c2f3d23777' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout phpstan-src
+        uses: actions/checkout@v4
+        with:
+          repository: phpstan/phpstan-src
+          ref: ${{ env.PHPSTAN_REF }}
+          path: phpstan
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: >-
+            opcache.enable=1, opcache.enable_cli=1, opcache.jit=0, opcache.validate_timestamps=0,
+            opcache.max_accelerated_files=1000000, opcache.interned_strings_buffer=64, opcache.memory_consumption=512,
+            opcache.save_comments=1, memory_limit=-1
+
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          composer install --working-dir=phpstan --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          echo "Psalm $(git -C psalm rev-parse HEAD), phpstan-src $(git -C phpstan rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          cat > phpstan/psalm-profile.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm
+              errorLevel="1"
+              resolveFromConfigFile="true"
+              findUnusedCode="false"
+              findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false"
+              runTaintAnalysis="false"
+              phpVersion="8.2"
+              xmlns="https://getpsalm.org/schema/config"
+          >
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles>
+                      <directory name="vendor"/>
+                  </ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          cd phpstan
+          rc=0
+          /usr/bin/time -v php ../psalm/psalm -c psalm-profile.xml --no-cache --no-progress --threads=1 \
+            --output-format=compact --report=../out/report.json --memory-limit=12G \
+            --debug-performance=../out/profile.json > ../out/psalm.log 2> ../out/psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 60 ../out/psalm.stderr
+          tail -n 5 ../out/psalm.log
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]
+
+      - name: Rank files
+        if: always()
+        run: |
+          [ -s out/profile.json ] || exit 0
+          {
+            echo '## Top 50 analysed files by CPU'
+            echo
+            echo '| CPU (s) | File |'
+            echo '|---:|---|'
+            jq -r '[.files[] | select(.op == "analysis")] | group_by(.path)
+                | map({path: .[0].path, us: (map(.cpu_us) | add)}) | sort_by(-.us) | .[:50][]
+                | "| \(.us / 1e6 * 100 | round / 100) | \(.path) |"' out/profile.json
+            echo
+            echo '## Stages'
+            echo
+            jq -r '.stages[] | "- \(.name): \(.cpu_us / 1e6 * 100 | round / 100) s"' out/profile.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpstan-profile
+          path: out
+          retention-days: 14
