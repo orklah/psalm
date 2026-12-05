@@ -97,6 +97,7 @@ jobs:
           CONFIG=psalm-profile.xml prof templateselfref phpstan src/Type/Generic/TemplateSelfReferenceType.php
           CONFIG=psalm-profile.xml prof keyoftype phpstan src/Type/KeyOfType.php
           CONFIG=psalm-profile.xml prof none phpstan src/Type/TypeKind.php
+          CONFIG=psalm-profile.xml prof full phpstan
 
       - name: Upload
         if: always()
