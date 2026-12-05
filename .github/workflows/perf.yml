@@ -4,24 +4,8 @@ name: Perf
 # Trust model: PR code runs with a read-only token and no secrets; perf-comment.yml posts the comment.
 
 on:
-  pull_request:
-    branches: [master, 6.x]
-    types: [opened, synchronize, reopened, ready_for_review]
-    # Skips PRs that only change docs, tests or CI, which can't change how fast Psalm runs. The last matching
-    # pattern wins, so changes to this workflow still run it.
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!**.md'
-      - '!tests/**'
-      - '!.github/**'
-      - '.github/workflows/perf.yml'
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number (base master or 6.x)
-        required: true
-        type: string
+  push:
+    branches: [perf-compare]
 
 permissions: {}
 
@@ -30,6 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Master just before #15684 vs master after #15737.
+  FIXED_BASE_SHA: 58f6771d5e4ff0d1b35985c170ecf9675c001a5d
+  FIXED_HEAD_SHA: b9fc2af81f645a6606b43482267a26d94060fbb0
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
@@ -92,21 +79,16 @@ jobs:
 
       - name: Resolve revisions
         id: revisions
-        env:
-          BASE_REF: ${{ steps.dispatch.outputs.base_ref || github.base_ref }}
-          HEAD_SHA: ${{ steps.dispatch.outputs.head_sha || github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
-          base_sha=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")
-          if git diff --quiet "$base_sha" "$HEAD_SHA" -- composer.json; then deps_changed=0; else deps_changed=1; fi
-          # Composer root version: 6.x-dev on maintenance branches, dev-<branch> otherwise.
-          if [[ "$BASE_REF" =~ ^[0-9]+(\.[0-9]+)*\.x$ ]]; then root_version="$BASE_REF-dev"; else root_version="dev-$BASE_REF"; fi
+          base_sha=$FIXED_BASE_SHA
+          head_sha=$FIXED_HEAD_SHA
+          if git diff --quiet "$base_sha" "$head_sha" -- composer.json; then deps_changed=0; else deps_changed=1; fi
           {
             echo "base_sha=$base_sha"
-            echo "head_sha=$HEAD_SHA"
+            echo "head_sha=$head_sha"
             echo "deps_changed=$deps_changed"
-            echo "composer_root_version=$root_version"
-            echo "pr_number=$PR_NUMBER"
+            echo "composer_root_version=dev-master"
+            echo "pr_number=0"
           } >> "$GITHUB_OUTPUT"
 
       - name: Plan jobs
