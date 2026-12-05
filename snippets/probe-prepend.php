@@ -12,6 +12,10 @@ final class PsalmProbe
     private static array $mut_first = [];
     /** loose key => delta hash of its first call */
     private static array $mut_loose_first = [];
+    /** key without $this type and inputs => delta hash of its first call */
+    private static array $mut_nothis_first = [];
+    /** label|self => list of distinct $this types */
+    public static array $mut_this_types = [];
     /** @var list<array{bool, bool}> per open mutation call: [strict repeat, loose seen] */
     private static array $mut_stack = [];
     /** generator set hash => hits hash of its first walk */
@@ -19,6 +23,9 @@ final class PsalmProbe
     /** @var list<string> */
     public static array $gen_hits = [];
     private static ?WeakMap $locations = null;
+    private static ?WeakMap $nodes = null;
+    /** generator id => sends it is in */
+    public static array $gen_ids = [];
 
     private static function add(string $k, int|float $v = 1): void
     {
@@ -55,20 +62,26 @@ final class PsalmProbe
         $loose = $label . '|' . $c->self . '|' . $this_t . '|' . (int) $c->collect_initializations
             . (int) $c->collect_nonprivate_initializations . (int) $c->collect_mutations;
         $strict = $loose . '|' . md5(serialize($in));
+        $nothis = $label . '|' . $c->self . '|' . (int) $c->collect_initializations . (int) $c->collect_nonprivate_initializations . (int) $c->collect_mutations;
+        self::$mut_this_types[$label . '|' . $c->self][$this_t] = true;
         $ancestor_repeat = $ancestor_loose = false;
         foreach (self::$mut_stack as [$r, $l]) {
             $ancestor_repeat = $ancestor_repeat || $r;
             $ancestor_loose = $ancestor_loose || $l;
         }
-        self::$mut_stack[] = [isset(self::$mut_first[$strict]), isset(self::$mut_loose_first[$loose])];
-        return [$label, $loose, $strict, $in, $ancestor_repeat, $ancestor_loose, hrtime(true)];
+        $ancestor_nothis = false;
+        foreach (self::$mut_stack as $fr) {
+            $ancestor_nothis = $ancestor_nothis || $fr[2];
+        }
+        self::$mut_stack[] = [isset(self::$mut_first[$strict]), isset(self::$mut_loose_first[$loose]), isset(self::$mut_nothis_first[$nothis])];
+        return [$label, $loose, $strict, $in, $ancestor_repeat, $ancestor_loose, hrtime(true), $nothis, $ancestor_nothis];
     }
 
     public static function mutEnd(array $p, object $c): void
     {
-        [$label, $loose, $strict, $in, $ancestor_repeat, $ancestor_loose, $t0] = $p;
+        [$label, $loose, $strict, $in, $ancestor_repeat, $ancestor_loose, $t0, $nothis, $ancestor_nothis] = $p;
         $ms = (hrtime(true) - $t0) / 1e6;
-        [$repeat, $loose_seen] = array_pop(self::$mut_stack);
+        [$repeat, $loose_seen, $nothis_seen] = array_pop(self::$mut_stack);
         $out = self::snapshot($c);
         $out_hash = md5(serialize($out));
         // what the call changed: $this-> vars added or retyped, possibly-in-scope and initialized methods added
@@ -104,6 +117,21 @@ final class PsalmProbe
             self::$mut_first[$strict] = $out_hash;
         }
 
+        if ($nothis_seen) {
+            if (self::$mut_nothis_first[$nothis] === $delta) {
+                self::add('mut_nothis_same');
+                if (!$ancestor_nothis) {
+                    self::add('mut_nothis_saved_ms', $ms);
+                    $m['nothis_saved_ms'] = ($m['nothis_saved_ms'] ?? 0) + $ms;
+                }
+            } else {
+                self::add('mut_nothis_diff');
+                $m['nothis_diff'] = ($m['nothis_diff'] ?? 0) + 1;
+            }
+        } else {
+            self::$mut_nothis_first[$nothis] = $delta;
+        }
+
         if ($loose_seen) {
             if (self::$mut_loose_first[$loose] === $delta) {
                 $m['loose_same']++;
@@ -124,6 +152,10 @@ final class PsalmProbe
     {
         $ids = array_keys($generator_ids);
         sort($ids);
+        foreach ($ids as $id) {
+            self::$gen_ids[$id] = (self::$gen_ids[$id] ?? 0) + 1;
+        }
+        self::add('gen_ids_sum', count($ids));
         self::$gen_hits = [];
         return [md5(implode("\n", $ids)), hrtime(true)];
     }
@@ -159,6 +191,15 @@ final class PsalmProbe
     public static function node(object $node, mixed $encoded, mixed $existing, int $ns): void
     {
         self::add('node_calls');
+        self::$nodes ??= new WeakMap();
+        if (isset(self::$nodes[$node])) {
+            self::add('node_same_object');
+            self::add('node_same_object_ms', $ns / 1e6);
+            if (self::$nodes[$node] === $encoded || (is_object($encoded) && self::$nodes[$node] == $encoded)) {
+                self::add('node_same_object_same');
+            }
+        }
+        self::$nodes[$node] = $encoded;
         self::add('node_ms', $ns / 1e6);
         if ($existing !== null) {
             self::add('node_present');
@@ -199,5 +240,8 @@ register_shutdown_function(static function (): void {
         'cpu_ms' => $cpu_ms,
         'counters' => PsalmProbe::$c,
         'by_method' => PsalmProbe::$by_method,
+        'gen_distinct_ids' => count(PsalmProbe::$gen_ids),
+        'gen_max_sends_per_id' => PsalmProbe::$gen_ids ? max(PsalmProbe::$gen_ids) : 0,
+        'this_types' => (static function () { $r = array_map('count', PsalmProbe::$mut_this_types); arsort($r); return array_slice($r, 0, 10, true); })(),
     ], JSON_PRETTY_PRINT));
 });
