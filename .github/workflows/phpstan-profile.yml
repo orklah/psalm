@@ -2,6 +2,7 @@ name: Profile Psalm on phpstan-src
 
 # Runs vimeo/psalm (master by default) once on phpstan-src with --debug-performance, single-threaded, taint off,
 # and ranks the analysed files by CPU. The profile, report and log go to the artifacts.
+# The snippets job compares hook costs before and after #15701 and psalm-plugin-symfony#489.
 
 on:
   push:
