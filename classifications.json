@@ -257,15 +257,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message_pattern": "/cannot be .*Symfony\\\\Component\\\\DependencyInjection\\\\Definition\\|list\\{0: 'Closure'\\|Symfony\\\\Component\\\\DependencyInjection\\\\Definition\\|mixed, 1\\?: 'fromCallable'\\}\\|mixed/",
-            "verdict": "neutral",
-            "note": "Same MixedArgument; only the non-mixed members of the printed union differ (7.18.0 with taint off adds 'Closure'/'exception' and drops true/string). Replaces entries 6529-6543, written for 7.17.0 with taint on, which printed array<array-key, mixed> or no 'Closure'."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "InvalidDocblock",
             "message_pattern": "/^@template-implements must include the name of an implemented interface, got /",
             "verdict": "better",
@@ -546,15 +537,6 @@
             "message": "$this->memory_limit with declared type 'int' cannot be assigned possibly different type 'float|int|string'",
             "verdict": "better",
             "note": "3b0dfbe136 (#14809): ini_get('memory_limit') never returns false."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio.mp3.php",
-            "message": "Possibly undefined array key $ExplodedOptions[1] on list{0: string, 1?: string, ...<string>}",
-            "verdict": "neutral",
-            "note": "Same real issue (explode(' ', ..., 4) may have no [1] for --preset/--alt-preset); 7.18.0 prints the list shape (more precise) but no longer the switch-narrowed literal values of [0] (less precise). 7.17.0 did not report it at all."
         },
         {
             "project": "wordpress",
@@ -1865,15 +1847,6 @@
             "type": "PossiblyFalseOperand",
             "file": "src/wp-admin/customize.php",
             "message": "Cannot concatenate with a possibly false false|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-admin/customize.php",
-            "message": "Argument 3 of str_replace cannot be mixed, expecting TGeneratedFromParam2:fn-str_replace as (array<TKey:fn-str_replace as array-key, float|int|string>)|string",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -5043,15 +5016,6 @@
             "type": "InvalidReturnStatement",
             "file": "src/wp-includes/comment.php",
             "message": "The inferred type 'WP_Error|int|string' does not match the declared return type 'WP_Error|false|int' for wp_new_comment",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/comment.php",
-            "message": "Argument 3 of wpdb::strip_invalid_text_for_column cannot be mixed, expecting string",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -14820,15 +14784,6 @@
             "project": "wordpress",
             "side": "changed",
             "type": "RiskyTruthyFalsyComparison",
-            "file": "src/wp-includes/class-wp-session-tokens.php",
-            "message": "Operand of type non-empty-string|null contains type non-empty-string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "neutral",
-            "note": "only the printed operand type changed (mixed absorbed in a union, non-empty/non-falsy refinements); same comparison"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-includes/functions.php",
             "message": "Operand of type array<array-key, mixed>|null|object contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "neutral",
@@ -20319,14 +20274,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Bridge/Doctrine/PropertyInfo/DoctrineExtractor.php",
-            "verdict": "neutral",
-            "note": "Message churn in a Doctrine bridge file from the auto-enabled Doctrine plugin stubs (49a9571d52).",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "DocblockTypeContradiction",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineDbal/DataKeyStore.php",
             "verdict": "neutral",
@@ -23507,15 +23454,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/Console/Helper/Helper.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Console/Helper/Table.php",
             "message": "Argument 1 of count cannot be mixed, expecting Countable|array<array-key, mixed>",
@@ -23719,78 +23657,6 @@
             "message": "Type non-empty-array<array-key, mixed> for $service is never string",
             "verdict": "neutral",
             "note": "Expected parameter type now non-empty-string (callmap/stub refinement, e.g. preg_match pattern); same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Alias::__construct expects string, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Alias::setPublic expects bool, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 3 of sprintf expects float|int|object{__tostring()}|string, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of substr expects string, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\ChildDefinition::__construct expects string, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Definition::setClass expects null|string, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Definition::setShared expects bool, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
-            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Definition::setSynthetic expects bool, but possibly different type 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|list{0: 'Closure'|Symfony\\Component\\DependencyInjection\\Definition|mixed, 1?: 'fromCallable'}|mixed provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
             "project": "symfony"
         },
         {
@@ -24007,24 +23873,6 @@
             "message": "Argument 2 of substr expects int, but float|int provided",
             "verdict": "neutral",
             "note": "int<min, max> printed as int.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
-            "message": "Argument 1 of count cannot be mixed, expecting Countable|array<array-key, mixed>",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
-            "message": "Argument 2 of implode cannot be mixed, expecting array<array-key, null|object{__tostring()}|scalar>",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
             "project": "symfony"
         },
         {
@@ -26136,14 +25984,6 @@
         {
             "project": "drupal",
             "side": "changed",
-            "type": "MixedArgument",
-            "message_pattern": "/TGeneratedFromParam\\d+:fn-\\S+ as /",
-            "verdict": "better",
-            "note": "The expected template param now shows its bound (`expecting TGeneratedFromParam1` -> `... as array<...>`), e.g. Xss.php:265."
-        },
-        {
-            "project": "drupal",
-            "side": "changed",
             "type": "MissingReturnType",
             "verdict": "better",
             "note": "Suggested return type is more precise (`string` -> `non-falsy-string`, `empty` -> `false`), e.g. DiffFormatter.php:153."
@@ -26274,14 +26114,6 @@
             "message_pattern": "/static::\\$/",
             "verdict": "neutral",
             "note": "A static property is now named `static::$x` instead of `Fully\\\\Qualified\\\\Class::$x` (Renderer.php:93, Timer.php); same finding."
-        },
-        {
-            "project": "drupal",
-            "side": "changed",
-            "type": "MixedArgument",
-            "message_pattern": "/expecting T\\w+:fn-\\S+ as /",
-            "verdict": "better",
-            "note": "The expected template param now shows its bound (`expecting TArray` -> `TArray:fn-array_keys as array<array-key, mixed>`)."
         },
         {
             "project": "drupal",
@@ -32894,15 +32726,6 @@
             "message": "Default value type for callable[impure] argument 6 of method add_submenu_page can only be null, '' specified",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayOffset",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Cannot access value on variable $submenu[$parent_slug] using mixed offset",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -39855,15 +39678,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/class-wp-plugin-dependencies.php",
-            "message": "Possibly undefined array key $status['activateUrl'] on array{activateUrl?: mixed, errorCode?: 'plugin_not_installed', errorMessage?: mixed, plugin: mixed, pluginName: mixed, slug: mixed}",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type list<mixed> provided",
@@ -39966,15 +39780,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-user-query.php",
             "message": "Argument 2 of implode cannot be array<array-key, mixed>|mixed, expecting array<array-key, null|object{__tostring()}|scalar>",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyFalseIterator",
-            "file": "src/wp-includes/class-wp-user-query.php",
-            "message": "Cannot iterate over falsable var array{0?: string, user_login?: mixed, ...<int<0, max>, string>}|false|mixed",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -40112,15 +39917,6 @@
             "message": "Argument 3 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
             "verdict": "neutral",
             "note": "template parameters now printed with their defining function/bound; same issue."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/functions.php",
-            "message": "Possibly undefined array key $call['args'] on array{args?: list<mixed>, file?: string, function: string, line?: int, object?: object, type?: string}",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
         {
             "project": "wordpress",
@@ -44206,15 +44002,6 @@
         {
             "project": "doctrine-orm",
             "side": "new",
-            "type": "InvalidArgument",
-            "file": "src/UnitOfWork.php",
-            "message_pattern": "/possibly undefined class-string provided$/",
-            "verdict": "unsure",
-            "note": "`! ($entry instanceof $assoc->targetEntity)` then UnexpectedAssociationValue::create(..., $assoc->targetEntity): a readonly promoted property cannot be undefined, so this looks wrong, but a snippet (vd-psl-doctrine-e e3, ArrayAccess mapping class, readonly class-string prop) does not reproduce it."
-        },
-        {
-            "project": "doctrine-orm",
-            "side": "new",
             "type": "LessSpecificReturnStatement",
             "file": "src/Proxy/ProxyFactory.php",
             "verdict": "unsure",
@@ -46925,22 +46712,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MoreSpecificReturnType",
-            "file": "src/Symfony/Component/Process/Process.php",
-            "verdict": "expected",
-            "note": "getDefaultEnv() returns getenv()/$_ENV-derived arrays now typed array<string, scalar> instead of mixed (6.x MixedReturnTypeCoercion gone): more precise inference, declared EnvArray does not include int/float/true."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "LessSpecificReturnStatement",
-            "file": "src/Symfony/Component/Process/Process.php",
-            "verdict": "expected",
-            "note": "getDefaultEnv() returns getenv()/$_ENV-derived arrays now typed array<string, scalar> instead of mixed (6.x MixedReturnTypeCoercion gone): more precise inference, declared EnvArray does not include int/float/true."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidArrayAccess",
             "file": "src/Symfony/Component/Process/Process.php",
             "verdict": "unsure",
@@ -47372,15 +47143,6 @@
             "project": "symfony",
             "side": "new",
             "type": "MixedArgument",
-            "file": "src/Symfony/Component/KeyManagement/Bridge/GoogleCloudKms/GoogleCloudKms.php",
-            "text": "$error['message']",
-            "verdict": "expected",
-            "note": "The value is really mixed (untyped config/array value or param); 6.x narrowed it to (non-empty-)string after str_starts_with/str_ends_with/str_contains($x, ...) through their `=` (equality) assert-if-true, 7.x keeps mixed as mixed (snippet: 6.x trace non-empty-string, 7.x mixed; same stub; cf. 3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgument",
             "file": "src/Symfony/Component/KeyManagement/KeyManagementBundle.php",
             "text": "$dsn",
             "verdict": "expected",
@@ -47410,15 +47172,6 @@
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Messenger/MessengerBundle.php",
             "text": "$message",
-            "verdict": "expected",
-            "note": "The value is really mixed (untyped config/array value or param); 6.x narrowed it to (non-empty-)string after str_starts_with/str_ends_with/str_contains($x, ...) through their `=` (equality) assert-if-true, 7.x keeps mixed as mixed (snippet: 6.x trace non-empty-string, 7.x mixed; same stub; cf. 3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Messenger/Transport/Serialization/Serializer.php",
-            "text": "$name",
             "verdict": "expected",
             "note": "The value is really mixed (untyped config/array value or param); 6.x narrowed it to (non-empty-)string after str_starts_with/str_ends_with/str_contains($x, ...) through their `=` (equality) assert-if-true, 7.x keeps mixed as mixed (snippet: 6.x trace non-empty-string, 7.x mixed; same stub; cf. 3716d4b858 family)."
         },
@@ -47685,14 +47438,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
-            "verdict": "expected",
-            "note": "Listener callables: 7.x types callable as callable[impure] and keeps array-callable shapes array{0: mixed, ...} (6.x mixed/fake shapes, 3716d4b858 family); $listener[0] on a callable is possibly invalid, WeakMap value keys array-key."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
             "verdict": "expected",
             "note": "Listener callables: 7.x types callable as callable[impure] and keeps array-callable shapes array{0: mixed, ...} (6.x mixed/fake shapes, 3716d4b858 family); $listener[0] on a callable is possibly invalid, WeakMap value keys array-key."
@@ -48635,22 +48380,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/VarDumper/Caster/SplCaster.php",
-            "verdict": "true-positive",
-            "note": "Caster array values may be ConstStub objects."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "ImplicitToStringCast",
-            "file": "src/Symfony/Component/VarDumper/Caster/SplCaster.php",
-            "verdict": "true-positive",
-            "note": "Caster array values may be ConstStub objects."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "DeprecatedMethod",
             "file": "src/Symfony/Component/VarDumper/Caster/SplCaster.php",
             "verdict": "true-positive",
@@ -48799,22 +48528,6 @@
             "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
             "verdict": "true-positive",
             "note": "registerBundles() returns an untyped include result; $configuratorClass from ReflectionNamedType::getName() may be self/static/parent."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
-            "verdict": "true-positive",
-            "note": "Config values are typed by the config array-shape docblock (ParamConfigurator|UnitEnum|array|scalar|null)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
-            "verdict": "true-positive",
-            "note": "Config values are typed by the config array-shape docblock (ParamConfigurator|UnitEnum|array|scalar|null)."
         },
         {
             "project": "symfony",
@@ -49899,14 +49612,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "src/Symfony/Component/Messenger/Transport/Serialization/InteropSerializer.php",
-            "verdict": "true-positive",
-            "note": "$headers is ?array."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Messenger/Worker.php",
             "verdict": "true-positive",
@@ -50266,15 +49971,6 @@
             "message": "Argument 1 of Symfony\\Component\\VarExporter\\ProxyHelper::generateLazyProxy expects ReflectionClass<object>|null, but parent type ReflectionClass|ReflectionClass<mixed>|null provided",
             "verdict": "better",
             "note": "The generic \"Type mixed should be a subtype of object\" is replaced by the actual argument mismatch (ReflectionClass<mixed> vs ReflectionClass<object>)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Messenger/Bridge/AmpSql/Transport/Connection.php",
-            "message": "Argument 1 of iterator_to_array cannot be mixed, expecting iterable[P:fn-iterator_to_array as impure]<mixed, mixed>",
-            "verdict": "neutral",
-            "note": "iterator_to_array expected type printed from its 7.x stub with a capability template (iterable[P:...]<mixed, mixed>) instead of Traversable|array; same issue, odd printing."
         },
         {
             "project": "symfony",
@@ -50834,14 +50530,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "MixedArrayOffset",
-            "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "InvalidFalsableReturnType",
             "file": "src/Symfony/Component/ExpressionLanguage/Node/BinaryNode.php",
             "verdict": "neutral",
@@ -51221,14 +50909,6 @@
             "project": "symfony",
             "side": "changed",
             "type": "PossiblyInvalidMethodCall",
-            "file": "src/Symfony/Component/HttpKernel/DataCollector/LoggerDataCollector.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedPropertyAssignment",
             "file": "src/Symfony/Component/HttpKernel/DataCollector/LoggerDataCollector.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
@@ -51933,14 +51613,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/WebLink/HttpHeaderParser.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Webhook/Server/JsonBodyConfigurator.php",
             "verdict": "neutral",
@@ -52578,14 +52250,6 @@
             "side": "changed",
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/Symfony/Component/DependencyInjection/Compiler/PriorityTaggedServiceTrait.php",
-            "verdict": "neutral",
-            "note": "Same issue; the type is printed with explicit template params (Generator<mixed, mixed, mixed, mixed>, Traversable<mixed, mixed>, closure signatures) or a broader but equivalent union."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
             "verdict": "neutral",
             "note": "Same issue; the type is printed with explicit template params (Generator<mixed, mixed, mixed, mixed>, Traversable<mixed, mixed>, closure signatures) or a broader but equivalent union."
         },
@@ -59422,15 +59086,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/class-wp-token-map.php",
-            "message": "Unable to determine the type that $starting_char is being assigned to",
-            "verdict": "unsure",
-            "note": "unsure: `$search_text = substr($text, $offset, $this->key_length)` then `$search_text[0]`; a verbatim snippet (vd-wpg3-2-b/b3.php Token3) reports MixedAssignment in both versions (substr() is string|false under PHP 7.2), so the WordPress difference is not explained. Possibly nondeterministic."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "PossiblyUndefinedVariable",
             "file": "src/wp-includes/media.php",
             "message": "Possibly undefined variable $sizes, first seen on line 1796",
@@ -61029,14 +60684,6 @@
             "note": "The nullable offset is printed with a narrower type: null|string -> non-falsy-string|null for concatenated table aliases, mixed|null|string -> 'node'|mixed|null, and non-empty-array. This comes from the more precise 7.19+ string and array inference; same finding."
         },
         {
-            "project": "drupal",
-            "side": "changed",
-            "type": "MixedAssignment",
-            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
-            "verdict": "better",
-            "note": "A keyed destructuring (`['entity_type' => $entity_type] = $data['_meta']`, Importer.php:234) now names the variable instead of saying \"the type of this assignment\"; same finding."
-        },
-        {
             "project": "doctrine-orm",
             "side": "new",
             "type": "ArgumentTypeCoercion",
@@ -61821,14 +61468,6 @@
         },
         {
             "project": "symfony",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
-            "verdict": "expected",
-            "note": "`$params += $query + $options + self::$defaultConnectionOptions` (property declared plain `array`): with the #7895 array-plus-shape commits (4cc1a51d6f/1e8776e677) the parse_url() shape keeps its optional dbindex key; Psalm cannot see the defaults, so dbindex stays possibly undefined. 6.x lost the shape (and $redis was mixed)."
-        },
-        {
-            "project": "symfony",
             "side": "gone",
             "type": "RedundantCast",
             "file": "src/Symfony/Component/Form/Form.php",
@@ -61861,14 +61500,6 @@
             "side": "changed",
             "type": "TypeDoesNotContainType",
             "message_pattern": "/cannot be identical to \"/",
-            "verdict": "neutral",
-            "note": "d2bc350f72: string literals in types are printed so that they read back as the same string (\"\\000\" instead of '\\000'); same issue."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgument",
-            "message_pattern": "/^Argument 1 of sprintf cannot be \\x27The file \"%s\"/",
             "verdict": "neutral",
             "note": "d2bc350f72: string literals in types are printed so that they read back as the same string (\"\\000\" instead of '\\000'); same issue."
         },
@@ -62417,14 +62048,6 @@
             "file": "src/wp-admin/link.php",
             "verdict": "expected",
             "note": "Rewording of the stale link.php entry (keys now non-empty-string, value non-falsy-string). Consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off): $linkcheck comes from $_POST and is newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "message": "Argument 1 of urlencode cannot be mixed, expecting TGeneratedFromParam0:fn-urlencode as string",
-            "verdict": "expected",
-            "note": "Rewording of the stale \"Argument 1 of urlencode cannot be mixed, expecting string\" entries: 48015918f5 (#11184) made urlencode() a template function (non-empty in, non-empty out), so the expected type is printed as its template. consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the value comes from a call 7.x reports as UndefinedFunction in this file."
         },
         {
             "project": "wordpress",
@@ -63920,15 +63543,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "InvalidFalsableReturnType",
-            "file": "src/wp-includes/SimplePie/src/IRI.php",
-            "message": "The declared return type 'array<array-key, mixed>' for SimplePie\\IRI::parse_iri does not allow false, but 'array{3?: string, 6?: string, 8?: string, authority?: null|string, fragment?: null|string, query?: null|string, scheme?: null|string, ...<array-key, string>}|false' contains false",
-            "verdict": "neutral",
-            "note": "Only the printed shape changed: optional string keys equal to the ...<array-key, string> fallback (1?, 5?, path?) are no longer listed after the isset() narrowing changes of 7.22 (838b7dc95f, 6f2004accd); same issue. Replaces the 7.21 wording."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/wp-includes/blocks/latest-posts.php",
             "message": "Possibly undefined array key $attributes['displayFeaturedImage'] on array{displayFeaturedImage?: mixed, ...<array-key, mixed>}",
@@ -64194,14 +63808,6 @@
             "message_pattern": "/^Type \\S+ for \\$\\S+ is always isset, so its negation can never be true$/",
             "verdict": "expected",
             "note": "73fe48d9e4/a745d5306e (#7101): 7.x reports isset()/?? on an array offset the inferred shape always has. Samples checked: stream_get_meta_data() always has seekable/mode (QuestionHelper:648), explode() gives a non-empty list (CssSelector Parser:88), debug_backtrace() frames always have function (ClassExistenceResource:198), $result built from every AVAILABLE_FIELDS key (DateIntervalToArrayTransformer:83), @param/@var shapes with body/payload/fetched_at (Messenger serializers, Oidc*)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Scheduler/Command/DebugCommand.php",
-            "verdict": "expected",
-            "note": "8a60e65bf2 reports impossible instanceof of expressions without an id: $checkpoint comes from CacheInterface::get() whose template is the callback return (null), so ($checkpoint[0] ?? null) is null for Psalm; the real value is the worker tuple stored under that key, which the cache contract does not describe."
         },
         {
             "project": "symfony",
@@ -65522,14 +65128,6 @@
             "project": "drupal",
             "side": "new",
             "type": "PossiblyInvalidArgument",
-            "message_pattern": "/^Type SplFileInfo\\|string should be a subtype of (SplFileInfo|RecursiveDirectoryIterator)$/",
-            "verdict": "expected",
-            "note": "Was InvalidArgument (gone side classified by entry 5136) in 6.21.4 and 7.24.0; 76f62f1870 (#14865) reports a callback taking only some values of a union as PossiblyInvalidArgument. The underlying imprecision (RecursiveDirectoryIterator's current value ignores the FilesystemIterator flags: no CURRENT_AS_PATHNAME, or CURRENT_AS_SELF in ExtensionDiscovery) is pre-existing (snippet temp/vd8-s04-misc a.php)."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
             "file": "core/lib/Drupal/Core/Layout/LayoutPluginManager.php",
             "message_pattern": "/^Type Drupal\\\\Core\\\\Layout\\\\LayoutDefinition\\|array<array-key, mixed> should be a subtype of Drupal\\\\Core\\\\Layout\\\\LayoutDefinition$/",
             "verdict": "true-positive",
@@ -66109,14 +65707,6 @@
             "message_pattern": "/^Cannot access array value on non-array variable \\$response->body of type iterable<mixed, mixed>$/",
             "verdict": "expected",
             "note": "Still reported by 7.28 on the same expressions as PossiblyInvalidArrayAssignment (type Traversable): eb0d7dcbe6 (7.24.1) splits the iterable for writes."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "message_pattern": "/^Type SplFileInfo\\|string should be a subtype of SplFileInfo$/",
-            "verdict": "expected",
-            "note": "76f62f1870 (#14865, 7.28.0): a callback accepting only part of a union is PossiblyInvalidArgument; 6.21.4/7.24.0 reported InvalidArgument on the same RecursiveCallbackFilterIterator callback (snippet vd8-s15b/c.php). The underlying stub imprecision (RecursiveDirectoryIterator value SplFileInfo|string whatever the CURRENT_AS_* flags) is old."
         },
         {
             "project": "symfony",
@@ -67606,6 +67196,906 @@
             "message_pattern": "/cannot be mixed, expecting /",
             "verdict": "better",
             "note": "MixedArgument now shows the bound of the template instead of its name (TArray, TGeneratedFromParamN:fn-… as …) for an untyped argument: e416728dfd / 018632c5ce (7.29.0); count()'s redundant SimpleXMLElement also left the expected type."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "DeprecatedInterface",
+            "file": "src/Query/SqlWalker.php",
+            "message_pattern": "/^Interface Doctrine\\\\ORM\\\\Query\\\\AST\\\\TypedExpression is marked as deprecated$/",
+            "verdict": "expected",
+            "note": "ad9995ebd8 (7.29.0): deprecation is now reported on every static class reference, here `TypedExpression::class` passed to Deprecation::trigger() (doctrine silences the same report in PHPStan with classConstant.deprecatedInterface). Snippet temp/vd9-t01."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedPropertyFetch",
+            "file": "src/Tools/SchemaTool.php",
+            "message_pattern": "/^Cannot fetch property on mixed var \\$mappingOptions\\['default'\\]$/",
+            "verdict": "fixed-false-positive",
+            "note": "85eab60ac8 (#15745, 7.29.0): `($a ?? null) instanceof A` narrows $a as isset($a) && $a instanceof A, so `$mappingOptions['default']->value` is a BackedEnum property fetch. Snippet temp/vd9-t01: 6.21.4/7.28.0 MixedPropertyFetch, 7.29.0 nothing."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Illuminate/Reflection/Reflector.php",
+            "message_pattern": "/^Type string for \\$var\\[1\\] is always string$/",
+            "verdict": "true-positive",
+            "note": "87ce04f925/2c78eded6a (7.29.0): `! is_string($var[1] ?? null)` with an early return narrows $var[1] to string, so the later `is_string($var[1])` in isCallable() is indeed redundant (reported on the && chain and on the call). Snippet temp/vd9-t01: 6.21.4/7.28.0 nothing, 7.29.0 both."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedClass",
+            "file": "src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php",
+            "message_pattern": "/^Type null cannot be called as a class$/",
+            "verdict": "fixed-false-positive",
+            "note": "`! is_null($value->collectionClass ?? null) ? new $value->collectionClass : ...`: is_*() of `$a ?? null` now narrows $a (45d7289873 #15745, 2c78eded6a, 7.29.0), so null is excluded. Snippet temp/vd9-t01: 6.21.4/7.28.0 UndefinedClass, 7.29.0 gone (InvalidStringClass stays)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Illuminate/Foundation/Console/ServeCommand.php",
+            "message_pattern": "/^Argument 3 of Symfony\\\\Component\\\\Process\\\\Process::__construct expects .* but parent type array<non-empty-string, scalar> provided$/",
+            "verdict": "expected",
+            "note": "25401b9cc7/1fe4435ecc (7.29.0): $_ENV gets its own shape (APP_DEBUG?: bool|string, HOME/PATH/USER?: string, ...<non-empty-string, string>) instead of the $_SERVER one, so the merged env array is now array<non-empty-string, bool|int<2, max>|string> and 7.29.0 reports InvalidArgument at the same spot (true and the int PHP_CLI_SERVER_WORKERS are not Stringable|false|string). Snippet temp/vd9-t01: passing $_ENV to array<string, Stringable|false|string>|null is ArgumentTypeCoercion on 6.21.4/7.28.0, InvalidArgument on 7.29.0."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "src/Monolog/Formatter/WildfireFormatter.php",
+            "message_pattern": "/^Unable to determine the type that \\$message is being assigned to$/",
+            "verdict": "fixed-false-positive",
+            "note": "`$message = $message['context']['table']` after `is_array($message) && isset($message['context']) && is_array($message['context']) && isset($message['context']['table'])`: normalize() returns null|scalar|array<mixed[]|scalar|null>, so the value is typed; 7.29.0's isset() rework (#15698: each argument narrowed in place) keeps it. Snippet temp/vd9-t01: 6.21.4/7.28.0 MixedAssignment, 7.29.0 nothing."
+        },
+        {
+            "project": "phpunit",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Framework/Constraint/Traversable/TraversableContainsEqual.php",
+            "message_pattern": "/^Unable to determine the type that \\$value is being assigned to$/",
+            "verdict": "expected",
+            "note": "7e068f32a7 (#15779, 7.29.0): `$value = $this->value()` (mixed) is only typed by `if (!is_object($value))` nested in the `$other instanceof SplObjectStorage` branch, so it is not typed on every way and MixedAssignment is kept (the #8035 exemption no longer applies). Snippet temp/vd9-t01: 6.21.4/7.28.0 nothing, 7.29.0 MixedAssignment."
+        },
+        {
+            "project": "phpunit",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Framework/Constraint/Traversable/TraversableContainsIdentical.php",
+            "message_pattern": "/^Unable to determine the type that \\$value is being assigned to$/",
+            "verdict": "expected",
+            "note": "7e068f32a7 (#15779, 7.29.0): `$value = $this->value()` (mixed) is only typed by `if (!is_object($value))` nested in the `$other instanceof SplObjectStorage` branch, so it is not typed on every way and MixedAssignment is kept (the #8035 exemption no longer applies). Snippet temp/vd9-t01: 6.21.4/7.28.0 nothing, 7.29.0 MixedAssignment."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "packages/intl/src/Catalog/XliffParser.php",
+            "message_pattern": "/^Argument 1 of DOMDocument::loadXML expects non-empty-string, but parent type string provided$/",
+            "verdict": "expected",
+            "note": "7a7fd6d9dd (7.29.0) restores the callmap refinement `non-empty-string $source` in the dom stub; loadXML('') throws a ValueError since PHP 8.0, and XliffParser passes a plain string. Snippet temp/vd9-t01: only 7.29.0 reports it."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "packages/kv-store/src/Redis/PhpRedisClient.php",
+            "message_pattern": "/^Argument 1 of Redis::auth expects .* but parent type array\\{pass: null\\|string, user: null\\|string\\} provided$/",
+            "verdict": "expected",
+            "note": "The redis stub's auth() takes string user/pass; tempest passes the nullable config values. 6.21.4 reports the same ArgumentTypeCoercion when the stub is loaded (with a list|string param), 7.28.0 InvalidArgument, 7.29.0 ArgumentTypeCoercion again (shape comparison change in 7.29.0, likely #15768/#15770). Snippet temp/vd9-t01."
+        },
+        {
+            "project": "tempest",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "packages/database/src/GenericDatabase.php",
+            "message_pattern": "/^Operand of type array<string, null\\|resource\\|scalar>\\|false contains type/",
+            "verdict": "better",
+            "note": "a3f26cb5ff (7.29.0): PDOStatement::fetch() rows can hold LOB stream resources, so the row type gains `resource`. Same issue, more accurate type. Snippet temp/vd9-t01."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "message": "Could not infer a return type",
+            "text": "$instance",
+            "verdict": "fixed-false-positive",
+            "note": "Psl\\Type\\bool()/int()/... do `static $instance = new Internal\\BoolType(); return $instance;` (PHP 8.3 non-constant static initializer, never reassigned): 6.x and 7.28 kept the static variable mixed; 7d5dd0b385 (#15557, #10770, 7.29) gives a static variable the function never writes the type of its initializer (snippet vd9-t02-psl: MixedReturnStatement on 6.21.4 and 7.28.0, none on 7.29.0)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificImplementedReturnType",
+            "message_pattern": "/^The inherited return type .Psl.Collection.\\w+<int<0, max>, Psl.Collection.(Mutable)?Vector<int<0, max>, T:Psl.Collection.(Mutable)?Vector as mixed>>. for Psl.Collection.\\w+::chunk is more specific than/",
+            "verdict": "fixed-false-positive",
+            "note": "Interfaces declare chunk() as `@return XInterface<int<0, max>, static<Tk, Tv>>`; for the one-template Vector/MutableVector, static<Tk, Tv> expanded to Vector<int<0, max>, T>, so the correct `Vector<Vector<T>>` was called less specific. Gone in 7.29 (7.28 still reports it), likely a7954d8ce9 (a `*` is kept for the arguments of static<T>); a wrong implementation (`Vector<Vector<string>>`, `Vector<string>`) is still reported as ImplementedReturnTypeMismatch on 7.29 (snippets vd9-t02-psl, vd9-t02-psl2, vd9-t02-psl3)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "message_pattern": "/^Type (RecursiveDirectoryIterator\\|)?SplFileInfo\\|string should be a subtype of (SplFileInfo|RecursiveDirectoryIterator)$/",
+            "verdict": "expected",
+            "note": "Was InvalidArgument in 6.21.4 (gone side classified by entry 5136); 76f62f1870 (#14865) reports a RecursiveCallbackFilterIterator callback taking only some values of a union as PossiblyInvalidArgument. 7.29.0 prints the iterator value type as the stub writes it (RecursiveDirectoryIterator|SplFileInfo|string, as 6.21.4 did; 7.28.0 printed SplFileInfo|string): wording only. The imprecision (RecursiveDirectoryIterator's current value ignores the FilesystemIterator flags: no CURRENT_AS_PATHNAME, or CURRENT_AS_SELF in ExtensionDiscovery) is pre-existing. Snippet temp/vd9-t03-drupal a.php: 6.21.4 InvalidArgument, 7.28.0/7.29.0 PossiblyInvalidArgument."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Bridge/Twig/EventListener/TemplateAttributeListener.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Command/ContainerLintCommand.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Bundle/SecurityBundle/DependencyInjection/SecurityExtension.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Container.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/ContainerBuilder.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/ContentLoaderTrait.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/PhpFileLoader.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/ExpressionLanguage/Node/GetAttrNode.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/HttpKernel/Controller/ArgumentResolver/RequestAttributeValueResolver.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Mailer/Bridge/Sendgrid/Transport/SendgridApiTransport.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Mailer/EventListener/MessageListener.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/OptionsResolver/OptionsResolver.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/String/AbstractUnicodeString.php",
+            "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
+            "verdict": "expected",
+            "note": "The variable stays mixed after the statement holding its check: the check is nested in a branch/case/loop that does not run every time, or leaves it mixed on some way (null guard with &&, assignment in the condition), so the #8035 rule no longer clears the assignment (#15779 follow-ups 7e068f32a7, f8cd0a2fa5, 01442fe8e5, c89aca172e, 7.29.0). Checked on all 14 (ContainerLintCommand.php:81 check nested in `if (!$file ...)`, SecurityExtension.php:751 nested in `if (isset($firewall[$key]))`, RequestAttributeValueResolver.php:38 `null === $value && ...` return)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "message_pattern": "/^Possibly undefined array key \\$data\\['\\w+'\\] on array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "__unserialize() reads $data['k'] after `if (($data['k'] ?? null) instanceof \\Stringable) throw`: 85eab60ac8 (7.29.0) narrows that as isset($data['k']) && instanceof, so the key is possibly undefined on the false side, as 6.21.4 already reports for the spelled-out `isset($data['i']) && $data['i'] instanceof \\Stringable` (snippet temp/vd9-t04-symfony/b). Only the guarded keys are reported (CompiledRoute.php:67-71, Route.php:85-86, CalendarAlignedWindow.php:132)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "UndefinedClass",
+            "message_pattern": "/^Class, interface or enum named (Predis\\\\ClientInterface|Relay\\\\Relay) does not exist$/",
+            "text": "$this->redis",
+            "verdict": "expected",
+            "note": "`$this->redis->reset()` after `$this->redis instanceof ResetInterface` on a \\Redis|Relay|...|\\Predis\\ClientInterface property: since #15655 (3fb89cd4f0, 7.29.0) narrowing keeps the undefined-class arms as Predis\\ClientInterface&ResetInterface (7.28 dropped them), so the call reports the optional dependency missing from the --no-dev install (already reported on the property type). Snippet temp/vd9-t04-symfony/a: 6.21.4/7.28.0 report only the declaration, 7.29.0 also the call."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/Mailer/Bridge/Scaleway/Webhook/ScalewayRequestParser.php",
+            "message_pattern": "/^Possibly undefined array key \\$payload\\['\\w+'\\] on array\\{MessageId\\?: string, /",
+            "verdict": "false-positive",
+            "note": "New in 7.29.0 (7.28.0 had MixedArgument): 87ce04f925 (#15745) narrows `is_string($payload[$key] ?? null)` with $key a union of literals into optional keys (`array{Type?: string, ...}`), so after `foreach ([...] as $key) { if (!is_string($payload[$key] ?? null)) throw ...; }` every key stays optional although the loop throws unless each one is a set string (snippet vd9-t05/a: PossiblyUndefinedArrayOffset + PossiblyNullOperand only on 7.29.0).",
+            "link": "https://github.com/vimeo/psalm/issues/15751"
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "UndefinedClass",
+            "message": "Class, interface or enum named Relay\\Cluster does not exist",
+            "text": "$this->redis",
+            "verdict": "expected",
+            "note": "#15655 (535647f38b, 7.29.0) keeps undefined classes in instanceof intersections: `$this->redis instanceof ResetInterface/LazyObjectInterface` on `\\Redis|Relay\\Cluster|...` now yields `Relay\\Cluster&ResetInterface`, and the call on it reports the missing class (ext-relay is not installed in the corpus) like any call on a Relay value (snippet vd9-t05/c)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "message_pattern": "/^Type RecursiveDirectoryIterator\\|SplFileInfo\\|string should be a subtype of SplFileInfo$/",
+            "verdict": "expected",
+            "note": "Replaces entry 7814 (\"SplFileInfo|string\" wording): 76f62f1870 (#14865, 7.28.0) reports a callback accepting only part of a union as PossiblyInvalidArgument (6.21.4 said InvalidArgument). 7.29.0 prints the stub's whole value type RecursiveDirectoryIterator|string|SplFileInfo instead of folding the subclass into SplFileInfo; the stub imprecision (value type independent of the CURRENT_AS_* flags) is old."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedInterface",
+            "message_pattern": "/^Interface Symfony\\\\(Bundle\\\\FrameworkBundle\\\\Routing\\\\RouteLoaderInterface|Component\\\\HttpKernel\\\\DependencyInjection\\\\ServicesResetterInterface) is marked as deprecated$/",
+            "verdict": "expected",
+            "note": "ad9995ebd8 (7.29.0) reports deprecated class-likes on every static class reference, `X::class` included (snippet vd9-t05/d: `echo Old::class;` silent on 6.21.4/7.28.0, DeprecatedInterface on 7.29.0). These are BC-layer references (registerForAutoconfiguration, alias, the trigger_deprecation() call naming the interface)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/Symfony/Component/Process/Process.php",
+            "message_pattern": "/^The inferred type 'array\\{APP_DEBUG\\?: bool\\|string, APP_ENV\\?: string, HOME\\?: string, PATH\\?: string, USER\\?: string, \\.\\.\\.<string, string>\\}' does not match the declared return type /",
+            "verdict": "expected",
+            "note": "25401b9cc7 (7.29.0) gives $_ENV its own shape instead of the $_SERVER one (7.28.0 reported LessSpecificReturnStatement on getDefaultEnv(), entry 5491); the long-standing phpunit `APP_DEBUG?: bool|string` member (b5f6da7285) now makes `$_ENV + getenv()` miss the declared EnvArray (array<string, Stringable|false|string>)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ImplicitToStringCast",
+            "file": "src/Symfony/Bundle/TwigBundle/DependencyInjection/Compiler/LazyExtensionPass.php",
+            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\ContainerBuilder::has expects string, but Symfony\\Component\\DependencyInjection\\Reference provided with a __toString method",
+            "verdict": "true-positive",
+            "note": "85eab60ac8 (7.29.0): `($arguments[0] ?? null) instanceof Reference` now narrows $arguments[0] to Reference (6.x: MixedArgument), and has(string $id) really receives a Reference cast through __toString()."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Console/Helper/Helper.php",
+            "message": "Cannot access value on variable $timeFormats using a int<1, 5> offset, expecting int<0, 4>",
+            "verdict": "false-positive",
+            "note": "Old imprecision newly visible: `isset($timeFormats[$index + 1]) ? $timeFormats[$index + 1][0]` does not narrow a non-variable offset (6.21.4 reports InvalidArrayOffset on the same code with a local array, 7.28.0 PossiblyInvalidArrayOffset; snippet vd9-t05/e). 7.29.0 now types the static $timeFormats from its initializer (7d5dd0b385, #10770), so the access is no longer mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/Symfony/Component/Console/Helper/Helper.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "`static $timeFormats = [...]` is no longer mixed: a static variable the function never writes gets its initializer type (7d5dd0b385, #10770), so $unitCount = int / int is float|int and strictBinaryOperands (default true) reports the float concat. 6.x had Mixed* there. Snippet vd9-t06 reproduces."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Dotenv/Dotenv.php",
+            "message": "Cannot concatenate with a bool|string",
+            "verdict": "expected",
+            "note": "$_ENV gets its own shape (25401b9cc7, 1fe4435ecc): `$_ENV[$name] ?? ''` is bool|string (APP_DEBUG?: bool|string) where 6.x/7.28 gave scalar and reported InvalidOperand \"Cannot concatenate with a scalar\" on the same expression."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Process/Process.php",
+            "message_pattern": "/^The declared return type 'array<string, Stringable\\|false\\|string>' for Symfony\\\\Component\\\\Process\\\\Process::getDefaultEnv is incorrect, got 'array\\{APP_DEBUG\\?: bool\\|string/",
+            "verdict": "expected",
+            "note": "$_ENV gets its own shape (25401b9cc7, 1fe4435ecc): `$_ENV + $env` is array{APP_DEBUG?: bool|string, ...<string, string>}; the bool (true) does not fit string|Stringable|false, so 6.x/7.28 MoreSpecificReturnType (array<string, scalar> / the $_SERVER shape) became InvalidReturnType. Snippet vd9-t06 reproduces."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "TypeDoesNotContainNull",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Secrets/DotenvVault.php",
+            "message": "Cannot resolve types for $v - bool|string does not contain null",
+            "verdict": "better",
+            "note": "$_ENV values are bool|string with the own $_ENV shape (25401b9cc7) instead of scalar; same issue, narrower type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
+            "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type array<array-key, mixed> provided",
+            "verdict": "expected",
+            "note": "`is_array($options['auth_basic'] ?? null)` now narrows the offset to array (87ce04f925, is_*($a ?? null) narrows as isset($a) && is_*($a)); 6.x left it mixed and reported MixedArgument on the same argument."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Symfony/Component/KeyManagement/Bridge/HashiCorpVault/TransitKms.php",
+            "verdict": "expected",
+            "note": "`if (!is_array($payload['data'] ?? null)) throw` now narrows the offset to array<array-key, mixed> (87ce04f925); vs the declared array<string, mixed> that is a coercion (a JSON object with numeric keys decodes to int keys). 6.x reported MixedReturnStatement there. Snippet vd9-t06 reproduces both issues."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
+            "message": "Argument 2 of array_filter expects callable[impure](array-key):mixed, but parent type Closure[impure](string):bool provided",
+            "verdict": "expected",
+            "note": "`is_array($encodedEnvelope['headers'] ?? null) ? ... : []` now narrows $headers to array<array-key, mixed> (87ce04f925; 6.x: mixed, MixedArgument on arg 1); with ARRAY_FILTER_USE_KEY a string-typed key callback is a real coercion (numeric header names are int keys)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/Normalizer/MessageStampNormalizer.php",
+            "message": "Cannot access array value on mixed variable $stamp",
+            "verdict": "expected",
+            "note": "$stamp is mixed (foreach over toList(): array). After `!is_string($c = $stamp['type'] ?? null) || !array_key_exists('stamp', $stamp)` 7.28 fabricated array{stamp: mixed, ...} and 6.x skipped the report; 7.29 (87ce04f925 rework of is_*($a ?? null)) keeps $stamp mixed and reports $stamp['stamp'] as all versions already do without the assignment in the condition (snippet vd9-t06: same MixedArrayAccess in 6.21.4/7.28.0 for `if (!array_key_exists('stamp', $stamp)) throw; $stamp['stamp']`)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/String/UnicodeString.php",
+            "verdict": "true-positive",
+            "note": "`if (($data['string'] ?? null) instanceof Stringable || ($data[\"\\0*\\0string\"] ?? null) instanceof Stringable) throw; $data['string'] ?? $data[\"\\0*\\0string\"]`: the negated `?? null` instanceof leaves the key possibly unset (85eab60ac8), and with neither key set the access warns \"Undefined array key\". The printed shape shows the key as set (cosmetic). Snippet vd9-t06 reproduces."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Symfony/Component/Scheduler/Command/DebugCommand.php",
+            "message": "Type never for $checkpoint[0] is always DateTimeImmutable",
+            "verdict": "false-positive",
+            "note": "Dead code: CacheInterface::get()'s T is inferred null from the callback, so after `if (!is_array($checkpoint)) return null;` $checkpoint is never; 7.29 (85eab60ac8, `($a ?? null) instanceof A`) reports a nonsensical \"never is always DateTimeImmutable\" where 7.28 said TypeDoesNotContainType \"null does not contain DateTimeImmutable\" (6.x: Mixed*). Real cause is the null-typed T plus analysis of unreachable code; low impact. Snippet vd9-t06 reproduces.",
+            "link": "https://github.com/vimeo/psalm/issues/16019"
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "MixedPropertyAssignment",
+            "file": "src/Symfony/Component/HttpKernel/DataCollector/LoggerDataCollector.php",
+            "verdict": "fixed-false-positive",
+            "note": "`if (($a[K] ?? null) instanceof TraceStub) { $a[K]->srcContext = -1; }`: 85eab60ac8 makes `($a ?? null) instanceof A` narrow $a[K] to TraceStub, so the property write is no longer on mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidPassByReference",
+            "file": "src/Symfony/Component/VarDumper/Caster/FFICaster.php",
+            "message": "Parameter 2 of FFI::cast expects a variable",
+            "verdict": "fixed-false-positive",
+            "note": "FFI::cast stub fixed (0888d618a2): the second parameter is not by-reference. Snippet vd9-t06: 7.28 reports it, 7.29 not."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/WebLink/HttpHeaderParser.php",
+            "verdict": "fixed-false-positive",
+            "note": "`elseif (is_array($attributes[$key] ?? null)) { $attributes[$key][] = $value; }`: 87ce04f925 makes is_array($a ?? null) narrow the offset to array, so `true` is no longer a candidate."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/WebLink/HttpHeaderParser.php",
+            "message": "Argument 2 of Symfony\\Component\\WebLink\\Link::withAttribute expects Stringable|list<Stringable|scalar>|scalar, but parent type non-empty-array<array-key, mixed>|string|true provided",
+            "verdict": "false-positive",
+            "note": "7.29 regression in loops: `foreach (...) { if (is_array($a[$k] ?? null)) { $a[$k][] = $v; } else { $a[$k] = [$v]; } }` leaves $a as array<string, non-empty-array<array-key, mixed>> where 6.21.4/7.28.0 infer non-empty-list<string|true> (snippet vd9-t06b; outside a loop the narrowing is right), probably the 87ce04f925/2c78eded6a is_*($a ?? null) rework. The value is always list<string|true>, so this coercion is wrong; it replaces 6.x's PossiblyInvalidArgument FP (nested list shapes) on the same argument.",
+            "link": "https://github.com/vimeo/psalm/issues/16016"
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Symfony/Component/PropertyInfo/Extractor/PhpDocExtractor.php",
+            "verdict": "expected",
+            "note": "`/** @var Var_|Return_|Param $tag */ foreach ($docBlock->getTagsByName($tag) as $tag) { if ($tag instanceof InvalidTag || ...`: the foreach @var now applies to the already-defined $tag (f4fe5b0088), so the InvalidTag check contradicts the docblock (which is incomplete: getTagsByName() can return InvalidTag). Snippet vd9-t06 reproduces (6.21.4 nothing, 7.29.0 this issue)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "InvalidNullableReturnType",
+            "file": "src/Symfony/Component/Serializer/Encoder/XmlEncoder.php",
+            "verdict": "neutral",
+            "note": "Same issue (parseXmlValue may return DOMNode::$nodeValue null); only the inferred array value printing changed (`$value[$name][] = ...` now non-empty-array, union order). Snippet vd9-t06 reproduces."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedInterface",
+            "file": "src/Symfony/Component/JsonStreamer/ValueTransformer/ValueTransformerInterface.php",
+            "verdict": "expected",
+            "note": "File-level `trigger_deprecation(..., ValueTransformerInterface::class, ...)` before the deprecated interface's own declaration: ::class of a deprecated interface is now reported (ad9995ebd8, d03e161bad); it is outside the interface, so the self-reference exemption does not apply (noise, but per the new rule)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/class-wp-block.php",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "WP_Block::__get returns $this->attributes (@property array $attributes) after writing it a mixed|array value; since aa411f52be (#15041, PR #15437, 7.29.0) a magic property written a value it cannot be read as reads as its declared type (array), so no mixed return. Snippet temp/vd9-t08-wordpress: reported by 6.21.4 and 7.28.0, gone in 7.29.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.flv.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.ac3.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.dts.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.flac.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.tag.apetag.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup method returns a `static $lookup = array(...)` (or an offset of it) that the function never writes; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet temp/vd9-t08-wordpress: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/class-wp-block.php",
+            "message": "Possibly-mixed return value",
+            "text": "$this->attributes",
+            "verdict": "expected",
+            "note": "WP_Block::__get returns the #[AllowDynamicProperties] `@property array $attributes` right after writing it a mixed|array value; since aa411f52be (#15041, PR #15437, 7.29.0) a magic property written a value it cannot be read as reads as its declared type (array). Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement (and MixedArgument on prepare_attributes_for_render), 7.29.0 nothing."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.flv.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.ac3.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.dts.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.audio.flac.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.tag.apetag.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "getID3 lookup functions return isset($lookup[$k]) ? $lookup[$k] : default where $lookup is a `static $lookup = array(...)` never written afterwards; since 7d5dd0b385 (#10770, PR #15557, 7.29.0) such a static variable has its initializer type instead of mixed. Snippet: 6.21.4 and 7.28.0 report MixedReturnStatement/MixedArrayAccess, 7.29.0 none."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "message_pattern": "/^Argument \\d+ of array_merge cannot be mixed, expecting TValue$/",
+            "verdict": "false-negative",
+            "note": "Untyped argument (the result of a call 7.x reports as UndefinedFunction, e.g. array_merge(get_post_types(), ...)) passed to array_merge(). The untyped-argument path of ArgumentAnalyzer::checkArgumentMatches() unwraps a variadic param twice (it takes type_params[1] of the already-element type array<TKey, TValue>, so 6.21.4/7.28.0 printed \"expecting TValue\"); e416728dfd (#15780, 7.29.0) now resolves TValue to its bound mixed and skips the issue because the expected type hasMixed(). strlen(undef())/array_unique(undef()) are still reported; the right report is \"expecting array<array-key, mixed>\" (snippet temp/vd9-t10/a, same for a user @template variadic). Not filed.",
+            "link": "https://github.com/vimeo/psalm/issues/16015"
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/customize.php",
+            "message": "Argument 3 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
+            "verdict": "expected",
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off). 7.29.0 prints the template bound instead of TGeneratedFromParam2 (e416728dfd, #15780)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/comment.php",
+            "message": "Argument 3 of wpdb::strip_invalid_text_for_column cannot be WP_Error|int|mixed|string, expecting string",
+            "verdict": "true-positive",
+            "note": "Real MixedArgument (value from a call 7.x reports as UndefinedFunction, 8e1b0d0158), but 7.29.0 prints a wrong union: the type of the comment_approved key assigned in an earlier if leaks into the read through $field (see the PossiblyInvalidArgument entry at the same spot). 7.28.0: \"cannot be mixed\".",
+            "link": "https://github.com/vimeo/psalm/issues/16017"
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "message": "Argument 1 of urlencode cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "urlencode() is a template function (48015918f5, #11184); 7.29.0 prints its bound string instead of TGeneratedFromParam0:fn-urlencode as string (e416728dfd, #15780). consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the value comes from a call 7.x reports as UndefinedFunction in this file."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/ID3/module.tag.id3v1.php",
+            "message_pattern": "/^Cannot access array value on mixed variable \\$GenreLookupSCMPX\\[/",
+            "verdict": "fixed-false-positive",
+            "note": "7d5dd0b385 (#10770, PR #15557, 7.29): a static variable the function never writes has its initializer's type, so `$GenreLookupSCMPX = $GenreLookup` (static array literal, never written) is an array, not mixed (snippet vd9-t11: gone in 7.29.0, present in 7.28.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/sodium_compat/src/Core/AES/Block.php",
+            "message_pattern": "/^(Left|Right) operand cannot be mixed$/",
+            "verdict": "fixed-false-positive",
+            "note": "7d5dd0b385 (#10770, PR #15557, 7.29): `static $u32mask = ParagonIE_Sodium_Core_Util::U32_MAX;` is never written, so it now has the constant's int type instead of mixed; the bitwise operands of swapN() are int (snippet vd9-t11: gone in 7.29.0, present in 7.28.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "text": "empty( $_SERVER['HTTP_USER_AGENT'] )",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "db7498743f (#15093, 7.29): request headers of $_SERVER may be empty strings (`curl -H 'User-Agent;'`), so HTTP_* keys are string, not non-empty-string; same issue, more accurate operand type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "text": "empty( $_SERVER['HTTP_REFERER'] )",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "db7498743f (#15093, 7.29): request headers of $_SERVER may be empty strings, so HTTP_REFERER is string, not non-empty-string; same issue, more accurate operand type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "text": "empty( $_SERVER['PHP_AUTH_USER'] )",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "db7498743f (#15093, 7.29): PHP_AUTH_USER comes from the client's Authorization header and may be empty, so it is string, not non-empty-string; same issue, more accurate operand type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "text": "empty( $_SERVER['PHP_AUTH_PW'] )",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "db7498743f (#15093, 7.29): PHP_AUTH_PW comes from the client's Authorization header and may be empty, so it is string, not non-empty-string; same issue, more accurate operand type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/SimplePie/src/Misc.php",
+            "message_pattern": "/^('isoir9[12]' does not contain 'natsdano(add)?'|Docblock-defined type 'natsdano(add)?' for \\$__tmp_switch__\\d+ is never 'isoir9[12]')$/",
+            "verdict": "true-positive",
+            "note": "Misc::encoding() switch lists 'isoir91' and 'isoir92' twice (earlier labels at ~1283/1290), so the later labels are dead. 520b1c87d4 (#15700, 7.29.0) keeps what the cases of a switch longer than 50 labels say of the variable, so the duplicate is now seen; short switches report it in 6.21.4 too (snippet vd9-t12/sw2). The printed type ('natsdano') is confusing, as in every version."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DeprecatedInterface",
+            "message": "Interface SimplePie\\Cache\\Base is marked as deprecated",
+            "verdict": "expected",
+            "note": "d03e161bad (7.29.0) reports a deprecated interface as DeprecatedInterface instead of DeprecatedClass; SimplePie\\Cache\\Base is a @deprecated interface (Base::TYPE_* constant fetches)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "DeprecatedClass",
+            "message": "Class SimplePie\\Cache\\Base is deprecated",
+            "verdict": "expected",
+            "note": "Now DeprecatedInterface at the same location (d03e161bad, 7.29.0): SimplePie\\Cache\\Base is an interface."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/wp-includes/sodium_compat/src/Core/AES/Block.php",
+            "message_pattern": "/^\\$this->values expects 'array<int, int>',  parent type `non-empty-array<int, int\\|mixed>` provided$/",
+            "verdict": "fixed-false-positive",
+            "note": "Same cause as the $u32mask MixedOperand: the never-written static keeps its int initializer type (7d5dd0b385, #10770), so the written values are int (snippet vd9-t12/st)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-admin/includes/class-pclzip.php",
+            "message": "Unable to determine the type that $v_value is being assigned to",
+            "verdict": "expected",
+            "note": "7e068f32a7 (#15779, 7.29.0): an if nested in one branch no longer clears the MixedAssignment; $v_value (foreach over the untyped $p_file_list) is narrowed by is_string() only in some switch cases and assigned as mixed in the PCLZIP_ATT_FILE_CONTENT case. Snippet temp/vd9-t13-wordpress/src/a.php: only 7.29.0 reports it (6.21.4, 7.28.0 none)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
+            "message": "Argument 3 of getid3_quicktime::CopyToAppropriateCommentsSection cannot be false, possibly false value provided",
+            "verdict": "true-positive",
+            "note": "$atom_structure['name'] is written `substr($boxdata, 4)` through `$atom_structure[$boxtype]` with $boxtype 'mean'|'name' (quicktime.php:487), and on PHP 7.2 (WordPress's minimum, the analysed version) substr() returns false for a too-short box: the false is real. 6.21.4 and 7.28.0 printed name: false|string in the arg-2 message at this line without reporting arg 3. The whole file as a snippet (temp/vd9-t13-qt) reproduces it on 7.29.0; the 7.29 commit was not isolated (probably one of the loop commits, since the code runs in a while loop)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Cannot access value on variable $thisfile_riff[$RIFFsubtype]['id3 '][0] using offset value of 'offset', expecting 0",
+            "verdict": "unsure",
+            "note": "unsure: 7.29.0 reads $thisfile_riff[$RIFFsubtype]['id3 '] as possibly a string (`expecting 0` = the offsets of a 1-char string; the snippet of the whole file also reports MixedStringOffsetAssignment on line 1334), probably from the union of every value of $thisfile_riff read through the dynamic $RIFFsubtype key. 6.21.4 already reports the same `expecting 0` on ['data'][0]['size'] (riff.php:650). Here isset(...['id3 ']) on line 1327 used to leave it mixed. Reproduced by temp/vd9-t13-riff (whole file) on 7.29.0, but a small snippet did not trigger it and the commit was not isolated."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Cannot access value on variable $thisfile_riff[$RIFFsubtype]['id3 '][0]['valid'] using offset value of 'valid', expecting 0",
+            "verdict": "unsure",
+            "note": "unsure: 7.29.0 reads $thisfile_riff[$RIFFsubtype]['id3 '] as possibly a string (`expecting 0` = the offsets of a 1-char string; the snippet of the whole file also reports MixedStringOffsetAssignment on line 1334), probably from the union of every value of $thisfile_riff read through the dynamic $RIFFsubtype key. 6.21.4 already reports the same `expecting 0` on ['data'][0]['size'] (riff.php:650). Here isset(...['id3 ']) on line 1327 used to leave it mixed. Reproduced by temp/vd9-t13-riff (whole file) on 7.29.0, but a small snippet did not trigger it and the commit was not isolated."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Cannot access value on variable $DIVXTAGrating using a int<0, 255> offset, expecting int<0, 5>",
+            "verdict": "false-positive",
+            "note": "The access is guarded by `isset($DIVXTAGrating[$parsed['rating_id']]) ? $DIVXTAGrating[$parsed['rating_id']] : ...`, so it is safe. This false positive already exists: 6.21.4 reports InvalidArrayOffset on the same code with a non-static local array. 7d5dd0b385 (#10770, 7.29.0) types the never-written `static $DIVXTAGrating = array(...)` as its literal, which exposes it here. Snippet temp/vd9-t13-wordpress/src/b.php: static form reported only by 7.29.0, local form by all three."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/ID3/module.tag.id3v1.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "expected",
+            "note": "`return ($allowSCMPXextended ? $GenreLookupSCMPX : $GenreLookup)`: since 7d5dd0b385 (#10770, 7.29.0) the never-written static $GenreLookup has its array type, while the written $GenreLookupSCMPX stays mixed. The returned type is therefore mixed|array: ReturnAnalyzer reports 'Possibly-mixed return value' and the return type check adds 'Could not infer a return type', as 6.21.4 already does for partly-mixed returns (comment.php:2332). Snippet temp/vd9-t13-wordpress/src/d.php: both only on 7.29.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message": "Cannot access value on variable $ID3v22_iTunes_BrokenFrames using a false|string offset, expecting 'BUF'|'CNT'|'COM'|'CRA'|'EQU'|'ETC'|'GEO'|'IPL'|'LNK'|'MCI'|'MLL'|'PIC'|'POP'|'REV'|'RVA'|'SLT'|'STC'|'TAL'|'TBP'|'TCM'|'TCO'|'TCP'|'TCR'|'TDA'|'TDY'|'TEN'|'TFT'|'TIM'|'TKE'|'TLA'|'TLE'|'TMT'|'TOA'|'TOF'|'TOL'|'TOR'|'TOT'|'TP1'|'TP2'|'TP3'|'TP4'|'TPA'|'TPB'|'TRC'|'TRD'|'TRK'|'TS2'|'TSA'|'TSC'|'TSI'|'TSP'|'TSS'|'TST'|'TT1'|'TT2'|'TT3'|'TXT'|'TXX'|'TYE'|'UFI'|'ULT'|'WAF'|'WAR'|'WAS'|'WCM'|'WCP'|'WPB'|'WXX'",
+            "verdict": "false-positive",
+            "note": "`if (isset($map[substr($frame_name, 0, 3)])) return $map[substr($frame_name, 0, 3)];` is safe. Psalm does not carry isset() over to a function-call offset, and calls a string offset into a literal-keyed array Invalid rather than PossiblyInvalid. 6.21.4 already does this (snippet: the same code with a strtolower() offset gets InvalidArrayOffset on 6.21.4), so it is not a regression of the check. 7d5dd0b385 (#10770, 7.29.0) types the never-written `static $ID3v22_iTunes_BrokenFrames = array(...)`, which exposes it here. Snippet temp/vd9-t13-wordpress/src/c.php: static form only on 7.29.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/class-wp-comment-query.php",
+            "message": "Docblock-defined type non-empty-array<array-key, mixed> for $q_values is never falsy",
+            "verdict": "true-positive",
+            "note": "`$q_values` comes from `! empty($this->query_vars[$field_name])` (@var array), then is_array() or explode(',', ...), so it is always a non-empty array and `|| empty($q_values)` is dead code. The two issues (contradiction, and the always-false operand of ||) are both accurate. Snippet temp/vd9-t13-wordpress/src/e.php reports them on 7.28.0 and 7.29.0, not on 6.21.4 (where $q_values was MixedAssignment). In the WordPress run they appear with 7.29.0 only."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/class-wp-comment-query.php",
+            "message": "Operand of type false is always falsy",
+            "verdict": "true-positive",
+            "note": "`$q_values` comes from `! empty($this->query_vars[$field_name])` (@var array), then is_array() or explode(',', ...), so it is always a non-empty array and `|| empty($q_values)` is dead code. The two issues (contradiction, and the always-false operand of ||) are both accurate. Snippet temp/vd9-t13-wordpress/src/e.php reports them on 7.28.0 and 7.29.0, not on 6.21.4 (where $q_values was MixedAssignment). In the WordPress run they appear with 7.29.0 only."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/comment.php",
+            "message": "Argument 3 of wpdb::strip_invalid_text_for_column expects string, but possibly different type WP_Error|int|mixed|string provided",
+            "verdict": "false-positive",
+            "note": "The WP_Error|int part comes only from the 'comment_approved' key, which the read never targets: $commentdata = wp_filter_comment() (@return array), `if (!in_array($commentdata['comment_approved'], ...)) $commentdata['comment_approved'] = wp_check_comment_data()` (int|string|WP_Error), then `$commentdata[$field]` with $field 'comment_author'|... after isset(). Since 7.29.0 the read includes the 'comment_approved' value types (WP_Error|int|string), which $field never selects. This is the same imprecision 6.21.4 already has after an unconditional write (snippet g3: 1|mixed + PossiblyInvalidArgument on all three versions), now also reached after the in_array()-guarded write. Snippet temp/vd9-t13-c/src/g.php g1: 6.21.4 and 7.28.0 report only 'MixedArgument ... cannot be mixed', 7.29.0 reports the union and PossiblyInvalidArgument.",
+            "link": "https://github.com/vimeo/psalm/issues/16017"
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedFunctionCall",
+            "file": "src/wp-includes/rest-api.php",
+            "message": "Cannot call function on mixed",
+            "verdict": "fixed-false-positive",
+            "note": "`static $checks = array('array' => 'rest_is_array', ...)` is never written, so since 7d5dd0b385 (#10770, PR #15557, 7.29.0) it has its initializer type (an array of callable strings) instead of mixed: `$checks[$type]($value)` after isset() is a call on a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-customize-nav-menus.php",
+            "message": "Argument 1 of WP_Customize_Nav_Menus::print_post_type_container expects array<array-key, mixed>, but possibly different type ArrayAccess|array{object: 'page', ...<array-key, mixed>} provided",
+            "verdict": "better",
+            "note": "After `'page' === $item_type['object']`, the 'object' key is now 'page' instead of mixed (narrowing an array on === of an offset, 56f7c92616, 7.29.0). Same issue on the same fabricated ArrayAccess|array shape, more precise."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/wp-includes/pluggable.php",
+            "message": "The declared return type 'string' for wp_hash does not allow false, but 'false|non-empty-string' contains false",
+            "verdict": "better",
+            "note": "hash_hmac() is now typed non-empty-string|false before PHP 8.0 (3d3427f225, 7.29.0); same issue, more precise string type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/pluggable.php",
+            "message": "The declared return type 'string' for wp_hash does not allow false, but the function returns 'false|non-empty-string'",
+            "verdict": "better",
+            "note": "hash_hmac() is now typed non-empty-string|false before PHP 8.0 (3d3427f225, 7.29.0); same issue, more precise string type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/pomo/plural-forms.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "neutral",
+            "note": "`$v1 % $v2` with both operands array_pop() results of the same bool|int|mixed|null type: Psalm reports one MixedOperand per expression; 6.x named the right operand, 7.29.0 the left one. Same issue."
         }
     ]
 }
