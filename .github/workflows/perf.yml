@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Master just before #15684 (start of 2026-12-05) vs master at the end of the day.
+  # Master just before #15684 (start of 2026-12-05) vs current master.
   FIXED_BASE_SHA: 58f6771d5e4ff0d1b35985c170ecf9675c001a5d
-  FIXED_HEAD_SHA: 968cc771de6f82671f6c1beeeadf624bbb328b8c
+  FIXED_HEAD_SHA: aea7567e36ac367fd90149c291058d49907227a8
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
