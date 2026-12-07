@@ -55,7 +55,7 @@ jobs:
       - name: Install
         run: |
           for side in base head; do
-            composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
             # instrumented runs only (SCAN_PAYLOAD_LOG set): serialized size of what each scan worker sends back
             sed -i 's#^\( *\)\$pool_data = \$pool_data->await();#&\n\1if (getenv("SCAN_PAYLOAD_LOG")) { file_put_contents(getenv("SCAN_PAYLOAD_LOG"), strlen(serialize([$pool_data["scanner_data"], $pool_data["classlikes_data"]])) . "\\n", FILE_APPEND); }#' \
               psalm-$side/src/Psalm/Internal/Codebase/Scanner.php
