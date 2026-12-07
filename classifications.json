@@ -824,15 +824,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $thisfile_asf_codeclistobject['codec_entries'][$BitrateRecordsCounter]['type_raw'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "InvalidOperand",
             "file": "src/wp-includes/ID3/module.audio-video.asf.php",
             "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
@@ -845,24 +836,6 @@
             "type": "PossiblyFalseArgument",
             "file": "src/wp-includes/ID3/module.audio-video.asf.php",
             "message": "Argument 1 of getid3_asf::TrimConvert cannot be false, possibly false value provided",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $thisfile_asf_codeclistobject['codec_entries'][$streamnumber]['name'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $thisfile_asf_codeclistobject['codec_entries'][0]['description'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}",
             "verdict": "expected",
             "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
         },
@@ -28209,14 +28182,6 @@
             "project": "tempest",
             "side": "new",
             "type": "PossiblyInvalidArgument",
-            "message_pattern": "/closed-resource\\|resource/",
-            "verdict": "true-positive",
-            "note": "TaskComponent.php:91/101 sockets typed closed-resource|resource after fclose() in the same class."
-        },
-        {
-            "project": "tempest",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
             "message_pattern": "/Container\\\\get expects null\\|string, but possibly different type UnitEnum\\|null\\|string/",
             "verdict": "true-positive",
             "note": "InsertQueryBuilder.php:55 etc. pass $this->onDatabase (UnitEnum|string|null) to Container\\get(?string $tag)."
@@ -33729,42 +33694,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $streamdata['information'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $streamdata['type_raw'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $streamdata['name'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw: 1}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Possibly undefined array key $streamdata['name'] on array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw: 2}",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "InvalidOperand",
             "file": "src/wp-includes/ID3/module.audio-video.asf.php",
             "message": "Cannot concatenate with a false|float|int",
@@ -39006,15 +38935,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/ID3/getid3.lib.php",
             "message": "Argument 2 of array_key_exists cannot be ArrayAccess|array{track?: mixed, track_number?: mixed, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed, expecting array<array-key, mixed>",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "RedundantCondition",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Type array<int<0, max>, array{description?: false|string, information?: false|string, name?: false|string, type?: string, type_raw?: false|float|int}> for $thisfile_asf_codeclistobject['codec_entries'] is always array<array-key, mixed>",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -49020,14 +48940,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Yaml/Parser.php",
-            "verdict": "true-positive",
-            "note": "Value comes from an untyped array/config/decoded payload and is really mixed or a wide union; 7.x keeps it (mixed stays mixed, no fabricated shapes: 3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidArrayOffset",
             "file": "src/Symfony/Bridge/Doctrine/ContainerAwareEventManager.php",
             "verdict": "expected",
@@ -49682,14 +49594,6 @@
             "file": "src/Symfony/Component/Routing/Matcher/Dumper/CompiledUrlMatcherTrait.php",
             "verdict": "true-positive",
             "note": "$host is ?string."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "NoValue",
-            "file": "src/Symfony/Component/Routing/Requirement/EnumRequirement.php",
-            "verdict": "unsure",
-            "note": "NoValue on $case->name in a map over $enum::cases(); possibly the class-string<BackedEnum> cases() template resolving to never. Not investigated."
         },
         {
             "project": "symfony",
@@ -63345,23 +63249,6 @@
         },
         {
             "project": "symfony",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/TypeInfo/TypeContext/TypeContextFactory.php",
-            "message": "Argument 1 of PHPStan\\PhpDocParser\\Parser\\ConstExprParser::__construct cannot be mixed, expecting bool",
-            "verdict": "expected",
-            "note": "e26ec2cb91 (PR #12442): a call no longer narrows a possibly undefined variable into the param type, so the second `new ConstExprParser($config)` on the line reads $config as mixed/possibly undefined like the other three reads (6.x narrowed it to ConstExprParser|null via TypeParser::__construct and reported InvalidArgument)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyUndefinedVariable",
-            "file": "src/Symfony/Component/TypeInfo/TypeContext/TypeContextFactory.php",
-            "verdict": "expected",
-            "note": "e26ec2cb91 (PR #12442): every read of the possibly undefined $config on line 415 is reported, the second `new ConstExprParser($config)` included."
-        },
-        {
-            "project": "symfony",
             "side": "gone",
             "type": "NonInvariantPropertyType",
             "file": "src/Symfony/Component/Emoji/EmojiTransliterator.php",
@@ -67101,15 +66988,6 @@
             "note": "calculateTrace(): `$v[$k] = $x` with `$x++` in nested loops; the offset values are int<0, max>, not just 0 (nested-loop array widening, likely c5d8fc29d5 #14288). Issue itself unchanged (offset typed mixed)."
         },
         {
-            "project": "phpunit",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Metadata/Api/DataProvider.php",
-            "message_pattern": "/^Unable to determine the type that \\$(key|value) is being assigned to$/",
-            "verdict": "true-positive",
-            "note": "foreach over `$data = $className::$methodName()` narrowed only by is_iterable(): key and value are mixed. The identical closure-provider loop (line 280) is reported by 6.21.4/7.24/7.28; 6.21.4 and 7.24 missed this first one (inside try/catch in the outer foreach). Reproduced with the method extracted (C:/IA/Psalm/temp/vd8-s40-full); the 7.25-7.28 commit was not pinned."
-        },
-        {
             "project": "psl",
             "side": "new",
             "type": "InvalidTemplateParam",
@@ -68096,6 +67974,361 @@
             "message": "Left operand cannot be mixed",
             "verdict": "neutral",
             "note": "`$v1 % $v2` with both operands array_pop() results of the same bool|int|mixed|null type: Psalm reports one MixedOperand per expression; 6.x named the right operand, 7.29.0 the left one. Same issue."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "message_pattern": "/^Argument 1 of array_sum expects array<array-key, bool\\|float\\|int\\|null\\|numeric-string\\|object>, but parent type array<array-key, mixed> provided$/",
+            "verdict": "expected",
+            "note": "array_sum() now declares the values PHP can add (9a43c00712, bf4a7b7ea2, PR #16063); the paginators pass array_map('current', getScalarResult()) whose values are mixed (getScalarResult(): mixed[]), so a mixed-to-specific coercion is reported."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Persisters/Collection/ManyToManyPersister.php",
+            "message": "Type Doctrine\\ORM\\Mapping\\InverseSideMapping&Doctrine\\ORM\\Mapping\\ManyToManyAssociationMapping for $mapping is always Doctrine\\ORM\\Mapping\\InverseSideMapping",
+            "verdict": "expected",
+            "note": "AssociationMapping::isOwningSide() has @phpstan-assert-if-false InverseSideMapping $this; since dc60431330 (PR #16061) the false side of a call gets its own if-false assertion, so assert($mapping instanceof InverseSideMapping) after !isOwningSide() is redundant (snippet: 6.21.4/7.29.0 nothing, 7.30.0 RedundantCondition)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "UndefinedPropertyFetch",
+            "message": "Instance property Doctrine\\ORM\\Mapping\\AssociationMapping::$mappedBy is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "$assoc->mappedBy is read on the false side of isOwningSide(), whose @phpstan-assert-if-false InverseSideMapping $this now applies (dc60431330, PR #16061); InverseSideMapping declares $mappedBy (snippet: 6.21.4/7.29.0 UndefinedPropertyFetch, 7.30.0 none)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Persisters/Collection/ManyToManyPersister.php",
+            "message": "Argument 1 of Doctrine\\ORM\\Persisters\\Entity\\EntityPersister::load expects array<string, mixed>, but parent type non-empty-array<array-key, mixed|null|object> provided",
+            "verdict": "fixed-false-positive",
+            "note": "The key $mappedKey (isOwningSide() ? inversedBy : mappedBy) was mixed because mappedBy was undefined on AssociationMapping; with the if-false $this assertion (dc60431330, PR #16061) it is a string, so the array<string, mixed> argument is fine."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "core/modules/media_library/src/Plugin/Field/FieldWidget/MediaLibraryWidget.php",
+            "message": "Docblock-defined type array{'#array_parents': non-empty-mixed, ...<array-key, mixed>} for $triggering_element is never falsy",
+            "verdict": "false-positive",
+            "note": "New in 7.30.0: in `$t && ($p = $t['k']) && <third operand>` the narrowing of $t by the second operand leaks back onto the first, reported never falsy although $t is array|null (getTriggeringElement()). Snippet: function d(?array $t): bool { if ($t && ($p = $t['k']) && $p === 'x') { return true; } return false; } -> 7.30.0 RedundantCondition, 6.21.4/7.29.0 nothing; needs both the assignment and the third operand. Suspected AndAnalyzer change of PR #15548 (e769178643/2fce6dde27, #14784), not bisected.",
+            "link": "https://github.com/vimeo/psalm/issues/16122"
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/Illuminate/Cache/Repository.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "expected",
+            "note": "Keys of a keyed destructuring are now analysed (d1aa123392, PR #16073): `self::FLEXIBLE_CREATED_KEY_PREFIX.$key => $created` concatenates $key = enum_value($key), which returns mixed; the same concatenation in the many([...]) call on the next line was already reported by both versions (snippet confirms)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message_pattern": "/^Argument 1 of Illuminate\\\\Support\\\\Collection::newInstance expects .* but list<mixed> provided$/",
+            "verdict": "fixed-false-positive",
+            "note": "array_splice($this->items, ...) on array<TKey, TValue> was typed list<mixed>, wrong for string keys; it now returns the array type unless the keys are int (41ebea0e08), which matches newInstance's iterable<TKey, TValue>."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "InvalidFalsableReturnType",
+            "file": "packages/intl/src/Locale.php",
+            "message_pattern": "/^The declared return type 'string' for Tempest\\\\Intl\\\\Locale::getDisplay(Name|Language) does not allow false, but 'false\\|string' contains false$/",
+            "verdict": "true-positive",
+            "note": "true-positive: Locale::getDisplay*() returns false|string natively (PHP 8.1+ callmap -1 => false|string; the manual says false on failure). 7.29.0 typed these calls through a polyfill/internal Locale returning string; 1ecc97fb49 (#16060) declares the intl methods in the stub, so the false part is now seen."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "FalsableReturnStatement",
+            "file": "packages/intl/src/Locale.php",
+            "message_pattern": "/^The declared return type 'string' for Tempest\\\\Intl\\\\Locale::getDisplay(Name|Language) does not allow false, but the function returns 'false\\|string'$/",
+            "verdict": "true-positive",
+            "note": "true-positive: Locale::getDisplay*() returns false|string natively (PHP 8.1+ callmap -1 => false|string; the manual says false on failure). 7.29.0 typed these calls through a polyfill/internal Locale returning string; 1ecc97fb49 (#16060) declares the intl methods in the stub, so the false part is now seen."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "packages/intl/src/Locale.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "true-positive",
+            "note": "true-positive: Locale::getDisplay*() returns false|string natively (PHP 8.1+ callmap -1 => false|string; the manual says false on failure). 7.29.0 typed these calls through a polyfill/internal Locale returning string; 1ecc97fb49 (#16060) declares the intl methods in the stub, so the false part is now seen."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "packages/locale/src/Psl/Locale/Locale.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "true-positive",
+            "note": "true-positive: Locale::getDisplay*() returns false|string natively (PHP 8.1+ callmap -1 => false|string; the manual says false on failure). 7.29.0 typed these calls through a polyfill/internal Locale returning string; 1ecc97fb49 (#16060) declares the intl methods in the stub, so the false part is now seen."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "UndefinedDocblockClass",
+            "file": "packages/type/src/Psl/Type/Internal/MixedVecType.php",
+            "message": "Docblock-defined class, interface or enum named Psl\\Type\\Internal\\Tv does not exist",
+            "verdict": "true-positive",
+            "note": "`@psalm-assert-if-true list<Tv> $value` on MixedVecType::matches() names a template the class doesn't declare; 7.30 reports classes an assertion names where it is declared (b8eb128f09, 7131884d19, #15566 for #10299)."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "PossiblyNullFunctionCall",
+            "file": "packages/support/src/Arr/functions.php",
+            "message": "Cannot call function on possibly null value",
+            "verdict": "fixed-false-positive",
+            "note": "`match ($key instanceof Closure) { true => $key($item, $array), ... }`: $key is a Closure in the true arm; 7.30 narrows in the arms of a match whose subject is a test (226d38f965, #10368)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ImplicitToStringCast",
+            "message_pattern": "/^Right side of concat op expects string, '\\(T:Symfony.Component.TypeInfo.Type.(Union|Intersection)Type as /",
+            "verdict": "expected",
+            "note": "aca8027589 (#14806, 7.30.0): a template bounded by a Stringable class (T of Type) now concatenates through __toString() and gets ImplicitToStringCast instead of MixedOperand \"non-string template param\" (snippet: 6.21.4/7.29.0 MixedOperand, 7.30.0 ImplicitToStringCast); UnionType/IntersectionType::__toString really casts Type objects."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "message_pattern": "/^Argument 1 of array_sum expects array<array-key, bool\\|float\\|int\\|null\\|numeric-string\\|object>, but parent type (list|array<array-key,)/",
+            "verdict": "expected",
+            "note": "9a43c00712 / bf4a7b7ea2 (7.30.0): array_sum() now takes array<bool|float|int|null|numeric-string|object>, so an array of mixed values (array_column of untyped traces, untyped private array $errorCount) is a MixedArgumentTypeCoercion; snippet: no issue on 6.21.4/7.29.0, reported on 7.30.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/Routing/Matcher/Dumper/CompiledUrlMatcherTrait.php",
+            "message_pattern": "/^Operand of type array<array-key, mixed\\|string>\\|null contains type array<array-key, mixed\\|string>, which can be falsy/",
+            "verdict": "expected",
+            "note": "4b7a7ae86d / 8686daa33b (#14973, 7.30.0): $hostMatches, written by preg_match() in one branch of a ternary, keeps its array|null type instead of becoming mixed, so the usual RiskyTruthyFalsyComparison on a possibly-empty array applies (snippet: 6.21.4/7.29.0 MixedReturnStatement, 7.30.0 RiskyTruthyFalsyComparison)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/Runtime/SymfonyRuntime.php",
+            "message_pattern": "/^Operand of type bool\\|float\\|int<0, max>\\|list<string>\\|string contains types float\\|int<0, max>\\|list<string>\\|string, which can be falsy/",
+            "verdict": "true-positive",
+            "note": "$_SERVER[$debugKey] after $_SERVER['argv'] = [] / $_SERVER['argc'] = 0 can be '0', 0, [] (truthy check on an env value, as GenericRuntime already gets on 6.x); 7.30.0 keeps the refined scalar parts when combining (2761022f33). Snippet reproduces: nothing on 6.21.4/7.29.0, this message on 7.30.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Validator/Constraints/IssnValidator.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "expected",
+            "note": "$checkSum = cond ? 10 : $canonical[7] is 10|string, then += in a loop: 7.30.0 reports PossiblyInvalidOperand instead of InvalidOperand (snippet: 6.21.4/7.29.0 InvalidOperand, 7.30.0 Possibly…), the accurate level since only the string part is invalid; 7.30.0 loop arithmetic rework (likely 753de39695)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Symfony/Component/VarDumper/Caster/DateCaster.php",
+            "message": "Argument 2 of Symfony\\Component\\VarDumper\\Caster\\ConstStub::__construct cannot be false, possibly false value provided",
+            "verdict": "true-positive",
+            "note": "c7967fd05d (7.30.0) stubs Locale over the polyfill: Locale::getDisplayRegion() returns string|false (as in PHP), and ConstStub::__construct takes string|int|float|null; 6.x read the polyfill's mixed return (MixedAssignment/MixedArgument), snippet confirms."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/Runtime/GenericRuntime.php",
+            "message_pattern": "/^Operand of type bool\\|float\\|int<1, max>\\|non-empty-list<string>\\|string contains types float\\|string, which can be falsy/",
+            "verdict": "better",
+            "note": "2761022f33 (7.30.0): combining the $_SERVER values keeps int<1, max> etc. instead of widening to scalar, so the message names the risky parts (float|string) instead of \"scalar\"; snippet: 6.21.4/7.29.0 old wording, 7.30.0 new."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Symfony/Component/Validator/Constraints/IssnValidator.php",
+            "message_pattern": "/^Cannot perform a numeric operation with a non-numeric type string$/",
+            "verdict": "fixed-false-positive",
+            "note": "`$checkSum = ... ? 10 : $canonical[7]; for (...) { $checkSum += (8 - $i) * (int) $canonical[$i]; }`: 7.30.0 reports PossiblyInvalidOperand instead (the int part is valid; 6.21.4/7.29.0 said every type was invalid). Loop `+=` rework in 7.30.0, most likely #16011 (753de39695, 74b43debfc). Snippet temp/vd10-u04 / vd10-u04b: 6.21.4 and 7.29.0 InvalidOperand, 7.30.0 PossiblyInvalidOperand (still a false positive in practice: the string is a ctype_digit char)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "TypeDoesNotContainNull",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Secrets/DotenvVault.php",
+            "message_pattern": "/^Cannot resolve types for \\$v - bool\\|float\\|int<1, max>\\|non-empty-list<string>\\|string does not contain null$/",
+            "verdict": "better",
+            "note": "2761022f33 (#16062, 7.30.0): combining string|int|bool|float no longer widens to scalar when the int or string is refined, so the foreach value of $_SERVER (argc int<1, max>, argv list, …) keeps bool|float|int<1, max>|non-empty-list<string>|string. Same issue, more precise type. Snippet temp/vd10-u04."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "TypeDoesNotContainNull",
+            "file": "src/Symfony/Component/ErrorHandler/ErrorEnhancer/UndefinedMethodErrorEnhancer.php",
+            "message_pattern": "/^list<non-falsy-string> does not contain null$/",
+            "verdict": "better",
+            "note": "2bd0b62bcd/d175e9d73d (#16054, 7.30.0): get_class_methods() is typed list<non-falsy-string> (non-null on PHP 8) instead of array<array-key, string>. Same issue, more precise type. Snippet temp/vd10-u04."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
+            "message_pattern": "/^Operand of type .*array<never, never>\\|array\\{0: 'NATURAL', 1: 'UPPER', 2: 'LOWER'\\}.* which can be falsy and truthy/",
+            "verdict": "better",
+            "note": "5a38c39ee3 (#15814, 7.30.0): a union of array shapes that also holds the empty array stays apart, so `$v` (a PDO_ATTRIBUTES value or `[]`) is the exact shapes|array<never, never> instead of one shape with all keys optional. Same issue, more precise type. Snippet temp/vd10-u04: 6.21.4/7.29.0 merged shape, 7.30.0 separate shapes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "message": "Argument 1 of array_sum expects array<array-key, bool|float|int|null|numeric-string|object>, but parent type array<array-key, mixed> provided",
+            "verdict": "expected",
+            "note": "9a43c00712 / bf4a7b7ea2 (#16063, 7.30.0): array_sum()/array_product() now take array<bool|float|int|null|numeric-string|object>, so an array<mixed> argument ((array) $object, untyped arrays) gets the ordinary MixedArgumentTypeCoercion (snippet `array_sum((array) $o)`: 7.29.0 clean, 7.30.0 reports)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message_pattern": "/^Possibly undefined array key .* on (array<never, never>\\|)?array\\{description: false\\|string, information\\?: false\\|string, name: false\\|string, type: string, type_raw: /",
+            "verdict": "expected",
+            "note": "Rewording of the 45135f22da reference-analysis entries (codec entries built through `$cur = &$list['codec_entries'][$i]`): the element type, one all-optional shape in 7.29.0, is now a union of the intermediate shapes plus the empty array because #15814 (0cc0dc7074, 7.30.0) keeps unions of shapes holding the empty array apart. Snippet (loop: `$o['e'][$i] = []; $cur = &$o['e'][$i]; $cur['type_raw'] = ...; ... $cur['information'] = ...;` then `foreach ($o['e'] as $e) echo $e['name'];`): PossiblyUndefinedArrayOffset in 7.29.0 and 7.30.0 alike (6.21.4: EmptyArrayAccess), only the printed type differs. Both 7.x versions over-approximate (every key is set by the end of the loop body), a pre-existing imprecision of reference writes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "expected",
+            "note": "class-ftp-*.php `_data_read()`: `$out` is 0 or \"\" depending on is_resource($fp) and `$out += fwrite(...)` runs only in the int case; Psalm cannot correlate the two checks, so int|string + int|false is honestly a possibly-invalid operand. 7.29.0 reported InvalidOperand because its loop arithmetic on the literal 0 left $out as int<0, max>|string; the 7.30.0 loop-literal changes (753de39695, 74b43debfc) type it int|string and the issue drops to Possibly (snippet: 7.29.0 InvalidOperand, 7.30.0 PossiblyInvalidOperand)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "fixed-false-positive",
+            "note": "class-ftp-*.php `_data_read()`: `$out += fwrite(...)` with $out int|string is not always invalid (the int part is fine, and it only runs when $out is the int 0); 7.30.0 reports PossiblyInvalidOperand instead (loop-literal arithmetic changes 753de39695, 74b43debfc; snippet: 6.21.4/7.29.0 InvalidOperand, 7.30.0 PossiblyInvalidOperand)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/class-wp-term-query.php",
+            "message_pattern": "/^Cannot access array value on mixed variable \\$args\\[/",
+            "verdict": "fixed-false-positive",
+            "note": "get_terms() is analysed from the constructor (__construct -> query() -> get_terms()); its first line `$this->parse_query( $this->query_vars )` read the argument after applying the properties parse_query() sets (query_vars = wp_parse_args(...), mixed), so `$args = &$this->query_vars` was mixed although the property is `@var array`. 5759f4dd1b (7.30.0) analyses the arguments of a $this call first (copy of the real file as a snippet: 7.29.0 MixedArgument at 351 + these MixedArrayAssignment, 7.30.0 none)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-includes/html-api/class-wp-html-decoder.php",
+            "message": "Cannot access value on variable $haystack using mixed offset",
+            "verdict": "fixed-false-positive",
+            "note": "$token_length is set only by the by-ref argument of read_character_reference() in one branch of a ternary; 6.x/7.29.0 lost its type (int|null from `@param int &$match_byte_length`), so `$haystack_at += $token_length` made the offset mixed. #14973 (4b7a7ae86d, 7.30.0) keeps the type of a variable only one ternary branch defines (snippet: 7.29.0 MixedOperand/MixedAssignment, 7.30.0 int)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/wp-admin/includes/plugin.php",
+            "message": "Docblock-defined type ''|'0' for $title is always falsy",
+            "verdict": "true-positive",
+            "note": "1a7f4bc83c (#15186, merged in 47c42a8273): the type a loop path that returns or breaks assigns no longer starts the next iteration: in get_admin_page_title() every loop path that assigns the global $title returns, so after `if (!empty($title)) return` it is still ''|'0' and the later `empty($title)` is always true (snippet: nested foreach whose assignments all return; 6.21.4/7.29.0 silent, 7.30.0 reports it)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/Requests/src/Requests.php",
+            "message_pattern": "/^Argument 1 of array_sum expects array<array-key, bool\\|float\\|int\\|null\\|numeric-string\\|object>, but parent type /",
+            "verdict": "expected",
+            "note": "9a43c00712 / bf4a7b7ea2: array_sum() now declares the values it can add, so the mixed values of unpack() are a MixedArgumentTypeCoercion (new check)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/functions.php",
+            "message": "DateTime does not contain false",
+            "verdict": "expected",
+            "note": "80136bd9b9 (#16053): date_create() with no or a parsable literal argument returns DateTime, so `false === date_create()` is impossible (true in PHP: \"now\" always parses)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/html-api/class-wp-html-decoder.php",
+            "message": "Right operand cannot be nullable, got int|null",
+            "verdict": "expected",
+            "note": "d9ae4ec6c7 (#16011): `$haystack_at += $token_length` in the loop is no longer typed mixed, so the right operand is checked: $token_length comes from the by-ref param `@param int &$match_byte_length = null`, int|null after the call (Psalm cannot correlate it with the non-null return); snippet: 6.21.4/7.29.0 MixedOperand, 7.30.0 this."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/html-api/class-wp-html-decoder.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "d9ae4ec6c7 (#16011, `$x += $int` on a literal int in a loop): $haystack_at stays int in attribute_starts_with() instead of mixed (snippet)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/html-api/class-wp-html-decoder.php",
+            "message_pattern": "/^Argument (1 of strtolower cannot be mixed|3 of WP_HTML_Decoder::read_character_reference cannot be int<0, max>\\|mixed)/",
+            "verdict": "fixed-false-positive",
+            "note": "d9ae4ec6c7 (#16011): $haystack_at stays int in the loop, so the offset and argument built from it are no longer mixed (snippet)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-admin/includes/plugin.php",
+            "text": "$title",
+            "verdict": "fixed-false-positive",
+            "note": "1a7f4bc83c (#15186, merged in 47c42a8273): the type a loop path that returns or breaks assigns no longer starts the next iteration: the global $title keeps its ''|'0' type after the loops of get_admin_page_title(), so `return $title` is a string (snippet)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/SimplePie/src/Parser.php",
+            "message": "Unable to determine the type of this assignment",
+            "text": "$hcard['properties']['url'][0]",
+            "verdict": "fixed-false-positive",
+            "note": "1a7f4bc83c (#15186, merged in 47c42a8273): the type a loop path that returns or breaks assigns no longer starts the next iteration: `$author = $author_cache[$author]; break;` no longer widens $author for the next iteration, so the string assigned to $hcard['properties']['url'][0] is known (snippet: 6.21.4/7.29.0 report it, 7.30.0 not)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/class-wp-term-query.php",
+            "message_pattern": "/^Argument 1 of (WP_Term_Query::parse_query|WP_Meta_Query::parse_query_vars) cannot be mixed/",
+            "verdict": "fixed-false-positive",
+            "note": "acbfa10e81 (#15708): when the constructor follows $this calls, the arguments of `$this->parse_query($this->query_vars)` are analysed before applying the properties parse_query() sets (there mixed, wp_parse_args undefined), so the declared `array` is read (snippet: constructor -> get_terms(); 6.21.4/7.29.0 MixedArgument, 7.30.0 none)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message_pattern": "/^Type array<int<0, max>, array<never, never>\\|array\\{description: .*\\}> for \\$thisfile_asf_codeclistobject\\['codec_entries'\\] is always array<array-key, mixed>$/",
+            "verdict": "neutral",
+            "note": "only the printed type changed: the elements filled through a reference are now a union of shapes kept apart beside the empty array (0cc0dc7074, #15814); same issue at the same location (replaces entry 4509)."
         }
     ]
 }
