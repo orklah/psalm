@@ -1,0 +1,157 @@
+name: A/B scan pool on drupal
+
+# vimeo/psalm#16176: scan workers send back only the scan state they changed. Runs base and head one after the
+# other on drupal (perf corpus entry) with --threads=4, two rounds in alternating order, and compares the scan
+# pools of --debug-performance (collect/merge time), Psalm's peak memory and the max RSS. A third, instrumented
+# run per side logs the serialized size of the scanner and classlikes data each scan worker sends back.
+
+on:
+  push:
+    paths:
+      - .github/workflows/scan-pool-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 9996468cf4717e44c06be7d8a7f5dec2e5faf59c
+  HEAD_REF: 57d11f871aa8499b0c7f737193b679dbed7ff5ad
+  THREADS: "4"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          for side in base head; do
+            composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+            # instrumented runs only (SCAN_PAYLOAD_LOG set): serialized size of what each scan worker sends back
+            sed -i 's#^\( *\)\$pool_data = \$pool_data->await();#&\n\1if (getenv("SCAN_PAYLOAD_LOG")) { file_put_contents(getenv("SCAN_PAYLOAD_LOG"), strlen(serialize([$pool_data["scanner_data"], $pool_data["classlikes_data"]])) . "\\n", FILE_APPEND); }#' \
+              psalm-$side/src/Psalm/Internal/Codebase/Scanner.php
+            grep -n 'SCAN_PAYLOAD_LOG' psalm-$side/src/Psalm/Internal/Codebase/Scanner.php
+          done
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo="$(jq -r '.projects.drupal.repo' corpus.json)" ref="$(jq -r '.projects.drupal.ref' corpus.json)"
+          tag="$(jq -r '.projects.drupal.tag' corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins \
+            > project/psalm-perf.xml
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          echo "Base $BASE_REF, head $HEAD_REF, drupal $ref, --threads=$THREADS, $(nproc) CPUs, $(free -g | awk '/Mem/ {print $2}') GB" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          run() {
+            local side=$1 name=$2 rc=0
+            (cd project && /usr/bin/time -v -o "../out/$name.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads="$THREADS" --output-format=console \
+              --report="../out/$name.report.json" --memory-limit=12G \
+              ${PROFILE:+"--debug-performance=../out/$name.profile.json"}) > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc, $(grep -a 'Checks took' "out/$name.log" | tail -n 1)"
+          }
+          PROFILE=1 run base base-1
+          PROFILE=1 run head head-1
+          PROFILE=1 run head head-2
+          PROFILE=1 run base base-2
+          SCAN_PAYLOAD_LOG="$PWD/out/base-payload.txt" run base base-payload
+          SCAN_PAYLOAD_LOG="$PWD/out/head-payload.txt" run head head-payload
+
+      - name: Compare
+        if: always()
+        run: |
+          {
+            echo '## Runs'
+            echo
+            echo '| Run | Wall (s) | Psalm peak (MB) | Max RSS (MB) | Scan pools | Scan collect (ms) | Scan merge (ms) | Issues |'
+            echo '|---|--:|--:|--:|--:|--:|--:|--:|'
+            for name in base-1 head-1 head-2 base-2; do
+              [ -s "out/$name.profile.json" ] || { echo "| $name | missing profile | | | | | | |"; continue; }
+              rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$name.time")"
+              issues="$(jq 'length' "out/$name.report.json" 2>/dev/null || echo '?')"
+              jq -r --arg n "$name" --arg rss "$rss" --arg issues "$issues" '
+                [.pools[] | select(.role == "scan")] as $s
+                | "| \($n) | \(.totals.wall_us / 1e6 * 100 | round / 100) | \(.totals.php_peak_bytes / 1048576 | round)"
+                  + " | \($rss) | \($s | length) | \($s | map(.collect_us) | add // 0 | . / 1000 | round)"
+                  + " | \($s | map(.merge_us) | add // 0 | . / 1000 | round) | \($issues) |"' "out/$name.profile.json"
+            done
+            echo
+            echo '## Scan pools (per pool: tasks, init / run / collect / merge ms)'
+            for name in base-1 head-1 head-2 base-2; do
+              [ -s "out/$name.profile.json" ] || continue
+              echo
+              echo "**$name**: $(jq -r '[.pools[] | select(.role == "scan")
+                | "\(.tasks) files: \(.init_us / 1000 | round) / \(.run_us / 1000 | round) / \(.collect_us / 1000 | round) / \(.merge_us / 1000 | round)"]
+                | join(" · ")' "out/$name.profile.json")"
+            done
+            echo
+            echo '## Bytes the scan workers send back (scanner_data + classlikes_data, serialized)'
+            echo
+            for side in base head; do
+              f="out/$side-payload.txt"
+              [ -s "$f" ] || { echo "- $side: missing"; continue; }
+              echo "- $side: $(wc -l < "$f") worker results, total $(awk '{s += $1} END {printf "%.1f MB", s / 1048576}' "$f"), largest $(sort -n "$f" | tail -n 1 | awk '{printf "%.1f MB", $1 / 1048576}')"
+            done
+            echo
+            echo '## Same issues?'
+            echo
+            for name in head-1 head-2 head-payload; do
+              if [ -s "out/$name.report.json" ] && [ -s out/base-1.report.json ]; then
+                if cmp -s <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' out/base-1.report.json) \
+                          <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' "out/$name.report.json"); then
+                  echo "- $name: same issues as base-1"
+                else
+                  echo "- $name: issues differ from base-1"
+                fi
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-pool-ab
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*.log
+            out/*payload.txt
+          retention-days: 14
