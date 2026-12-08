@@ -29,7 +29,8 @@ jobs:
       fail-fast: false
       matrix:
         pr: [16260]
-        project: [laravel, symfony, psl, wordpress]
+        project: [laravel]
+        rep: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,18 +98,21 @@ jobs:
         env:
           PR: ${{ matrix.pr }}
           PROJECT: ${{ matrix.project }}
+          REP: ${{ matrix.rep }}
         run: |
           mkdir -p ab
           php harness/snippets/ab-reduce.php "$PR" "$PROJECT" "$RUNNER_TEMP/excimer" "$RUNNER_TEMP/out" "ab/$PR-$PROJECT.json"
-          cat "ab/$PR-$PROJECT.json"
-          gzip -c "$(jq -r '.sides.base.profile // empty' "ab/$PR-$PROJECT.json")" > "ab/$PR-$PROJECT-base.collapsed.gz" || true
-          gzip -c "$(jq -r '.sides.head.profile // empty' "ab/$PR-$PROJECT.json")" > "ab/$PR-$PROJECT-head.collapsed.gz" || true
+          jq --arg r "$REP" '.project += "-r" + $r' "ab/$PR-$PROJECT.json" > "ab/$PR-$PROJECT-r$REP.json"
+          rm "ab/$PR-$PROJECT.json"
+          cat "ab/$PR-$PROJECT-r$REP.json"
+          gzip -c "$(jq -r '.sides.base.profile // empty' "ab/$PR-$PROJECT-r$REP.json")" > "ab/$PR-$PROJECT-r$REP-base.collapsed.gz" || true
+          gzip -c "$(jq -r '.sides.head.profile // empty' "ab/$PR-$PROJECT-r$REP.json")" > "ab/$PR-$PROJECT-r$REP-head.collapsed.gz" || true
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ab-${{ matrix.pr }}-${{ matrix.project }}
+          name: ab-${{ matrix.pr }}-${{ matrix.project }}-r${{ matrix.rep }}
           path: ab
           retention-days: 14
 
