@@ -58,4 +58,10 @@ return [
         'LoopAnalyzer::differ' => '/LoopAnalyzer::differ/',
         'combineKeyedTypes' => '/TypeAnalyzer::combineKeyedTypes/',
     ],
+    16258 => [
+        'returnsThisArgument' => '/MethodCallPurityAnalyzer::returnsThisArgument/',
+        'replace under returnsThisArgument' => '/MethodCallPurityAnalyzer::returnsThisArgument;.*TemplateInferredTypeReplacer::replace/',
+        'mustReturnThis' => '/ReturnAnalyzer::mustReturnThis/',
+        'MethodCallPurityAnalyzer (all)' => '/MethodCallPurityAnalyzer::/',
+    ],
 ];
