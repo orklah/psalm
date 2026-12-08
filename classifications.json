@@ -67512,16 +67512,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "ArgumentTypeCoercion",
-            "file": "src/Symfony/Component/WebLink/HttpHeaderParser.php",
-            "message": "Argument 2 of Symfony\\Component\\WebLink\\Link::withAttribute expects Stringable|list<Stringable|scalar>|scalar, but parent type non-empty-array<array-key, mixed>|string|true provided",
-            "verdict": "false-positive",
-            "note": "7.29 regression in loops: `foreach (...) { if (is_array($a[$k] ?? null)) { $a[$k][] = $v; } else { $a[$k] = [$v]; } }` leaves $a as array<string, non-empty-array<array-key, mixed>> where 6.21.4/7.28.0 infer non-empty-list<string|true> (snippet vd9-t06b; outside a loop the narrowing is right), probably the 87ce04f925/2c78eded6a is_*($a ?? null) rework. The value is always list<string|true>, so this coercion is wrong; it replaces 6.x's PossiblyInvalidArgument FP (nested list shapes) on the same argument.",
-            "link": "https://github.com/vimeo/psalm/issues/16016"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/Symfony/Component/PropertyInfo/Extractor/PhpDocExtractor.php",
             "verdict": "expected",
@@ -67737,16 +67727,6 @@
             "project": "wordpress",
             "side": "new",
             "type": "MixedArgument",
-            "file": "src/wp-includes/comment.php",
-            "message": "Argument 3 of wpdb::strip_invalid_text_for_column cannot be WP_Error|int|mixed|string, expecting string",
-            "verdict": "true-positive",
-            "note": "Real MixedArgument (value from a call 7.x reports as UndefinedFunction, 8e1b0d0158), but 7.29.0 prints a wrong union: the type of the comment_approved key assigned in an earlier if leaks into the read through $field (see the PossiblyInvalidArgument entry at the same spot). 7.28.0: \"cannot be mixed\".",
-            "link": "https://github.com/vimeo/psalm/issues/16017"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
             "message": "Argument 1 of urlencode cannot be mixed, expecting string",
             "verdict": "expected",
             "note": "urlencode() is a template function (48015918f5, #11184); 7.29.0 prints its bound string instead of TGeneratedFromParam0:fn-urlencode as string (e416728dfd, #15780). consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the value comes from a call 7.x reports as UndefinedFunction in this file."
@@ -67922,16 +67902,6 @@
         },
         {
             "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/comment.php",
-            "message": "Argument 3 of wpdb::strip_invalid_text_for_column expects string, but possibly different type WP_Error|int|mixed|string provided",
-            "verdict": "false-positive",
-            "note": "The WP_Error|int part comes only from the 'comment_approved' key, which the read never targets: $commentdata = wp_filter_comment() (@return array), `if (!in_array($commentdata['comment_approved'], ...)) $commentdata['comment_approved'] = wp_check_comment_data()` (int|string|WP_Error), then `$commentdata[$field]` with $field 'comment_author'|... after isset(). Since 7.29.0 the read includes the 'comment_approved' value types (WP_Error|int|string), which $field never selects. This is the same imprecision 6.21.4 already has after an unconditional write (snippet g3: 1|mixed + PossiblyInvalidArgument on all three versions), now also reached after the in_array()-guarded write. Snippet temp/vd9-t13-c/src/g.php g1: 6.21.4 and 7.28.0 report only 'MixedArgument ... cannot be mixed', 7.29.0 reports the union and PossiblyInvalidArgument.",
-            "link": "https://github.com/vimeo/psalm/issues/16017"
-        },
-        {
-            "project": "wordpress",
             "side": "gone",
             "type": "MixedFunctionCall",
             "file": "src/wp-includes/rest-api.php",
@@ -68008,16 +67978,6 @@
             "message": "Argument 1 of Doctrine\\ORM\\Persisters\\Entity\\EntityPersister::load expects array<string, mixed>, but parent type non-empty-array<array-key, mixed|null|object> provided",
             "verdict": "fixed-false-positive",
             "note": "The key $mappedKey (isOwningSide() ? inversedBy : mappedBy) was mixed because mappedBy was undefined on AssociationMapping; with the if-false $this assertion (dc60431330, PR #16061) it is a string, so the array<string, mixed> argument is fine."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
-            "type": "RedundantConditionGivenDocblockType",
-            "file": "core/modules/media_library/src/Plugin/Field/FieldWidget/MediaLibraryWidget.php",
-            "message": "Docblock-defined type array{'#array_parents': non-empty-mixed, ...<array-key, mixed>} for $triggering_element is never falsy",
-            "verdict": "false-positive",
-            "note": "New in 7.30.0: in `$t && ($p = $t['k']) && <third operand>` the narrowing of $t by the second operand leaks back onto the first, reported never falsy although $t is array|null (getTriggeringElement()). Snippet: function d(?array $t): bool { if ($t && ($p = $t['k']) && $p === 'x') { return true; } return false; } -> 7.30.0 RedundantCondition, 6.21.4/7.29.0 nothing; needs both the assignment and the third operand. Suspected AndAnalyzer change of PR #15548 (e769178643/2fce6dde27, #14784), not bisected.",
-            "link": "https://github.com/vimeo/psalm/issues/16122"
         },
         {
             "project": "laravel",
