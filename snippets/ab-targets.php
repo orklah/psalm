@@ -65,4 +65,9 @@ return [
         'ReturnTypeCollector::getReturnTypes' => '/ReturnTypeCollector::getReturnTypes/',
         'ReturnTypeCollector::getYieldTypes' => '/ReturnTypeCollector::getYieldTypes/',
     ],
+    16264 => [
+        'scrapeTypeProperties (self)' => '/TypeCombiner::scrapeTypeProperties$/',
+        'scrapeTypeProperties (incl.)' => '/TypeCombiner::scrapeTypeProperties/',
+        'TypeCombiner::combine (incl.)' => '/TypeCombiner::combine\b/',
+    ],
 ];
