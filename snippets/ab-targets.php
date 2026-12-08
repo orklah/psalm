@@ -48,6 +48,11 @@ return [
     15845 => [
         'linkGeneratorSends' => '/TaintFlowGraph::linkGeneratorSends/',
     ],
+    16255 => [
+        'getFunctionLikeStorage' => '/FunctionLikeAnalyzer::getFunctionLikeStorage/',
+        'Methods::getStorage' => '/Methods::getStorage/',
+        'MethodAnalyzer::getMethodId' => '/MethodAnalyzer::getMethodId/',
+    ],
     16256 => [
         'containsFromTypeVariable' => '/::containsFromTypeVariable/',
         'LoopAnalyzer::differ' => '/LoopAnalyzer::differ/',

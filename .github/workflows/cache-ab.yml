@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pr: [16256]
+        pr: [16255]
         project: [laravel, symfony, psl, wordpress]
     steps:
       - uses: actions/checkout@v4
