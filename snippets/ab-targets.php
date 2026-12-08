@@ -61,4 +61,8 @@ return [
         'LoopAnalyzer::differ' => '/LoopAnalyzer::differ/',
         'combineKeyedTypes' => '/TypeAnalyzer::combineKeyedTypes/',
     ],
+    16265 => [
+        'ReturnTypeCollector::getReturnTypes' => '/ReturnTypeCollector::getReturnTypes/',
+        'ReturnTypeCollector::getYieldTypes' => '/ReturnTypeCollector::getYieldTypes/',
+    ],
 ];
