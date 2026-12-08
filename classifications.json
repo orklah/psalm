@@ -68284,7 +68284,8 @@
             "file": "core/modules/media/src/Plugin/Filter/MediaEmbed.php",
             "message_pattern": "/^Docblock-defined type string for stristr\\(\\$text, '<drupal-media'\\) is never false$/",
             "verdict": "false-positive",
-            "note": "Any assert() after `if (stristr($text, '<x') === false) { return; }` reports the remembered stristr() call as never false at the assert (even assert(true)); stristr() with a variable argument is remembered since 43641ef73f/d44261bd17 (#11601, PR #16078), and assert()'s effects re-check the context clauses. Snippet: 6.21.4/7.30.0 none, 7.31.0 RedundantConditionGivenDocblockType at the assert line."
+            "note": "Any assert() after `if (stristr($text, '<x') === false) { return; }` reports the remembered stristr() call as never false at the assert (even assert(true)); stristr() with a variable argument is remembered since 43641ef73f/d44261bd17 (#11601, PR #16078), and assert()'s effects re-check the context clauses. Snippet: 6.21.4/7.30.0 none, 7.31.0 RedundantConditionGivenDocblockType at the assert line.",
+            "link": "https://github.com/vimeo/psalm/issues/16271"
         },
         {
             "project": "php-parser",
@@ -68300,7 +68301,8 @@
             "type": "StringIncrement",
             "file": "lib/PhpParser/Internal/TokenPolyfill.php",
             "verdict": "false-positive",
-            "note": "vimeo/psalm#16234: `$origTokens[$i + 1][2]--` after `$origTokens[$i + 1][0] === T_WHITESPACE` (token_get_all() item array{int,string,int}|string) is an int line number, but the narrowing is lost for an expression key; 6.21.4 had the same bug as PossiblyInvalidOperand (snippet), reported only now because since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body)."
+            "note": "vimeo/psalm#16234: `$origTokens[$i + 1][2]--` after `$origTokens[$i + 1][0] === T_WHITESPACE` (token_get_all() item array{int,string,int}|string) is an int line number, but the narrowing is lost for an expression key; 6.21.4 had the same bug as PossiblyInvalidOperand (snippet), reported only now because since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body).",
+            "link": "https://github.com/vimeo/psalm/issues/16234"
         },
         {
             "project": "php-parser",
@@ -68405,7 +68407,8 @@
             "file": "src/Illuminate/Collections/Collection.php",
             "message": "$this->items expects 'array<(TKey:Illuminate\\Support\\Collection as array-key)|int, TValue:Illuminate\\Support\\Collection as mixed>',  parent type `array<(TKey:Illuminate\\Support\\Collection as array-key)|array-key, TValue:Illuminate\\Support\\Collection as mixed>` provided",
             "verdict": "false-positive",
-            "note": "Collection::unshift(...$values) does array_unshift($this->items, ...$values) (this-out static<TKey|int, TValue>). Psalm types the variadic $values as array<array-key, TValue> and ArrayFunctionArgumentsAnalyzer::handleAddition merges the unpacked array (keys included) into the by-ref type, so the property gets array-key keys; array_unshift() only prepends int keys (an internal function rejects string-keyed unpacks). 7.30.0 accepted array-key for a template bounded by array-key; 6c9709a1aa (#11475) no longer does, exposing the wrong key. Snippet: 6.21.4/7.30.0 nothing, 7.31.0 this; same for array_push(...$values) (InvalidPropertyAssignmentValue without this-out)."
+            "note": "Collection::unshift(...$values) does array_unshift($this->items, ...$values) (this-out static<TKey|int, TValue>). Psalm types the variadic $values as array<array-key, TValue> and ArrayFunctionArgumentsAnalyzer::handleAddition merges the unpacked array (keys included) into the by-ref type, so the property gets array-key keys; array_unshift() only prepends int keys (an internal function rejects string-keyed unpacks). 7.30.0 accepted array-key for a template bounded by array-key; 6c9709a1aa (#11475) no longer does, exposing the wrong key. Snippet: 6.21.4/7.30.0 nothing, 7.31.0 this; same for array_push(...$values) (InvalidPropertyAssignmentValue without this-out).",
+            "link": "https://github.com/vimeo/psalm/issues/16270"
         },
         {
             "project": "laravel",
@@ -68431,7 +68434,8 @@
             "file": "packages/collection/src/Psl/Collection/Vector.php",
             "message_pattern": "/^Incompatible types found for Ts \\(Psl\\\\Collection\\\\Vector<Ts:fn-psl\\\\collection\\\\vector::fromarray as mixed> is not in /",
             "verdict": "false-positive",
-            "note": "chunk(): static::fromArray(array_map(static::fromArray(...), array_chunk(...))). Every version already leaks fromArray's own template Ts through the first-class callable (list<Vector<Ts>>, plus the existing array_map InvalidArgument). Since f0eea6c9aa (static calls get the method templates before their args) a static call to fromArray with an argument holding its own Ts substitutes recursively: Vector<Vector<Vector<Vector<Ts>>>> and this error. Vector::/self::/static:: all do it, a function call does not. Snippet: 6.21.4/7.30.0 no such error, 7.31.0 yes."
+            "note": "chunk(): static::fromArray(array_map(static::fromArray(...), array_chunk(...))). Every version already leaks fromArray's own template Ts through the first-class callable (list<Vector<Ts>>, plus the existing array_map InvalidArgument). Since f0eea6c9aa (static calls get the method templates before their args) a static call to fromArray with an argument holding its own Ts substitutes recursively: Vector<Vector<Vector<Vector<Ts>>>> and this error. Vector::/self::/static:: all do it, a function call does not. Snippet: 6.21.4/7.30.0 no such error, 7.31.0 yes.",
+            "link": "https://github.com/vimeo/psalm/issues/16269"
         },
         {
             "project": "psl",
@@ -68440,7 +68444,8 @@
             "file": "packages/option/src/Psl/Option/Option.php",
             "message_pattern": "/^Argument 1 of Psl\\\\Option\\\\Option::map expects Closure/",
             "verdict": "false-positive",
-            "note": "zip(): $this->andThen(static fn($a) => $other->map(static fn($b): array => [$a, $b])): map(Closure(T): Tu) on Option<Tu-zip> takes a closure returning list{T-of-$this, Tu}, so Tu-map = list{T, Tu}. 7.31.0 replaces the closure's T:Option (the enclosing $this's template) with the receiver $other's binding and expects list{Tu, Tu}. Not a name clash (renaming zip's template still fails). Template changes of 7.31.0 (e0c77e63b4 / 08793f6488 likely). Snippet: 6.21.4/7.30.0 none, 7.31.0 this."
+            "note": "zip(): $this->andThen(static fn($a) => $other->map(static fn($b): array => [$a, $b])): map(Closure(T): Tu) on Option<Tu-zip> takes a closure returning list{T-of-$this, Tu}, so Tu-map = list{T, Tu}. 7.31.0 replaces the closure's T:Option (the enclosing $this's template) with the receiver $other's binding and expects list{Tu, Tu}. Not a name clash (renaming zip's template still fails). Template changes of 7.31.0 (e0c77e63b4 / 08793f6488 likely). Snippet: 6.21.4/7.30.0 none, 7.31.0 this.",
+            "link": "https://github.com/vimeo/psalm/issues/16273"
         },
         {
             "project": "psl",
@@ -68475,7 +68480,8 @@
             "file": "packages/collection/src/Psl/Collection/MutableVector.php",
             "message_pattern": "/^Incompatible types found for Ts \\(Psl\\\\Collection\\\\MutableVector<Ts:fn-psl\\\\collection\\\\mutablevector::fromarray as mixed> is not in /",
             "verdict": "false-positive",
-            "note": "chunk(): `static::fromArray(array_map(MutableVector::fromArray(...), ...))`; the first-class callable leaks fromArray's own Ts (pre-existing, InvalidArgument on array_map in all versions), and 7.31.0 then re-binds Ts recursively. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+            "note": "chunk(): `static::fromArray(array_map(MutableVector::fromArray(...), ...))`; the first-class callable leaks fromArray's own Ts (pre-existing, InvalidArgument on array_map in all versions), and 7.31.0 then re-binds Ts recursively. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively).",
+            "link": "https://github.com/vimeo/psalm/issues/16269"
         },
         {
             "project": "psl",
@@ -68483,7 +68489,8 @@
             "type": "InvalidReturnType",
             "message_pattern": "/^The declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key, Tsv:.* is incorrect, got .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>.$/",
             "verdict": "false-positive",
-            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it."
+            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it.",
+            "link": "https://github.com/vimeo/psalm/issues/16272"
         },
         {
             "project": "psl",
@@ -68491,7 +68498,8 @@
             "type": "InvalidReturnStatement",
             "message_pattern": "/^The inferred type .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>. does not match the declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key/",
             "verdict": "false-positive",
-            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it."
+            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it.",
+            "link": "https://github.com/vimeo/psalm/issues/16272"
         },
         {
             "project": "psl",
@@ -68508,7 +68516,8 @@
             "type": "InvalidReturnType",
             "message_pattern": "/^The declared return type .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<T:Psl\\\\Collection\\\\(Mutable)?Vector as mixed>>. for Psl\\\\Collection\\\\(Mutable)?Vector::chunk is incorrect, got .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Ts:/",
             "verdict": "worse",
-            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively).",
+            "link": "https://github.com/vimeo/psalm/issues/16269"
         },
         {
             "project": "psl",
@@ -68516,7 +68525,8 @@
             "type": "InvalidReturnStatement",
             "message_pattern": "/^The inferred type .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Ts:fn-psl\\\\collection\\\\(mutable)?vector::fromarray as mixed>>>>. does not match the declared return type .+::chunk$/",
             "verdict": "worse",
-            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively).",
+            "link": "https://github.com/vimeo/psalm/issues/16269"
         },
         {
             "project": "symfony",
