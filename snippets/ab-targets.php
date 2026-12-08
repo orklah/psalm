@@ -53,6 +53,9 @@ return [
         'Methods::getStorage' => '/Methods::getStorage/',
         'MethodAnalyzer::getMethodId' => '/MethodAnalyzer::getMethodId/',
     ],
+    16260 => [
+        'Algebra::simplifyCNF' => '/Algebra::simplifyCNF/',
+    ],
     16256 => [
         'containsFromTypeVariable' => '/::containsFromTypeVariable/',
         'LoopAnalyzer::differ' => '/LoopAnalyzer::differ/',
