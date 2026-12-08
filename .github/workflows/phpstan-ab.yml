@@ -1,0 +1,157 @@
+name: phpstan-src A/B profile
+
+# Psalm at a PR's merge-base with master and at the PR head, each run once on phpstan-src under excimer
+# (single-threaded, taint off), in parallel jobs. The summary compares the CPU spent in the frames the PR
+# changes (snippets/ab-targets.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/phpstan-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PR: "16258"
+  PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
+  COMPOSER_ROOT_VERSION: dev-master
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm history
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: master
+          path: psalm
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Psalm worktree
+        run: |
+          cd psalm
+          git fetch --no-tags -q origin "refs/pull/$PR/head"
+          head=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base origin/master "$head")
+          sha=$([ "${{ matrix.side }}" = base ] && echo "$base" || echo "$head")
+          git worktree add -q --detach "../psalm-${{ matrix.side }}" "$sha"
+          echo "#$PR ${{ matrix.side }}: $sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout phpstan-src
+        uses: actions/checkout@v4
+        with:
+          repository: phpstan/phpstan-src
+          ref: ${{ env.PHPSTAN_REF }}
+          path: phpstan
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: >-
+            opcache.enable=1, opcache.enable_cli=1, opcache.jit=0, opcache.validate_timestamps=0,
+            opcache.max_accelerated_files=1000000, opcache.interned_strings_buffer=64, opcache.memory_consumption=512,
+            opcache.save_comments=1, memory_limit=-1
+
+      - name: Install
+        run: |
+          composer install --working-dir="psalm-${{ matrix.side }}" --no-dev --no-scripts --no-interaction --no-progress
+          composer install --working-dir=phpstan --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          cat > phpstan/psalm-profile.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm
+              errorLevel="1"
+              resolveFromConfigFile="true"
+              findUnusedCode="false"
+              findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false"
+              runTaintAnalysis="false"
+              phpVersion="8.2"
+              xmlns="https://getpsalm.org/schema/config"
+          >
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles>
+                      <directory name="vendor"/>
+                  </ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/excimer"
+          cd phpstan
+          rc=0
+          EXCIMER_DIR="$GITHUB_WORKSPACE/excimer" /usr/bin/time -v php \
+            -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/ab-prepend.php" \
+            "../psalm-${{ matrix.side }}/psalm" -c psalm-profile.xml --no-cache --no-progress --threads=1 \
+            --output-format=compact --memory-limit=12G > ../psalm.log 2> ../psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 25 ../psalm.stderr
+          tail -n 3 ../psalm.log
+          ls -la "$GITHUB_WORKSPACE/excimer"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpstan-ab-${{ matrix.side }}
+          path: excimer
+          retention-days: 14
+
+  summary:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phpstan-ab-*
+          path: excimer
+          merge-multiple: true
+
+      - name: Summary
+        run: |
+          mkdir -p ab
+          php harness/snippets/ab-reduce.php "$PR" phpstan-src excimer none "ab/$PR-phpstan-src.json"
+          # no run-shard here: the excimer profiles are the measure
+          jq '.sides.base.status = "ok" | .sides.head.status = "ok"' "ab/$PR-phpstan-src.json" > ab.tmp && mv ab.tmp "ab/$PR-phpstan-src.json"
+          cat "ab/$PR-phpstan-src.json"
+          php harness/snippets/ab-summary.php ab | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: summary.md
+          retention-days: 14
