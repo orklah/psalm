@@ -23238,15 +23238,6 @@
         },
         {
             "side": "changed",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/Cache/Adapter/FilesystemTagAwareAdapter.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Cache/CacheBundle.php",
             "message": "Argument 2 of Symfony\\Component\\Cache\\DependencyInjection\\CachePoolPass::getServiceProvider cannot be mixed, expecting string",
@@ -23630,15 +23621,6 @@
             "message": "Type non-empty-array<array-key, mixed> for $service is never string",
             "verdict": "neutral",
             "note": "Expected parameter type now non-empty-string (callmap/stub refinement, e.g. preg_match pattern); same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "InvalidArrayAccess",
-            "file": "src/Symfony/Component/DependencyInjection/ServicesResetter.php",
-            "message": "Cannot access array value on non-array variable (expression) of type int<0, max>",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
             "project": "symfony"
         },
         {
@@ -29869,13 +29851,6 @@
         {
             "project": "psl",
             "side": "changed",
-            "type": "MixedArgument",
-            "verdict": "better",
-            "note": "\"expecting Tv\" -> \"expecting Tv:Psl\\Collection\\Map as mixed\": names the template owner."
-        },
-        {
-            "project": "psl",
-            "side": "changed",
             "type": "InvalidReturnType",
             "message_pattern": "/(range|abs) is incorrect/",
             "verdict": "neutral",
@@ -31307,14 +31282,6 @@
         {
             "project": "guzzle-promises",
             "side": "changed",
-            "type": "MixedArgument",
-            "message_pattern": "/^Argument 1 cannot be GuzzleHttp/",
-            "verdict": "neutral",
-            "note": "Mixed argument either way; the PromiseInterface part is now printed with mixed args."
-        },
-        {
-            "project": "guzzle-promises",
-            "side": "changed",
             "type": "PossiblyInvalidArgument",
             "verdict": "neutral",
             "note": "Same as the EachPromise.php:210 MixedArgument entry: PromiseInterface args printed as mixed."
@@ -31376,14 +31343,6 @@
             "message_pattern": "/is never <= 0$/",
             "verdict": "better",
             "note": "$count <= 0 on int<1,max>: 6.x said \"is always >= 0\", 7.x states the actual comparison."
-        },
-        {
-            "project": "amphp-amp",
-            "side": "changed",
-            "type": "MixedArgument",
-            "message_pattern": "/expecting `_0:mixed$/",
-            "verdict": "worse",
-            "note": "Cosmetic: FutureState::complete expects T; message now leaks the internal placeholder `_0:mixed instead of mixed."
         },
         {
             "project": "amphp-amp",
@@ -42113,14 +42072,6 @@
         {
             "project": "laravel",
             "side": "gone",
-            "type": "ArgumentTypeCoercion",
-            "file": "src/Illuminate/Database/Eloquent/Relations/BelongsToMany.php",
-            "verdict": "expected",
-            "note": "`$this->using($table)` / `new $table` with $table string: 7.x reports MixedMethodCall on the unknown class instead (new on line 202)."
-        },
-        {
-            "project": "laravel",
-            "side": "gone",
             "type": "DirectConstructorCall",
             "file": "src/Illuminate/Reflection/helpers.php",
             "verdict": "unsure",
@@ -49887,14 +49838,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "InvalidDocblock",
-            "file": "src/Symfony/Bridge/Doctrine/Attribute/MapEntity.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/ContainerAwareEventManager.php",
             "verdict": "neutral",
@@ -50687,15 +50630,6 @@
             "file": "src/Symfony/Component/HttpClient/Internal/CurlClientState.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/HttpClient/NativeHttpClient.php",
-            "message": "Argument 1 of Symfony\\Component\\HttpClient\\NativeHttpClient::createRedirectResolver cannot be ArrayAccess|mixed|non-empty-array<array-key, mixed>, expecting array<array-key, mixed>",
-            "verdict": "better",
-            "note": "Same issue; the type in the message has fewer mixed parts (more precise inference, fake array shapes from narrowed mixed are gone: 3716d4b858/159dd8ab22)."
         },
         {
             "project": "symfony",
@@ -61896,15 +61830,6 @@
             "project": "wordpress",
             "side": "new",
             "type": "RedundantCondition",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message_pattern": "/always contains int$/",
-            "verdict": "expected",
-            "note": "Rewording of the stale \"int always contains int\" entry (0d51e70474 prints the literal int of pow(2, 31)). 62fe3b5882 (7.18.0): pow() of two int literals is evaluated, and 2**31 is an int on 64-bit PHP; is_int(pow(2, 31)) is getID3's 32-bit-platform probe."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "RedundantCondition",
             "file": "src/wp-includes/class-wp-oembed.php",
             "message": "Type bool for $loader is never null",
             "verdict": "true-positive",
@@ -62003,14 +61928,6 @@
             "message": "Argument 1 of get_post expects WP_Post|int|null, but possibly different type non-empty-array<array-key, mixed>|object provided",
             "verdict": "expected",
             "note": "Replaces the stale InvalidArgument entry at the same calls: the argument is an untyped-array|object value; the issue is now the Possibly variant (array|object against WP_Post|int|null: object may be a WP_Post). Same underlying report."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-admin/includes/class-wp-community-events.php",
-            "verdict": "expected",
-            "note": "Replaces 6.x/7.18 InvalidArgument with the same type at this line: `explode( ',', $_SERVER[ $header ] )`, the $_SERVER value type non-empty-list<string>|scalar partly fits string, so PossiblyInvalidArgument is the right level."
         },
         {
             "project": "wordpress",
@@ -62229,14 +62146,6 @@
             "file": "src/wp-includes/ID3/module.audio-video.riff.php",
             "verdict": "expected",
             "note": "Rewording of the stale riff PossiblyNullIterator entry (the key union now lists the literal keys written through the reference, #10139/f28389cd24). 45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references): the reference-bound variables carry the types that flow through the reference."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "verdict": "false-positive",
-            "note": "`$parsedFrame[$frame_frequency]['incdec'] = $frame_incdec;` with $frame_frequency = bindec(...) (int|float): Psalm thinks $parsedFrame[$frame_frequency] may be one of the string items ('data', 'adjustmentbits'), but an int key can't reach a non-numeric string key. Snippet `$p = ['data' => $s, 'adjustmentbits' => 'x']; $p[$k]['incdec'] = true;` (int $k) gives InvalidArrayOffset \"using offset value of 'incdec', expecting int\" in 6.21.4, 7.18.0 and 7.21.0: an old bug, newly reached here because the shape is kept (#10139)."
         },
         {
             "project": "wordpress",
@@ -63222,14 +63131,6 @@
             "file": "src/Symfony/Component/Messenger/Transport/Serialization/ClaimCheckSerializer.php",
             "verdict": "true-positive",
             "note": "decodeClaim(): `isset($e['headers']) && !is_array($e['headers'])` lets headers => null through (isset is false for null), so the returned array may have headers: null while the declared type says array<string, string>. 7.22 keeps `headers?: array|null` from the negated isset (PR #15104); snippet: declaring `headers?: array<string, string>|null` turns it back into MixedReturnTypeCoercion."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyNullArrayAccess",
-            "file": "src/Symfony/Component/Notifier/Bridge/LightSms/LightSmsTransport.php",
-            "verdict": "expected",
-            "note": "`$content['error'] ?? $content['']['error'] ?? $content[$phone]['error']`: on the last operand the error key is null/unset (isset-shape changes of PRs #15103/#15104), and a string $phone may be 'error', so $content[$phone] is mixed|null. Sound but adds nothing to the MixedArrayAccess at the same spot. Snippet: 6.21.4/7.21.0 only MixedArrayAccess, 7.22.0 also this."
         },
         {
             "project": "symfony",
@@ -67842,24 +67743,6 @@
             "side": "new",
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/wp-includes/ID3/module.audio-video.riff.php",
-            "message": "Cannot access value on variable $thisfile_riff[$RIFFsubtype]['id3 '][0] using offset value of 'offset', expecting 0",
-            "verdict": "unsure",
-            "note": "unsure: 7.29.0 reads $thisfile_riff[$RIFFsubtype]['id3 '] as possibly a string (`expecting 0` = the offsets of a 1-char string; the snippet of the whole file also reports MixedStringOffsetAssignment on line 1334), probably from the union of every value of $thisfile_riff read through the dynamic $RIFFsubtype key. 6.21.4 already reports the same `expecting 0` on ['data'][0]['size'] (riff.php:650). Here isset(...['id3 ']) on line 1327 used to leave it mixed. Reproduced by temp/vd9-t13-riff (whole file) on 7.29.0, but a small snippet did not trigger it and the commit was not isolated."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
-            "message": "Cannot access value on variable $thisfile_riff[$RIFFsubtype]['id3 '][0]['valid'] using offset value of 'valid', expecting 0",
-            "verdict": "unsure",
-            "note": "unsure: 7.29.0 reads $thisfile_riff[$RIFFsubtype]['id3 '] as possibly a string (`expecting 0` = the offsets of a 1-char string; the snippet of the whole file also reports MixedStringOffsetAssignment on line 1334), probably from the union of every value of $thisfile_riff read through the dynamic $RIFFsubtype key. 6.21.4 already reports the same `expecting 0` on ['data'][0]['size'] (riff.php:650). Here isset(...['id3 ']) on line 1327 used to leave it mixed. Reproduced by temp/vd9-t13-riff (whole file) on 7.29.0, but a small snippet did not trigger it and the commit was not isolated."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
             "message": "Cannot access value on variable $DIVXTAGrating using a int<0, 255> offset, expecting int<0, 5>",
             "verdict": "false-positive",
             "note": "The access is guarded by `isset($DIVXTAGrating[$parsed['rating_id']]) ? $DIVXTAGrating[$parsed['rating_id']] : ...`, so it is safe. This false positive already exists: 6.21.4 reports InvalidArrayOffset on the same code with a non-static local array. 7d5dd0b385 (#10770, 7.29.0) types the never-written `static $DIVXTAGrating = array(...)` as its literal, which exposes it here. Snippet temp/vd9-t13-wordpress/src/b.php: static form reported only by 7.29.0, local form by all three."
@@ -68289,6 +68172,555 @@
             "message_pattern": "/^Type array<int<0, max>, array<never, never>\\|array\\{description: .*\\}> for \\$thisfile_asf_codeclistobject\\['codec_entries'\\] is always array<array-key, mixed>$/",
             "verdict": "neutral",
             "note": "only the printed type changed: the elements filled through a reference are now a union of shapes kept apart beside the empty array (0cc0dc7074, #15814); same issue at the same location (replaces entry 4509)."
+        },
+        {
+            "project": "amphp-amp",
+            "side": "new",
+            "type": "IncompatibleTypeParameters",
+            "file": "src/Future.php",
+            "message": "Type T:Amp\\Future as mixed should be a subtype of Tr:fn-amp\\future::catch as mixed",
+            "verdict": "true-positive",
+            "note": "Future::catch() returns Future<Tr> but completes its FutureState with the original value $value (?T from subscribe()'s Closure(?Throwable, ?T)); since 08793f6488 (PR #16070) the closure param keeps the caller's template T instead of reading it as its bound, so T passed where Tr is expected is reported (snippet: 6.21.4/7.30.0 none, 7.31.0 this issue). Real typing bug in amp: the result should be Future<T|Tr>."
+        },
+        {
+            "project": "amphp-amp",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/Future.php",
+            "message": "Argument 1 of Amp\\Internal\\FutureState::complete cannot be mixed|null, expecting mixed",
+            "verdict": "fixed-false-positive",
+            "note": "$value of the subscribe() closure is now T|null (08793f6488, PR #16070: an untyped/mixed closure param keeps the caller's templates) instead of mixed|null, so no MixedArgument; the null part is still reported as IncompatibleTypeParameters (Type null should be a subtype of ...)."
+        },
+        {
+            "project": "amphp-amp",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/functions.php",
+            "text": "$scope?->name",
+            "verdict": "expected",
+            "note": "New check (62697cf5b1, PR #16064): $scope?->name ?? $that::class: ?? already yields the fallback without a warning when $scope is null, and the result is only used through ??, so ?-> is redundant; report is right."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/Create.php",
+            "text": "self::iterFor($value->getIterator())",
+            "verdict": "expected",
+            "note": "$value->getIterator() is Traversable<mixed, mixed>, so the recursive call returns Iterator<array-key, mixed>; array-key is no longer accepted for TKey of array-key (6c9709a1aa, #11475, PR #16070), consistent with int for T of int (snippet: 6.21.4/7.30.0 none, 7.31.0 InvalidReturnStatement)."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Create.php",
+            "message_pattern": "/^The declared return type 'Iterator<TKey:fn-guzzlehttp\\\\promise\\\\create::iterfor as array-key, TValue:fn-guzzlehttp\\\\promise\\\\create::iterfor as mixed>' for GuzzleHttp\\\\Promise\\\\Create::iterFor is more specific than the inferred return type /",
+            "verdict": "expected",
+            "note": "Now InvalidReturnType at the same place: the inferred Iterator<array-key, mixed> no longer fits Iterator<TKey of array-key, ...> (6c9709a1aa, #11475, PR #16070)."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/EachPromise.php",
+            "message_pattern": "/^Argument 1 cannot be (\\(GuzzleHttp\\\\Promise\\\\PromiseInterface<TValue:GuzzleHttp\\\\Promise\\\\EachPromise as mixed, TReason:GuzzleHttp\\\\Promise\\\\EachPromise as mixed>\\)\\|mixed\\|null|mixed), expecting T(Value|Reason)$/",
+            "verdict": "fixed-false-positive",
+            "note": "The untyped $value/$reason params of the then() closures now keep EachPromise's TValue/TReason instead of their mixed bound (08793f6488, PR #16070), so they are no longer mixed; the PossiblyInvalidArgument for the PromiseInterface|null part stays."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Monolog/Logger.php",
+            "text": "$this->$property",
+            "verdict": "expected",
+            "note": "$this->$property = $data[$property] (mixed) with $property of a union of literal names: such writes are now checked against each named property (e3fc8f4b9a, PR #16082), and a mixed value gets MixedAssignment as with a single literal name (snippet: 6.21.4/7.30.0 none, 7.31.0 MixedAssignment)."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "packages/support/src/Arr/functions.php",
+            "message_pattern": "/Tempest\\\\Support\\\\Arr\\\\to_array/",
+            "verdict": "expected",
+            "note": "$input (mixed|object …) narrowed to ArrayInterface/Traversable has no known template params, so toArray()/iterator_to_array() give array<array-key, mixed>; array-key is no longer accepted for TKey of array-key (6c9709a1aa, #11475, PR #16070), so it is a coercion to array<TKey|int, TValue|mixed> (snippet: 7.30.0 none, 7.31.0 MixedReturnTypeCoercion)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LegacySyntax",
+            "message_pattern": "/^array<empty, empty> is legacy syntax for the empty array/",
+            "verdict": "expected",
+            "note": "New LegacySyntax for array<empty, empty> (bfe36edff5, 4a4e116b64, 51e5e18acd): the static-analysis tests write @return array<empty, empty>."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "IncompatibleTypeParameters",
+            "message_pattern": "/^Type array-key should be a subtype of TKey:Doctrine\\\\ORM\\\\(PersistentCollection|LazyCriteriaCollection) as array-key$/",
+            "verdict": "expected",
+            "note": "6c9709a1aa (#11475, PR #16070) stops accepting array-key for a template bounded by array-key: new ArrayCollection($persister->loadCriteria(...)) is ArrayCollection<array-key, mixed> (loadCriteria(): mixed[]) returned/stored as Collection<TKey, T>, and TKey may be int only (snippet with Coll<TK of array-key> returned as Coll<TKey, T>: 6.21.4/7.30.0 none, 7.31.0 IncompatibleTypeParameters on both the return and the property assignment)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Query/Parser.php",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator (62697cf5b1, PR #16064): `$this->lexer->lookahead?->position ?? 0` is a property fetch read only by ??, which already gives null for a null receiver."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator (62697cf5b1, PR #16064): install.core.inc `$install_state['profiles'][$profile]?->info['version'] ?? NULL` and ComponentPluginManager `$module_list[...]?->weight ?? -999` are property fetches read only by ??, which already gives null for a null receiver; the reports are right."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "core/modules/media/src/Plugin/Filter/MediaEmbed.php",
+            "message_pattern": "/^Docblock-defined type string for stristr\\(\\$text, '<drupal-media'\\) is never false$/",
+            "verdict": "false-positive",
+            "note": "Any assert() after `if (stristr($text, '<x') === false) { return; }` reports the remembered stristr() call as never false at the assert (even assert(true)); stristr() with a variable argument is remembered since 43641ef73f/d44261bd17 (#11601, PR #16078), and assert()'s effects re-check the context clauses. Snippet: 6.21.4/7.30.0 none, 7.31.0 RedundantConditionGivenDocblockType at the assert line."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
+            "verdict": "expected",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); under PHP 7.4 substr() returns string|false, so $text/$newText = substr(...) passed to __construct()/strlen() is possibly false."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "StringIncrement",
+            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
+            "verdict": "false-positive",
+            "note": "vimeo/psalm#16234: `$origTokens[$i + 1][2]--` after `$origTokens[$i + 1][0] === T_WHITESPACE` (token_get_all() item array{int,string,int}|string) is an int line number, but the narrowing is lost for an expression key; 6.21.4 had the same bug as PossiblyInvalidOperand (snippet), reported only now because since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body)."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "RedundantPropertyInitializationCheck",
+            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
+            "verdict": "expected",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); 6.21.4 reports the same RedundantPropertyInitializationCheck on isset() of an uninitialized typed static property (snippet)."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "lib/PhpParser/Lexer.php",
+            "message": "Argument 1 of PhpParser\\Lexer::postprocessTokens expects list<PhpParser\\Token>, but parent type array<array-key, PhpParser\\Token> provided",
+            "verdict": "expected",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); Token::tokenize() now resolves to TokenPolyfill::tokenize() (@return static[]), so $tokens is array<array-key, Token> instead of mixed, a coercion to list<Token>."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "DuplicateClass",
+            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
+            "verdict": "fixed-false-positive",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); PHP declares only one of the two classes, so there is no duplicate."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "lib/PhpParser/Lexer.php",
+            "message": "Unable to determine the type that $tokens is being assigned to",
+            "verdict": "fixed-false-positive",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); @Token::tokenize() is now typed by the polyfill (static[]), no longer mixed."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "lib/PhpParser/Lexer.php",
+            "message": "Argument 1 of PhpParser\\Lexer::postprocessTokens cannot be mixed, expecting list<PhpParser\\Token>",
+            "verdict": "expected",
+            "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); $tokens is no longer mixed, the issue is now the ArgumentTypeCoercion array<array-key, Token> to list<Token>."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UndefinedMagicPropertyAssignment",
+            "file": "src/Illuminate/Database/Schema/Blueprint.php",
+            "message_pattern": "/^Magic instance property Illuminate\\\\Database\\\\Schema\\\\ColumnDefinition::\\$\\w+ is not defined$/",
+            "verdict": "expected",
+            "note": "Blueprint.php:236/246/260 `$column->{$index} = null` with $index from a literal list: 7.31.0 checks a property write under a union of literal names against each property (e3fc8f4b9a, PR #16082), so each name gets the UndefinedMagicPropertyAssignment both versions already report on a single-literal write to a ColumnDefinition (BlueprintState.php:178), and that 7.x already reports for the read at line 230 (entry for UndefinedMagicPropertyFetch)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "ImplementedReturnTypeMismatch",
+            "message_pattern": "/^The inherited return type 'array<TKey:Illuminate\\\\Pagination\\\\\\w+ as array-key, TValue:Illuminate\\\\Pagination\\\\\\w+ as mixed>' for Illuminate\\\\Contracts\\\\Support\\\\Arrayable::toArray is different to the implemented return type for Illuminate\\\\Pagination\\\\\\w+::toArray 'array<array-key, mixed>'$/",
+            "verdict": "true-positive",
+            "note": "Paginator/LengthAwarePaginator/CursorPaginator::toArray() declare `@return array` for Arrayable<TKey, TValue>::toArray(): array<TKey, TValue>; array-key is no longer accepted for a template bounded by array-key (6c9709a1aa, #11475), so the wider key type is reported. Snippet temp/vd11-v03-laravel (a.php): 6.21.4/7.30.0 silent, 7.31.0 ImplementedReturnTypeMismatch. A mixed value for TValue is still accepted (array<TKey, mixed> not reported)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Database/Concerns/BuildsQueries.php",
+            "message_pattern": "/^Argument 1 expects TValue:Illuminate\\\\Database\\\\Concerns\\\\BuildsQueries as mixed, but Illuminate\\\\Database\\\\Eloquent\\\\Model provided$/",
+            "verdict": "fixed-false-positive",
+            "note": "Eloquent\\Builder has `@use BuildsQueries<TModel>`; the closure in each()/lazy loops over get() items typed TModel, which 6.x/7.30 read as its bound Model inside the trait method. 7.31.0 keeps the using class's templates in scope in trait methods (54d107093f, 37bd4fb806). Snippet temp/vd11-v03-laravel/b: 6.21.4/7.30.0 InvalidArgument, 7.31.0 none. The stdClass variant (Query\\Builder) is still reported by both."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "MoreSpecificImplementedParamType",
+            "file": "src/Illuminate/Database/Eloquent/Collection.php",
+            "message_pattern": "/^Argument 1 of Illuminate\\\\Database\\\\Eloquent\\\\Collection::intersect has the more specific type/",
+            "verdict": "expected",
+            "note": "Eloquent Collection::intersect(iterable<array-key, TModel>) vs parent Arrayable<TKey, TModel>|iterable<TKey, TModel>: since array-key no longer fits a template bounded by array-key (6c9709a1aa, #11475) the child type is no longer a subtype of the parent's, so 7.31.0 reports ImplementedParamTypeMismatch on the same line instead (covered by the generic laravel ImplementedParamTypeMismatch entry). The child param does drop Arrayable, so a report is right either way."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+            "message_pattern": "/^Argument 1 of Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\HasOneOrMany::setForeignAttributesForCreate expects TRelatedModel/",
+            "verdict": "fixed-false-positive",
+            "note": "make()/create(): tap($this->related->newInstance(), function ($instance) {...}) with $related TRelatedModel; 6.x/7.30 typed the untyped closure param as the bound Model, 7.31.0 keeps TRelatedModel (likely 08793f6488, keep the caller's templates on closure params). Snippet temp/vd11-v03-laravel/c: 6.21.4/7.30.0 InvalidArgument, 7.31.0 none."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Illuminate/Bus/DebounceLock.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "getMaxDebounceWait() returns `$this->getAttributeInstance(...)?->maxWait ?? null`: the ?? already gives null for a null receiver and the fetch result is only used inside it, so the ?-> is redundant (new check 62697cf5b1/1743021969, 7.31.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "$this->items expects 'array<(TKey:Illuminate\\Support\\Collection as array-key)|int, TValue:Illuminate\\Support\\Collection as mixed>',  parent type `array<(TKey:Illuminate\\Support\\Collection as array-key)|array-key, TValue:Illuminate\\Support\\Collection as mixed>` provided",
+            "verdict": "false-positive",
+            "note": "Collection::unshift(...$values) does array_unshift($this->items, ...$values) (this-out static<TKey|int, TValue>). Psalm types the variadic $values as array<array-key, TValue> and ArrayFunctionArgumentsAnalyzer::handleAddition merges the unpacked array (keys included) into the by-ref type, so the property gets array-key keys; array_unshift() only prepends int keys (an internal function rejects string-keyed unpacks). 7.30.0 accepted array-key for a template bounded by array-key; 6c9709a1aa (#11475) no longer does, exposing the wrong key. Snippet: 6.21.4/7.30.0 nothing, 7.31.0 this; same for array_push(...$values) (InvalidPropertyAssignmentValue without this-out)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Database/Eloquent/Factories/Factory.php",
+            "message": "Argument 1 of Illuminate\\Database\\Eloquent\\Factories\\Factory::createChildren expects TModel:Illuminate\\Database\\Eloquent\\Factories\\Factory as Illuminate\\Database\\Eloquent\\Model, but Illuminate\\Database\\Eloquent\\Model provided",
+            "verdict": "fixed-false-positive",
+            "note": "store(Collection<int, TModel> $results) calls $results->each(function ($model) { $this->createChildren($model); }): the untyped closure param is TModel, 6.x/7.30.0 read it as the bound Model. 7.31.0 keeps the caller's templates on closure params (08793f6488). Snippet: 6.21.4/7.30.0 InvalidArgument, 7.31.0 none."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "PossiblyInvalidPropertyAssignmentValue",
+            "file": "src/Illuminate/Pagination/CursorPaginator.php",
+            "verdict": "expected",
+            "note": "Same assignment ($this->items = $this->items->values(), Collection<int, TValue> into Collection<TKey, TValue>) is still reported by 7.x at the same line as InvalidPropertyAssignmentValue (classified true-positive); only the kind changed, the 6.x value type was a bogus intersection with Arrayable&static."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "packages/collection/src/Psl/Collection/Vector.php",
+            "message_pattern": "/^Incompatible types found for Ts \\(Psl\\\\Collection\\\\Vector<Ts:fn-psl\\\\collection\\\\vector::fromarray as mixed> is not in /",
+            "verdict": "false-positive",
+            "note": "chunk(): static::fromArray(array_map(static::fromArray(...), array_chunk(...))). Every version already leaks fromArray's own template Ts through the first-class callable (list<Vector<Ts>>, plus the existing array_map InvalidArgument). Since f0eea6c9aa (static calls get the method templates before their args) a static call to fromArray with an argument holding its own Ts substitutes recursively: Vector<Vector<Vector<Vector<Ts>>>> and this error. Vector::/self::/static:: all do it, a function call does not. Snippet: 6.21.4/7.30.0 no such error, 7.31.0 yes."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "packages/option/src/Psl/Option/Option.php",
+            "message_pattern": "/^Argument 1 of Psl\\\\Option\\\\Option::map expects Closure/",
+            "verdict": "false-positive",
+            "note": "zip(): $this->andThen(static fn($a) => $other->map(static fn($b): array => [$a, $b])): map(Closure(T): Tu) on Option<Tu-zip> takes a closure returning list{T-of-$this, Tu}, so Tu-map = list{T, Tu}. 7.31.0 replaces the closure's T:Option (the enclosing $this's template) with the receiver $other's binding and expects list{Tu, Tu}. Not a name clash (renaming zip's template still fails). Template changes of 7.31.0 (e0c77e63b4 / 08793f6488 likely). Snippet: 6.21.4/7.30.0 none, 7.31.0 this."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "message_pattern": "/^The declared return type '\\(T:fn-psl\\\\math\\\\(max|min) as float\\|int\\)\\|null' for Psl\\\\Math\\\\(max|min) is incorrect, got '\\(TGeneratedFromParam0:/",
+            "verdict": "fixed-false-positive",
+            "note": "max()/min() with a conditional return (`$numbers is non-empty-list<T> ? T : ...`) return php_max($numbers), an element T; 6.x and 7.x wrongly infer the generated param template TGeneratedFromParam0 (the list) for php_max() and still report it as InvalidReturnStatement on line 29. 7.31.0 no longer adds the function-level InvalidReturnType when the inferred type is that generated template (also for a real `return $numbers;`, which InvalidReturnStatement still catches). Commit not pinned within 7.30.0..7.31.0."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/ServicesResetter.php",
+            "message": "Cannot access array value on non-array variable key($resetMethod) of type int<0, max>",
+            "verdict": "better",
+            "note": "6.x printed an empty variable name; 7.31.0 names the call key($resetMethod) since calls of pure functions with variable args get an id (43641ef73f, #11601). Same issue."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "packages/h2/src/Psl/H2/Internal/StateMachine.php",
+            "message_pattern": "/^The nullsafe operator is redundant/",
+            "verdict": "expected",
+            "note": "`$stream?->state->name ?? 'idle'` (StreamEntry::$state is a plain public property): `??` already yields null for a null receiver, and the same file writes `$stream->state ?? ...` at :1554. New check 62697cf5b1 (7.31.0)."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "packages/collection/src/Psl/Collection/MutableVector.php",
+            "message_pattern": "/^Incompatible types found for Ts \\(Psl\\\\Collection\\\\MutableVector<Ts:fn-psl\\\\collection\\\\mutablevector::fromarray as mixed> is not in /",
+            "verdict": "false-positive",
+            "note": "chunk(): `static::fromArray(array_map(MutableVector::fromArray(...), ...))`; the first-class callable leaks fromArray's own Ts (pre-existing, InvalidArgument on array_map in all versions), and 7.31.0 then re-binds Ts recursively. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "message_pattern": "/^The declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key, Tsv:.* is incorrect, got .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>.$/",
+            "verdict": "false-positive",
+            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "message_pattern": "/^The inferred type .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>. does not match the declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key/",
+            "verdict": "false-positive",
+            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MixedArgument",
+            "text": "$v",
+            "message_pattern": "/^Argument [12] cannot be mixed, expecting Tv?$/",
+            "verdict": "fixed-false-positive",
+            "note": "Untyped closure params in array_filter(..., static fn($v[, $k]) => $fn($k, $v)) over array<Tk, Tv> (Map/Vector::filterWithKey, filter_nonnull_by): 08793f6488 (7.31.0) keeps the caller's templates on closure params, so $v is Tv, not mixed (snippet vd11-v05-psl: 6.21.4/7.30.0 MixedArgument, 7.31.0 none)."
+        },
+        {
+            "project": "psl",
+            "side": "changed",
+            "type": "InvalidReturnType",
+            "message_pattern": "/^The declared return type .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<T:Psl\\\\Collection\\\\(Mutable)?Vector as mixed>>. for Psl\\\\Collection\\\\(Mutable)?Vector::chunk is incorrect, got .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Ts:/",
+            "verdict": "worse",
+            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+        },
+        {
+            "project": "psl",
+            "side": "changed",
+            "type": "InvalidReturnStatement",
+            "message_pattern": "/^The inferred type .Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Psl\\\\Collection\\\\(Mutable)?Vector<Ts:fn-psl\\\\collection\\\\(mutable)?vector::fromarray as mixed>>>>. does not match the declared return type .+::chunk$/",
+            "verdict": "worse",
+            "note": "chunk() was already reported (leaked Ts from `fromArray(...)` passed to array_map), but 7.31.0 now infers Vector<Vector<Vector<Vector<Ts>>>>. Snippet vd11-v05-psl: a static method calling itself with an argument that nests its own template (`self::first([$e])`, @param list<T>) infers list<list<list<list<list<list<T>>>>>> instead of list<list<T>> on 7.31.0 (6.21.4/7.30.0 right); functions and instance calls unaffected. Likely f0eea6c9aa (static calls now add the method's template_types to the TemplateResult, so an argument already holding the same Ts:fn-... is re-bound recursively)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Console/Command/Command.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$attribute?->description ?? ''` / `?->help ?? ''` / `?->usages ?? []`: property fetches inside ??, null receiver already yields the default; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Console/DependencyInjection/AddConsoleCommandPass.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$tags[0]['command'] ?? $attribute?->name ?? ''`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/HttpKernel/ControllerMetadata/ArgumentMetadataFactory.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). Only the `parent` arm (`getDeclaringClass()?->name ?? ''`) is reported, not the `self` arm whose result is used outside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/HttpKernel/Fragment/InlineFragmentRenderer.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$reference?->controller ?? $uri`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Messenger/Bridge/Beanstalkd/Transport/BeanstalkdReceiver.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$envelope->last(SentForRetryStamp::class)?->isSent ?? false`: property fetch inside ?? (the `?->priority` argument outside ?? is not reported); correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Mime/Part/AbstractPart.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$property?->class ?? $class`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `getDeclaringTrait($method)?->name ?? $method->class`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Scheduler/DependencyInjection/AddScheduleMessengerPass.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$commandTag['command'] ?? $attribute?->name ?? ''`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Security/Http/Firewall/ExceptionListener.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `foreach ($exception->getAccessDecision()?->votes ?? [] ...)`: property fetch inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/Tui/Render/ChromeApplier.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$border?->left ?? 0`, `$padding?->top ?? 0`… (24 property fetches on nullable Border/Padding, each inside ??); correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/TypeInfo/TypeResolver/StringTypeResolver.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$typeContext?->inheritedTemplateTypes[$id] ?? null`, `isset($typeContext?->templates[$id])`, `isset($typeContext?->typeAliases[$id])`: property fetches inside ??/isset(); correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantNullsafeOperator",
+            "file": "src/Symfony/Component/VarExporter/ProxyHelper.php",
+            "message": "The nullsafe operator is redundant: isset(), empty() and ?? already give null for a null receiver",
+            "verdict": "expected",
+            "note": "New RedundantNullsafeOperator check (62697cf5b1, 7.31.0). `$class?->name ?? \\stdClass::class` and `($class->getParentClass() ?: null)?->name ?? 'parent'`: property fetches inside ??; correct."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MissingClosureParamType",
+            "message": "Parameter $context has no provided type",
+            "verdict": "expected",
+            "note": "Fifth `$context = []` param of set_error_handler() closures: the callmap handler is now callable(int, string, string, int) since PHP 8 passes 4 args (75e8658143, #16126 fixing #16118), so nothing provides the 5th param's type and it is reported like any untyped closure param (snippet: 6.21.4/7.30.0 silent, 7.31.0 MissingClosureParamType)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolverTrait.php",
+            "message_pattern": "/^Argument 1 cannot be mixed, expecting Symfony\\\\Component\\\\Console\\\\Input\\\\InputInterface\\|Symfony\\\\Component\\\\HttpFoundation\\\\Request$/",
+            "verdict": "expected",
+            "note": "MapEntity::$expr is documented `Closure<T of ObjectRepository>(Request|InputInterface, T):(...)`; generic callable syntax now parses (6d2ddccabc, #15508; 6.21.4/7.30.0 report InvalidDocblock), so passing the `mixed $context` param is a real MixedArgument (snippet confirmed)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
+            "message_pattern": "/^Possibly undefined array key \\$hosts\\[\\$hostIndex\\] on list\\{0: /",
+            "verdict": "expected",
+            "note": "Right side of `$hosts[$hostIndex]['host'] ?? $hosts[$hostIndex]['path']`: a read through a variable key of a shape whose unlisted keys hold mixed is now mixed with its undefinedness kept (#16156 fixing #16017: e7e7337c40, bb96935206), so it behaves like list<mixed>, which 6.21.4 and 7.30.0 already report the same way (`/** @param list<mixed> $h */ ... $h[$i]['a'] ?? $h[$i]['b']`). Guarded at runtime by `++$hostIndex < count($hosts)`, which Psalm can't relate."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "message_pattern": "/^Argument 1 of Symfony\\\\Component\\\\DependencyInjection\\\\ParameterBag\\\\(EnvPlaceholder)?ParameterBag::resolveValue expects array<array-key, array<array-key, mixed>\\|scalar>\\|scalar, but parent type /",
+            "verdict": "expected",
+            "note": "resolveValue() has `@template TValue of array<array|scalar>|scalar`; method arguments are now checked against the template's bound instead of the bound the argument itself gave (e0c77e63b4, #16087), so array<mixed> / non-empty-mixed elements are a real coercion (snippet: 7.30.0 silent, 7.31.0 reports)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "DuplicateClass",
+            "file": "src/Symfony/Component/Uid/HashableInterface.php",
+            "verdict": "fixed-false-positive",
+            "note": "HashableInterface is declared in mutually exclusive if/elseif/else branches; the scanner now follows elseif branches and skips the rest of the chain once one is known to run (e417d0faad, #16216)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Symfony/Component/DependencyInjection/ParameterBag/ParameterBag.php",
+            "message_pattern": "/resolveValue expects array<array-key, array<array-key, mixed>\\|scalar>\\|scalar, but possibly different type /",
+            "verdict": "better",
+            "note": "Same issue; the expected type is now the template's declared bound `array<array|scalar>|scalar` instead of a widened `array|scalar` (e0c77e63b4, #16087)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyAssignment",
+            "file": "src/wp-admin/includes/class-wp-comments-list-table.php",
+            "message": "$num_comments of type mixed cannot be assigned to",
+            "verdict": "expected",
+            "note": "`$num_comments->$status = 10` with $num_comments mixed (6.21.4 already reports the same issue on `$num_comments->mine` line 297). e3fc8f4b9a / b1ff713085 / 73d4d32840 (7.31.0): a property write under a dynamic name that holds several literals (`foreach (['a','b'] as $k) $o->$k = ...`) is now checked like a named write. Snippet `/** @param array|object $api */ foreach (['version','author'] as $key) if (isset($api->$key)) $api->$key = 'x';`: 6.21.4/7.30.0 no assignment issue, 7.31.0 PossiblyInvalidPropertyAssignment; same family as the issue 6.21.4 already reports on the named write a few lines above."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidPropertyAssignment",
+            "file": "src/wp-admin/includes/plugin-install.php",
+            "message": "$api with possible non-object type 'array<array-key, mixed>' cannot treated as an object",
+            "verdict": "expected",
+            "note": "`$api->$key = wp_kses(...)` over a literal key list, $api array|object (6.21.4 already reports the same on `$api->sections[...]` line 586). e3fc8f4b9a / b1ff713085 / 73d4d32840 (7.31.0): a property write under a dynamic name that holds several literals (`foreach (['a','b'] as $k) $o->$k = ...`) is now checked like a named write. Snippet `/** @param array|object $api */ foreach (['version','author'] as $key) if (isset($api->$key)) $api->$key = 'x';`: 6.21.4/7.30.0 no assignment issue, 7.31.0 PossiblyInvalidPropertyAssignment; same family as the issue 6.21.4 already reports on the named write a few lines above."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/class-wp-http-cookie.php",
+            "message": "Unable to determine the type of this assignment",
+            "verdict": "expected",
+            "note": "`foreach (['name','value',...] as $field) if (isset($data[$field])) $this->$field = $data[$field];` with $data array<mixed>: the value written is mixed. e3fc8f4b9a / b1ff713085 / 73d4d32840 (7.31.0): a property write under a dynamic name that holds several literals (`foreach (['a','b'] as $k) $o->$k = ...`) is now checked like a named write. Snippet `/** @param array|object $api */ foreach (['version','author'] as $key) if (isset($api->$key)) $api->$key = 'x';`: 6.21.4/7.30.0 no assignment issue, 7.31.0 PossiblyInvalidPropertyAssignment; same family as the issue 6.21.4 already reports on the named write a few lines above. (snippet with `$this->$field = $data[$field]`: 7.31.0 MixedAssignment, 6.21.4/7.30.0 nothing)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/comment.php",
+            "message": "Argument 3 of wpdb::strip_invalid_text_for_column cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "`$commentdata[$field]` with $field one of four literal keys the shape doesn't list: e7e7337c40 / 33c648e658 (#16017, 7.31.0) read the value of the unlisted keys (mixed) instead of every value of the shape plus mixed, so 7.30.0's `cannot be WP_Error|int|mixed|string` (and its PossiblyInvalidArgument, now gone) becomes `cannot be mixed`. Snippet `/** @param array{a: int|string, b?: string, ...<string, mixed>} $d */ foreach (['x','y'] as $f) if (isset($d[$f])) strlen($d[$f]);`: 6.21.4 MixedArgument int|mixed|string, 7.30.0 same + InvalidScalarArgument, 7.31.0 MixedArgument `cannot be mixed` only. 6.21.4 reports nothing here only because it lost the @global type of $wpdb (MixedMethodCall, entry 1046)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message_pattern": "/^Cannot access value on variable \\$parsedFrame\\[\\$(reference_counter|RVA2channelcounter)\\]\\['(bytedeviation|channeltypeid)'\\] using offset value of '[a-z]+', expecting int$/",
+            "verdict": "fixed-false-positive",
+            "note": "ParseID3v2Frame(array &$parsedFrame) writes `$parsedFrame['data'] = substr(...)` then `$parsedFrame[$counter]['x'] = ...` with an int counter: an int key can't reach the string item 'data', yet 6.21.4 (and 7.x up to 7.30.0) read the union of every value (string offsets, `expecting int`). e7e7337c40 (#16017, 7.31.0) reads the value of the unlisted keys through a key the shape doesn't list. Snippet `/** @param array $p */ function a(array &$p, string $s): void { $p['data'] = substr((string) $p['data'], 10); $c = 0; while (strlen($s) > 0) { $p[$c]['dev'] = 1; $s = substr($s, 1); $c++; } }`: PossiblyInvalidArrayOffset in 6.21.4 and 7.30.0, gone in 7.31.0 (MixedArrayAssignment stays)."
         }
     ]
 }
