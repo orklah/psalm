@@ -48,4 +48,9 @@ return [
     15845 => [
         'linkGeneratorSends' => '/TaintFlowGraph::linkGeneratorSends/',
     ],
+    16256 => [
+        'containsFromTypeVariable' => '/::containsFromTypeVariable/',
+        'LoopAnalyzer::differ' => '/LoopAnalyzer::differ/',
+        'combineKeyedTypes' => '/TypeAnalyzer::combineKeyedTypes/',
+    ],
 ];
