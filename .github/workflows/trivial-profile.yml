@@ -81,7 +81,7 @@ jobs:
               t+=($(( (e - s) / 1000000 )))
             done
             sorted=$(printf '%s\n' "${t[@]}" | sort -n | tr '\n' ' ')
-            echo "| $label | $(printf '%s\n' "${t[@]}" | sort -n | sed -n 4p) | $sorted|" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $label | $(printf '%s\n' "${t[@]}" | sort -n | sed -n 4p) | $sorted|" | tee -a "$GITHUB_STEP_SUMMARY"
             tail -n 2 /tmp/out.txt
           }
           {
