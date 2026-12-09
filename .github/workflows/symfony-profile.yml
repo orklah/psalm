@@ -2,6 +2,7 @@ name: Profile Psalm on symfony
 
 # Runs vimeo/psalm (master by default) once on symfony/symfony under excimer, single-threaded, taint off,
 # with --debug-performance, and ranks the analysed files by CPU. Profiles, report and log go to the artifacts.
+# Job xhprof does the same run under xhprof (wall time and call count per function, with callers and callees).
 
 on:
   push:
@@ -24,6 +25,8 @@ permissions:
 env:
   PSALM_REF: ${{ inputs.psalm_ref || 'master' }}
   PROJECT_REF: ${{ inputs.project_ref || 'bf87b9fa8fb16095fe4293f9b32d961bdc44079d' }}
+  # The monorepo replaces its components with self.version: composer cannot guess it from a commit.
+  COMPOSER_ROOT_VERSION: 8.2.0
 
 defaults:
   run:
@@ -119,5 +122,79 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: symfony-profile
+          path: out
+          retention-days: 14
+
+  xhprof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          repository: symfony/symfony
+          ref: ${{ env.PROJECT_REF }}
+          path: project
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: xhprof, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        run: |
+          php -r 'var_dump(function_exists("xhprof_enable"));'
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          composer install --working-dir=project --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+          echo "Psalm $(git -C psalm rev-parse HEAD), project $(git -C project rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
+            project/psalm.xml > project/psalm-profile.xml
+          grep -n 'runTaintAnalysis' project/psalm-profile.xml
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cd project
+          rc=0
+          XHPROF_OUT="$GITHUB_WORKSPACE/out/xhprof.ser" /usr/bin/time -v \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/xhprof-prepend.php" \
+            ../psalm/psalm -c psalm-profile.xml --no-cache --no-progress --threads=1 \
+            --output-format=compact --memory-limit=12G > ../out/psalm.log 2> ../out/psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 40 ../out/psalm.stderr
+          tail -n 5 ../out/psalm.log
+
+      - name: Summarise
+        if: always()
+        run: |
+          if [ -s out/xhprof.ser ]; then
+            php -d memory_limit=-1 harness/snippets/xhprof-summary.php out/xhprof.ser out/xhprof.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: symfony-xhprof
           path: out
           retention-days: 14
