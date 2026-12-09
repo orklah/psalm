@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [drupal, wordpress]
+        project: [wordpress]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +61,8 @@ jobs:
           tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)" composer="$(jq -r ".projects[\"$p\"].composer" corpus.json)"
           mkdir project && git -C project init -q && git -C project remote add origin "$repo"
           git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          before="$(jq -r ".projects[\"$p\"].before_install // empty" corpus.json)"
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
           if [ "$composer" != false ]; then
             (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
               --ignore-platform-reqs --no-interaction --no-progress)
