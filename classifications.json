@@ -995,15 +995,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidOperand",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/ID3/module.tag.id3v2.php",
             "message": "Cannot access value on variable $info['id3v2']['comments'] using mixed offset",
@@ -10749,33 +10740,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Unable to determine the type of this assignment",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Cannot access array value on mixed variable $thisfile_id3v2",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/ID3/module.tag.id3v2.php",
             "message": "Cannot access array value on mixed variable $info['id3v2']",
@@ -12370,15 +12334,6 @@
             "project": "wordpress",
             "side": "changed",
             "type": "MixedArrayAccess",
-            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArrayAccess",
             "file": "src/wp-includes/ID3/module.audio-video.riff.php",
             "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
@@ -12426,15 +12381,6 @@
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/SimplePie/src/Parser.php",
             "message": "Cannot access value on variable (expression) using mixed offset",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/atomlib.php",
-            "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
             "note": "the message now names the expression instead of an empty variable name"
         },
@@ -15902,15 +15848,6 @@
             "type": "MissingReturnType",
             "file": "src/wp-includes/IXR/class-IXR-error.php",
             "message": "Method IXR_Error::getXml does not have a return type, expecting non-falsy-string",
-            "verdict": "better",
-            "note": "more precise inferred string type (non-empty/non-falsy) in the message"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingReturnType",
-            "file": "src/wp-includes/SimplePie/src/Misc.php",
-            "message": "Method SimplePie\\Misc::time_hms does not have a return type, expecting non-empty-string",
             "verdict": "better",
             "note": "more precise inferred string type (non-empty/non-falsy) in the message"
         },
@@ -23022,15 +22959,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler/Deprecation.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArrayOffset",
             "file": "src/Symfony/Bridge/PhpUnit/Legacy/SymfonyTestsListenerTrait.php",
             "message": "Cannot access value on variable (expression) using mixed offset",
@@ -24269,15 +24197,6 @@
             "message": "Argument 1 of iterator_to_array cannot be mixed, expecting iterable<mixed, mixed>",
             "verdict": "neutral",
             "note": "iterator_to_array parameter printed as iterable<mixed, mixed> (PHP 8.2 signature).",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "LessSpecificReturnStatement",
-            "file": "src/Symfony/Component/Messenger/Bridge/AmpSql/Transport/Connection.php",
-            "message": "The type 'non-empty-array<array-key, mixed>' is more general than the declared return type 'list<array<string, mixed>>' for Symfony\\Component\\Messenger\\Bridge\\AmpSql\\Transport\\Connection::findAvailableRows",
-            "verdict": "neutral",
-            "note": "Expected parameter type now non-empty-string (callmap/stub refinement, e.g. preg_match pattern); same issue.",
             "project": "symfony"
         },
         {
@@ -32557,15 +32476,6 @@
             "side": "new",
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/wp-admin/includes/misc.php",
-            "message": "Cannot access value on variable $tokens using a int<-2, max> offset, expecting int<0, max>",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-admin/includes/misc.php",
             "message": "Cannot access value on variable $tokens using a int<-1, max> offset, expecting int<0, max>",
             "verdict": "expected",
             "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
@@ -33935,24 +33845,6 @@
             "type": "ImmutableDependency",
             "file": "src/wp-includes/Requests/src/Utility/FilteredIterator.php",
             "message": "ArrayIterator is marked with @psalm-capabilities read-props|write-this-props, but WpOrg\\Requests\\Utility\\FilteredIterator is not",
-            "verdict": "expected",
-            "note": "purity capabilities (7.x @psalm-capabilities on ArrayIterator) and the 7.x ArrayIterator::__unserialize stub signature; FilteredIterator overrides those methods, new checks of 7.x."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "ImmutableDependency",
-            "file": "src/wp-includes/Requests/src/Utility/FilteredIterator.php",
-            "message": "ArrayIterator::__unserialize is read-props|write-this-props, but WpOrg\\Requests\\Utility\\FilteredIterator::__unserialize additionally requires write-props|read-globals|write-globals|write-refs|io|time",
-            "verdict": "expected",
-            "note": "purity capabilities (7.x @psalm-capabilities on ArrayIterator) and the 7.x ArrayIterator::__unserialize stub signature; FilteredIterator overrides those methods, new checks of 7.x."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MethodSignatureMustProvideReturnType",
-            "file": "src/wp-includes/Requests/src/Utility/FilteredIterator.php",
-            "message": "Method WpOrg\\Requests\\Utility\\FilteredIterator::__unserialize must have a return type signature",
             "verdict": "expected",
             "note": "purity capabilities (7.x @psalm-capabilities on ArrayIterator) and the 7.x ArrayIterator::__unserialize stub signature; FilteredIterator overrides those methods, new checks of 7.x."
         },
@@ -36551,15 +36443,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/functions.php",
-            "message": "Cannot access value on variable $zonen using a int<-1, max> offset, expecting int<0, max>",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/wp-includes/functions.wp-styles.php",
             "message": "Argument 1 of WP_Styles::do_items expects array<array-key, string>|false|string, but possibly different type array<array-key, mixed>|bool|non-empty-string provided",
@@ -39152,15 +39035,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "MissingReturnType",
-            "file": "src/wp-includes/Text/Diff/Engine/native.php",
-            "message": "Method Text_Diff_Engine_native::_shiftBoundaries does not have a return type, expecting never",
-            "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArrayAssignment",
             "file": "src/wp-includes/Text/Diff/Engine/native.php",
             "message": "Cannot access array value on mixed variable $changed[int<0, max>]",
@@ -39533,24 +39407,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-network-query.php",
             "message": "Argument 1 of WP_Network_Query::parse_orderby cannot be non-empty-mixed|string, expecting string",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "UndefinedMethod",
-            "file": "src/wp-includes/class-wp-oembed.php",
-            "message": "Method SimpleXMLElement::current is not defined for the analysed PHP version 7.2 (it was introduced in PHP 8.0); define a polyfill (symfony/polyfill-php80 ships some of the symbols of that version), or raise the analysed PHP version",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "UndefinedMethod",
-            "file": "src/wp-includes/class-wp-oembed.php",
-            "message": "Method SimpleXMLElement::key is not defined for the analysed PHP version 7.2 (it was introduced in PHP 8.0); define a polyfill (symfony/polyfill-php80 ships some of the symbols of that version), or raise the analysed PHP version",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -49071,14 +48927,6 @@
             "file": "src/Symfony/Component/Console/Helper/SymfonyQuestionHelper.php",
             "verdict": "true-positive",
             "note": "Choice values are Stringable|scalar."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "ArgumentTypeCoercion",
-            "file": "src/Symfony/Component/Console/Question/Question.php",
-            "verdict": "true-positive",
-            "note": "The autocompleter callback built here is not proven callable(string):list<string>."
         },
         {
             "project": "symfony",
@@ -67290,15 +67138,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Console/Helper/Helper.php",
-            "message": "Cannot access value on variable $timeFormats using a int<1, 5> offset, expecting int<0, 4>",
-            "verdict": "false-positive",
-            "note": "Old imprecision newly visible: `isset($timeFormats[$index + 1]) ? $timeFormats[$index + 1][0]` does not narrow a non-variable offset (6.21.4 reports InvalidArrayOffset on the same code with a local array, 7.28.0 PossiblyInvalidArrayOffset; snippet vd9-t05/e). 7.29.0 now types the static $timeFormats from its initializer (7d5dd0b385, #10770), so the access is no longer mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidOperand",
             "file": "src/Symfony/Component/Console/Helper/Helper.php",
             "message": "Cannot concatenate with a float|int",
@@ -68426,24 +68265,6 @@
         },
         {
             "project": "psl",
-            "side": "new",
-            "type": "InvalidReturnType",
-            "message_pattern": "/^The declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key, Tsv:.* is incorrect, got .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>.$/",
-            "verdict": "false-positive",
-            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it.",
-            "link": "https://github.com/vimeo/psalm/issues/16272"
-        },
-        {
-            "project": "psl",
-            "side": "new",
-            "type": "InvalidReturnStatement",
-            "message_pattern": "/^The inferred type .Psl\\\\Collection\\\\(Mutable)?Map<array-key, mixed>. does not match the declared return type .Psl\\\\Collection\\\\(Mutable)?Map<Tsk:fn-psl\\\\collection\\\\(mutable)?map::fromitems as array-key/",
-            "verdict": "false-positive",
-            "note": "fromItems(): `self::fromArray(iterator_to_array($items))` with `@param array<Tsk, Tsv> $items`: correct code. iterator_to_array() of an array gives array<array-key, mixed> in every version (IteratorToArrayReturnTypeProvider handles only TIterable/TNamedObject, not TArray; snippet vd11-v05-psl); 6c9709a1aa (#11475, 7.31.0: array-key no longer accepted for a template bounded by array-key) now reports it.",
-            "link": "https://github.com/vimeo/psalm/issues/16272"
-        },
-        {
-            "project": "psl",
             "side": "gone",
             "type": "MixedArgument",
             "text": "$v",
@@ -68654,6 +68475,528 @@
             "message_pattern": "/^Cannot access value on variable \\$parsedFrame\\[\\$(reference_counter|RVA2channelcounter)\\]\\['(bytedeviation|channeltypeid)'\\] using offset value of '[a-z]+', expecting int$/",
             "verdict": "fixed-false-positive",
             "note": "ParseID3v2Frame(array &$parsedFrame) writes `$parsedFrame['data'] = substr(...)` then `$parsedFrame[$counter]['x'] = ...` with an int counter: an int key can't reach the string item 'data', yet 6.21.4 (and 7.x up to 7.30.0) read the union of every value (string offsets, `expecting int`). e7e7337c40 (#16017, 7.31.0) reads the value of the unlisted keys through a key the shape doesn't list. Snippet `/** @param array $p */ function a(array &$p, string $s): void { $p['data'] = substr((string) $p['data'], 10); $c = 0; while (strlen($s) > 0) { $p[$c]['dev'] = 1; $s = substr($s, 1); $c++; } }`: PossiblyInvalidArrayOffset in 6.21.4 and 7.30.0, gone in 7.31.0 (MixedArrayAssignment stays)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/Mapping/Driver/DatabaseDriver.php",
+            "text": "$this->namespace",
+            "verdict": "expected",
+            "note": "`$this->namespace . $this->classNamesForTables[$t]`: ?string next to a mixed operand (mixed[] property) is now checked too (bd579c86a6, #15989); the same ?string concat on line 543 is reported by every version (snippet vd12-w01-misc: 6.21.4/7.31.0 only line 12, 7.32.0 lines 10 and 12)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Persisters/Entity/BasicEntityPersister.php",
+            "message": "Operand of type non-empty-list<array-key> is always truthy",
+            "verdict": "fixed-false-positive",
+            "note": "`array_keys($value, null, true)` with a filter value can return [] for a non-empty array; 609dd21a27 (#15860, closed) makes it list<array-key>, so `if ($nullKeys)` is no longer called always truthy (snippet: 6.21.4/7.31.0 report it, 7.32.0 not)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/UnitOfWork.php",
+            "text": "$this->em->getClassMetadata($obj::class)->reflClass->isUninitializedLazyObject($obj)",
+            "verdict": "expected",
+            "note": "ReflectionClass::isUninitializedLazyObject (PHP 8.4) at analysed PHP 8.1: still UndefinedMethod, but the call now takes the method's reflected return type bool (d6afce0537, PR #16238) instead of mixed, so the consequential MixedReturnStatement is gone (snippet vd12-w01-misc2: 6.21.4/7.31.0 report it, 7.32.0 not)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "MixedClone",
+            "message": "Cannot clone mixed",
+            "text": "clone $account",
+            "verdict": "true-positive",
+            "note": "`$account->setOriginal(clone $account)` with untyped $account: arguments of a call whose signature is unknown (method on mixed) are now all analysed (18818e76f5, #16191), so `clone` of mixed inside them is reported like elsewhere (snippet: 6.21.4/7.31.0 report MixedClone only outside the call args, 7.32.0 inside too)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "NullableReturnStatement",
+            "file": "core/lib/Drupal/Core/FileTransfer/FileTransfer.php",
+            "text": "$this->chroot",
+            "verdict": "true-positive",
+            "note": "__get() returns `$this->chroot` after `$this->setChroot()`; the magic property keeps its `@property string|false|null` type after the method call (2aefc18e1a, PR #16275) instead of mixed, and the `@return string|bool` doc indeed misses null (snippet: 6.21.4 MixedReturnStatement, 7.32.0 NullableReturnStatement)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Assert.php",
+            "text": "\\iterator_to_array($classes)",
+            "verdict": "fixed-false-positive",
+            "note": "iterator_to_array() of `array<class-string<T>>` now keeps the array's key/value types from PHP 8.2 on (5e09567368, e91754f4db, #15864), so implode() gets array<array-key, class-string> (project requires ^8.2; snippet: 6.21.4/7.31.0 report it, 7.32.0 not)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UndefinedClass",
+            "file": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+            "message_pattern": "/^Class, interface or enum named Intervention\\\\Image\\\\Encoders\\\\\\w+Encoder does not exist$/",
+            "verdict": "true-positive",
+            "note": "InterventionDriver.php:126-133 `new WebpEncoder($quality)` etc. inside a match passed to `$image->encode(...)` with $image mixed: intervention/image is not installed (both versions already report UndefinedClass Intervention\\Image\\Direction at lines 115-116). 7.32.0 analyses every argument of a call whose signature is unknown, not only a few node kinds (18818e76f5, PR #16322, fixes #16191), so the match arms are now analysed. Snippet temp/vd12-w02-laravel: 6.21.4/7.31.0 silent on `$mixed->encode(match ($f) { 'a' => new \\Nope\\A, ... })`, 7.32.0 UndefinedClass per arm."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Illuminate/View/Concerns/ManagesLayouts.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "ManagesLayouts.php:124 `$this->sections[$last] .= ob_get_clean()`: the left operand is mixed, and 7.32.0 checks the operand next to a mixed one (bd579c86a6, #15989). ob_get_clean() is false|string and both versions report the same issue when the other operand is typed. Snippet temp/vd12-w02-laravel: 6.21.4/7.31.0 only MixedOperand, 7.32.0 adds PossiblyFalseOperand."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Illuminate/Database/Query/Grammars/PostgresGrammar.php",
+            "message": "Cannot concatenate with a array<array-key, string>|string",
+            "verdict": "expected",
+            "note": "PostgresGrammar.php:821 `$quote.$attribute.$quote` with $quote mixed (func_get_arg) and $attribute = str_replace(..., mixed) typed array<array-key, string>|string: 7.32.0 checks the operand next to a mixed one (bd579c86a6, #15989). Consistent with the inferred type (the untyped closure param is a string at runtime, Psalm cannot know that). Snippet temp/vd12-w02-laravel: 6.21.4/7.31.0 only the two MixedOperand, 7.32.0 adds PossiblyInvalidOperand."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedArrayAccess",
+            "message_pattern": "/^Cannot access array value on mixed variable \\$self->semStack$/",
+            "verdict": "expected",
+            "note": "PR #16251 (6fcc0f1b9e, 7111dd3b70, 7.32.0): arithmetic offsets like $stackPos-(3-1) get a variable id, so a read of $self->semStack[$stackPos-(3-1)] right after the write $self->semStack[$stackPos-(3-1)][] = ... on the same line uses the remembered type (mixed|non-empty-list), as Psalm already did for $s[$k]; the MixedArrayAccess stays reported on the write. Snippet C:/IA/Psalm/temp/vd12-w03-php-parser."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedArrayOffset",
+            "message_pattern": "/^Cannot access value on variable \\$self->semStack using mixed offset$/",
+            "verdict": "expected",
+            "note": "Same cause as the gone MixedArrayAccess: PR #16251 (6fcc0f1b9e, 7111dd3b70) gives arithmetic offsets an id, so the read right after a write to the same $self->semStack[$stackPos-(n-1)] uses the remembered value; the write keeps its own issues."
+        },
+        {
+            "project": "php-parser",
+            "side": "changed",
+            "type": "MixedArrayAssignment",
+            "message_pattern": "/^Cannot access array value on mixed variable \\$self->semStack\\[\\(\\$stackPos-\\(\\d-\\d\\)\\)\\]$/",
+            "verdict": "better",
+            "note": "PR #16251 (6fcc0f1b9e, 7.32.0): an arithmetic offset now has an id, so the message names $self->semStack[($stackPos-(2-1))] instead of $self->semStack[mixed]."
+        },
+        {
+            "project": "php-parser",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "message_pattern": "/^Cannot fetch property on mixed var \\$self->semStack\\[\\(\\$stackPos-\\(\\d-\\d\\)\\)\\]$/",
+            "verdict": "better",
+            "note": "PR #16251 (6fcc0f1b9e, 7.32.0): the arithmetic-offset fetch now has an id, so 6.x's empty name ('mixed var ') becomes $self->semStack[($stackPos-(1-1))]."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Symfony/Component/HttpClient/Response/CurlResponse.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "`$info['debug'] .= stream_get_contents($debugBuffer)` with a mixed left operand: concatenation now checks the operand next to a mixed one (bd579c86a6, #15989); stream_get_contents() really returns false|string (snippet: 6.21.4/7.31.0 only MixedOperand, 7.32.0 adds PossiblyFalseOperand)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Cache/Adapter/ChainAdapter.php",
+            "message": "Unable to determine the type that $lastItem is being assigned to",
+            "verdict": "expected",
+            "note": "`(self::$syncItem)($lastItem ??= $item, ...)`: every argument of a call whose signature is unknown (a `Closure` property) is now analysed (18818e76f5, #16191); `static $lastItem;` is untyped, so the ??= result is mixed (snippet: 6.21.4/7.31.0 silent, 7.32.0 reports)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/HttpClient/AmpHttpClient.php",
+            "message": "Cannot access array value on mixed variable $options",
+            "verdict": "expected",
+            "note": "`$request->setProtocolVersions(match ((float) $options['http_version']) {...})` on a mixed $request (amp Request not installed): the match argument of a call with an unknown signature is now analysed (18818e76f5, #16191), so the read of mixed $options is reported like the other argument reads (lines 132-134) already were (snippet: 6.21.4/7.31.0 silent, 7.32.0 reports)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "message_pattern": "/^Cannot fetch property on mixed var \\$\\w+\\[\\([^\\]]*[-+*][^\\]]*\\)\\]/",
+            "verdict": "better",
+            "note": "Array fetches keyed by an arithmetic expression now have a variable id (6fcc0f1b9e / 7111dd3b70, PR #16251), so the message names `$tokens[($i+1)]` where 6.x/7.31.0 printed an empty name; same issue."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "message_pattern": "/^Cannot access array value on non-array variable \\$\\w+\\[\\([^\\]]*[-+*][^\\]]*\\)\\] of type /",
+            "verdict": "better",
+            "note": "Array fetches keyed by an arithmetic expression now have a variable id (6fcc0f1b9e / 7111dd3b70, PR #16251): `$fixedCode[($i-1)]` instead of `$fixedCode[mixed]`; same issue."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/Symfony/Component/Console/Question/Question.php",
+            "message": "Closure does not have a return type, expecting list<mixed>|mixed",
+            "verdict": "better",
+            "note": "`iterator_to_array($values, false)` on a bare Traversable narrowed from ?iterable is now list<mixed> instead of array<array-key, mixed> (iterator_to_array rework, d08a0e01e2 / 5e09567368, #15864; snippet: 6.21.4/7.31.0 array<array-key, mixed>, 7.32.0 list<mixed>); preserve_keys=false really gives a list."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-admin/includes/plugin-install.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-admin/includes/plugin.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-admin/themes.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/blocks/cover.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/class-phpass.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/class-wp-embed.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/class-wp-http.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/class-wp-post-type.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/formatting.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; here a false|string operand (substr/strrchr/ob_get_clean/sprintf on the analysed PHP 7.x, or a false|string variable) is concatenated with a mixed value (WordPress filter/translation results, undefined functions), which 6.21.4/7.31.0 skipped. Snippet vd12-w05-wordpress: `m() . substr($s, 2)` and `$o = m(); $o .= sprintf($s, $h);` report PossiblyFalseOperand only in 7.32.0, the same report as without the mixed operand."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/block-supports/typography.php",
+            "message": "Cannot concatenate with a float",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; `round(...) . $unit` with a mixed $unit/$font_size_unit now gets the same InvalidOperand \"Cannot concatenate with a float\" that `round($f, 2) . $s` gets in every version (snippet vd12-w05-wordpress: `round($f, 2) . m()` reported only by 7.32.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "Cannot concatenate with a float",
+            "verdict": "expected",
+            "note": "bd579c86a6 (#15989, PR #16244): a concatenation now checks the operand next to a mixed one; `round(...) . $unit` with a mixed $unit/$font_size_unit now gets the same InvalidOperand \"Cannot concatenate with a float\" that `round($f, 2) . $s` gets in every version (snippet vd12-w05-wordpress: `round($f, 2) . m()` reported only by 7.32.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/customize.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/user.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/post-template.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-menu-items-controller.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/nav-menu.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-search-controller.php",
+            "message_pattern": "/^Argument 2 of (array_map|array_intersect) cannot be mixed, expecting array<array-key, mixed>$/",
+            "verdict": "expected",
+            "note": "88e2ed44b4 (#16015): a mixed argument of a variadic parameter (array_map `...arrays` in the callmap, array_intersect `array ...$arrays`) is compared with the parameter type itself, so the result of a call Psalm cannot resolve here (WordPress functions reported UndefinedFunction in this run: wp_unslash, wp_parse_list, get_post_custom_values, wp_get_nav_menus; WP_Error|handler::get_subtypes()) now gets MixedArgument, as a non-variadic parameter (in_array) already did in 6.21.4. Snippet vd12-w05-wordpress: `function v(array ...$a)`; `v(undef_c())` reported only by 7.32.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-screen.php",
+            "message": "Argument 2 of in_array cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "18818e76f5 (#16191): every argument of a call whose signature is unknown is analysed, not only some node kinds; `checked( ! in_array( $x, $mixed, true ) )` / `disabled( ! current_user_can( $tax->cap->assign_terms ) )` with checked()/disabled() reported UndefinedFunction in this run now analyse the `!` expression, giving the same Mixed* issues as outside the call. Snippet vd12-w05-wordpress (`undef_a(in_array($s, $m, true))` reported in all versions; the `!` form was skipped before)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/options-permalink.php",
+            "message": "Argument 2 of in_array cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "18818e76f5 (#16191): every argument of a call whose signature is unknown is analysed, not only some node kinds; `checked( ! in_array( $x, $mixed, true ) )` / `disabled( ! current_user_can( $tax->cap->assign_terms ) )` with checked()/disabled() reported UndefinedFunction in this run now analyse the `!` expression, giving the same Mixed* issues as outside the call. Snippet vd12-w05-wordpress (`undef_a(in_array($s, $m, true))` reported in all versions; the `!` form was skipped before)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/template.php",
+            "message_pattern": "/^Cannot fetch property on mixed var \\$tax(->cap)?$/",
+            "verdict": "expected",
+            "note": "18818e76f5 (#16191): every argument of a call whose signature is unknown is analysed, not only some node kinds; `checked( ! in_array( $x, $mixed, true ) )` / `disabled( ! current_user_can( $tax->cap->assign_terms ) )` with checked()/disabled() reported UndefinedFunction in this run now analyse the `!` expression, giving the same Mixed* issues as outside the call. Snippet vd12-w05-wordpress (`undef_a(in_array($s, $m, true))` reported in all versions; the `!` form was skipped before)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/block-supports/background.php",
+            "text": "$updated_style",
+            "message": "Cannot concatenate with a string|true",
+            "verdict": "true-positive",
+            "note": "`$updated_style .= $styles['css']`: $updated_style comes from WP_HTML_Tag_Processor::get_attribute() (string|true|null; true for a bare `style` attribute), concatenated as \"1\". 6.x already reports the same on `.= ';'` 4 lines above. bd579c86a6 (#15989, 7.32.0): a concatenation now checks the operand next to a mixed one (6.21.4/7.31.0 skipped it); snippet `function f($n, $m) { /** @var numeric $n */ return $n . $m; }` → 7.32.0 only: InvalidOperand on $n beside MixedOperand on $m."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/block-supports/dimensions.php",
+            "text": "$updated_style",
+            "message": "Cannot concatenate with a string|true",
+            "verdict": "true-positive",
+            "note": "Same code as block-supports/background.php: get_attribute() can return true. bd579c86a6 (#15989, 7.32.0): a concatenation now checks the operand next to a mixed one (6.21.4/7.31.0 skipped it); snippet `function f($n, $m) { /** @var numeric $n */ return $n . $m; }` → 7.32.0 only: InvalidOperand on $n beside MixedOperand on $m."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/link-template.php",
+            "text": "$request",
+            "message": "Cannot concatenate with a possibly null array<array-key, string>|null|string",
+            "verdict": "expected",
+            "note": "`$base . $request` with $base mixed and $request a preg_replace() result (null on error); the PossiblyInvalidOperand at the same place is entry 7307. bd579c86a6 (#15989, 7.32.0): a concatenation now checks the operand next to a mixed one (6.21.4/7.31.0 skipped it); snippet `function f($n, $m) { /** @var numeric $n */ return $n . $m; }` → 7.32.0 only: InvalidOperand on $n beside MixedOperand on $m."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/functions.php",
+            "text": "$lc_filename",
+            "message": "Cannot concatenate with a non-empty-array<array-key, string>|non-falsy-string",
+            "verdict": "expected",
+            "note": "`$_dir . $lc_filename` with $_dir mixed, $lc_filename a preg_replace() on an untyped subject (array|string, see entry 7307). bd579c86a6 (#15989, 7.32.0): a concatenation now checks the operand next to a mixed one (6.21.4/7.31.0 skipped it); snippet `function f($n, $m) { /** @var numeric $n */ return $n . $m; }` → 7.32.0 only: InvalidOperand on $n beside MixedOperand on $m."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "text": "$spacing_scale['mediumStep']",
+            "message": "Cannot concatenate with a numeric",
+            "verdict": "expected",
+            "note": "`$spacing_scale['mediumStep'] . $unit` ($unit mixed). Psalm reports a float/numeric concatenation as InvalidOperand in 6.21.4 too (`/** @param numeric $n */ ... $n . 'px'` and cover.php `round(...) . '%'` → InvalidOperand in every version). bd579c86a6 (#15989, 7.32.0): a concatenation now checks the operand next to a mixed one (6.21.4/7.31.0 skipped it); snippet `function f($n, $m) { /** @var numeric $n */ return $n . $m; }` → 7.32.0 only: InvalidOperand on $n beside MixedOperand on $m."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-admin/update.php",
+            "text": "empty( $_GET['networkwide'] )",
+            "verdict": "expected",
+            "note": "Argument of the undefined function activate_plugin(). 18818e76f5 (#16191, 7.32.0): every argument of a call whose signature is unknown is analysed (before, only a few node kinds). Snippet `undefined_fn2('x', ! empty($_GET['networkwide']));` → RiskyTruthyFalsyComparison in 7.32.0 only."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "UnresolvableInclude",
+            "file": "src/wp-content/themes/twentytwentytwo/inc/block-patterns.php",
+            "text": "require $pattern_file",
+            "verdict": "expected",
+            "note": "`register_block_pattern(..., require $pattern_file)` with an undefined function and a mixed path. 18818e76f5 (#16191, 7.32.0): every argument of a call whose signature is unknown is analysed. Snippet `undefined_fn3('x', require $b);` → UnresolvableInclude in 7.32.0 only."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "text": "is_int(pow(2, 31))",
+            "verdict": "expected",
+            "note": "95ad6efc31 / e8d65ac436 (#16268, 7.32.0): a type check of a remembered call that always holds is reported (the diff tool prints 2147483648 as #). Psalm types pow(2, 31) as int (64-bit model); the code is a 32-bit platform check, so the report is right for Psalm's model only. Snippet `is_int(pow(2, 31))`: 6.21.4/7.31.0 nothing, 7.32.0 RedundantCondition."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-signup.php",
+            "text": "get_available_languages()",
+            "message": "Argument 2 of array_intersect_assoc cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "Mixed result of an undefined function passed to the variadic param of array_intersect_assoc(). 88e2ed44b4 (#16015, 7.32.0) compares an untyped argument of a variadic param per argument; 6.21.4/7.31.0 already reported the same for a non-variadic param (`in_array('a', undefined_fn())`) and for a mixed variable in the variadic param."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedMethod",
+            "file": "src/wp-includes/class-wp-oembed.php",
+            "message_pattern": "/^Method SimpleXMLElement::(current|key) is not defined for the analysed PHP version 7\\.2/",
+            "verdict": "fixed-false-positive",
+            "note": "`foreach ($xml as $key => $value)` over a SimpleXMLElement under PHP 7.2: PHP iterates it natively, without the Iterator methods added in 8.0. 37f2944417 (7.32.0) no longer dates the methods foreach calls implicitly."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MissingOverrideAttribute",
+            "file": "src/wp-includes/Requests/src/Utility/FilteredIterator.php",
+            "message": "Method WpOrg\\Requests\\Utility\\FilteredIterator::__unserialize should have the \"Override\" attribute",
+            "verdict": "fixed-false-positive",
+            "note": "ArrayIterator::__unserialize exists from PHP 7.4; WordPress is analysed as 7.2, so FilteredIterator::__unserialize overrides nothing. 0afd110663 / 6c11dc3da3 (7.32.0): a native method of a later PHP version imposes no override contract (also why entries 3945/3946 went stale)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-pclzip.php",
+            "message": "Argument 2 of explode cannot be mixed|string, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "`if (is_string($l[$i+1])) { $l[$i+1] = strtr($l[$i+1], ' ', ''); explode(',', $l[$i+1]); }`: 6fcc0f1b9e / 7111dd3b70 (7.32.0) narrow and keep offsets keyed by arithmetic expressions, so the value is string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/class-wpdb.php",
+            "text": "$split_query[ $key - 1 ]",
+            "message": "Cannot access array value on non-array variable $split_query of type false",
+            "verdict": "expected",
+            "note": "Second read of `$split_query[ $key - 1 ]` after the first one (line 1542, still reported). 6fcc0f1b9e / 7111dd3b70 (7.32.0) track offsets keyed by arithmetic expressions like plain-variable ones, which 6.21.4 also reports only once (`substr($q[$k], -1); echo $q[$k];`)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/blocks/cover.php",
+            "text": "$object_position",
+            "verdict": "fixed-false-positive",
+            "note": "`$p = isset(...) ? round(...) . '% ' . round(...) . '%' : null; if ($p)`: the string holds \"% \", never falsy. 82d180b65d (#15959, 7.32.0): a concatenation with a float is no longer lowercase, so it stays non-falsy-string instead of non-empty-lowercase-string."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArrayAssignment",
+            "message_pattern": "/^Cannot access array value on mixed variable \\S*\\[\\(\\$\\w+[-+]\\d+\\)\\]/",
+            "verdict": "neutral",
+            "note": "The id of an offset keyed by an arithmetic expression is now the expression (`$x[($i+1)]`) instead of its type (`$x[int<1, max>]`): 6fcc0f1b9e / 7111dd3b70 (7.32.0). Same issue."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MoreSpecificReturnType",
+            "file": "src/wp-includes/SimplePie/src/Cache/MySQL.php",
+            "message": "The declared return type 'int' for SimplePie\\Cache\\MySQL::mtime is more specific than the inferred return type 'scalar'",
+            "verdict": "better",
+            "note": "mtime() returns false or a truthy fetchColumn(); 6.x combined false|non-empty-scalar to non-empty-scalar, dropping false. cbd4354256 (#15928, 7.32.0) widens to scalar."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingReturnType",
+            "file": "src/wp-includes/SimplePie/src/Misc.php",
+            "message": "Method SimplePie\\Misc::time_hms does not have a return type, expecting non-falsy-string",
+            "verdict": "better",
+            "note": "time_hms() returns `$h . ':' . ...` built from floats; 82d180b65d / 936a47d5aa (7.32.0) keep it non-falsy-string (7.31.0: non-empty-string, 6.x: string). Replaces entry 1775."
         }
     ]
 }
