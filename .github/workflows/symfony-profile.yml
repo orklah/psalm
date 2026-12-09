@@ -1,0 +1,123 @@
+name: Profile Psalm on symfony
+
+# Runs vimeo/psalm (master by default) once on symfony/symfony under excimer, single-threaded, taint off,
+# with --debug-performance, and ranks the analysed files by CPU. Profiles, report and log go to the artifacts.
+
+on:
+  push:
+    paths:
+      - .github/workflows/symfony-profile.yml
+  workflow_dispatch:
+    inputs:
+      psalm_ref:
+        description: vimeo/psalm ref
+        required: false
+        type: string
+      project_ref:
+        description: symfony/symfony ref
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: ${{ inputs.psalm_ref || 'master' }}
+  PROJECT_REF: ${{ inputs.project_ref || 'bf87b9fa8fb16095fe4293f9b32d961bdc44079d' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          repository: symfony/symfony
+          ref: ${{ env.PROJECT_REF }}
+          path: project
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          composer install --working-dir=project --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+          echo "Psalm $(git -C psalm rev-parse HEAD), project $(git -C project rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
+            project/psalm.xml > project/psalm-profile.xml
+          grep -n 'runTaintAnalysis' project/psalm-profile.xml
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cd project
+          rc=0
+          EXCIMER_OUT="$GITHUB_WORKSPACE/out/full.collapsed" /usr/bin/time -v \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+            ../psalm/psalm -c psalm-profile.xml --no-cache --no-progress --threads=1 \
+            --output-format=compact --report=../out/report.json --memory-limit=12G \
+            --debug-performance=../out/profile.json > ../out/psalm.log 2> ../out/psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 40 ../out/psalm.stderr
+          tail -n 5 ../out/psalm.log
+
+      - name: Rank
+        if: always()
+        run: |
+          {
+            if [ -s out/profile.json ]; then
+              echo '## Top 50 analysed files by CPU'
+              echo
+              echo '| CPU (s) | File |'
+              echo '|---:|---|'
+              jq -r '[.files[] | select(.op == "analysis")] | group_by(.path)
+                  | map({path: .[0].path, us: (map(.cpu_us) | add)}) | sort_by(-.us) | .[:50][]
+                  | "| \(.us / 1e6 * 100 | round / 100) | \(.path) |"' out/profile.json
+              echo
+              echo '## Stages'
+              echo
+              jq -r '.stages[] | "- \(.name): \(.cpu_us / 1e6 * 100 | round / 100) s"' out/profile.json
+            fi
+            if [ -s out/full.collapsed ]; then
+              echo '## Excimer'
+              echo '```'
+              php harness/snippets/top.php out/full.collapsed | sed 's/Psalm.Internal.//g'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: symfony-profile
+          path: out
+          retention-days: 14
