@@ -1,0 +1,97 @@
+name: A/B cheaper hook timing under --debug-performance on symfony
+
+# orklah/psalm cheaper-hook-timing: Collector::timed() reads the clock and records the handler inline instead of
+# calling nowNs() twice and addHook(). Base (master) and head on symfony v8.2.0 on the same runner, single-threaded,
+# taint off, no cache, with --debug-performance: three timed rounds per side in alternating order (CPU = user + sys).
+
+on:
+  push:
+    paths:
+      - .github/workflows/timed-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: fb9ea7efee324307c33a01c25013a888011a4a3e
+  HEAD_REF: 660c27caa987308785bd06cb654449e6654aadc6
+  PROJECT_REF: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          repository: symfony/symfony
+          ref: ${{ env.PROJECT_REF }}
+          path: project
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in base head; do
+            composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+          sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
+            project/psalm.xml > project/psalm-profile.xml
+          grep -n 'runTaintAnalysis' project/psalm-profile.xml
+
+      - name: Timed rounds
+        run: |
+          mkdir -p out
+          run() { # side round
+            ( cd project && /usr/bin/time -f "$1 $2 %U %S %e %M" -a -o ../out/times.txt \
+              php ../psalm-$1/psalm -c psalm-profile.xml --no-cache --no-progress --threads=1 --debug-performance \
+              --output-format=compact --memory-limit=12G > ../out/$1-$2.log 2> ../out/$1-$2.err ) || true
+            tail -n 2 out/$1-$2.log
+          }
+          run base 1; run head 1
+          run head 2; run base 2
+          run base 3; run head 3
+          cat out/times.txt
+          awk '{ printf "%s %s cpu=%.2f wall=%.2f rss=%.0fMB\n", $1, $2, $3 + $4, $5, $6 / 1024 }' out/times.txt
+          awk '{ cpu[$1] += $3 + $4; n[$1]++ } END {
+            b = cpu["base"] / n["base"]; h = cpu["head"] / n["head"];
+            printf "Mean CPU: base %.2f s, head %.2f s, delta %+.2f%%\n", b, h, 100 * (h - b) / b }' out/times.txt
+          for f in out/base-*.log out/head-*.log; do echo "$f: $(tail -n 1 "$f")"; done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timed-ab
+          path: out
+          retention-days: 14
