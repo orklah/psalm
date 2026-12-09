@@ -67,7 +67,7 @@ jobs:
       - name: Install
         run: |
           composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
-          composer install --working-dir=project --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+          COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
           echo "Psalm $(git -C psalm rev-parse HEAD), project $(git -C project rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
             project/psalm.xml > project/psalm-profile.xml
