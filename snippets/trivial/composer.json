@@ -1,0 +1,7 @@
+{
+    "name": "probe/trivial",
+    "require": {},
+    "autoload": {
+        "files": []
+    }
+}

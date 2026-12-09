@@ -1,0 +1,178 @@
+name: Profile Psalm on a trivial file
+
+# Fixed cost of Psalm: runs vimeo/psalm (master by default) on a 8-line project (snippets/trivial).
+# Wall-time series (restart allowed or not, cache cold or warm, threads), then excimer profiles
+# (wall-clock and CPU, every process including forked children) and a --debug-performance run.
+
+on:
+  push:
+    paths:
+      - .github/workflows/trivial-profile.yml
+  workflow_dispatch:
+    inputs:
+      psalm_ref:
+        description: vimeo/psalm ref
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: ${{ inputs.psalm_ref || 'master' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  trivial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress --classmap-authoritative
+          composer dump-autoload --working-dir=harness/snippets/trivial
+          {
+            echo "Psalm $(git -C psalm rev-parse HEAD), $(php -r 'echo PHP_VERSION;'), $(nproc) CPUs"
+            echo
+            echo '```'
+            php -i | grep -E '^(opcache\.(enable|enable_cli|jit|file_cache) |memory_limit|xdebug)' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wall-time series
+        run: |
+          cd harness/snippets/trivial
+          P="$GITHUB_WORKSPACE/psalm/psalm"
+          # The settings PsalmRestarter requires (JIT off by default): with them and PSALM_ALLOW_XDEBUG=1 there is no restart.
+          OPC=(-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
+               -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64 -d opcache.optimization_level=0x7FFEBFFF
+               -d opcache.preload= -d opcache.log_verbosity_level=0 -d opcache.save_comments=1 -d opcache.restrict_api= -d opcache.jit=off)
+          series() { # label cmd...
+            local label=$1; shift
+            local t=()
+            "$@" > /dev/null 2>&1 || true # warm the OS file cache
+            for i in 1 2 3 4 5 6 7; do
+              s=$(date +%s%N); "$@" > /tmp/out.txt 2>&1 || true; e=$(date +%s%N)
+              t+=($(( (e - s) / 1000000 )))
+            done
+            sorted=$(printf '%s\n' "${t[@]}" | sort -n | tr '\n' ' ')
+            echo "| $label | $(printf '%s\n' "${t[@]}" | sort -n | sed -n 4p) | $sorted|" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 2 /tmp/out.txt
+          }
+          {
+            echo '## Wall time (ms, 7 runs)'
+            echo
+            echo '| Run | median | all (sorted) |'
+            echo '|---|---:|---|'
+          } >> "$GITHUB_STEP_SUMMARY"
+          series 'php -r "" (no opcache flags)' php -r ''
+          series 'php -r "" (opcache flags)' php "${OPC[@]}" -r ''
+          series 'psalm --version (restart allowed)' php "$P" --version
+          series 'psalm --version (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --version
+          series 'psalm --no-cache (as a user runs it: restart)' php "$P" --no-cache --no-progress
+          series 'psalm --no-cache (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-cache --no-progress
+          series 'psalm --no-cache --threads=1 (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-cache --no-progress --threads=1
+          series 'psalm warm cache (restart)' php "$P" --no-progress
+          series 'psalm warm cache (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-progress
+          series 'psalm warm cache --threads=1 (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-progress --threads=1
+          series 'psalm --no-cache, opcache disabled (no restart)' env PSALM_ALLOW_XDEBUG=1 php -d opcache.enable_cli=0 "$P" --no-cache --no-progress
+          echo
+          php "$P" --no-cache --no-progress || true
+
+      - name: Profiles
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cd harness/snippets/trivial
+          P="$GITHUB_WORKSPACE/psalm/psalm"
+          OPC=(-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
+               -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64 -d opcache.optimization_level=0x7FFEBFFF
+               -d opcache.preload= -d opcache.log_verbosity_level=0 -d opcache.save_comments=1 -d opcache.restrict_api= -d opcache.jit=off)
+          prof() { # name event psalm-args...
+            local name=$1 event=$2; shift 2
+            local best=
+            # 5 runs, keep the profile of the median-duration one
+            for i in 1 2 3 4 5; do
+              rm -f "$GITHUB_WORKSPACE/out/tmp.$i".*
+              EXCIMER_OUT="$GITHUB_WORKSPACE/out/tmp.$i" EXCIMER_EVENT=$event \
+                php "${OPC[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/trivial-prepend.php" \
+                "$P" --no-progress "$@" > "$GITHUB_WORKSPACE/out/$name.log" 2>&1 || true
+            done
+            local med
+            med=$(for i in 1 2 3 4 5; do echo "$(tail -n 1 "$GITHUB_WORKSPACE/out/tmp.$i.pids" | awk '{print $2}') $i"; done | sort -n | sed -n 3p | awk '{print $2}')
+            for f in "$GITHUB_WORKSPACE/out/tmp.$med".*; do mv "$f" "${f/tmp.$med/$name}"; done
+            rm -f "$GITHUB_WORKSPACE/out/tmp".*
+            # the last line of .pids is the parent (it exits last)
+            local main
+            main=$(tail -n 1 "$GITHUB_WORKSPACE/out/$name.pids" | awk '{print $1}')
+            {
+              echo "## $name ($event)"
+              echo
+              echo 'Processes (pid, duration):'
+              echo '```'
+              cat "$GITHUB_WORKSPACE/out/$name.pids"
+              echo '```'
+              echo '<details><summary>main process tree</summary>'
+              echo
+              echo '```'
+              php "$GITHUB_WORKSPACE/harness/snippets/tree.php" "$GITHUB_WORKSPACE/out/$name.$main.collapsed" 0.5 60
+              echo '```'
+              echo '</details>'
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          prof nocache-real real --no-cache
+          prof nocache-cpu cpu --no-cache
+          prof nocache-t1-real real --no-cache --threads=1
+          php "${OPC[@]}" "$P" --no-progress > /dev/null 2>&1 || true
+          prof warm-real real
+          prof warm-cpu cpu
+
+      - name: Debug performance
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          cd harness/snippets/trivial
+          php -d opcache.enable_cli=1 -d opcache.jit=off "$GITHUB_WORKSPACE/psalm/psalm" --no-cache --no-progress \
+            --debug-performance="$GITHUB_WORKSPACE/out/debug-performance.json" > /dev/null 2>&1 || true
+          php "$GITHUB_WORKSPACE/psalm/psalm" --no-cache --no-progress --debug --threads=1 > "$GITHUB_WORKSPACE/out/debug.log" 2>&1 || true
+          {
+            echo '## --debug-performance stages'
+            echo '```'
+            jq -r '.stages[]? | "\(.name): \(.cpu_us / 1000 | round) ms cpu"' "$GITHUB_WORKSPACE/out/debug-performance.json" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivial-profile
+          path: out
+          retention-days: 14
