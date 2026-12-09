@@ -32,7 +32,9 @@ foreach ($raw as $key => $m) {
         if ($p !== $c) {
             $edges[$p][$c] ??= ['ct' => 0, 'wt' => 0];
             $edges[$p][$c]['ct'] += $m['ct'];
-            $edges[$p][$c]['wt'] += $m['wt'];
+            if ($c === $child) {
+                $edges[$p][$c]['wt'] += $m['wt'];
+            }
         }
     }
 }
