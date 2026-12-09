@@ -103,6 +103,10 @@ jobs:
           series 'psalm --no-cache, opcache disabled (no restart)' env PSALM_ALLOW_XDEBUG=1 php -d opcache.enable_cli=0 "$P" --no-cache --no-progress
           series 'psalm --no-cache --threads=1, opcache disabled (no restart)' env PSALM_ALLOW_XDEBUG=1 php -d opcache.enable_cli=0 "$P" --no-cache --no-progress --threads=1
           series 'psalm --no-cache --threads=1 (restart)' php "$P" --no-cache --no-progress --threads=1
+          series 'php -r "" (opcache flags, memory_consumption=320)' php "${OPC[@]}" -d opcache.memory_consumption=320 -r ''
+          series 'psalm --no-cache, memory_consumption=320 (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.memory_consumption=320 "$P" --no-cache --no-progress
+          series 'psalm --no-cache --threads=1, memory_consumption=320 (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.memory_consumption=320 "$P" --no-cache --no-progress --threads=1
+          series 'psalm --no-cache (restart, opcache settings already right in the parent)' php "${OPC[@]}" -d opcache.memory_consumption=320 "$P" --no-cache --no-progress
           mkdir -p /tmp/opc
           series 'psalm --no-cache --threads=1, opcache.file_cache warm (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.file_cache=/tmp/opc "$P" --no-cache --no-progress --threads=1
           series 'psalm --no-cache, opcache.file_cache warm (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.file_cache=/tmp/opc "$P" --no-cache --no-progress
