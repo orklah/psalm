@@ -101,6 +101,11 @@ jobs:
           series 'psalm warm cache (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-progress
           series 'psalm warm cache --threads=1 (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" "$P" --no-progress --threads=1
           series 'psalm --no-cache, opcache disabled (no restart)' env PSALM_ALLOW_XDEBUG=1 php -d opcache.enable_cli=0 "$P" --no-cache --no-progress
+          series 'psalm --no-cache --threads=1, opcache disabled (no restart)' env PSALM_ALLOW_XDEBUG=1 php -d opcache.enable_cli=0 "$P" --no-cache --no-progress --threads=1
+          series 'psalm --no-cache --threads=1 (restart)' php "$P" --no-cache --no-progress --threads=1
+          mkdir -p /tmp/opc
+          series 'psalm --no-cache --threads=1, opcache.file_cache warm (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.file_cache=/tmp/opc "$P" --no-cache --no-progress --threads=1
+          series 'psalm --no-cache, opcache.file_cache warm (no restart)' env PSALM_ALLOW_XDEBUG=1 php "${OPC[@]}" -d opcache.file_cache=/tmp/opc "$P" --no-cache --no-progress
           echo
           php "$P" --no-cache --no-progress || true
 
@@ -153,6 +158,15 @@ jobs:
           php "${OPC[@]}" "$P" --no-progress > /dev/null 2>&1 || true
           prof warm-real real
           prof warm-cpu cpu
+
+      - name: Profile with restart
+        run: |
+          cd harness/snippets/trivial
+          # parent and restarted child each write their own profile
+          EXCIMER_OUT="$GITHUB_WORKSPACE/out/restart-real" EXCIMER_EVENT=real \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/trivial-prepend.php" \
+            "$GITHUB_WORKSPACE/psalm/psalm" --no-cache --no-progress > /dev/null 2>&1 || true
+          cat "$GITHUB_WORKSPACE/out/restart-real.pids"
 
       - name: Debug performance
         env:
