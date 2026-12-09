@@ -1,0 +1,98 @@
+name: Passes probe (drupal buildOptionsForm, wordpress getID3 loops)
+
+# Psalm master, patched by snippets/passes-apply.php to log each pass over the function-likes of PROBE_IDS with its
+# context flags and call stack, run once per project like the perf corpus (single-threaded, no cache) with
+# --debug-performance, for the passes per statement and function-like. Probe log, profile and logs go to the artifacts.
+
+on:
+  push:
+    paths:
+      - .github/workflows/passes-probe.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: master
+  PROBE_IDS: drupal\views\plugin\views\field\fieldpluginbase::buildoptionsform,drupal\views\plugin\views\display\displaypluginbase::buildoptionsform,drupal\user\form\userpermissionsform::buildform,getid3_matroska::parseebml,getid3_asf::analyze,getid3_quicktime::quicktimeparseatom
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, wordpress]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          php harness/snippets/passes-apply.php psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          repo="$(jq -r ".projects[\"$p\"].repo" corpus.json)" ref="$(jq -r ".projects[\"$p\"].ref" corpus.json)"
+          tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)" composer="$(jq -r ".projects[\"$p\"].composer" corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ "$composer" != false ]; then
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins \
+            > project/psalm-perf.xml
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          echo "Psalm $(git -C psalm rev-parse HEAD), $p $ref"
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          rc=0
+          (cd project && PROBE_OUT="$GITHUB_WORKSPACE/out/probe.jsonl" /usr/bin/time -v -o ../out/time.txt \
+            php -d memory_limit=-1 "${flags[@]}" \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+            --output-format=compact --memory-limit=12G \
+            --debug-performance=../out/profile.json) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
+          echo "exit code $rc"
+          tail -n 5 out/psalm.stderr
+          grep -a 'Checks took' out/psalm.log || tail -n 5 out/psalm.log
+          wc -l out/probe.jsonl || true
+          jq -r '.id + " init=" + (.init|tostring) + " nonpriv=" + (.nonpriv|tostring) + " mut=" + (.mut|tostring)' out/probe.jsonl | sort | uniq -c || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: passes-${{ matrix.project }}
+          path: out
+          retention-days: 14
