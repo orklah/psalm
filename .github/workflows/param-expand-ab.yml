@@ -17,7 +17,7 @@ permissions:
 
 env:
   BASE_REF: 0e173a98d66256012d081eedcae83cbe22948153
-  HEAD_REF: 33073b9bfd342ca87b5a0ea9f3239cc473d31327
+  HEAD_REF: cd6056316b5b100f1cbd840f21befe01cbe12d63
   SYMFONY_REF: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
   PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
   COMPOSER_ROOT_VERSION: dev-master
@@ -31,7 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [symfony, phpstan]
+        # phpstan: run 48644302728 (head 33073b9bfd, same behaviour)
+        project: [symfony]
         mode: [probe, ab]
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -101,6 +102,8 @@ jobs:
             php -l psalm-head/src/Psalm/Internal/Type/TypeExpander.php
           fi
           if [ "${{ matrix.project }}" = symfony ]; then
+            # as bin/perf/corpus.yml: predis is dev-only, and every version allowed is blocked by security advisories
+            composer remove --working-dir=project --dev predis/predis --no-update --no-interaction --no-scripts --no-plugins
             COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins \
               --no-interaction --no-progress --ignore-platform-reqs
             sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' \
