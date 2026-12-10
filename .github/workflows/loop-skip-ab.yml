@@ -1,0 +1,139 @@
+name: Loop pass skip A/B (vimeo/psalm#16640)
+
+# PR 16640 head against its merge-base with master, on symfony (pinned like the perf corpus) and phpstan-src:
+# single-threaded, no cache, base and head interleaved 3 times each on the same runner. Prints wall and user CPU of
+# each run, the medians, and the issue differences between base and head.
+
+on:
+  push:
+    paths:
+      - .github/workflows/loop-skip-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  PR: "16640"
+  PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [symfony, phpstan]
+    steps:
+      - name: Base and head
+        run: |
+          git clone -q https://github.com/vimeo/psalm psalm
+          cd psalm
+          git fetch --no-tags -q origin "refs/pull/$PR/head"
+          head=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base origin/master "$head")
+          git worktree add -q --detach ../psalm-base "$base"
+          git worktree add -q --detach ../psalm-head "$head"
+          echo "base $base, head $head"
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          p='${{ matrix.project }}'
+          if [ "$p" = phpstan ]; then
+            git clone -q https://github.com/phpstan/phpstan-src project
+            git -C project -c advice.detachedHead=false checkout -q "$PHPSTAN_REF"
+            composer install --working-dir=project --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+            cat > project/psalm-perf.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm errorLevel="1" resolveFromConfigFile="true" findUnusedCode="false" findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false" runTaintAnalysis="false" phpVersion="8.2"
+              xmlns="https://getpsalm.org/schema/config">
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles><directory name="vendor"/></ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+          else
+            repo="$(jq -r ".projects[\"$p\"].repo" corpus.json)" ref="$(jq -r ".projects[\"$p\"].ref" corpus.json)"
+            tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)"
+            mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+            git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+            # require-dev is not installed (--no-dev) but still resolved: a security advisory on one of them blocks the update
+            jq 'del(.["require-dev"])' project/composer.json > composer.tmp && mv composer.tmp project/composer.json
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins \
+              > project/psalm-perf.xml
+          fi
+
+      - name: Measure
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          for rep in 1 2 3; do
+            for side in base head; do
+              rc=0
+              (cd project && /usr/bin/time -f "%e %U %M" -o "../out/$side-$rep.time" \
+                php -d memory_limit=-1 "${flags[@]}" \
+                "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline \
+                --threads=1 --output-format=compact --report="../out/$side-$rep.json" --memory-limit=12G) \
+                > "out/$side-$rep.log" 2> "out/$side-$rep.stderr" < /dev/null || rc=$?
+              echo "$side rep $rep: exit $rc, wall/user s, max KB: $(cat "out/$side-$rep.time" | tail -n 1)"
+            done
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          php -r '
+            $dir = "out";
+            foreach (["base", "head"] as $side) {
+              $w = $u = [];
+              foreach (glob("$dir/$side-*.time") as $f) {
+                [$wall, $user] = explode(" ", trim((string) array_slice(file($f), -1)[0]));
+                $w[] = (float) $wall; $u[] = (float) $user;
+              }
+              sort($w); sort($u);
+              $med[$side] = [$w[intdiv(count($w), 2)] ?? 0, $u[intdiv(count($u), 2)] ?? 0];
+              printf("%s: wall %s, user %s (median wall %.1f s, user %.1f s)\n", $side, implode(" ", $w), implode(" ", $u), ...$med[$side]);
+            }
+            printf("head vs base: wall %+.2f%%, user %+.2f%%\n",
+              100 * ($med["head"][0] - $med["base"][0]) / $med["base"][0], 100 * ($med["head"][1] - $med["base"][1]) / $med["base"][1]);
+            $key = fn(array $i): string => "{$i["file_name"]}:{$i["line_from"]}:{$i["column_from"]} {$i["type"]} {$i["message"]}";
+            foreach (["base", "head"] as $side) {
+              $iss[$side] = array_count_values(array_map($key, json_decode((string) file_get_contents("$dir/$side-1.json"), true) ?: []));
+            }
+            $diff = 0;
+            foreach ($iss["base"] + $iss["head"] as $k => $_) {
+              $d = ($iss["head"][$k] ?? 0) - ($iss["base"][$k] ?? 0);
+              if ($d) { $diff++; if ($diff <= 100) printf("%+d %s\n", $d, $k); }
+            }
+            printf("issues base %d, head %d, differences %d\n", array_sum($iss["base"]), array_sum($iss["head"]), $diff);
+          ' | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loop-skip-ab-${{ matrix.project }}
+          path: out/*.time
+          retention-days: 14
