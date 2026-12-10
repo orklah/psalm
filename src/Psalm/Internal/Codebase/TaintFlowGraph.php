@@ -2432,8 +2432,14 @@ final class TaintFlowGraph extends DataFlowGraph
         // stack id => specialization key => the id of the stack with that call entered last
         $stack_children = [];
 
+        $gs_on = getenv("PSALM_TAINT_STATS") !== false && getenv("PSALM_TAINT_STATS") !== "";
+        $gs = ["sends" => count($this->generator_sends), "reaching" => count($reaching), "per_send" => []];
+        $gs_t0 = hrtime(true);
         foreach ($this->generator_sends as $send_id => $generator_ids) {
             ksort($generator_ids);
+            $gs_pops = 0;
+            $gs_links = 0;
+            $gs_t = hrtime(true);
 
             $send_node = $this->table->decode($send_id, $this->nodes[$send_id]);
 
@@ -2456,10 +2462,12 @@ final class TaintFlowGraph extends DataFlowGraph
             while ($queue) {
                 [$id, $stack] = array_pop($queue);
                 $searched[$id] = true;
+                $gs_pops++;
 
                 [$unspecialized_id, $specialization_key] = $split[$id] ??= self::splitSpecializedId($id);
 
                 if (isset($this->generator_sent_nodes[$unspecialized_id])) {
+                    $gs_links++;
                     $new_predecessors = $this->linkGeneratorSend(
                         $reverse,
                         $send_node,
@@ -2550,6 +2558,16 @@ final class TaintFlowGraph extends DataFlowGraph
                     $queue[] = [$from_id, $from_stack];
                 }
             }
+            if ($gs_on) {
+                $gs["per_send"][] = [$gs_pops, count($searched), $gs_links, count($generator_ids), (hrtime(true) - $gs_t) / 1e9, $send_id];
+            }
+        }
+        if ($gs_on) {
+            $gs["seconds"] = (hrtime(true) - $gs_t0) / 1e9;
+            $gs["pops_total"] = array_sum(array_column($gs["per_send"], 0));
+            usort($gs["per_send"], fn($a, $b) => $b[0] <=> $a[0]);
+            $gs["per_send"] = array_slice($gs["per_send"], 0, 60);
+            file_put_contents(getenv("PSALM_TAINT_STATS") . ".gen.json", json_encode($gs, JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));
         }
     }
 
