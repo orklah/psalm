@@ -1029,6 +1029,18 @@ final class TaintFlowResolution
      */
     private array $reported_flows = [];
 
+    private bool $st_on = false;
+    /** @var array<int, int> */
+    private array $st_walks = [];
+    /** @var array<string, int> */
+    private array $st_cap = [];
+    /** @var array<string, array<int, true>> */
+    private array $st_cap_callers = [];
+    /** @var array<string, int> */
+    private array $st_conv_calls = [];
+    /** @var array<string, mixed> */
+    private array $st = [];
+
     /**
      * @param array<string, array<string, Path>> $forward_edges
      * @param array<string, string|DataFlowNode> $nodes rows of $table
@@ -1072,7 +1084,10 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        $this->st_on = getenv('PSALM_TAINT_STATS') !== false && getenv('PSALM_TAINT_STATS') !== '';
+        $st_t0 = hrtime(true);
         $sink_reachable = $this->prepareGraph();
+        $st_t1 = hrtime(true);
 
         $sources = $this->sources;
         ksort($sources);
@@ -1122,34 +1137,56 @@ final class TaintFlowResolution
             }
         }
 
+        $st_t2 = hrtime(true);
+        if ($this->st_on) {
+            $this->st['seconds'] = ['prepare' => ($st_t1 - $st_t0) / 1e9, 'walk' => ($st_t2 - $st_t1) / 1e9];
+            $this->st['memory_after_walk'] = memory_get_usage();
+            $this->st['peak_after_walk'] = memory_get_peak_usage();
+            $this->collectStats();
+        }
+
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
-        $this->forward_edges = [];
-        $this->observable_depths = [];
-        $this->taint_adding_reachable = [];
-        $this->state_ids = [];
-        $this->state_copies = [];
-        $this->entry_ids = [];
-        $this->entry_facts = [];
-        $this->entry_callers = [];
-        $this->entry_copy_versions = [];
-        $this->entry_taint_dependents = [];
-        $this->entry_sinks = [];
-        $this->entry_sink_callers = [];
-        $this->entry_exits = [];
-        $this->entry_filters = [];
-        $this->entry_class_filters = [];
-        $this->entry_class_dependents = [];
-        $this->entry_site_taints = [];
-        $this->entry_leaving_states = [];
-        $this->entry_caller_contexts = [];
-        $this->link_ids = [];
-        $this->open_assignments = [];
-        $this->convergence_open_assignments = [];
-        $this->call_entries_reaching = [];
-        $this->reported_pointers = [];
+        foreach ([
+            'forward_edges', 'observable_depths', 'taint_adding_reachable', 'state_ids', 'state_copies', 'entry_ids',
+            'entry_facts', 'entry_callers', 'entry_copy_versions', 'entry_taint_dependents', 'entry_sinks',
+            'entry_sink_callers', 'entry_exits', 'entry_filters', 'entry_class_filters', 'entry_class_dependents',
+            'entry_site_taints', 'entry_leaving_states', 'entry_caller_contexts', 'link_ids', 'open_assignments',
+            'convergence_open_assignments', 'call_entries_reaching', 'reported_pointers',
+        ] as $st_name) {
+            $st_m = memory_get_usage();
+            $this->$st_name = [];
+            if ($this->st_on) {
+                $this->st['freed_after_walk'][$st_name] = $st_m - memory_get_usage();
+            }
+        }
 
+        $st_t3 = hrtime(true);
         $this->reportFlows();
+
+        if ($this->st_on) {
+            $this->st['seconds']['report'] = (hrtime(true) - $st_t3) / 1e9;
+            $this->st['flows'] = count($this->flows);
+            foreach ((new \ReflectionObject($this))->getProperties() as $st_prop) {
+                $st_name = $st_prop->getName();
+                if (str_starts_with($st_name, 'st') && ($st_name === 'st' || str_starts_with($st_name, 'st_'))
+                    && !str_starts_with($st_name, 'state_')
+                ) {
+                    continue;
+                }
+                if ($st_prop->isReadOnly() || !is_array($this->$st_name) || $this->$st_name === []) {
+                    continue;
+                }
+                $st_m = memory_get_usage();
+                $st_count = count($this->$st_name);
+                $this->$st_name = [];
+                $this->st['freed_after_report'][$st_name] = [$st_m - memory_get_usage(), $st_count];
+            }
+            file_put_contents(
+                (string) getenv('PSALM_TAINT_STATS'),
+                json_encode($this->st, JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE),
+            );
+        }
     }
 
     /**
@@ -2365,6 +2402,10 @@ final class TaintFlowResolution
      */
     private function walk(int $state): void
     {
+        if ($this->st_on) {
+            $this->st_walks[$state] = ($this->st_walks[$state] ?? 0) + 1;
+        }
+
         $id = $this->state_nodes[$state];
         $context = (($this->state_keys[$state] >> 32) - 1);
 
@@ -2914,6 +2955,10 @@ final class TaintFlowResolution
      */
     private function enterConvergence(int $caller, string $id): void
     {
+        if ($this->st_on) {
+            $this->st_conv_calls[$id] = ($this->st_conv_calls[$id] ?? 0) + 1;
+        }
+
         $this->addEntryCaller(
             $this->getEntry(
                 $id,
@@ -2969,6 +3014,10 @@ final class TaintFlowResolution
         if (!isset($this->convergence_open_assignments[$id][$open_assignments])) {
             if (count($this->convergence_open_assignments[$id] ?? []) >= self::MAX_CONVERGENCE_KEYS) {
                 Perf\Collector::cap('taint.convergence_keys');
+                if ($this->st_on) {
+                    $this->st_cap[$id] = ($this->st_cap[$id] ?? 0) + 1;
+                    $this->st_cap_callers[$id][$caller] = true;
+                }
 
                 return self::CALL_OPEN_ASSIGNMENTS;
             }
@@ -5646,5 +5695,235 @@ final class TaintFlowResolution
     private function getLaterReachSequence(int $state, int $index): int
     {
         return $this->later_reaches[$state][$index * self::LATER_REACH_SIZE + 3];
+    }
+    private function describeOpenAssignments(int $open_assignments): string
+    {
+        $oa = $this->open_assignments[$open_assignments] ?? null;
+        if ($oa === null) {
+            return '?';
+        }
+        [$made, $closed] = $oa;
+        $parts = [];
+        foreach ($made as $family => $list) {
+            $names = [];
+            foreach ($list as $pt) {
+                $names[] = $pt >= 0 ? ($this->path_types[$pt] ?? (string) $pt) : 'putback' . $pt;
+            }
+            $parts[] = 'f' . $family . '[' . implode(',', $names) . ']c' . ($closed[$family] ?? '-');
+        }
+
+        return implode(' ', $parts) . ' slot' . ($this->open_assignment_slots[$open_assignments] ?? '?');
+    }
+
+    private function entryLabel(int $entry): string
+    {
+        if ($entry === -1) {
+            return 'outside';
+        }
+        $base = $this->entry_bases[$entry];
+        $kind = $this->entry_kinds[$base] === self::ENTRY_CALL ? 'call' : 'conv';
+
+        return ($base === $entry ? $kind : 'filter-of-' . $kind) . ' ' . $this->entry_nodes[$entry];
+    }
+
+    private function collectStats(): void
+    {
+        $top = 40;
+        $st = &$this->st;
+        $states = count($this->state_nodes);
+        $st['states'] = $states;
+        $st['nodes_with_states'] = count($this->state_ids);
+        $st['entries'] = count($this->entry_nodes);
+        $kinds = ['call' => 0, 'conv' => 0, 'filter' => 0];
+        foreach ($this->entry_bases as $entry => $base) {
+            if ($base !== $entry) {
+                $kinds['filter']++;
+            } elseif ($this->entry_kinds[$entry] === self::ENTRY_CALL) {
+                $kinds['call']++;
+            } else {
+                $kinds['conv']++;
+            }
+        }
+        $st['entry_kinds'] = $kinds;
+        $st['open_assignments'] = count($this->open_assignments);
+        $st['links'] = count($this->links);
+        $later = 0;
+        foreach ($this->later_reaches as $l) {
+            $later += count($l);
+        }
+        $st['later_reach_records'] = intdiv($later, 6);
+
+        $walks_total = 0;
+        $hist = ['0' => 0, '1' => 0, '2' => 0, '3-4' => 0, '5-8' => 0, '9-16' => 0, '17-64' => 0, '65+' => 0];
+        for ($i = 0; $i < $states; $i++) {
+            $w = $this->st_walks[$i] ?? 0;
+            $walks_total += $w;
+            $b = match (true) {
+                $w === 0 => '0', $w === 1 => '1', $w === 2 => '2', $w <= 4 => '3-4', $w <= 8 => '5-8',
+                $w <= 16 => '9-16', $w <= 64 => '17-64', default => '65+',
+            };
+            $hist[$b]++;
+        }
+        $st['walks_total'] = $walks_total;
+        $st['walks_hist'] = $hist;
+
+        // edge work: walks of a state times the out-degree of its node
+        $edge_work_total = 0;
+        $node_edge_work = [];
+        $node_walks = [];
+        for ($i = 0; $i < $states; $i++) {
+            $w = $this->st_walks[$i] ?? 0;
+            $node = $this->state_nodes[$i];
+            $node_walks[$node] = ($node_walks[$node] ?? 0) + $w;
+            $deg = count($this->forward_edges[$node] ?? []);
+            $edge_work_total += $w * $deg;
+            $node_edge_work[$node] = ($node_edge_work[$node] ?? 0) + $w * $deg;
+        }
+        $st['edge_work_total'] = $edge_work_total;
+
+        $st['cap_hits'] = array_sum($this->st_cap);
+        $st['cap_distinct_callers'] = array_sum(array_map('count', $this->st_cap_callers));
+        $st['cap_nodes'] = count($this->st_cap);
+        $st['enter_convergence_calls'] = array_sum($this->st_conv_calls);
+
+        // states per node
+        $bucket = ['1' => [0, 0], '2-11' => [0, 0], '12-15' => [0, 0], '16-63' => [0, 0], '64-255' => [0, 0],
+            '256-1023' => [0, 0], '1024+' => [0, 0]];
+        $per_node = [];
+        foreach ($this->state_ids as $node => $keys) {
+            $n = count($keys);
+            $per_node[$node] = $n;
+            $b = match (true) {
+                $n === 1 => '1', $n < 12 => '2-11', $n < 16 => '12-15', $n < 64 => '16-63', $n < 256 => '64-255',
+                $n < 1024 => '256-1023', default => '1024+',
+            };
+            $bucket[$b][0]++;
+            $bucket[$b][1] += $n;
+        }
+        $st['states_per_node_buckets [nodes, states]'] = $bucket;
+
+        // states and walks per context
+        $ctx_states = [];
+        $ctx_walks = [];
+        for ($i = 0; $i < $states; $i++) {
+            $ctx = ($this->state_keys[$i] >> 32) - 1;
+            $ctx_states[$ctx] = ($ctx_states[$ctx] ?? 0) + 1;
+            $ctx_walks[$ctx] = ($ctx_walks[$ctx] ?? 0) + ($this->st_walks[$i] ?? 0);
+        }
+        $by_kind = [];
+        foreach ($ctx_states as $ctx => $n) {
+            $label = $ctx === -1 ? 'outside' : explode(' ', $this->entryLabel($ctx))[0];
+            $by_kind[$label][0] = ($by_kind[$label][0] ?? 0) + 1;
+            $by_kind[$label][1] = ($by_kind[$label][1] ?? 0) + $n;
+            $by_kind[$label][2] = ($by_kind[$label][2] ?? 0) + $ctx_walks[$ctx];
+        }
+        $st['states_by_context_kind [contexts, states, walks]'] = $by_kind;
+        arsort($ctx_states);
+        $rows = [];
+        foreach (array_slice($ctx_states, 0, $top, true) as $ctx => $n) {
+            $rows[] = [$n, $ctx_walks[$ctx], count($this->entry_callers[$ctx] ?? []), $this->entryLabel($ctx)];
+        }
+        $st['top_contexts [states, walks, callers, entry]'] = $rows;
+
+        arsort($per_node);
+        $rows = [];
+        foreach (array_slice($per_node, 0, $top, true) as $node => $n) {
+            $ctxs = [];
+            $oas = [];
+            $kinds = [];
+            foreach ($this->state_ids[$node] as $key => $_) {
+                $ctx = ($key >> 32) - 1;
+                $ctxs[$ctx] = true;
+                $oas[$key & 0xFFFFFFFF] = true;
+            }
+            foreach ($ctxs as $ctx => $_) {
+                $label = $ctx === -1 ? 'outside' : explode(' ', $this->entryLabel($ctx))[0];
+                $kinds[$label] = ($kinds[$label] ?? 0) + 1;
+            }
+            $rows[] = [
+                'node' => $node,
+                'states' => $n,
+                'contexts' => count($ctxs),
+                'context_kinds' => $kinds,
+                'open_assignments' => count($oas),
+                'walks' => $node_walks[$node] ?? 0,
+                'out_degree' => count($this->forward_edges[$node] ?? []),
+                'convergence_keys' => count($this->convergence_open_assignments[$node] ?? []),
+                'cap_hits' => $this->st_cap[$node] ?? 0,
+            ];
+        }
+        $st['top_nodes_by_states'] = $rows;
+
+        arsort($node_edge_work);
+        $rows = [];
+        foreach (array_slice($node_edge_work, 0, $top, true) as $node => $work) {
+            $rows[] = [$work, $node_walks[$node] ?? 0, $per_node[$node] ?? 0, count($this->forward_edges[$node] ?? []), $node];
+        }
+        $st['top_nodes_by_edge_work [work, walks, states, out_degree, node]'] = $rows;
+
+        arsort($this->st_cap);
+        $rows = [];
+        foreach (array_slice($this->st_cap, 0, $top, true) as $node => $hits) {
+            $keys = [];
+            foreach (array_keys($this->convergence_open_assignments[$node] ?? []) as $oa) {
+                $keys[] = $this->describeOpenAssignments($oa);
+            }
+            // sample of the keys that overflowed
+            $over = [];
+            foreach (array_slice(array_keys($this->st_cap_callers[$node]), 0, 400) as $caller) {
+                $d = $this->describeOpenAssignments($this->state_keys[$caller] & 0xFFFFFFFF);
+                $over[$d] = ($over[$d] ?? 0) + 1;
+            }
+            arsort($over);
+            $rows[] = [
+                'node' => $node,
+                'hits' => $hits,
+                'distinct_callers' => count($this->st_cap_callers[$node]),
+                'states' => $per_node[$node] ?? 0,
+                'enter_convergence_calls' => $this->st_conv_calls[$node] ?? 0,
+                'kept_keys' => $keys,
+                'overflow_caller_open_assignments_sample' => array_slice($over, 0, 15, true),
+            ];
+        }
+        $st['top_cap_nodes'] = $rows;
+
+        $conv_per_node = [];
+        $conv_callers = [];
+        foreach ($this->entry_bases as $entry => $base) {
+            if ($base === $entry && $this->entry_kinds[$entry] !== self::ENTRY_CALL) {
+                $node = $this->entry_nodes[$entry];
+                $conv_per_node[$node] = ($conv_per_node[$node] ?? 0) + 1;
+                $conv_callers[$node] = ($conv_callers[$node] ?? 0) + count($this->entry_callers[$entry] ?? []);
+            }
+        }
+        arsort($conv_per_node);
+        $rows = [];
+        foreach (array_slice($conv_per_node, 0, $top, true) as $node => $n) {
+            $rows[] = [$n, $conv_callers[$node], $per_node[$node] ?? 0, $node];
+        }
+        $st['top_nodes_by_convergence_entries [entries, callers, states, node]'] = $rows;
+
+        $callers = [];
+        foreach ($this->entry_callers as $entry => $list) {
+            $callers[$entry] = count($list);
+        }
+        $st['entry_callers_total'] = array_sum($callers);
+        arsort($callers);
+        $rows = [];
+        foreach (array_slice($callers, 0, $top, true) as $entry => $n) {
+            $rows[] = [$n, $ctx_states[$entry] ?? 0, $this->entryLabel($entry)];
+        }
+        $st['top_entries_by_callers [callers, states, entry]'] = $rows;
+
+        $filters = [];
+        foreach ($this->entry_filter_counts as $base => $n) {
+            $filters[$base] = $n;
+        }
+        arsort($filters);
+        $rows = [];
+        foreach (array_slice($filters, 0, 20, true) as $base => $n) {
+            $rows[] = [$n, $this->entryLabel($base)];
+        }
+        $st['top_entries_by_filters'] = $rows;
     }
 }
