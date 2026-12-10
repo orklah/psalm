@@ -229,6 +229,14 @@ final class TaintFlowGraph extends DataFlowGraph
     private array $shared_state = [];
 
     /**
+     * File path => the raw start and end offsets of the body of a function-like analyzed in it, as "start end" => the
+     * ids of the nodes a flow leaves that body through to its call sites (see addFunctionBody())
+     *
+     * @var array<string, array<string, array<string, true>>>
+     */
+    private array $function_bodies = [];
+
+    /**
      * The ids of the nodes of variables assigned a string the analysis knows the start of => that start, for the names
      * of the keyed stores (see TaintStore). Only used while analysing the function-like they are in, so never merged by
      * addGraph().
@@ -949,6 +957,21 @@ final class TaintFlowGraph extends DataFlowGraph
     }
 
     /**
+     * Records the body of a function-like, between raw offsets $start and $end of file $file_path, and $exits, the
+     * nodes of its return value and by-reference parameters: a flow walked in a specialized call that reaches another
+     * body through one of them leaves the call (see TaintFlowResolution::walk()).
+     *
+     * @param list<string> $exits
+     * @psalm-external-mutation-free
+     */
+    public function addFunctionBody(string $file_path, int $start, int $end, array $exits): void
+    {
+        foreach ($exits as $exit_id) {
+            $this->function_bodies[$file_path][$start . ' ' . $end][$exit_id] = true;
+        }
+    }
+
+    /**
      * @psalm-mutation-free
      */
     public function isSharedState(DataFlowNode $node): bool
@@ -1588,6 +1611,13 @@ final class TaintFlowGraph extends DataFlowGraph
         $this->generator_sent_nodes += $other->generator_sent_nodes;
         $this->shared_state += $other->shared_state;
 
+        foreach ($other->function_bodies as $file_path => $bodies) {
+            foreach ($bodies as $bounds => $exits) {
+                $this->function_bodies[$file_path][$bounds] = ($this->function_bodies[$file_path][$bounds] ?? [])
+                    + $exits;
+            }
+        }
+
         foreach ($other->cli_output_sinks as $sink_id => $method_ids) {
             $this->cli_output_sinks[$sink_id] = ($this->cli_output_sinks[$sink_id] ?? []) + $method_ids;
         }
@@ -1784,6 +1814,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->despecialized_calls,
             $this->impure_functions,
             $this->shared_state,
+            $this->function_bodies,
             $this->table,
             Config::getInstance(),
             $project_analyzer,
