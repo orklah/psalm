@@ -1,0 +1,198 @@
+name: Taint thresholds sweep on symfony
+
+# orklah/psalm branches taint-thresholds-base (before vimeo/psalm#16645) and taint-thresholds-head (after it) read
+# PSALM_TAINT_THRESHOLDS="NAME=value,..." to override TaintFlowResolution's thresholds. One job per (side, config):
+# symfony with the perf corpus config (taint on), single-threaded, --debug-performance. The last job tabulates caps,
+# taint stage time, peak RSS and Tainted* issues against base and head defaults.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-thresholds.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { side: base, cfg: "" }
+          - { side: head, cfg: "" }
+          - { side: head, cfg: "MAX_CONVERGENCE_KEYS=12" }
+          - { side: head, cfg: "MAX_CONVERGENCE_KEYS=16" }
+          - { side: head, cfg: "MAX_FILTERS=96" }
+          - { side: head, cfg: "MAX_FILTERS=128" }
+          - { side: head, cfg: "MAX_TRACKING_FILTER_FACTS=2" }
+          - { side: head, cfg: "CONVERGING_STATES=8" }
+          - { side: head, cfg: "CONVERGING_STATES=16" }
+          - { side: head, cfg: "CONVERGING_STATES=24" }
+          - { side: head, cfg: "CONVERGENCE_LEVELS=8" }
+          - { side: head, cfg: "CONVERGENCE_LEVELS=6" }
+          - { side: head, cfg: "WIDENING_STATES=24" }
+          - { side: head, cfg: "MAX_FILTERS=128,MAX_CONVERGENCE_KEYS=12" }
+          - { side: base, cfg: "CONVERGING_STATES=16" }
+          - { side: base, cfg: "CONVERGING_STATES=24" }
+          - { side: base, cfg: "CONVERGENCE_LEVELS=8" }
+          - { side: base, cfg: "WIDENING_STATES=12" }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: taint-thresholds-${{ matrix.side }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: symfony
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          PSALM_TAINT_THRESHOLDS: ${{ matrix.cfg }}
+        run: |
+          mkdir -p out
+          rc=0
+          /usr/bin/time -v -o out/time.txt php -d memory_limit=-1 \
+            psalm/psalm --root="$GITHUB_WORKSPACE/project" -c project/psalm-perf.xml --no-cache --no-progress \
+            --ignore-baseline --threads=1 --output-format=compact --report=out/report.json --memory-limit=14G \
+            --debug-performance=out/profile.json > out/psalm.log 2> out/psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 20 out/psalm.stderr
+          tail -n 3 out/psalm.log
+          printf '%s\n%s\n' "${{ matrix.side }}" "${{ matrix.cfg }}" > out/config.txt
+          php -r '
+            $p = json_decode(file_get_contents("out/profile.json"), true);
+            $r = json_decode(file_get_contents("out/report.json"), true) ?: [];
+            $taint = [];
+            foreach ($r as $i) {
+                if (str_starts_with($i["type"], "Tainted")) {
+                    $taint[] = $i["file_name"] . ":" . $i["line_from"] . ":" . $i["type"];
+                }
+            }
+            sort($taint);
+            $stages = [];
+            foreach ($p["stages"] as $s) {
+                $stages[$s["name"]] = [$s["wall_us"], $s["php_peak_bytes"]];
+            }
+            $caps = [];
+            foreach ($p["caps"] as $c) {
+                if (str_starts_with($c["name"], "taint.")) {
+                    $caps[$c["name"]] = $c["count"];
+                }
+            }
+            preg_match("/Maximum resident set size \\(kbytes\\): (\\d+)/", file_get_contents("out/time.txt"), $m);
+            file_put_contents("out/summary.json", json_encode([
+                "wall_us" => $p["totals"]["wall_us"],
+                "rss_kb" => (int) ($m[1] ?? 0),
+                "php_peak" => $p["totals"]["php_peak_bytes"],
+                "stages" => $stages,
+                "caps" => $caps,
+                "taint" => $taint,
+            ], JSON_PRETTY_PRINT));
+          '
+          jq -c 'del(.taint) + {taint_count: (.taint|length)}' out/summary.json
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thr-${{ strategy.job-index }}
+          path: |
+            out/summary.json
+            out/config.txt
+            out/psalm.stderr
+            out/time.txt
+          retention-days: 14
+
+  table:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+      - name: Tabulate
+        run: |
+          cat > t.php <<'EOF'
+          <?php
+          $rows = [];
+          foreach (glob('res/thr-*') as $d) {
+              if (!is_file("$d/summary.json")) { echo "missing $d\n"; continue; }
+              [$side, $cfg] = array_pad(explode("\n", trim(file_get_contents("$d/config.txt"), "\n")), 2, '');
+              $s = json_decode(file_get_contents("$d/summary.json"), true);
+              $rows[] = ['side' => $side, 'cfg' => $cfg === '' ? 'default' : $cfg] + $s;
+          }
+          usort($rows, fn($a, $b) => [$a['side'], $a['cfg'] !== 'default', $a['cfg']] <=> [$b['side'], $b['cfg'] !== 'default', $b['cfg']]);
+          $ref = [];
+          foreach ($rows as $r) { if ($r['cfg'] === 'default') { $ref[$r['side']] = array_flip($r['taint']); } }
+          $capnames = [];
+          foreach ($rows as $r) { $capnames += $r['caps']; }
+          $capnames = array_keys($capnames); sort($capnames);
+          $taintstage = function ($st) { $w = 0; $p = 0; foreach ($st as $n => [$us, $pk]) { if (str_contains($n, 'taint')) { $w += $us; $p = max($p, $pk); } } return [$w, $p]; };
+          $h = ['side', 'cfg', 'wall s', 'taint s', 'RSS MB', 'taint issues', 'vs base +/-', 'vs head +/-'];
+          foreach ($capnames as $c) { $h[] = substr($c, 6); }
+          $out = '| ' . implode(' | ', $h) . " |\n|" . str_repeat(':--|', count($h)) . "\n";
+          foreach ($rows as $r) {
+              [$tw] = $taintstage($r['stages']);
+              $t = array_flip($r['taint']);
+              $d = [];
+              foreach (['base', 'head'] as $side) {
+                  if (!isset($ref[$side])) { $d[] = '?'; continue; }
+                  $d[] = '+' . count(array_diff_key($t, $ref[$side])) . ' -' . count(array_diff_key($ref[$side], $t));
+              }
+              $line = [$r['side'], $r['cfg'], round($r['wall_us'] / 1e6), round($tw / 1e6, 1), round($r['rss_kb'] / 1024), count($r['taint']), ...$d];
+              foreach ($capnames as $c) { $line[] = $r['caps'][$c] ?? 0; }
+              $out .= '| ' . implode(' | ', $line) . " |\n";
+          }
+          echo "stages: ", implode(', ', array_keys($rows[0]['stages'] ?? [])), "\n\n";
+          echo $out;
+          file_put_contents(getenv('GITHUB_STEP_SUMMARY'), $out, FILE_APPEND);
+          file_put_contents('table.md', $out);
+          EOF
+          php t.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thr-table
+          path: |
+            table.md
+            res
+          retention-days: 14
