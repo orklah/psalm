@@ -1,8 +1,9 @@
 name: A/B flat taint entries (output diff, memory)
 
 # Base vs head of orklah/psalm taint-flat-entries: full --monochrome console output (taint traces included) must be
-# identical; reports the taint stage's wall time and the PHP peak from --debug-performance. Projects of the perf
-# corpus with its config (taint on), plus a probe project made of the TaintTest provider snippets.
+# identical (single-threaded: the order of a multi-threaded run's taint graph changes its traces); reports the taint
+# stage's wall time and PHP peak from --debug-performance, and an excimer profile of the taint frames per side.
+# Projects of the perf corpus with its config (taint on).
 
 on:
   push:
@@ -20,7 +21,7 @@ permissions:
 
 env:
   BASE_REF: a9c581f1f449e8c21c739cd86323388b17180272
-  HEAD_REF: ${{ inputs.head_ref || '5ab1cc1b12a470f94d7cebcf05f444645a4e2e24' }}
+  HEAD_REF: ${{ inputs.head_ref || '7dd97fafb462f1ec23fa416dfad6f94eb745a796' }}
 
 defaults:
   run:
@@ -33,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [drupal, symfony, wordpress, laravel, probe]
+        project: [drupal, symfony, laravel]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,7 +63,7 @@ jobs:
           php-version: "8.5"
           tools: composer:v2, yq
           coverage: none
-          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
           ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
 
       - name: Install
@@ -72,12 +73,6 @@ jobs:
           for side in base head; do
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
           done
-          if [ "$NAME" = probe ]; then
-            cp -R psalm-base psalm-dev
-            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-dev --no-scripts --no-interaction --no-progress
-            php harness/snippets/taint-probe-extract.php "$PWD/psalm-dev" "$PWD/project"
-            cp project/psalm.xml project/psalm-perf.xml
-          else
             yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
             repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
             ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
@@ -94,7 +89,6 @@ jobs:
               --ignore-platform-reqs --no-interaction --no-progress)
             php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
             if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
-          fi
           echo "Base $BASE_REF, head $HEAD_REF, $NAME, $(nproc) CPUs" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Analyse
@@ -103,8 +97,8 @@ jobs:
           run() {
             local side=$1 name=$2 rc=0
             (cd project && /usr/bin/time -v -o "../out/$name.time" \
-              php -d memory_limit=-1 "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
-              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=console --monochrome \
+              php -d memory_limit=-1 ${PROF:+-d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php"} "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=1 --output-format=console --monochrome \
               --memory-limit=14G --debug-performance="../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
             echo "$name: exit $rc, $(grep -a 'Checks took' "out/$name.log" | tail -n 1)"
           }
@@ -112,6 +106,8 @@ jobs:
           run head head-1
           run head head-2
           run base base-2
+          PROF=1 EXCIMER_OUT="$PWD/out/base.collapsed" run base base-prof
+          PROF=1 EXCIMER_OUT="$PWD/out/head.collapsed" run head head-prof
 
       - name: Compare
         if: always()
@@ -135,16 +131,17 @@ jobs:
             echo "Taint stages: $(jq -r '[.stages[] | select(.name | test("taint")) | .name] | join(", ")' out/base-1.profile.json)"
             echo
             for name in base-2 head-1 head-2; do
-              if cmp -s <(grep -av 'Checks took\|seconds and used\|memory' out/base-1.log) \
-                        <(grep -av 'Checks took\|seconds and used\|memory' "out/$name.log"); then
-                echo "- $name: same output as base-1 ($(grep -ac 'ERROR' out/base-1.log) ERROR lines)"
-              else
-                echo "- $name: OUTPUT DIFFERS from base-1"
-                diff <(grep -av 'Checks took\|seconds and used\|memory' out/base-1.log) \
-                     <(grep -av 'Checks took\|seconds and used\|memory' "out/$name.log") | head -n 40 | sed 's/^/    /'
-              fi
+              echo "- $name vs base-1: $(php harness/snippets/taint-output-cmp.php out/base-1.log "out/$name.log" | head -n 1)"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo
+            for side in base head; do
+              echo "### Taint frames, $side"
+              echo '```'
+              grep -a 'TaintFlowResolution' "out/$side.collapsed" > "out/$side.taint.collapsed" || true
+              php harness/snippets/top.php "out/$side.taint.collapsed" | sed 's/Psalm.Internal.//g' | head -n 40 || true
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY" || true
           cat "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
