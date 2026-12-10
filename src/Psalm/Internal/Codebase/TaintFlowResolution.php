@@ -41,6 +41,7 @@ use function strlen;
 use function strpos;
 use function substr;
 use function unpack;
+use function usort;
 
 use const PHP_INT_MAX;
 use const SORT_STRING;
@@ -792,6 +793,52 @@ final class TaintFlowResolution
     private array $call_entries_reaching = [];
 
     /**
+     * File path => the bodies of the function-likes analyzed in it (see TaintFlowGraph::addFunctionBody()), as their
+     * raw start and end offsets and their body number, by start offset: a body nested in another comes after it
+     *
+     * @var array<string, list<array{int, int, int}>>
+     */
+    private array $file_bodies = [];
+
+    /**
+     * File path => the body number of what is outside of the bodies of its function-likes
+     *
+     * @var array<string, int>
+     */
+    private array $file_top_bodies = [];
+
+    private int $body_count = 0;
+
+    /**
+     * The ids of the nodes a flow leaves the body of a function-like through to its call sites: its return value and
+     * by-reference parameters
+     *
+     * @var array<string, true>
+     */
+    private array $function_exits = [];
+
+    /**
+     * Node id => the body its location is in (see getBody())
+     *
+     * @var array<string, int>
+     */
+    private array $node_bodies = [];
+
+    /**
+     * Entry => the bodies its walks and those of its filters entered => true (see reach())
+     *
+     * @var array<int, array<int, true>>
+     */
+    private array $entered_bodies = [];
+
+    /**
+     * The states of walks of entries that reached a body they didn't enter (see walk()) => true
+     *
+     * @var array<int, true>
+     */
+    private array $returned_states = [];
+
+    /**
      * Node id => the open assignments the convergences of that node start with (see
      * getConvergenceOpenAssignments()) => true
      *
@@ -1093,6 +1140,7 @@ final class TaintFlowResolution
      *                                              call leaves in a property or a global variable, another call can
      *                                              read
      * @param array<string, true> $shared_state see TaintFlowGraph::addSharedState()
+     * @param array<string, array<string, array<string, true>>> $function_bodies see TaintFlowGraph::addFunctionBody()
      * @psalm-capabilities read-props
      */
     public function __construct(
@@ -1106,11 +1154,26 @@ final class TaintFlowResolution
         private readonly array $despecialized_calls,
         private readonly array $impure_functions,
         private readonly array $shared_state,
+        array $function_bodies,
         private readonly NodeTable $table,
         private readonly Config $config,
         private readonly ProjectAnalyzer $project_analyzer,
         private readonly Codebase $codebase,
     ) {
+        foreach ($function_bodies as $file_path => $bodies) {
+            foreach ($bodies as $bounds => $exits) {
+                [$start, $end] = explode(' ', $bounds);
+                $this->file_bodies[$file_path][] = [(int) $start, (int) $end, $this->body_count++];
+                $this->function_exits += $exits;
+            }
+
+            // a body nested in another one comes after it
+            usort(
+                $this->file_bodies[$file_path],
+                static fn(array $a, array $b): int => $a[0] <=> $b[0] ?: $b[1] <=> $a[1],
+            );
+        }
+
         // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
@@ -1159,7 +1222,7 @@ final class TaintFlowResolution
         // open assignment and fetched key or class (see getFilter() and dependOnClass()), and finitely many
         // open assignments a flow knows (see MAX_OPEN_ASSIGNMENT_DEPTH). Taints only grow. So the resolution
         // reaches a fixed point.
-        while ($this->queue) {
+        while ($this->queue || $this->leaveReturnedStates()) {
             $queue = $this->queue;
             $this->queue = [];
 
@@ -1202,6 +1265,8 @@ final class TaintFlowResolution
         $this->open_assignments = [];
         $this->convergence_open_assignments = [];
         $this->call_entries_reaching = [];
+        $this->node_bodies = [];
+        $this->entered_bodies = [];
         $this->reported_pointers = [];
 
         $this->reportFlows();
@@ -2545,6 +2610,22 @@ final class TaintFlowResolution
 
         $key = (($context + 1) << 32) | $open_assignments;
 
+        // a walk in a call enters the body of each node it reaches, but through an exit of another function-like (see
+        // walk()): a call site of the latter is in any body calling it
+        if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL) {
+            $previous_id = $predecessor === -1 ? null : $this->state_nodes[$predecessor];
+
+            if ($previous_id !== null && isset($this->skipped_chains[$previous_id][$node_id])) {
+                $previous_id = $this->enterChainBodies($this->entry_bases[$context], $previous_id, $node_id);
+            }
+
+            if (($body = $this->node_bodies[$node_id] ?? $this->getBody($node_id)) !== -1
+                && ($previous_id === null || !isset($this->function_exits[$previous_id]))
+            ) {
+                $this->entered_bodies[$this->entry_bases[$context]][$body] = true;
+            }
+        }
+
         if (!isset($this->state_ids[$node_id][$key])) {
             if ($copied_position !== 0) {
                 $this->copy_positions[count($this->state_nodes)] = $copied_position;
@@ -2652,6 +2733,18 @@ final class TaintFlowResolution
                 // of each call entering the entry (see leaveCalls()). Other calls read it through the exit of
                 // another function-like.
                 $this->leaveCalls($state, $id, self::LEAVE_TO_CALLERS);
+
+                return;
+            }
+
+            if (($body = $this->node_bodies[$id] ?? $this->getBody($id)) !== -1
+                && !isset($this->entered_bodies[$this->entry_bases[$context]][$body])
+            ) {
+                // The flow came out of a function-like to a call site in a body the call didn't enter: the exit leads
+                // to all its call sites, and the flow can only be at those of the bodies the call entered. It leaves
+                // the calls here unless the call enters this body too (see leaveReturnedStates()): else the walk would
+                // go on in the call through every function-like calling the one it came out of, and all they reach.
+                $this->returned_states[$state] = true;
 
                 return;
             }
@@ -3295,6 +3388,107 @@ final class TaintFlowResolution
         } else {
             $this->reach($id, -1, $open_assignments, 0, $this->getUnionTaints($state), $state, 0, -1);
         }
+    }
+
+    /**
+     * The body node $id is in: that of the innermost function-like whose location holds its own, else the rest of its
+     * file. -1 for a node without a location or a specialized one, which a call doesn't walk in a body of its own.
+     *
+     * @psalm-external-mutation-free
+     */
+    private function getBody(string $id): int
+    {
+        $row = $this->getRow($id);
+        $body = -1;
+
+        if ($row !== null
+            && $this->table->hasLocation($row)
+            && $this->table->getSpecializationKey($id, $row) === null
+        ) {
+            $file_path = $this->table->getFilePath($row) ?? '';
+            [$start] = $this->table->getRawBounds($row);
+
+            foreach ($this->file_bodies[$file_path] ?? [] as [$body_start, $body_end, $file_body]) {
+                if ($body_start > $start) {
+                    break;
+                }
+
+                if ($body_end >= $start) {
+                    $body = $file_body;
+                }
+            }
+
+            if ($body === -1) {
+                $body = $this->file_top_bodies[$file_path] ??= $this->body_count++;
+            }
+        }
+
+        return $this->node_bodies[$id] = $body;
+    }
+
+    /**
+     * The walk of entry $entry took the edge of node $from_id past the chain of pass-through nodes ending at $to_id
+     * (see contractPassThroughNodes()): it enters the bodies of the nodes of the chain as if it reached them (see
+     * reach()). Returns the last of them.
+     *
+     * @psalm-external-mutation-free
+     */
+    private function enterChainBodies(int $entry, string $from_id, string $to_id): string
+    {
+        $previous_id = $from_id;
+
+        for ($id = $this->skipped_chains[$from_id][$to_id]; $id !== $to_id; $id = $this->pass_through_next[$id]) {
+            if (!isset($this->function_exits[$previous_id])
+                && ($body = $this->node_bodies[$id] ?? $this->getBody($id)) !== -1
+            ) {
+                $this->entered_bodies[$entry][$body] = true;
+            }
+
+            $previous_id = $id;
+        }
+
+        return $previous_id;
+    }
+
+    /**
+     * Once no state is left to walk, the states of the walks of entries that reached a body they didn't enter (see
+     * walk()) are walked in the body if the walk entered it since, else the flows leave the calls there (see
+     * leaveCalls()), with the taints of all of them. Returns whether there are states to walk again.
+     *
+     * @psalm-external-mutation-free
+     */
+    private function leaveReturnedStates(): bool
+    {
+        if ($this->returned_states === []) {
+            return false;
+        }
+
+        foreach ($this->returned_states as $state => $_) {
+            $base = $this->entry_bases[($this->state_keys[$state] >> 32) - 1];
+
+            if (isset($this->entered_bodies[$base][$this->node_bodies[$this->state_nodes[$state]]])) {
+                unset($this->returned_states[$state]);
+
+                if (!isset($this->queued[$state])) {
+                    $this->queue[] = $state;
+                    $this->queued[$state] = true;
+                }
+            }
+        }
+
+        if ($this->queue !== []) {
+            // the walks of the bodies entered since may enter more of them
+            return true;
+        }
+
+        $states = $this->returned_states;
+        $this->returned_states = [];
+
+        foreach ($states as $state => $_) {
+            $this->leaveCalls($state, $this->state_nodes[$state]);
+        }
+
+        return true;
     }
 
     /**

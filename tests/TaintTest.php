@@ -2846,6 +2846,65 @@ final class TaintTest extends TestCase
     }
 
     /**
+     * What a non-final public method returns goes to all its call sites: it isn't specialized. The walk of a
+     * specialized call that passes it something goes on in the call at the call sites in the bodies the call entered,
+     * so each call still gets what the method returns to it, and leaves the call at the others, which are reported
+     * with the taints of all the calls.
+     */
+    public function testSpecializedCallsOfAnUnspecializedMethodKeepWhatItReturnsToThem(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            class A { public static function wrap(string $s): string { return $s; } }
+            class B { public static function wrap(string $s): string { return $s; } }
+            class C { public static function wrap(string $s): string { return $s; } }
+            class D { public static function wrap(string $s): string { return $s; } }
+            class E { public static function wrap(string $s): string { return $s; } }
+            class F { public static function wrap(string $s): string { return $s; } }
+            class K { public static function run(string $s): string { file_get_contents($s); return F::wrap($s); } }
+            class G { public static function wrap(string $s): string { return $s; } }
+            class L { public static function run(string $s): string { return G::wrap($s); } }
+            /** @psalm-taint-specialize */
+            function label(string $s): string { return A::wrap($s); }
+            function other(string $s): void { echo A::wrap($s); file_get_contents(K::run($s)); }
+            /** @psalm-taint-specialize */
+            function nested(string $s): string { return C::wrap(B::wrap($s)); }
+            /** @psalm-taint-specialize */
+            function recursive(string $s, int $n): string { return $n > 0 ? recursive(D::wrap($s), $n - 1) : $s; }
+            /** @psalm-taint-specialize */
+            class Box {
+                public function __construct(private string $v) {}
+                public function get(): string { return E::wrap($this->v); }
+            }
+            /** @psalm-taint-specialize */
+            function late(string $s): string {
+                F::wrap($s);
+                $a = $s; file_get_contents($a); $b = $a; file_get_contents($b);
+                $c = $b; file_get_contents($c); $d = $c; file_get_contents($d);
+                return K::run($d);
+            }
+            /** @psalm-taint-specialize */
+            function chained(string $s): string { G::wrap($s); $a = $s; $b = $a; return L::run($b); }
+            echo label((string) $_GET['q']);
+            echo label('safe');
+            echo nested((string) $_GET['q']);
+            echo nested('safe');
+            echo recursive((string) $_GET['q'], 2);
+            echo recursive('safe', 2);
+            echo (new Box((string) $_GET['q']))->get();
+            echo (new Box('safe'))->get();
+            echo late((string) $_GET['q']);
+            echo late('safe');
+            echo chained((string) $_GET['q']);
+            echo chained('safe');
+            PHP;
+
+        $this->project_analyzer->setPhpVersion('8.0', 'tests');
+
+        self::assertSame([13, 32, 34, 36, 38, 40, 42], $this->getTaintedHtmlLines($code));
+    }
+
+    /**
      * What is sent to a generator delegating to another one that a chain of functions returns, each calling the next
      * one from many call sites, is linked to the latter: the search for it reaches the deepest functions with a call
      * stack per path through the chain.
