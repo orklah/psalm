@@ -92,8 +92,8 @@ jobs:
           rc=0
           /usr/bin/time -v -o out/time.txt php -d memory_limit=-1 \
             psalm/psalm --root="$GITHUB_WORKSPACE/project" -c project/psalm-perf.xml --no-cache --no-progress \
-            --ignore-baseline --threads=1 --output-format=compact --report=out/report.json --memory-limit=14G \
-            --debug-performance=out/profile.json > out/psalm.log 2> out/psalm.stderr || rc=$?
+            --ignore-baseline --threads=1 --output-format=compact --report="$GITHUB_WORKSPACE/out/report.json" --memory-limit=14G \
+            --debug-performance="$GITHUB_WORKSPACE/out/profile.json" > out/psalm.log 2> out/psalm.stderr || rc=$?
           echo "exit code $rc"
           tail -n 20 out/psalm.stderr
           tail -n 3 out/psalm.log
