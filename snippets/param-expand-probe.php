@@ -57,23 +57,19 @@ PHP,
 
 $replace(
     <<<'PHP'
-                $expansions[$param_type] = [$static_visitor->matches(), []];
-            }
+            $expansions[$param_type] = $memo;
         }
 
-        $memo = $expansions[$param_type];
-
+        if ($memo !== false && !($memo['has_static'] && $static_class_type instanceof TNamedObject)) {
 PHP,
     <<<'PHP'
-                $expansions[$param_type] = [$static_visitor->matches(), []];
-            }
+            $expansions[$param_type] = $memo;
             $stats['types']++;
         }
 
-        $memo = $expansions[$param_type];
         if ($memo === false) {
             $stats['type_variable']++;
-        } elseif ($memo[0] && $static_class_type instanceof TNamedObject) {
+        } elseif ($memo['has_static'] && $static_class_type instanceof TNamedObject) {
             $stats['static_with_object']++;
             $shadow_key = spl_object_id($param_type) . "\0" . $self_class . "\0\1" . $static_class_type->value
                 . "\0" . $parent_class . "\0" . ($final ? '1' : '0');
@@ -93,20 +89,20 @@ PHP,
             $stats['object_keyed']++;
         }
 
+        if ($memo !== false && !($memo['has_static'] && $static_class_type instanceof TNamedObject)) {
 PHP,
 );
 
 $replace(
     <<<'PHP'
-            if (isset($memo[1][$key])) {
-                return $memo[1][$key] === true ? $param_type : $memo[1][$key];
+            if ($memoized !== null) {
+                return $memoized === true ? $param_type : $memoized;
             }
-
 PHP,
     <<<'PHP'
-            if (isset($memo[1][$key])) {
+            if ($memoized !== null) {
                 $stats['hits']++;
-                $cached = $memo[1][$key] === true ? $param_type : $memo[1][$key];
+                $cached = $memoized === true ? $param_type : $memoized;
                 if ($sig($fresh_of()) !== $sig($cached)) {
                     $stats['mismatches']++;
                     if (count($stats['samples']) < 50) {
@@ -116,7 +112,6 @@ PHP,
                 return $cached;
             }
             $stats['misses']++;
-
 PHP,
 );
 
