@@ -2957,6 +2957,13 @@ final class TaintFlowResolution
     {
         if ($this->st_on) {
             $this->st_conv_calls[$id] = ($this->st_conv_calls[$id] ?? 0) + 1;
+            $st_ctx = ($this->state_keys[$caller] >> 32) - 1;
+            $st_kind = $st_ctx === -1 ? 'outside' : explode(' ', $this->entryLabel($st_ctx))[0];
+            $st_reason = $this->isOutsideOfCalls($st_ctx) ? 'outside-of-calls'
+                : (!$this->hasLocation($id) ? 'no-location' : (count($this->call_entries_reaching[$id] ?? []) > 1 ? 'several-call-entries' : 'other'));
+            $st_cat = self::nodeCategory($id);
+            $this->st['enter_convergence_by [caller kind / reason / node category]'][$st_kind . ' / ' . $st_reason . ' / ' . $st_cat] =
+                ($this->st['enter_convergence_by [caller kind / reason / node category]'][$st_kind . ' / ' . $st_reason . ' / ' . $st_cat] ?? 0) + 1;
         }
 
         $this->addEntryCaller(
@@ -5726,8 +5733,24 @@ final class TaintFlowResolution
         return ($base === $entry ? $kind : 'filter-of-' . $kind) . ' ' . $this->entry_nodes[$entry];
     }
 
+    private static function nodeCategory(string $id): string
+    {
+        return match (true) {
+            str_contains($id, '->$property from') || str_starts_with($id, 'properties of the object') => 'dynamic-property-fetch',
+            (bool) preg_match('/^[A-Za-z_\\\\]+::\$\w+( inherited)?$/', $id) => 'property',
+            str_starts_with($id, 'dispatch of') => 'dispatch',
+            str_starts_with($id, 'call to') => 'call-arg',
+            (bool) preg_match('/#\d+ out$/', $id) => 'param-out',
+            (bool) preg_match('/#\d+$/', $id) => 'param',
+            str_starts_with($id, '$') => 'variable',
+            (bool) preg_match('/^[a-z0-9_\\\\]+::[a-z0-9_]+$/', $id) => 'return',
+            default => 'other',
+        };
+    }
+
     private function collectStats(): void
     {
+        $this->collectStats2();
         $top = 40;
         $st = &$this->st;
         $states = count($this->state_nodes);
@@ -5925,5 +5948,95 @@ final class TaintFlowResolution
             $rows[] = [$n, $this->entryLabel($base)];
         }
         $st['top_entries_by_filters'] = $rows;
+    }
+
+    private function collectStats2(): void
+    {
+        $st = &$this->st;
+        $states = count($this->state_nodes);
+        $ctx_states = [];
+        for ($i = 0; $i < $states; $i++) {
+            $ctx = ($this->state_keys[$i] >> 32) - 1;
+            $ctx_states[$ctx] = ($ctx_states[$ctx] ?? 0) + 1;
+        }
+        $hist = [];
+        $cat_entries = [];
+        foreach ($ctx_states as $ctx => $n) {
+            if ($ctx === -1 || $this->entry_bases[$ctx] !== $ctx || $this->entry_kinds[$ctx] === self::ENTRY_CALL) {
+                continue;
+            }
+            $b = match (true) {
+                $n === 1 => '1', $n === 2 => '2', $n <= 4 => '3-4', $n <= 8 => '5-8', $n <= 32 => '9-32',
+                $n <= 256 => '33-256', default => '257+',
+            };
+            $hist[$b][0] = ($hist[$b][0] ?? 0) + 1;
+            $hist[$b][1] = ($hist[$b][1] ?? 0) + $n;
+            $cat = self::nodeCategory($this->entry_nodes[$ctx]);
+            $cat_entries[$cat][0] = ($cat_entries[$cat][0] ?? 0) + 1;
+            $cat_entries[$cat][1] = ($cat_entries[$cat][1] ?? 0) + $n;
+        }
+        ksort($hist);
+        $st['convergence_sizes [entries, states]'] = $hist;
+        arsort($cat_entries);
+        $st['convergence_root_categories [entries, states]'] = $cat_entries;
+
+        // states of a convergence context that only hand off to another convergence: their node had >= 12 states
+        $handoff = 0;
+        $handoff_conv = 0;
+        foreach ($this->st_conv_calls as $n) {
+            $handoff += $n;
+        }
+        $st['enter_convergence_calls_again'] = $handoff;
+
+        // node categories of all states, by context kind
+        $cats = [];
+        for ($i = 0; $i < $states; $i++) {
+            $ctx = ($this->state_keys[$i] >> 32) - 1;
+            $kind = $ctx === -1 ? 'outside' : explode(' ', $this->entryLabel($ctx))[0];
+            $cat = self::nodeCategory($this->state_nodes[$i]);
+            $cats[$kind . ' / ' . $cat] = ($cats[$kind . ' / ' . $cat] ?? 0) + 1;
+        }
+        arsort($cats);
+        $st['states_by [context kind / node category]'] = $cats;
+
+        // the biggest contexts: their nodes, and a few predecessor chains
+        arsort($ctx_states);
+        $rows = [];
+        foreach (array_slice($ctx_states, 0, 4, true) as $ctx => $n) {
+            $nodes = [];
+            $last = [];
+            for ($i = 0; $i < $states; $i++) {
+                if ((($this->state_keys[$i] >> 32) - 1) === $ctx) {
+                    $nodes[$this->state_nodes[$i]] = ($nodes[$this->state_nodes[$i]] ?? 0) + 1;
+                    $last[] = $i;
+                }
+            }
+            arsort($nodes);
+            $per_node_hist = [];
+            foreach ($nodes as $c) {
+                $b = match (true) { $c === 1 => '1', $c < 16 => '2-15', $c < 256 => '16-255', default => '256+' };
+                $per_node_hist[$b][0] = ($per_node_hist[$b][0] ?? 0) + 1;
+                $per_node_hist[$b][1] = ($per_node_hist[$b][1] ?? 0) + $c;
+            }
+            $chains = [];
+            foreach ([$last[intdiv(count($last), 2)], $last[count($last) - 1], $last[intdiv(count($last), 10)]] as $s) {
+                $chain = [];
+                for ($k = 0; $k < 80 && $s >= 0; $k++) {
+                    $chain[] = '[' . ((($this->state_keys[$s] >> 32) - 1) === $ctx ? '' : 'ctx' . (($this->state_keys[$s] >> 32) - 1) . ' ')
+                        . $this->describeOpenAssignments($this->state_keys[$s] & 0xFFFFFFFF) . '] ' . $this->state_nodes[$s];
+                    $s = ($this->state_firsts[$s] >> 32) - 1;
+                }
+                $chains[] = $chain;
+            }
+            $rows[] = [
+                'context' => $ctx === -1 ? 'outside' : $this->entryLabel($ctx),
+                'states' => $n,
+                'nodes' => count($nodes),
+                'states_per_node_hist [nodes, states]' => $per_node_hist,
+                'top_nodes' => array_slice($nodes, 0, 40, true),
+                'chains' => $chains,
+            ];
+        }
+        $st['biggest_contexts'] = $rows;
     }
 }
