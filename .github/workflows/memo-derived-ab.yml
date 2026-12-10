@@ -16,7 +16,7 @@ permissions:
 
 env:
   BASE_REF: 0e173a98d66256012d081eedcae83cbe22948153
-  HEAD_REF: 8a266a8033eacc5f451f37277fdf84b7a1578a21
+  HEAD_REF: 86c76e4282995683912b4fcde302a6e4dc29b307
   SYMFONY_REF: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
   PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
 
@@ -90,6 +90,8 @@ jobs:
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
           done
           if [ "${{ matrix.project }}" = symfony ]; then
+            # --no-dev installs none of require-dev, but still resolves it, and an advisory blocks every predis/predis
+            jq 'del(."require-dev")' project/composer.json > project/composer.json.new && mv project/composer.json.new project/composer.json
             COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
             sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
               project/psalm.xml > project/psalm-profile.xml
