@@ -1,0 +1,120 @@
+name: Loop pass probe (symfony, phpstan-src)
+
+# orklah/psalm branch loop-pass-probe (vimeo/psalm master + the skip of loop passes that only carry variables every
+# iteration overwrites first, + a probe logging each multi-pass loop analysis to LOOP_PROBE_OUT). Each project is
+# analysed twice, single-threaded and without cache: LOOP_SKIP_OFF=1 (master behaviour), then with the skip. The
+# summary says why master runs its extra passes, what the skip saves, and diffs the issues of both runs.
+
+on:
+  push:
+    paths:
+      - .github/workflows/loop-pass-probe.yml
+      - snippets/loop-probe-summary.php
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: loop-pass-probe
+  PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [symfony, phpstan]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          p='${{ matrix.project }}'
+          if [ "$p" = phpstan ]; then
+            git clone -q https://github.com/phpstan/phpstan-src project
+            git -C project -c advice.detachedHead=false checkout -q "$PHPSTAN_REF"
+            composer install --working-dir=project --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+            cat > project/psalm-perf.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm errorLevel="1" resolveFromConfigFile="true" findUnusedCode="false" findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false" runTaintAnalysis="false" phpVersion="8.2"
+              xmlns="https://getpsalm.org/schema/config">
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles><directory name="vendor"/></ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+          else
+            repo="$(jq -r ".projects[\"$p\"].repo" corpus.json)" ref="$(jq -r ".projects[\"$p\"].ref" corpus.json)"
+            tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)"
+            mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+            git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins \
+              > project/psalm-perf.xml
+          fi
+          echo "Psalm $(git -C psalm rev-parse HEAD), $p $(git -C project rev-parse HEAD)"
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          for m in off on; do
+            rc=0
+            if [ $m = off ]; then export LOOP_SKIP_OFF=1; else unset LOOP_SKIP_OFF; fi
+            start=$(date +%s.%N)
+            (cd project && LOOP_PROBE_OUT="$GITHUB_WORKSPACE/out/$m.jsonl" \
+              php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+              --output-format=compact --report="$GITHUB_WORKSPACE/out/$m.json" --memory-limit=12G) \
+              > "out/$m.log" 2> "out/$m.stderr" < /dev/null || rc=$?
+            echo "$m: exit code $rc, $(echo "$(date +%s.%N) - $start" | bc) s"
+            tail -n 3 "out/$m.stderr"
+            grep -a 'Checks took' "out/$m.log" || tail -n 3 "out/$m.log"
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          php harness/snippets/loop-probe-summary.php out | tee out/summary.md
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          gzip out/*.jsonl
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loop-probe-${{ matrix.project }}
+          path: out
+          retention-days: 14
