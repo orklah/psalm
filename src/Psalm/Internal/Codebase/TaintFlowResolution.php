@@ -1175,6 +1175,36 @@ final class TaintFlowResolution
             }
         }
 
+        if (($stats_path = getenv('PSALM_TAINT_STATS')) !== false && $stats_path !== '') {
+            $kinds = ['outside' => 0, 'convergence' => 0, 'call' => 0];
+            $calls = [];
+            $call_nodes = [];
+            foreach ($this->state_keys as $state => $state_key) {
+                $state_context = ($state_key >> 32) - 1;
+                if ($state_context === -1) {
+                    $kinds['outside']++;
+                } elseif ($this->entry_kinds[$state_context] === self::ENTRY_CALL) {
+                    $kinds['call']++;
+                    $base_node = $this->entry_nodes[$this->entry_bases[$state_context]];
+                    $calls[$base_node] = ($calls[$base_node] ?? 0) + 1;
+                    $call_nodes[$base_node][$this->state_nodes[$state]] = true;
+                } else {
+                    $kinds['convergence']++;
+                }
+            }
+            arsort($calls);
+            $top = [];
+            foreach (array_slice($calls, 0, 30, true) as $base_node => $count) {
+                $top[$base_node] = [$count, count($call_nodes[$base_node])];
+            }
+            file_put_contents($stats_path, json_encode([
+                'states' => count($this->state_nodes),
+                'kinds' => $kinds,
+                'call_entries' => count($calls),
+                'top_call_entries [states, nodes]' => $top,
+                'memory_after_walk' => memory_get_usage(),
+            ], JSON_PRETTY_PRINT));
+        }
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->forward_edges = [];
