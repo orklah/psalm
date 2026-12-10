@@ -1,7 +1,9 @@
 <?php
 // Adds counters to TypeExpander::expandParamType() (vimeo/psalm, branch memo-param-type-expansion): calls, memo hits and
-// misses, skipped calls, and on every hit a fresh expansion compared with the memoized one. Written as JSON at exit to
-// the file named by PARAM_EXPAND_STATS. Usage: php param-expand-probe.php path/to/TypeExpander.php
+// misses, skipped calls, and on every hit a fresh expansion compared with the memoized one. Calls skipped because the
+// type holds `static` and `static` is an object also go through a shadow memo keyed by the class of the object, to
+// count how often that key would be wrong. Written as JSON at exit to the file named by PARAM_EXPAND_STATS.
+// Usage: php param-expand-probe.php path/to/TypeExpander.php
 $file = $argv[1];
 $src = file_get_contents($file);
 
@@ -14,56 +16,107 @@ $replace = static function (string $from, string $to) use (&$src): void {
 };
 
 $replace(
-    "        bool \$final,\n    ): Union {\n        if (\$static_class_type instanceof TNamedObject) {\n",
-    "        bool \$final,\n    ): Union {\n"
-    . "        static \$stats = null;\n"
-    . "        if (\$stats === null) {\n"
-    . "            \$stats = ['calls' => 0, 'object_static' => 0, 'type_variable' => 0, 'hits' => 0, 'misses' => 0,\n"
-    . "                'mismatches' => 0, 'samples' => [], 'types' => 0, 'keys' => 0];\n"
-    . "            register_shutdown_function(static function () use (&\$stats): void {\n"
-    . "                \$f = getenv('PARAM_EXPAND_STATS');\n"
-    . "                if (\$f) {\n"
-    . "                    file_put_contents(\$f, json_encode(\$stats, JSON_PRETTY_PRINT) . \"\\n\", FILE_APPEND);\n"
-    . "                }\n"
-    . "            });\n"
-    . "        }\n"
-    . "        \$stats['calls']++;\n"
-    . "        \$sig = static fn(Union \$u): string => \$u->getId(true) . '|' . (int) \$u->from_docblock . (int) \$u->possibly_undefined\n"
-    . "            . (int) \$u->ignore_nullable_issues . (int) \$u->ignore_falsable_issues . (int) \$u->by_ref\n"
-    . "            . (int) \$u->had_template . (int) \$u->explicit_never . '|' . \$u->int_mask_bits . '|' . count(\$u->parent_nodes)\n"
-    . "            . '|' . implode(',', array_map(static fn(\\Psalm\\Type\\Atomic \$a): string => \$a::class . (int) \$a->from_docblock, \$u->getAtomicTypes()));\n"
-    . "        if (\$static_class_type instanceof TNamedObject) {\n"
-    . "            \$stats['object_static']++;\n",
+    <<<'PHP'
+        bool $final,
+    ): Union {
+        self::$param_type_expansions ??= new WeakMap();
+
+PHP,
+    <<<'PHP'
+        bool $final,
+    ): Union {
+        static $stats = null;
+        static $shadow = null;
+        if ($stats === null) {
+            $stats = ['calls' => 0, 'type_variable' => 0, 'static_with_object' => 0, 'object_keyed' => 0,
+                'hits' => 0, 'misses' => 0, 'mismatches' => 0, 'shadow_hits' => 0, 'shadow_mismatches' => 0,
+                'types' => 0, 'samples' => [], 'shadow_samples' => []];
+            $shadow = [];
+            register_shutdown_function(static function () use (&$stats): void {
+                $f = getenv('PARAM_EXPAND_STATS');
+                if ($f) {
+                    file_put_contents($f, json_encode($stats, JSON_PRETTY_PRINT) . "\n", FILE_APPEND);
+                }
+            });
+        }
+        $stats['calls']++;
+        $sig = static fn(Union $u): string => $u->getId(true) . '|' . (int) $u->from_docblock
+            . (int) $u->possibly_undefined . (int) $u->ignore_nullable_issues . (int) $u->ignore_falsable_issues
+            . (int) $u->by_ref . (int) $u->had_template . (int) $u->explicit_never . '|' . $u->int_mask_bits
+            . '|' . count($u->parent_nodes) . '|' . implode(',', array_map(
+                static fn(Atomic $a): string => $a::class . (int) $a->from_docblock
+                    . ($a instanceof TNamedObject ? (int) $a->is_static . (int) $a->is_static_resolved : ''),
+                $u->getAtomicTypes(),
+            ));
+        $fresh_of = static fn(): Union => self::expandUnion($codebase, $param_type, $self_class,
+            $static_class_type, $parent_class, true, false, $final, true);
+        self::$param_type_expansions ??= new WeakMap();
+
+PHP,
 );
 
 $replace(
-    "            \$expansions[\$param_type] = \$type_variable_visitor->matches() ? false : [];\n        }\n",
-    "            \$expansions[\$param_type] = \$type_variable_visitor->matches() ? false : [];\n"
-    . "            \$stats['types']++;\n"
-    . "        }\n"
-    . "        if (\$expansions[\$param_type] === false) {\n"
-    . "            \$stats['type_variable']++;\n"
-    . "        }\n",
+    <<<'PHP'
+                $expansions[$param_type] = [$static_visitor->matches(), []];
+            }
+        }
+
+        $memo = $expansions[$param_type];
+
+PHP,
+    <<<'PHP'
+                $expansions[$param_type] = [$static_visitor->matches(), []];
+            }
+            $stats['types']++;
+        }
+
+        $memo = $expansions[$param_type];
+        if ($memo === false) {
+            $stats['type_variable']++;
+        } elseif ($memo[0] && $static_class_type instanceof TNamedObject) {
+            $stats['static_with_object']++;
+            $shadow_key = spl_object_id($param_type) . "\0" . $self_class . "\0\1" . $static_class_type->value
+                . "\0" . $parent_class . "\0" . ($final ? '1' : '0');
+            if (isset($shadow[$shadow_key]) && $shadow[$shadow_key][0] === $param_type) {
+                $stats['shadow_hits']++;
+                if ($sig($fresh_of()) !== $shadow[$shadow_key][1]) {
+                    $stats['shadow_mismatches']++;
+                    if (count($stats['shadow_samples']) < 30) {
+                        $stats['shadow_samples'][] = [$param_type->getId(), $static_class_type->getId(),
+                            $shadow[$shadow_key][1], $sig($fresh_of())];
+                    }
+                }
+            } else {
+                $shadow[$shadow_key] = [$param_type, $sig($fresh_of())];
+            }
+        } elseif ($static_class_type instanceof TNamedObject) {
+            $stats['object_keyed']++;
+        }
+
+PHP,
 );
 
 $replace(
-    "        if (\$by_arguments !== false && isset(\$by_arguments[\$key])) {\n            return \$by_arguments[\$key];\n        }\n",
-    "        if (\$by_arguments !== false && isset(\$by_arguments[\$key])) {\n"
-    . "            \$stats['hits']++;\n"
-    . "            \$fresh = self::expandUnion(\$codebase, \$param_type, \$self_class, \$static_class_type, \$parent_class,\n"
-    . "                true, false, \$final, true);\n"
-    . "            if (\$sig(\$fresh) !== \$sig(\$by_arguments[\$key])) {\n"
-    . "                \$stats['mismatches']++;\n"
-    . "                if (count(\$stats['samples']) < 50) {\n"
-    . "                    \$stats['samples'][] = [\$param_type->getId(), \$key, \$sig(\$by_arguments[\$key]), \$sig(\$fresh)];\n"
-    . "                }\n"
-    . "            }\n"
-    . "            return \$by_arguments[\$key];\n"
-    . "        }\n"
-    . "        if (\$by_arguments !== false) {\n"
-    . "            \$stats['misses']++;\n"
-    . "            \$stats['keys']++;\n"
-    . "        }\n",
+    <<<'PHP'
+            if (isset($memo[1][$key])) {
+                return $memo[1][$key];
+            }
+
+PHP,
+    <<<'PHP'
+            if (isset($memo[1][$key])) {
+                $stats['hits']++;
+                if ($sig($fresh_of()) !== $sig($memo[1][$key])) {
+                    $stats['mismatches']++;
+                    if (count($stats['samples']) < 50) {
+                        $stats['samples'][] = [$param_type->getId(), $key, $sig($memo[1][$key]), $sig($fresh_of())];
+                    }
+                }
+                return $memo[1][$key];
+            }
+            $stats['misses']++;
+
+PHP,
 );
 
 file_put_contents($file, $src);

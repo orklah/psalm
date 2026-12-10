@@ -17,9 +17,10 @@ permissions:
 
 env:
   BASE_REF: 0e173a98d66256012d081eedcae83cbe22948153
-  HEAD_REF: 0200345bf8c21790fca1812cd7ea5ea9d05a1bca
+  HEAD_REF: 61cc215fbda1ba9a665828284dd1d27bd534410f
   SYMFONY_REF: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
   PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
+  COMPOSER_ROOT_VERSION: dev-master
 
 defaults:
   run:
@@ -106,7 +107,7 @@ jobs:
               -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
               project/psalm.xml > project/psalm-ab.xml
           else
-            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=project --no-scripts --no-interaction \
+            composer install --working-dir=project --no-scripts --no-interaction \
               --no-progress --ignore-platform-reqs
             cat > project/psalm-ab.xml <<'XML'
           <?xml version="1.0"?>
