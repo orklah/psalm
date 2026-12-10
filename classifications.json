@@ -851,24 +851,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
-            "message": "Argument 1 of count cannot be mixed, expecting Countable|array<array-key, mixed>",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
-            "message": "Cannot access array value on mixed variable $thisfile_riff['AVI ']['hdrl']['strl']['strh']",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed, incl. `$x = &$this->getid3->info[...]` property references, instead of UnsupportedPropertyReferenceUsage + an untyped variable): the reference-bound variables now carry the types that flow through the reference, and Psalm reports on them by its ordinary rules: mixed elements of getid3::$info / $q give Mixed*, shapes filled with dynamic keys give unions with int/false members (PossiblyInvalidArrayAssignment \"of type int\", PossiblyFalse*), loops with `isset($x) && is_array($x)` give the same RedundantCondition as on a plain variable (snippet: `$a = null; foreach (...) { if (isset($a) && is_array($a)) ...; $a[$i] = 'x'; }` reports it in 6.21.3 and 7.17.0 alike). Settles the pass-1 unsure entries."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantCondition",
             "file": "src/wp-includes/ID3/module.audio-video.riff.php",
             "message": "Type non-empty-array<int<0, max>, array<array-key, mixed>> for $thisfile_riff_audio is always array<array-key, mixed>",
@@ -1079,15 +1061,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Argument 2 of array_merge cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "true-positive",
-            "note": "$q/$qv are really mixed in WP_Query::get_posts()/WP_User_Query (pass 1: $this is mixed after do_action_ref_array(..., array(&$this))); with references analysed (45135f22da) 7.x reports their uses like the rest of the method."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Argument 1 of urldecode cannot be null, possibly null value provided",
             "verdict": "true-positive",
             "note": "$q/$qv are really mixed in WP_Query::get_posts()/WP_User_Query (pass 1: $this is mixed after do_action_ref_array(..., array(&$this))); with references analysed (45135f22da) 7.x reports their uses like the rest of the method."
         },
@@ -1621,15 +1594,6 @@
             "type": "MixedPropertyFetch",
             "file": "src/wp-activate.php",
             "message": "Cannot fetch property on mixed var $user",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-admin/admin-ajax.php",
-            "message": "Argument 3 of str_replace expects array<array-key, float|int|string>|string, but possibly different type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|non-falsy-string provided",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -24615,24 +24579,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Component/Serializer/Encoder/CsvEncoder.php",
-            "message": "The declared return type 'array<array-key, string>' for Symfony\\Component\\Serializer\\Encoder\\CsvEncoder::extractHeaders is more specific than the inferred return type 'array<int, mixed>'",
-            "verdict": "neutral",
-            "note": "int<min, max> printed as int.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Component/Serializer/Encoder/CsvEncoder.php",
-            "message": "The type 'array<int, mixed>' is more general than the declared return type 'array<array-key, string>' for Symfony\\Component\\Serializer\\Encoder\\CsvEncoder::extractHeaders",
-            "verdict": "neutral",
-            "note": "int<min, max> printed as int.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "InvalidFalsableReturnType",
             "file": "src/Symfony/Component/Serializer/Encoder/JsonEncode.php",
             "message": "The declared return type 'string' for Symfony\\Component\\Serializer\\Encoder\\JsonEncode::encode does not allow false, but 'false|non-empty-string' contains false",
@@ -35138,15 +35084,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Argument 1 of urldecode cannot be mixed, expecting string",
-            "verdict": "expected",
-            "note": "the variable is mixed in both versions; 6.x reported it with a fabricated ArrayAccess|array{...}|mixed union (gone/changed issue in the same function), 7.x keeps mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8), so the reports moved to other accesses."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantCondition",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Operand of type true is always truthy",
@@ -37820,15 +37757,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyNullIterator",
-            "file": "src/wp-includes/taxonomy.php",
-            "message": "Cannot iterate over nullable var array<array-key, mixed>|mixed|null",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/taxonomy.php",
             "message": "Cannot access array value on mixed variable $args",
@@ -39416,15 +39344,6 @@
             "type": "MixedArgumentTypeCoercion",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type list<mixed> provided",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Argument 1 of urldecode cannot be 'post__in'|'post_name__in'|'post_parent__in'|mixed|null, expecting string",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -51990,14 +51909,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "ArgumentTypeCoercion",
-            "file": "src/Symfony/Component/HttpKernel/Controller/ArgumentResolver/RequestPayloadValueResolver.php",
-            "verdict": "neutral",
-            "note": "Same issue; the type is printed with explicit template params (Generator<mixed, mixed, mixed, mixed>, Traversable<mixed, mixed>, closure signatures) or a broader but equivalent union."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/HttpKernel/HttpClientKernel.php",
             "verdict": "neutral",
@@ -54676,14 +54587,6 @@
             "file": "src/wp-includes/class-wp-paused-extensions-storage.php",
             "verdict": "expected",
             "note": "WordPress hash notation (`@return array {` + `@type` lines) is now read as a description (d4dbda1817, PR #12416): 6.x reported InvalidDocblock and dropped the whole docblock (params, return, @global), hence MissingReturnType on the function, and Mixed*/Possibly* in its body and on values its callers got from it (e.g. class-wp-meta-query.php get_sql_clauses() `@return string[] {`)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/wp-includes/class-wp-query.php",
-            "verdict": "expected",
-            "note": "45135f22da analyses references (`$x = &$info[...]`, `$info = &$this->...`, foreach by reference) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on variables bound by reference, or read from them, change (pass-1 cause; e.g. ID3 asf.php $thisfile_asf_codeclistobject = &$thisfile_asf[...], 6.x took codec_entries for an empty array)."
         },
         {
             "project": "wordpress",
@@ -62069,23 +61972,6 @@
         },
         {
             "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidIterator",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Cannot iterate over string",
-            "verdict": "true-positive",
-            "note": "Rewording of the stale \"Cannot iterate over string(post__in)\" entry (b86d6662eb keeps the scalar form only for non-strings / 0d51e70474). $q is really mixed in WP_Query::get_posts() (do_action_ref_array(..., array(&$this))), 45135f22da."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullIterator",
-            "file": "src/wp-includes/class-wp-query.php",
-            "verdict": "true-positive",
-            "note": "Rewording of the stale \"mixed|null|string\" entry: the literal orderby values are now printed ('post__in'|'post_name__in'|'post_parent__in'|mixed|null). $q is really mixed in WP_Query::get_posts(), 45135f22da."
-        },
-        {
-            "project": "wordpress",
             "side": "gone",
             "type": "InvalidArgument",
             "message_pattern": "/array<never, |key-of<never>|value-of<never>|in-array-key-of<never>|array<never, never> for|using a never offset|empty array variable/",
@@ -65627,15 +65513,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
-            "message_pattern": "/^Cannot access value on variable \\$v using a array<array-key, mixed>\\|bool\\|int\\|null\\|string offset/",
-            "verdict": "expected",
-            "note": "pdo stub now loaded (4580f5d900/ff1411aad2 (7.25.0) load extension stubs for code that uses them although Symfony does not require the extension): PDO::getAttribute() returns bool|int|string|array|null; the attribute is dynamic (\\constant('PDO::ATTR_'.$k)) so Psalm cannot narrow it, and an array offset would be invalid. Harmless at runtime (these attributes are ints). Same family as s16's PossiblyNullArrayOffset entry on this file."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
             "message": "Cannot access array value on non-array variable (expression) of type Symfony\\Component\\VarDumper\\Caster\\ConstStub",
@@ -67081,16 +66958,6 @@
             "text": "$this->redis",
             "verdict": "expected",
             "note": "`$this->redis->reset()` after `$this->redis instanceof ResetInterface` on a \\Redis|Relay|...|\\Predis\\ClientInterface property: since #15655 (3fb89cd4f0, 7.29.0) narrowing keeps the undefined-class arms as Predis\\ClientInterface&ResetInterface (7.28 dropped them), so the call reports the optional dependency missing from the --no-dev install (already reported on the property type). Snippet temp/vd9-t04-symfony/a: 6.21.4/7.28.0 report only the declaration, 7.29.0 also the call."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/Symfony/Component/Mailer/Bridge/Scaleway/Webhook/ScalewayRequestParser.php",
-            "message_pattern": "/^Possibly undefined array key \\$payload\\['\\w+'\\] on array\\{MessageId\\?: string, /",
-            "verdict": "false-positive",
-            "note": "New in 7.29.0 (7.28.0 had MixedArgument): 87ce04f925 (#15745) narrows `is_string($payload[$key] ?? null)` with $key a union of literals into optional keys (`array{Type?: string, ...}`), so after `foreach ([...] as $key) { if (!is_string($payload[$key] ?? null)) throw ...; }` every key stays optional although the loop throws unless each one is a set string (snippet vd9-t05/a: PossiblyUndefinedArrayOffset + PossiblyNullOperand only on 7.29.0).",
-            "link": "https://github.com/vimeo/psalm/issues/15751"
         },
         {
             "project": "symfony",
@@ -68997,6 +68864,176 @@
             "message": "Method SimplePie\\Misc::time_hms does not have a return type, expecting non-falsy-string",
             "verdict": "better",
             "note": "time_hms() returns `$h . ':' . ...` built from floats; 82d180b65d / 936a47d5aa (7.32.0) keep it non-falsy-string (7.31.0: non-empty-string, 6.x: string). Replaces entry 1775."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "NoValue",
+            "file": "core/modules/path_alias/src/AliasManager.php",
+            "text": "return $this->lookupMap[$langcode][$path];",
+            "verdict": "false-positive",
+            "note": "getAliasByPath() checks isset($this->lookupMap[$langcode][$path]) again after \\Fiber::suspend(), which lets other fibers fill the map; Psalm keeps the earlier !isset across the call. The limitation exists in 6.x too (a reduced snippet gives NoValue on 6.21.4, 7.32.0 and 7.34.0); 7.34.0 only tracks this nested property offset more precisely here (6.x/7.32.0 said NullableReturnStatement 'null')."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Illuminate/Encryption/Encrypter.php",
+            "text": "$payload['iv']",
+            "verdict": "fixed-false-positive",
+            "note": "validPayload() returns false unless isset($payload[$item]) for each of ['iv', 'value', 'mac']; 7.34.0 keeps the keys set after the literal foreach (#16468, fixes #15751)."
+        },
+        {
+            "project": "php-parser",
+            "side": "changed",
+            "type": "MoreSpecificReturnType",
+            "file": "lib/PhpParser/Comment.php",
+            "verdict": "better",
+            "note": "@return -1|positive-int is printed -1|int<1, max> instead of int<-1, max>, which wrongly included 0 (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "php-parser",
+            "side": "changed",
+            "type": "LessSpecificReturnStatement",
+            "file": "lib/PhpParser/Comment.php",
+            "verdict": "better",
+            "note": "@return -1|positive-int is printed -1|int<1, max> instead of int<-1, max>, which wrongly included 0 (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/HttpFoundation/Session/Storage/Handler/MemcachedSessionHandler.php",
+            "verdict": "better",
+            "note": "$ttl is int<min, 2592000> when `$ttl > 60 * 60 * 24 * 30` is false (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "verdict": "better",
+            "note": "$charval is outside 32..127 in the else branch of `($charval >= 32) && ($charval <= 127)`: int<128, max>|int<min, 31> (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "verdict": "better",
+            "note": "$charval is outside 32..127 in the else branch of `($charval >= 32) && ($charval <= 127)`: int<128, max>|int<min, 31> (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
+            "verdict": "better",
+            "note": "$atomoffset starts at 0 and grows by 4 + a size in the loop: 0|float|int<N, max> instead of float|int<0, max> (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.ogg.php",
+            "verdict": "better",
+            "note": "Inside `for ($i = 0; $i < $CommentsCount; $i++)` $CommentsCount is more than 0 and not false: float|int<1, max> (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/ID3/module.tag.id3v1.php",
+            "verdict": "better",
+            "note": "After `if (($genreid < 0) || ($genreid > 147)) $genreid = 255;` the value is 255|int<0, 147> (7.34.0 tracks integer ranges more precisely (#16467 disjoint int ranges, #16480 bounds narrowed in the false branch of a comparison))."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidArrayAssignment",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "verdict": "better",
+            "note": "Inside `if ($thisfile_id3v2['exthead']['flags']['restrictions'])` the bool offset is true."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "verdict": "better",
+            "note": "Inside `if ($thisfile_id3v2['exthead']['flags']['restrictions'])` the bool offset is true."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/general-template.php",
+            "text": "! $args['show_all']",
+            "verdict": "true-positive",
+            "note": "paginate_links(): the elseif runs only when `$args['show_all'] || (...)` is false, so `! $args['show_all']` in `$dots && ! $args['show_all']` is always true (7.34.0 narrows through || conditions, #16401)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/load.php",
+            "message_pattern": "/^Possibly undefined array key \\$_SERVER\\['(SCRIPT_NAME|PATH_TRANSLATED|PHP_SELF)'\\]/",
+            "verdict": "true-positive",
+            "note": "wp_fix_server_vars(): $_SERVER = array_merge($default_server_values, $_SERVER) with only SERVER_SOFTWARE and REQUEST_URI defaulted; 7.34.0 keeps the $_SERVER shape through array_merge (#16188), so the unchecked keys are reported as everywhere else in WordPress (SCRIPT_NAME, PATH_TRANSLATED and PHP_SELF are not guaranteed, e.g. on CLI)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/load.php",
+            "text": "empty( $PHP_SELF )",
+            "verdict": "true-positive",
+            "note": "$PHP_SELF = $_SERVER['PHP_SELF'] is non-empty-string|null now that 7.34.0 keeps the $_SERVER shape through array_merge (#16188); empty() on it is reported by the usual rule (\"0\")."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/sodium_compat/src/Core32/BLAKE2b.php",
+            "text": "$ctx[1][0] instanceof ParagonIE_Sodium_Core32_Int64",
+            "verdict": "true-positive",
+            "note": "increment_counter() assigns $ctx[1][0] = self::add64(...), whose docblock returns ParagonIE_Sodium_Core32_Int64, on the line before; 7.34.0 remembers the assigned offset of the mixed $ctx[1], so the instanceof check is redundant per the docblock."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/file.php",
+            "text": "$credentials['hostname']",
+            "verdict": "fixed-false-positive",
+            "note": "Inside `if ( strpos( $credentials['hostname'], ':' ) )` the offset must be a non-empty string; 7.34.0 narrows the offset of a mixed array like it narrows a plain variable (snippet vd13-misc: 7.32.0 reports explode() arg 2, 7.34.0 does not)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/SimplePie/src/Source.php",
+            "message": "Cannot access array value on mixed variable $this->data['links']",
+            "verdict": "fixed-false-positive",
+            "note": "Lines 349-350 sit inside `if (isset($this->data['links'][IANA_LINK_RELATIONS_REGISTRY . $key]))`, so $this->data['links'] is an array there; 7.34.0 narrows the mixed parent through the isset (the else branch, line 352, keeps the issue)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-user-query.php",
+            "text": "$this->query_fields",
+            "verdict": "fixed-false-positive",
+            "note": "implode(',', $this->query_fields) reads the property assigned (array, then appended to) just above; 7.34.0 keeps the assigned property of the mixed $this (pass-1 do_action_ref_array artefact) instead of re-reporting the fetch."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/link-template.php",
+            "text": "$post->post_type",
+            "verdict": "fixed-false-positive",
+            "note": "get_edit_post_link(): inside `if ( 'wp_template' === $post->post_type || 'wp_template_part' === $post->post_type )` the value is one of those two literals (7.34.0 narrows through || conditions, #16401; not reproduced in a reduced snippet)."
         }
     ]
 }
