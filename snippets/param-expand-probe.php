@@ -19,7 +19,7 @@ $replace(
     <<<'PHP'
         bool $final,
     ): Union {
-        self::$param_type_expansions ??= new WeakMap();
+        if (self::$param_type_expansions === null) {
 
 PHP,
     <<<'PHP'
@@ -50,7 +50,7 @@ PHP,
             ));
         $fresh_of = static fn(): Union => self::expandUnion($codebase, $param_type, $self_class,
             $static_class_type, $parent_class, true, false, $final, true);
-        self::$param_type_expansions ??= new WeakMap();
+        if (self::$param_type_expansions === null) {
 
 PHP,
 );

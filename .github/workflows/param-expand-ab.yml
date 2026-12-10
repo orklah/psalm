@@ -167,6 +167,8 @@ jobs:
           run base 1; run head 1
           run head 2; run base 2
           run base 3; run head 3
+          run head 4; run base 4
+          run base 5; run head 5
           for f in out/base-1.json out/head-1.json; do
             jq -r '.[] | "\(.file_name):\(.line_from):\(.column_from) \(.type) \(.message)"' "$f" | sort > "${f%.json}.issues"
           done
