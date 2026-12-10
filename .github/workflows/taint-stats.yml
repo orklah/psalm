@@ -59,7 +59,7 @@ jobs:
         env:
           NAME: ${{ matrix.project }}
         run: |
-          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
           yq -o=json psalm/bin/perf/corpus.yml > corpus.json
           repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
           ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
