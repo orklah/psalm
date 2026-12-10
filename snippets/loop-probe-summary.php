@@ -117,6 +117,51 @@ foreach (array_slice($vars, 0, 25, true) as $v => $n) {
 }
 echo "\n";
 
+// why the trigger variables aren't skippable, and whether each extra pass changed anything (types at its end, issues)
+$sig = [];
+$redundant_n = 0;
+$redundant_ms = 0.0;
+$with_hs = 0;
+foreach ($e as $x) {
+    if (!isset($x['hs'])) {
+        continue;
+    }
+    for ($j = 1; $j < count($x['times']); $j++) {
+        $r = $x['reasons'][$j - 1] ?? [];
+        $classes = [];
+        foreach ($r as $tag) {
+            if (preg_match('/^S\d:.*?(#\w+|\*)$/', $tag, $m)) {
+                $classes[$m[1]] = true;
+            } elseif (!str_starts_with($tag, 'S')) {
+                $classes[$tag] = true;
+            }
+        }
+        ksort($classes);
+        $k = implode(' ', array_keys($classes)) ?: '(none)';
+        $same = isset($x['hs'][$j]) && $x['hs'][$j] === $x['hs'][$j - 1];
+        $ms = $x['parent'] === null ? $x['times'][$j] : 0.0;
+        $with_hs++;
+        $sig[$k]['n'] = ($sig[$k]['n'] ?? 0) + 1;
+        $sig[$k]['same'] = ($sig[$k]['same'] ?? 0) + ($same ? 1 : 0);
+        $sig[$k]['ms'] = ($sig[$k]['ms'] ?? 0) + $ms;
+        $sig[$k]['same_ms'] = ($sig[$k]['same_ms'] ?? 0) + ($same ? $ms : 0);
+        if ($same) {
+            $redundant_n++;
+            $redundant_ms += $ms;
+        }
+    }
+}
+printf("\n## Extra passes ending with the same types and issues as the pass before (useless in hindsight): %d of %d, %.1f s at top level\n",
+    $redundant_n, $with_hs, $redundant_ms / 1000);
+echo "Classes: * overwritten first, #append \$a[] =, #offset \$a[k] =, #inc, #concat, #op, #self \$a = f(\$a), #other plain assignment\n"
+    . "not first, #jump assigned first after a break/continue, #read read first, #branch first in an if/switch/try, #innerloop\n"
+    . "first in an inner loop, #cond in the loop condition, #prop property, #destructure\n";
+uasort($sig, fn($a, $b) => $b['ms'] <=> $a['ms']);
+echo "\n| trigger classes | passes | useless | top-level s | useless top-level s |\n|---|---:|---:|---:|---:|\n";
+foreach (array_slice($sig, 0, 30, true) as $k => $v) {
+    printf("| %s | %d | %d | %.1f | %.1f |\n", $k, $v['n'], $v['same'], $v['ms'] / 1000, $v['same_ms'] / 1000);
+}
+
 // inner loops analysed again with the same entry context
 $same_ms = 0.0;
 $same_n = 0;

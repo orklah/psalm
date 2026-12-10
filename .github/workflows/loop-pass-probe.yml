@@ -79,6 +79,8 @@ jobs:
             tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)"
             mkdir project && git -C project init -q && git -C project remote add origin "$repo"
             git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+            # require-dev is not installed (--no-dev) but still resolved: a security advisory on one of them blocks the update
+            jq 'del(.["require-dev"])' project/composer.json > composer.tmp && mv composer.tmp project/composer.json
             (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
               --ignore-platform-reqs --no-interaction --no-progress)
             php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins \
