@@ -1,0 +1,167 @@
+name: A/B algebra simplifyCNF (vimeo/psalm#16637)
+
+# vimeo/psalm#16637 against its base, on the same runner, single-threaded, taint off, no cache:
+# simplifyCNF() returns a formula of fewer than two clauses at once, and derives the negation key of a unit clause.
+# Three timed rounds per side in alternating order (CPU = user + sys), then one excimer run per side.
+
+on:
+  push:
+    paths:
+      - .github/workflows/algebra-cnf-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 0e173a98d66256012d081eedcae83cbe22948153
+  HEAD_REF: efe6a43713e74ab997e021f010b55b606526a9d6
+  FRAMES: >-
+    Algebra::simplifyCNF Algebra::negateFormula Algebra::groupImpossibilities FormulaGenerator::getFormula
+    Clause::__construct IsType::__toString IsNotType::__toString IsIdentical::__toString IsNotIdentical::__toString
+    IsType::getNegation IsNotType::getNegation IsIdentical::getNegation IsNotIdentical::getNegation
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: symfony
+            repository: symfony/symfony
+            ref: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
+          - project: phpstan
+            repository: phpstan/phpstan-src
+            ref: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
+    name: A/B ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: project
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: >-
+            opcache.enable=1, opcache.enable_cli=1, opcache.jit=0, opcache.validate_timestamps=0,
+            opcache.max_accelerated_files=1000000, opcache.interned_strings_buffer=64, opcache.memory_consumption=512,
+            opcache.save_comments=1, memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          if [ "${{ matrix.project }}" = symfony ]; then
+            COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+            sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
+              project/psalm.xml > project/psalm-profile.xml
+          else
+            composer install --working-dir=project --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+            cat > project/psalm-profile.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm
+              errorLevel="1"
+              resolveFromConfigFile="true"
+              findUnusedCode="false"
+              findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false"
+              runTaintAnalysis="false"
+              phpVersion="8.2"
+              xmlns="https://getpsalm.org/schema/config"
+          >
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles>
+                      <directory name="vendor"/>
+                  </ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+          fi
+          grep -n 'runTaintAnalysis' project/psalm-profile.xml
+
+      - name: Timed rounds
+        run: |
+          mkdir -p out
+          run() { # side round
+            ( cd project && /usr/bin/time -f "$1 $2 %U %S %e %M" -a -o ../out/times.txt \
+              php ../psalm-$1/psalm -c psalm-profile.xml --no-cache --no-progress --threads=1 \
+              --output-format=compact --memory-limit=12G > ../out/$1-$2.log 2>&1 ) || true
+            tail -n 2 out/$1-$2.log
+          }
+          run base 1; run head 1
+          run head 2; run base 2
+          run base 3; run head 3
+          {
+            echo "== ${{ matrix.project }}: CPU (user + sys) per round"
+            awk '{ printf "%s round %s: cpu %.2f s, wall %.2f s, rss %.0f MB\n", $1, $2, $3 + $4, $5, $6 / 1024 }' out/times.txt
+            awk '{ cpu[$1] += $3 + $4; n[$1]++ } END {
+              b = cpu["base"] / n["base"]; h = cpu["head"] / n["head"];
+              printf "Mean CPU: base %.2f s, head %.2f s, delta %+.2f%%\n", b, h, 100 * (h - b) / b }' out/times.txt
+            echo 'Issue counts (last line of each log):'
+            for f in out/base-*.log out/head-*.log; do echo "$f: $(tail -n 1 "$f")"; done
+            echo 'Issue diff base-1 vs head-1:'
+            diff <(sort out/base-1.log) <(sort out/head-1.log) | head -50 || true
+          } | tee -a out/summary.txt
+
+      - name: Excimer runs
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          for side in base head; do
+            ( cd project && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$side.collapsed" \
+              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" ../psalm-$side/psalm \
+              -c psalm-profile.xml --no-cache --no-progress --threads=1 --output-format=compact --memory-limit=12G \
+              > ../out/$side-excimer.log 2>&1 ) || true
+          done
+          {
+            for side in base head; do
+              echo "== Excimer $side"
+              php harness/snippets/frames.php "out/$side.collapsed" $FRAMES
+            done
+          } | tee -a out/summary.txt
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: algebra-cnf-ab-${{ matrix.project }}
+          path: out
+          retention-days: 14
