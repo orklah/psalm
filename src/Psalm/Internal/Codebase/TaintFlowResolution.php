@@ -5952,6 +5952,7 @@ final class TaintFlowResolution
 
     private function collectStats2(): void
     {
+        $this->collectStats3();
         $st = &$this->st;
         $states = count($this->state_nodes);
         $ctx_states = [];
@@ -6038,5 +6039,128 @@ final class TaintFlowResolution
             ];
         }
         $st['biggest_contexts'] = $rows;
+    }
+
+    private function isNeutralPath(Path $path): bool
+    {
+        if ($path->added_taints !== 0 || $path->removed_taints !== 0 || $path->restored_taints !== 0) {
+            return false;
+        }
+        $id = $this->path_type_ids[$path->type] ?? $this->getPathTypeId($path->type);
+
+        return $this->path_type_effects[$id] === [-1, null, -1, -1, null, false]
+            && !isset($this->decoded_taints[$id])
+            && !isset($this->array_conversion_path_types[$id])
+            && !isset($this->overwrite_path_types[$id]);
+    }
+
+    /** why node $id can't be skipped by a flow, '' if it can */
+    private function passThroughBlocker(string $id): string
+    {
+        $out = $this->forward_edges[$id] ?? [];
+        if (count($out) !== 1) {
+            return count($out) === 0 ? 'no-out' : 'out>1';
+        }
+        $to = array_key_first($out);
+        if (!$this->isNeutralPath($out[$to])) {
+            return 'typed-edge';
+        }
+        if (isset($this->sinks[$id]) || isset($this->sources[$id]) || isset($this->sinks[$to])) {
+            return 'sink-source';
+        }
+        if (isset($this->shared_state[$id]) || DataFlowNode::isPropertyOrGlobal($id)) {
+            return 'property-shared';
+        }
+        if (isset($this->specializations[$id])) {
+            return 'has-specializations';
+        }
+        $row = $this->getRow($id);
+        if ($row === null) {
+            return 'no-row';
+        }
+        if (!$this->isWalkedFrom($row)) {
+            return 'not-walked-from';
+        }
+        if ($this->table->getSpecializationKey($id, $row) !== null) {
+            return 'specialized';
+        }
+
+        return '';
+    }
+
+    private function collectStats3(): void
+    {
+        $st = &$this->st;
+        $states = count($this->state_nodes);
+        $blockers = [];
+        $node_blocker = [];
+        foreach ($this->state_ids as $node => $keys) {
+            $b = $node_blocker[$node] = $this->passThroughBlocker($node);
+            $label = $b === '' ? 'PASS-THROUGH' : $b;
+            $blockers[$label][0] = ($blockers[$label][0] ?? 0) + 1;
+            $blockers[$label][1] = ($blockers[$label][1] ?? 0) + count($keys);
+            $blockers[$label][2] = ($blockers[$label][2] ?? 0) + ($this->st_conv_calls[$node] ?? 0);
+        }
+        arsort($blockers);
+        $st['nodes_by_pass_through_blocker [nodes, states, enterConvergence calls]'] = $blockers;
+
+        $conv_roots = 0;
+        $conv_root_states = 0;
+        $ctx_states = [];
+        for ($i = 0; $i < $states; $i++) {
+            $ctx = ($this->state_keys[$i] >> 32) - 1;
+            $ctx_states[$ctx] = ($ctx_states[$ctx] ?? 0) + 1;
+        }
+        foreach ($this->entry_bases as $entry => $base) {
+            if ($base === $entry && $this->entry_kinds[$entry] !== self::ENTRY_CALL
+                && ($node_blocker[$this->entry_nodes[$entry]] ?? 'x') === ''
+            ) {
+                $conv_roots++;
+                $conv_root_states += $ctx_states[$entry] ?? 0;
+            }
+        }
+        $st['convergences_rooted_at_pass_through [entries, states]'] = [$conv_roots, $conv_root_states];
+
+        // the types of the single out-edge of nodes with a typed edge, weighted by states
+        $types = [];
+        foreach ($this->state_ids as $node => $keys) {
+            if (($node_blocker[$node] ?? '') === 'typed-edge') {
+                $path = reset($this->forward_edges[$node]);
+                $t = preg_replace("/'[^']*'/", "'k'", $path->type) . ($path->added_taints || $path->removed_taints || $path->restored_taints ? ' +taints' : '');
+                $types[$t] = ($types[$t] ?? 0) + count($keys);
+            }
+        }
+        arsort($types);
+        $st['typed_single_edge_types_by_states'] = array_slice($types, 0, 25, true);
+
+        // in-degree of pass-through nodes (states-weighted)
+        $in = [];
+        foreach ($this->forward_edges as $from => $dests) {
+            foreach ($dests as $to => $_) {
+                $in[$to] = ($in[$to] ?? 0) + 1;
+            }
+        }
+        $hist = [];
+        foreach ($this->state_ids as $node => $keys) {
+            if (($node_blocker[$node] ?? 'x') !== '') {
+                continue;
+            }
+            $d = $in[$node] ?? 0;
+            $b = $d <= 1 ? (string) $d : ($d <= 4 ? '2-4' : ($d <= 32 ? '5-32' : '33+'));
+            $hist[$b][0] = ($hist[$b][0] ?? 0) + 1;
+            $hist[$b][1] = ($hist[$b][1] ?? 0) + count($keys);
+        }
+        ksort($hist);
+        $st['pass_through_in_degree [nodes, states]'] = $hist;
+        $sample = [];
+        foreach ($node_blocker as $node => $b) {
+            if ($b === '' && count($this->state_ids[$node]) >= 12) {
+                $sample[] = $node . ' -> ' . array_key_first($this->forward_edges[$node]) . ' [' . reset($this->forward_edges[$node])->type . ']';
+                if (count($sample) >= 40) {
+                    break;
+                }
+            }
+        }
+        $st['pass_through_hot_sample'] = $sample;
     }
 }
