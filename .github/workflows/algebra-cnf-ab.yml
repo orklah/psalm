@@ -88,6 +88,8 @@ jobs:
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
           done
           if [ "${{ matrix.project }}" = symfony ]; then
+            # --no-dev installs none of require-dev, but still resolves it, and an advisory blocks every predis/predis
+            jq 'del(."require-dev")' project/composer.json > project/composer.json.new && mv project/composer.json.new project/composer.json
             COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
             sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
               project/psalm.xml > project/psalm-profile.xml
