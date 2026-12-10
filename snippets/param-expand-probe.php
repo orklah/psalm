@@ -99,20 +99,21 @@ PHP,
 $replace(
     <<<'PHP'
             if (isset($memo[1][$key])) {
-                return $memo[1][$key];
+                return $memo[1][$key] === true ? $param_type : $memo[1][$key];
             }
 
 PHP,
     <<<'PHP'
             if (isset($memo[1][$key])) {
                 $stats['hits']++;
-                if ($sig($fresh_of()) !== $sig($memo[1][$key])) {
+                $cached = $memo[1][$key] === true ? $param_type : $memo[1][$key];
+                if ($sig($fresh_of()) !== $sig($cached)) {
                     $stats['mismatches']++;
                     if (count($stats['samples']) < 50) {
-                        $stats['samples'][] = [$param_type->getId(), $key, $sig($memo[1][$key]), $sig($fresh_of())];
+                        $stats['samples'][] = [$param_type->getId(), $key, $sig($cached), $sig($fresh_of())];
                     }
                 }
-                return $memo[1][$key];
+                return $cached;
             }
             $stats['misses']++;
 
