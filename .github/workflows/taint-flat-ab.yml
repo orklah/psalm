@@ -1,0 +1,156 @@
+name: A/B flat taint entries (output diff, memory)
+
+# Base vs head of orklah/psalm taint-flat-entries: full --monochrome console output (taint traces included) must be
+# identical; reports the taint stage's wall time and the PHP peak from --debug-performance. Projects of the perf
+# corpus with its config (taint on), plus a probe project made of the TaintTest provider snippets.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-flat-ab.yml
+  workflow_dispatch:
+    inputs:
+      head_ref:
+        description: orklah/psalm head ref
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: a9c581f1f449e8c21c739cd86323388b17180272
+  HEAD_REF: ${{ inputs.head_ref || '5ab1cc1b12a470f94d7cebcf05f444645a4e2e24' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, wordpress, laravel, probe]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          if [ "$NAME" = probe ]; then
+            cp -R psalm-base psalm-dev
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-dev --no-scripts --no-interaction --no-progress
+            php harness/snippets/taint-probe-extract.php "$PWD/psalm-dev" "$PWD/project"
+            cp project/psalm.xml project/psalm-perf.xml
+          else
+            yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+            repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+            ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+            tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+            before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+            after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+            mkdir project
+            git -C project init -q
+            git -C project remote add origin "$repo"
+            git -C project fetch -q --depth 1 origin "$ref"
+            git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+            if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+            if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          fi
+          echo "Base $BASE_REF, head $HEAD_REF, $NAME, $(nproc) CPUs" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          run() {
+            local side=$1 name=$2 rc=0
+            (cd project && /usr/bin/time -v -o "../out/$name.time" \
+              php -d memory_limit=-1 "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=console --monochrome \
+              --memory-limit=14G --debug-performance="../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc, $(grep -a 'Checks took' "out/$name.log" | tail -n 1)"
+          }
+          run base base-1
+          run head head-1
+          run head head-2
+          run base base-2
+
+      - name: Compare
+        if: always()
+        run: |
+          {
+            echo "## ${{ matrix.project }}"
+            echo
+            echo '| Run | Wall (s) | Taint stage (s) | Taint stage peak (MB) | PHP peak (MB) | Max RSS (MB) |'
+            echo '|---|--:|--:|--:|--:|--:|'
+            for name in base-1 head-1 head-2 base-2; do
+              [ -s "out/$name.profile.json" ] || { echo "| $name | missing | | | | |"; continue; }
+              rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$name.time")"
+              jq -r --arg n "$name" --arg rss "$rss" '
+                ([.stages[] | select(.name | test("taint"))] ) as $t
+                | "| \($n) | \(.totals.wall_us / 1e6 * 100 | round / 100)"
+                  + " | \($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)"
+                  + " | \($t | map(.php_peak_bytes) | max // 0 | . / 1048576 | round)"
+                  + " | \(.totals.php_peak_bytes / 1048576 | round) | \($rss) |"' "out/$name.profile.json"
+            done
+            echo
+            echo "Taint stages: $(jq -r '[.stages[] | select(.name | test("taint")) | .name] | join(", ")' out/base-1.profile.json)"
+            echo
+            for name in base-2 head-1 head-2; do
+              if cmp -s <(grep -av 'Checks took\|seconds and used\|memory' out/base-1.log) \
+                        <(grep -av 'Checks took\|seconds and used\|memory' "out/$name.log"); then
+                echo "- $name: same output as base-1 ($(grep -ac 'ERROR' out/base-1.log) ERROR lines)"
+              else
+                echo "- $name: OUTPUT DIFFERS from base-1"
+                diff <(grep -av 'Checks took\|seconds and used\|memory' out/base-1.log) \
+                     <(grep -av 'Checks took\|seconds and used\|memory' "out/$name.log") | head -n 40 | sed 's/^/    /'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-flat-ab-${{ matrix.project }}
+          path: out
+          retention-days: 14
