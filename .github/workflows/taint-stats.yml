@@ -1,0 +1,114 @@
+name: Taint resolution stats on drupal and symfony
+
+# Runs orklah/psalm branch taint-hubs (stats dump of TaintFlowResolution behind PSALM_TAINT_STATS) on corpus projects
+# with the perf corpus config (taint on), single-threaded, under excimer, with --debug-performance.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-stats.yml
+  workflow_dispatch:
+    inputs:
+      psalm_ref:
+        description: orklah/psalm ref
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: ${{ inputs.psalm_ref || 'taint-hubs' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          echo "Psalm $(git -C psalm rev-parse HEAD), $NAME $(git -C project rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          rc=0
+          PSALM_TAINT_STATS="$GITHUB_WORKSPACE/out/taint-stats.json" EXCIMER_OUT="$GITHUB_WORKSPACE/out/full.collapsed" \
+            /usr/bin/time -v php -d memory_limit=-1 -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+            psalm/psalm --root="$GITHUB_WORKSPACE/project" -c project/psalm-perf.xml --no-cache --no-progress \
+            --ignore-baseline --threads=1 --output-format=compact --report=out/report.json --memory-limit=14G \
+            --debug-performance=out/profile.json > out/psalm.log 2> out/psalm.stderr || rc=$?
+          echo "exit code $rc"
+          tail -n 30 out/psalm.stderr
+          tail -n 3 out/psalm.log
+          if [ -s out/taint-stats.json ]; then
+            jq 'del(.top_cap_nodes, .top_nodes_by_states, ."top_nodes_by_edge_work [work, walks, states, out_degree, node]")' out/taint-stats.json | head -c 20000
+          fi
+
+      - name: Summarise
+        if: always()
+        run: |
+          if [ -s out/full.collapsed ]; then
+            grep 'TaintFlowResolution' out/full.collapsed > out/taint.collapsed || true
+            php harness/snippets/top.php out/taint.collapsed | sed 's/Psalm.Internal.//g' | head -80
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-stats-${{ matrix.project }}
+          path: out
+          retention-days: 14
