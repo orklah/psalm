@@ -1,11 +1,12 @@
 name: A/B memoized param type expansion
 
 # vimeo/psalm branch memo-param-type-expansion: TypeExpander::expandParamType() memoizes the expansion of a declared param
-# type per (type, self, static, parent, final). On symfony/symfony v8.2.0 and phpstan-src, single-threaded, taint off,
-# no cache:
+# type per (type, self, static, parent, final). On symfony and drupal as bin/perf/corpus.yml installs and configures them
+# (same ref, before_install, psalm-perf.xml), single-threaded, taint off, no cache:
 # - probe: head with counters (snippets/param-expand-probe.php), every memo hit also re-expanded and compared;
-# - ab: base and head, three timed rounds per side in alternating order (CPU = user + sys), and the issues of both
-#   sides compared.
+# - ab: base and head, five timed rounds per side in alternating order (CPU = user + sys), deltas per pair, and the
+#   issues of both sides compared.
+# phpstan-src: run 48644302728 (head 33073b9bfd, same behaviour), -0.97 %.
 
 on:
   push:
@@ -18,8 +19,6 @@ permissions:
 env:
   BASE_REF: 0e173a98d66256012d081eedcae83cbe22948153
   HEAD_REF: cd6056316b5b100f1cbd840f21befe01cbe12d63
-  SYMFONY_REF: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
-  PHPSTAN_REF: 6dae0cabedce8c3dd965d54fd1c469c2f3d23777
   COMPOSER_ROOT_VERSION: dev-master
 
 defaults:
@@ -31,11 +30,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # phpstan: run 48644302728 (head 33073b9bfd, same behaviour)
-        project: [symfony]
+        project: [symfony, drupal]
         mode: [probe, ab]
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,24 +57,6 @@ jobs:
           path: psalm-head
           persist-credentials: false
 
-      - name: Checkout symfony
-        if: matrix.project == 'symfony'
-        uses: actions/checkout@v4
-        with:
-          repository: symfony/symfony
-          ref: ${{ env.SYMFONY_REF }}
-          path: project
-          persist-credentials: false
-
-      - name: Checkout phpstan-src
-        if: matrix.project == 'phpstan'
-        uses: actions/checkout@v4
-        with:
-          repository: phpstan/phpstan-src
-          ref: ${{ env.PHPSTAN_REF }}
-          path: project
-          persist-credentials: false
-
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -91,6 +71,8 @@ jobs:
             opcache.save_comments=1, memory_limit=-1
 
       - name: Install
+        env:
+          PROJECT: ${{ matrix.project }}
         run: |
           sides=head
           if [ "${{ matrix.mode }}" = ab ]; then sides="base head"; fi
@@ -101,39 +83,22 @@ jobs:
             php harness/snippets/param-expand-probe.php psalm-head/src/Psalm/Internal/Type/TypeExpander.php
             php -l psalm-head/src/Psalm/Internal/Type/TypeExpander.php
           fi
-          if [ "${{ matrix.project }}" = symfony ]; then
-            # as bin/perf/corpus.yml: predis is dev-only, and every version allowed is blocked by security advisories
-            composer remove --working-dir=project --dev predis/predis --no-update --no-interaction --no-scripts --no-plugins
-            COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins \
-              --no-interaction --no-progress --ignore-platform-reqs
-            sed -e 's#errorBaseline="[^"]*"##' -e 's#cacheDirectory="[^"]*"##' \
-              -e 's#findUnusedBaselineEntry="false"#findUnusedBaselineEntry="false" runTaintAnalysis="false"#' \
-              project/psalm.xml > project/psalm-ab.xml
-          else
-            composer install --working-dir=project --no-scripts --no-interaction \
-              --no-progress --ignore-platform-reqs
-            cat > project/psalm-ab.xml <<'XML'
-          <?xml version="1.0"?>
-          <psalm
-              errorLevel="1"
-              resolveFromConfigFile="true"
-              findUnusedCode="false"
-              findUnusedBaselineEntry="false"
-              findUnusedIssueHandlerSuppression="false"
-              runTaintAnalysis="false"
-              phpVersion="8.2"
-              xmlns="https://getpsalm.org/schema/config"
-          >
-              <projectFiles>
-                  <directory name="src"/>
-                  <ignoreFiles>
-                      <directory name="vendor"/>
-                  </ignoreFiles>
-              </projectFiles>
-          </psalm>
-          XML
-          fi
-          grep -n 'runTaintAnalysis' project/psalm-ab.xml
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          field() { jq -r --arg p "$PROJECT" --arg f "$1" '.projects[$p][$f] // empty' corpus.json; }
+          repo="$(field repo)" ref="$(field ref)" tag="$(field tag)" before_install="$(field before_install)"
+          echo "$PROJECT: $repo $ref $tag"
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before_install" ]; then (cd project && bash -c "$before_install"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$PROJECT" --no-library-plugins \
+            | sed 's#findUnusedCode="false"#findUnusedCode="false" runTaintAnalysis="false"#' > project/psalm-ab.xml
+          cat project/psalm-ab.xml
+          grep -q 'runTaintAnalysis="false"' project/psalm-ab.xml
 
       - name: Probe
         if: matrix.mode == 'probe'
@@ -182,6 +147,9 @@ jobs:
             awk '{ cpu[$1] += $3 + $4; n[$1]++ } END {
               b = cpu["base"] / n["base"]; h = cpu["head"] / n["head"];
               printf "Mean CPU: base %.2f s, head %.2f s, delta %+.2f%%\n", b, h, 100 * (h - b) / b }' out/times.txt
+            awk '{ c[$1 "-" $2] = $3 + $4 } END { for (r = 1; r <= 5; r++) printf "%+.2f\n", 100 * (c["head-" r] - c["base-" r]) / c["base-" r] }' \
+              out/times.txt > out/deltas.txt
+            echo "Per pair, head vs base (%): $(tr '\n' ' ' < out/deltas.txt), median $(sort -g out/deltas.txt | sed -n 3p)"
             echo
             echo "Issues: base $(wc -l < out/base-1.issues), head $(wc -l < out/head-1.issues)"
             echo '```'
