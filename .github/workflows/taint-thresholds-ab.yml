@@ -1,0 +1,209 @@
+name: A/B taint thresholds on drupal
+
+# orklah/psalm branch taint-thresholds-head (master after vimeo/psalm#16645) reads PSALM_TAINT_THRESHOLDS="NAME=value,..."
+# to override TaintFlowResolution's thresholds. One job per config, on one runner: default, config, config, default
+# (drupal, perf corpus config with taint on, single-threaded, --debug-performance). The last job tabulates the taint
+# stage time and peak, caps and Tainted* issues of each config against the defaults of the same runner.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-thresholds-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: taint-thresholds-head
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg:
+          - "WIDENING_STATES=12"
+          - "WIDENING_STATES=8"
+          - "CONVERGING_STATES=8"
+          - "CONVERGING_STATES=16"
+          - "CONVERGENCE_LEVELS=6"
+          - "MAX_FILTERS=32"
+          - "MAX_FILTERS=96"
+          - "MAX_CONVERGENCE_KEYS=4"
+          - "MAX_CONVERGENCE_KEYS=12"
+          - "FORGETTING_STATES=128"
+          - "FORGETTING_STATES=64"
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: drupal
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          CFG: ${{ matrix.cfg }}
+        run: |
+          mkdir -p out
+          echo "$CFG" > out/config.txt
+          run() {
+            local name=$1 thresholds=$2 rc=0
+            PSALM_TAINT_THRESHOLDS="$thresholds" /usr/bin/time -v -o "out/$name.time" php -d memory_limit=-1 \
+              psalm/psalm --root="$GITHUB_WORKSPACE/project" -c project/psalm-perf.xml --no-cache --no-progress \
+              --ignore-baseline --threads=1 --output-format=compact --report="$GITHUB_WORKSPACE/out/$name.report.json" \
+              --memory-limit=14G --debug-performance="$GITHUB_WORKSPACE/out/$name.profile.json" \
+              > "out/$name.log" 2> "out/$name.stderr" < /dev/null || rc=$?
+            echo "$name: exit $rc"
+            tail -n 5 "out/$name.stderr"
+            NAME="$name" php -r '
+              $n = getenv("NAME");
+              $p = json_decode(file_get_contents("out/$n.profile.json"), true);
+              $r = json_decode((string) @file_get_contents("out/$n.report.json"), true) ?: [];
+              $taint = [];
+              foreach ($r as $i) {
+                  if (str_starts_with($i["type"], "Tainted")) {
+                      $taint[] = $i["file_name"] . ":" . $i["line_from"] . ":" . $i["type"];
+                  }
+              }
+              sort($taint);
+              $tw = 0; $tp = 0;
+              foreach ($p["stages"] as $s) {
+                  if (str_contains($s["name"], "taint")) { $tw += $s["wall_us"]; $tp = max($tp, $s["php_peak_bytes"]); }
+              }
+              $caps = [];
+              foreach ($p["caps"] as $c) {
+                  if (str_starts_with($c["name"], "taint.")) { $caps[$c["name"]] = $c["count"]; }
+              }
+              preg_match("/Maximum resident set size \\(kbytes\\): (\\d+)/", file_get_contents("out/$n.time"), $m);
+              file_put_contents("out/$n.summary.json", json_encode([
+                  "wall_us" => $p["totals"]["wall_us"], "taint_us" => $tw, "taint_peak" => $tp,
+                  "php_peak" => $p["totals"]["php_peak_bytes"], "rss_kb" => (int) ($m[1] ?? 0),
+                  "caps" => $caps, "taint" => $taint,
+              ]));
+            '
+            jq -c 'del(.taint) + {taint_count: (.taint|length)}' "out/$name.summary.json"
+          }
+          run ref-1 ""
+          run cfg-1 "$CFG"
+          run cfg-2 "$CFG"
+          run ref-2 ""
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thr-ab-${{ strategy.job-index }}
+          path: |
+            out/config.txt
+            out/*.summary.json
+            out/*.stderr
+          retention-days: 14
+
+  table:
+    needs: ab
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+          pattern: thr-ab-*
+      - name: Tabulate
+        run: |
+          cat > t.php <<'EOF'
+          <?php
+          $avg = fn(array $xs) => array_sum($xs) / max(1, count($xs));
+          $out = "Per config: the two default runs (ref) and the two config runs (cfg) of one runner. Taint issues:"
+              . " distinct file:line:type, +added -removed against ref-1; lines = all Tainted* lines.\n\n"
+              . "| cfg | taint s ref | taint s cfg | Δ taint | ref noise | taint peak MB ref → cfg | RSS MB ref → cfg"
+              . " | issues ref → cfg (+/-) | lines ref → cfg | caps changed (ref → cfg) |\n|" . str_repeat(':--|', 10) . "\n";
+          foreach (glob('res/thr-ab-*') as $d) {
+              $cfg = trim((string) @file_get_contents("$d/config.txt"));
+              $s = [];
+              foreach (['ref-1', 'cfg-1', 'cfg-2', 'ref-2'] as $n) {
+                  $f = "$d/$n.summary.json";
+                  if (is_file($f)) { $s[$n] = json_decode(file_get_contents($f), true); }
+              }
+              if (!isset($s['ref-1'], $s['cfg-1'])) { $out .= "| $cfg | missing | | | | | | | | |\n"; continue; }
+              $refs = array_values(array_filter([$s['ref-1'] ?? null, $s['ref-2'] ?? null]));
+              $cfgs = array_values(array_filter([$s['cfg-1'] ?? null, $s['cfg-2'] ?? null]));
+              $rt = $avg(array_map(fn($x) => $x['taint_us'] / 1e6, $refs));
+              $ct = $avg(array_map(fn($x) => $x['taint_us'] / 1e6, $cfgs));
+              $noise = count($refs) === 2 ? round(abs($refs[0]['taint_us'] - $refs[1]['taint_us']) / 1e6, 1) : '?';
+              $rp = round(max(array_map(fn($x) => $x['taint_peak'], $refs)) / 1048576);
+              $cp = round(max(array_map(fn($x) => $x['taint_peak'], $cfgs)) / 1048576);
+              $rr = round(max(array_map(fn($x) => $x['rss_kb'], $refs)) / 1024);
+              $cr = round(max(array_map(fn($x) => $x['rss_kb'], $cfgs)) / 1024);
+              $ri = array_flip($s['ref-1']['taint']);
+              $ci = array_flip($s['cfg-1']['taint']);
+              $plus = count(array_diff_key($ci, $ri));
+              $minus = count(array_diff_key($ri, $ci));
+              $caps = [];
+              foreach (array_keys($s['ref-1']['caps'] + $s['cfg-1']['caps']) as $c) {
+                  $a = $s['ref-1']['caps'][$c] ?? 0; $b = $s['cfg-1']['caps'][$c] ?? 0;
+                  if ($a !== $b) { $caps[] = substr($c, 6) . " $a → $b"; }
+              }
+              $out .= sprintf("| %s | %.1f | %.1f | %+.0f %% | %s | %d → %d | %d → %d | %d → %d (+%d -%d) | %d → %d | %s |\n",
+                  $cfg, $rt, $ct, ($ct / $rt - 1) * 100, $noise, $rp, $cp, $rr, $cr,
+                  count($ri), count($ci), $plus, $minus, count($s['ref-1']['taint']), count($s['cfg-1']['taint']),
+                  implode(' · ', $caps));
+              if ($plus || $minus) {
+                  file_put_contents('diffs.txt', "== $cfg\n"
+                      . implode('', array_map(fn($k) => "+ $k\n", array_keys(array_diff_key($ci, $ri))))
+                      . implode('', array_map(fn($k) => "- $k\n", array_keys(array_diff_key($ri, $ci)))), FILE_APPEND);
+              }
+          }
+          echo $out;
+          file_put_contents(getenv('GITHUB_STEP_SUMMARY'), $out, FILE_APPEND);
+          file_put_contents('table.md', $out);
+          EOF
+          php t.php
+          touch diffs.txt
+          head -n 200 diffs.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thr-ab-table
+          path: |
+            table.md
+            diffs.txt
+          retention-days: 14
