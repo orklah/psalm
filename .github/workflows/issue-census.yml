@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [drupal, symfony, laravel]
+        taint: ["off"]
     steps:
       - name: Checkout Psalm
         uses: actions/checkout@v4
@@ -63,6 +64,10 @@ jobs:
             --ignore-platform-reqs --no-interaction --no-progress)
           php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
           if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          if [ "${{ matrix.taint }}" = off ]; then
+            sed -i -e 's/runTaintAnalysis="[a-z]*"//' -e '0,/<psalm[ >]/s/<psalm\([ >]\)/<psalm runTaintAnalysis="false"\1/' project/psalm-perf.xml
+          fi
+          head -c 600 project/psalm-perf.xml
 
       - name: Analyse
         env:
@@ -83,6 +88,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: issue-census-${{ matrix.project }}
+          name: issue-census-${{ matrix.project }}-taint-${{ matrix.taint }}
           path: out
           retention-days: 14
