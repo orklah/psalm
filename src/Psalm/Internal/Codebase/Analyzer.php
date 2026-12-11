@@ -315,6 +315,7 @@ final class Analyzer
         }
 
         Perf\Collector::stage('analysis.files');
+        \Psalm\Internal\RssMarks::gcPoint('analysis');
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
 
         $scanned_files = $codebase->scanner->getScannedFiles();
@@ -323,6 +324,7 @@ final class Analyzer
             Perf\Collector::stage('taint');
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
             \Psalm\Internal\RssMarks::mark('taint_end');
+            \Psalm\Internal\RssMarks::gcPoint('post_walk');
         }
 
         Perf\Collector::stage('analysis.finish');

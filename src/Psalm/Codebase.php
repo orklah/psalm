@@ -1212,6 +1212,7 @@ final class Codebase
         if ($has_changes) {
             // the classes scanned again may make other `new`
             $this->constructor_argument_starts = null;
+            \Psalm\Internal\RssMarks::gcPoint('populate');
             $this->populator->populateCodebase();
             // the files scanned again may declare other constants
             $this->global_constant_types_by_wildcard = [];

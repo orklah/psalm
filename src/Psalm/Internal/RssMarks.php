@@ -26,6 +26,25 @@ final class RssMarks
 {
     private static bool $registered = false;
 
+    /**
+     * Diagnostic only: with PSALM_GC_POINTS=<comma-separated points>, at the given point, collects the cycles (a point
+     * ending in _cycles) and hands back the empty pages.
+     */
+    public static function gcPoint(string $point): void
+    {
+        self::mark('point:' . $point);
+        $points = explode(',', (string) getenv('PSALM_GC_POINTS'));
+        if (\in_array($point . '_cycles', $points, true)) {
+            $collected = \gc_collect_cycles();
+            self::mark('collected:' . $point . ':' . $collected);
+            \gc_mem_caches();
+            self::mark('gc:' . $point);
+        } elseif (\in_array($point, $points, true)) {
+            \gc_mem_caches();
+            self::mark('gc:' . $point);
+        }
+    }
+
     public static function mark(string $name): void
     {
         $file = (string) getenv('PSALM_RSS_MARKS');

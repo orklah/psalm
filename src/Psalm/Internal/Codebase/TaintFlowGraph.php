@@ -1889,7 +1889,11 @@ final class TaintFlowGraph extends DataFlowGraph
         // PHP keeps a page of small values assigned to their size even once all of them are freed. The analysis and
         // the preparation above leave up to a few hundred MB of such pages, in sizes the walk hardly uses: handed back,
         // the walk, where the run peaks, reuses them rather than taking new memory
+        if (\in_array('walk_cycles', explode(',', (string) \getenv('PSALM_GC_POINTS')), true)) {
+            \Psalm\Internal\RssMarks::mark('collected:walk:' . \gc_collect_cycles());
+        }
         gc_mem_caches();
+        \Psalm\Internal\RssMarks::mark('gc:walk');
 
         $resolution->resolve($progress);
 
