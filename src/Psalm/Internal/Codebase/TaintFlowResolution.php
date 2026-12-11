@@ -11,7 +11,10 @@ use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\DataFlow\NodeTable;
 use Psalm\Internal\DataFlow\Path;
 use Psalm\Internal\Perf;
+use Psalm\Internal\Type\TypeTokenizer;
+use Psalm\IssueBuffer;
 use Psalm\Progress\Progress;
+use Psalm\Type\Reconciler;
 use Psalm\Type\TaintKind;
 
 use function array_diff_key;
@@ -1123,6 +1126,11 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        IssueBuffer::setAside();
+        InternalCallMapHandler::clearCallablesCache();
+        TypeTokenizer::clearCache();
+        Reconciler::clearBrokenPaths();
+
         $sink_reachable = $this->prepareGraph();
 
         $sources = $this->sources;
@@ -1203,6 +1211,8 @@ final class TaintFlowResolution
         $this->convergence_open_assignments = [];
         $this->call_entries_reaching = [];
         $this->reported_pointers = [];
+
+        IssueBuffer::takeBackSetAside();
 
         $this->reportFlows();
     }

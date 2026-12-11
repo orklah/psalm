@@ -60,6 +60,7 @@ use function count;
 use function debug_print_backtrace;
 use function dirname;
 use function explode;
+use function getenv;
 use function file_put_contents;
 use function fwrite;
 use function hash;
@@ -82,8 +83,10 @@ use function round;
 use function sprintf;
 use function str_repeat;
 use function str_replace;
+use function serialize;
 use function str_starts_with;
 use function strlen;
+use function unserialize;
 use function usort;
 
 use const ARRAY_FILTER_USE_KEY;
@@ -176,6 +179,8 @@ final class IssueBuffer
      * @var array<string, list<IssueData>>
      */
     private static array $held_back_issues = [];
+
+    private static ?string $set_aside = null;
 
     /** How many issues accepts() was given, suppressed ones included */
     private static int $accepted_issue_count = 0;
@@ -1638,6 +1643,36 @@ final class IssueBuffer
         return false;
     }
 
+    /**
+     * Sets the issues aside, serialized, while the taint resolution walks its graph: it reports no issue meanwhile,
+     * and its walk is where the memory peaks
+     */
+    public static function setAside(): void
+    {
+        $issues = [self::$issues_data, self::$grouped_issues, self::$held_back_issues, self::$emitted];
+        self::$set_aside = getenv('PSALM_SET_ASIDE_RAW') !== false && getenv('PSALM_SET_ASIDE_RAW') !== ''
+            ? serialize($issues)
+            : Config::getInstance()->getCacheSerializer()->serialize($issues);
+        unset($issues);
+        self::$issues_data = [];
+        self::$grouped_issues = [];
+        self::$held_back_issues = [];
+        self::$emitted = [];
+    }
+
+    public static function takeBackSetAside(): void
+    {
+        if (self::$set_aside === null) {
+            return;
+        }
+
+        /** @var array{array<string, list<IssueData>>, array<string, IssueData>, array<string, list<IssueData>>, array<string, bool>} $issues */
+        $issues = getenv('PSALM_SET_ASIDE_RAW') !== false && getenv('PSALM_SET_ASIDE_RAW') !== ''
+            ? unserialize(self::$set_aside)
+            : Config::getInstance()->getCacheSerializer()->unserialize(self::$set_aside);
+        self::$set_aside = null;
+        [self::$issues_data, self::$grouped_issues, self::$held_back_issues, self::$emitted] = $issues;
+    }
     /**
      * @psalm-external-mutation-free
      */

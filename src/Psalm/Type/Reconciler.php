@@ -146,6 +146,11 @@ class Reconciler
     /** @var array<string, non-empty-list<string>> */
     private static array $broken_paths = [];
 
+    public static function clearBrokenPaths(): void
+    {
+        self::$broken_paths = [];
+    }
+
     /**
      * Takes two arrays and consolidates them, removing null values from existing types where applicable.
      * Returns a tuple of [new_types, new_references].

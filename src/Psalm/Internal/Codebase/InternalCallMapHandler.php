@@ -97,6 +97,11 @@ final class InternalCallMapHandler
      */
     private static ?array $call_map_callables = [];
 
+    public static function clearCallablesCache(): void
+    {
+        self::$call_map_callables = [];
+    }
+
     /**
      * @var non-empty-array<string, non-empty-list<int>>|null
      */
