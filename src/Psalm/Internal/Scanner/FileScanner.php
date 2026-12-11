@@ -106,6 +106,16 @@ class FileScanner implements FileSource
         ) {
             $codebase->statements_provider->evictStatements($file_storage->file_path);
         }
+
+        // diagnostic: PSALM_EVICT_SCAN=unanalyzed drops the statements of the files only scanned, =all those of every file
+        $evict = (string) \getenv('PSALM_EVICT_SCAN');
+        if (($evict === 'all' || ($evict === 'unanalyzed' && !$this->will_analyze))
+            && !$codebase->diff_methods
+            && !$codebase->language_server
+            && !$codebase->server_mode
+        ) {
+            $codebase->statements_provider->evictStatements($file_storage->file_path);
+        }
     }
 
     /**
