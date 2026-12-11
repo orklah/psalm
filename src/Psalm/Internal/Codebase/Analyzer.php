@@ -318,6 +318,12 @@ final class Analyzer
         \Psalm\Internal\MemCensus::mark("analysis_start");
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
         \Psalm\Internal\MemCensus::mark("analysis_end");
+        if (\Psalm\Internal\MemCensus::on() && !$codebase->taint_flow_graph) {
+            \Psalm\Internal\MemCensus::issueBreakdown();
+            \Psalm\Internal\MemCensus::mark('issues_gone');
+            \Psalm\Internal\MemCensus::dump();
+            exit(0);
+        }
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 
