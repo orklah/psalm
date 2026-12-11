@@ -15,5 +15,8 @@ trait ImmutableNonCloneableTrait
      */
     private function __clone()
     {
+        if ($this instanceof \Psalm\Type\Union) {
+            \Psalm\Type\Union::$census_live++;
+        }
     }
 }
