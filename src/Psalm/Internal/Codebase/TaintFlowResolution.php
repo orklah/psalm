@@ -1257,8 +1257,11 @@ final class TaintFlowResolution
 
         // A specialized node holds its own copy of the id of its unspecialized form: link it to the string the
         // keys of $links hold instead.
+        $census_shape = self::censusShape($links);
+        $m0 = memory_get_usage();
         $ids = array_keys($links);
         $ids = array_combine($ids, $ids);
+        $ma = memory_get_usage();
 
         foreach ($links as $id => $linked_ids) {
             if (count($linked_ids) === 1) {
@@ -1269,7 +1272,14 @@ final class TaintFlowResolution
             }
         }
 
+        $m1 = memory_get_usage();
         unset($links, $ids);
+        $m2 = memory_get_usage();
+        if (($census = getenv('PSALM_MEM_CENSUS')) !== false && $census !== '') {
+            $census_shape['compact_form_bytes'] = $m1 - $ma;
+            $census_shape['old_form_bytes_freed'] = ($m1 - $m2) - ($ma - $m0);
+            file_put_contents(dirname($census) . '/speclinks.json', json_encode($census_shape, JSON_PRETTY_PRINT));
+        }
 
         // The search runs backwards from the sinks over the forward edges, treating specialization links
         // as bidirectional so that a node whose specialized or de-specialized form can reach a sink is
@@ -1357,6 +1367,35 @@ final class TaintFlowResolution
 
         $links[$id][$unspecialized_id] = true;
         $links[$unspecialized_id][$id] = true;
+    }
+
+    /**
+     * @param array<string, non-empty-array<string, true>> $links
+     */
+    private static function censusShape(array $links): array
+    {
+        $hist = [];
+        $items = 0;
+        $max = 0;
+        $specialized = 0;
+        foreach ($links as $id => $linked_ids) {
+            $n = count($linked_ids);
+            $items += $n;
+            $max = max($max, $n);
+            $bucket = $n <= 4 ? (string) $n : ($n <= 16 ? '5-16' : ($n <= 128 ? '17-128' : '>128'));
+            $hist[$bucket] = ($hist[$bucket] ?? 0) + 1;
+            if (str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR)) {
+                $specialized++;
+            }
+        }
+        ksort($hist);
+        return [
+            'entries' => count($links),
+            'specialized_entries' => $specialized,
+            'links' => $items,
+            'max_links' => $max,
+            'by_link_count' => $hist,
+        ];
     }
 
     /**
