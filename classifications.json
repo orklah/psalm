@@ -48818,14 +48818,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Config/ResourceCheckerConfigCache.php",
-            "verdict": "unsure",
-            "note": "$signalingException assigned inside a closure (by-ref use) is seen as always null at the check; by-ref closure uses are analysed now (6ca1fd47c5). Not confirmed whether the closure write is tracked."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/Symfony/Component/HttpKernel/Controller/ArgumentResolver.php",
             "verdict": "true-positive",
@@ -69034,6 +69026,73 @@
             "text": "$post->post_type",
             "verdict": "fixed-false-positive",
             "note": "get_edit_post_link(): inside `if ( 'wp_template' === $post->post_type || 'wp_template_part' === $post->post_type )` the value is one of those two literals (7.34.0 narrows through || conditions, #16401; not reproduced in a reduced snippet)."
+        },
+        {
+            "side": "changed",
+            "type": "InvalidArgument",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "MixedReturnTypeCoercion",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "InvalidReturnType",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "InvalidReturnStatement",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "MoreSpecificReturnType",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "LessSpecificReturnStatement",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "side": "changed",
+            "type": "InvalidPropertyAssignmentValue",
+            "message_pattern": "/\\n  (offsets? |key |extra key )/",
+            "verdict": "better",
+            "note": "Same issue; 7.36.0 appends why the shape or list does not match (offset/key lines, #16625, #16635), and drops the \"with additional array shape fields\" wording for an \"extra key\" line."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Symfony/Component/Messenger/Bridge/AmpSql/Transport/Connection.php",
+            "text": "$rows",
+            "verdict": "true-positive",
+            "note": "findAvailableRows() fills $rows with array_push($rows, ...iterator_to_array(<unknown amp result>)); 7.36.0 keeps $rows a list through the spread (#16497), so inside `if (self::LISTING_BATCH_SIZE === \\count($rows))` it is a list of 100 mixed rows, and the mixed rows are reported against list<array<string, mixed>> (6.x/7.34.0: LessSpecificReturnStatement on array<int, mixed>)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-admin/network/site-new.php",
+            "text": "$title",
+            "verdict": "true-positive",
+            "note": "$blog = $_POST['blog'] is request data; $blog['title'] has no known type (the InvalidArrayOffset on the same fetch is unchanged), so 7.36.0 reports the assignment like other request-data reads."
         }
     ]
 }
