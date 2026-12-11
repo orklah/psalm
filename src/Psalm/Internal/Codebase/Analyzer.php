@@ -315,13 +315,31 @@ final class Analyzer
         }
 
         Perf\Collector::stage('analysis.files');
+        \Psalm\Internal\MemCensus::mark("analysis_start");
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
+        \Psalm\Internal\MemCensus::mark("analysis_end");
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 
         if ($codebase->taint_flow_graph) {
             Perf\Collector::stage('taint');
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
+            if (\Psalm\Internal\MemCensus::on()) {
+                $codebase->taint_flow_graph = null;
+                gc_collect_cycles();
+                \Psalm\Internal\MemCensus::mark('taint_graph_gone');
+                \Psalm\Internal\MemCensus::freeStorageFields(\Psalm\Internal\Provider\ClassLikeStorageProvider::getAll(), 'classlike_storage_fields');
+                \Psalm\Internal\MemCensus::mark('classlike_fields_freed');
+                \Psalm\Internal\MemCensus::freeStorageFields(\Psalm\Internal\Provider\FileStorageProvider::getAll(), 'file_storage_fields');
+                \Psalm\Internal\MemCensus::mark('file_fields_freed');
+                \Psalm\Internal\MemCensus::freeStatics();
+                \Psalm\Internal\MemCensus::mark('statics_freed');
+                \Psalm\Internal\MemCensus::freeObjects($codebase, 'codebase');
+                \Psalm\Internal\MemCensus::mark('codebase_freed');
+                \Psalm\Internal\MemCensus::freeObjects($project_analyzer, 'project_analyzer');
+                \Psalm\Internal\MemCensus::dump();
+                exit(0);
+            }
         }
 
         Perf\Collector::stage('analysis.finish');

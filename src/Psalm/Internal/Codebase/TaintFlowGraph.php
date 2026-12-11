@@ -1803,6 +1803,7 @@ final class TaintFlowGraph extends DataFlowGraph
     public function connectSinksAndSources(Progress $progress): void
     {
         $progress->startPhase(Phase::TAINT_GRAPH_RESOLUTION);
+        \Psalm\Internal\MemCensus::mark('taint_start');
         Perf\Collector::step('taint.prepare.sort');
 
         // the graph is dumped in the same order whichever order the analysis of the files added it in
@@ -1853,6 +1854,7 @@ final class TaintFlowGraph extends DataFlowGraph
             count($this->specializations),
         );
 
+        \Psalm\Internal\MemCensus::mark('before_resolution');
         $resolution = new TaintFlowResolution(
             $this,
             $this->forward_edges,
@@ -1876,6 +1878,15 @@ final class TaintFlowGraph extends DataFlowGraph
         $resolution->resolve($progress);
 
         $this->reportTimingComparisons();
+
+        if (\Psalm\Internal\MemCensus::on()) {
+            \Psalm\Internal\MemCensus::mark('after_report');
+            \Psalm\Internal\MemCensus::freeArrays($resolution, 'resolution_after_report');
+            unset($resolution);
+            \Psalm\Internal\MemCensus::mark('resolution_gone');
+            \Psalm\Internal\MemCensus::freeArrays($this, 'graph_after_resolve');
+            \Psalm\Internal\MemCensus::mark('graph_freed');
+        }
 
         $progress->taskDone(0);
     }

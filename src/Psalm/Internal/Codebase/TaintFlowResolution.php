@@ -1123,7 +1123,9 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        \Psalm\Internal\MemCensus::mark('resolve_start');
         $sink_reachable = $this->prepareGraph();
+        \Psalm\Internal\MemCensus::mark('after_prepare_graph');
 
         $sources = $this->sources;
         ksort($sources);
@@ -1153,6 +1155,7 @@ final class TaintFlowResolution
         unset($sink_reachable);
 
         $this->contractPassThroughNodes();
+        \Psalm\Internal\MemCensus::mark('after_contract');
 
         // Each round walks the states reached, or given more taints, in the previous one. The states are
         // finitely many: there is an entry per unspecialized node entered and per convergence, a filter per
@@ -1177,32 +1180,34 @@ final class TaintFlowResolution
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
-        $this->forward_edges = [];
-        $this->observable_depths = [];
-        $this->taint_adding_reachable = [];
-        $this->state_ids = [];
-        $this->state_copies = [];
-        $this->entry_ids = [];
-        $this->node_numbers = [];
-        $this->entry_facts = [];
-        $this->entry_callers = [];
-        $this->entry_caller_states = [];
-        $this->entry_copy_versions = [];
-        $this->entry_taint_dependents = [];
-        $this->entry_sinks = [];
-        $this->entry_sink_callers = [];
-        $this->entry_exits = [];
-        $this->entry_filters = [];
-        $this->entry_class_filters = [];
-        $this->entry_class_dependents = [];
-        $this->entry_site_taints = [];
-        $this->entry_leaving_states = [];
-        $this->entry_caller_contexts = [];
-        $this->link_ids = [];
-        $this->open_assignments = [];
-        $this->convergence_open_assignments = [];
-        $this->call_entries_reaching = [];
-        $this->reported_pointers = [];
+        \Psalm\Internal\MemCensus::mark('after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'forward_edges', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'observable_depths', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'taint_adding_reachable', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'state_ids', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'state_copies', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_ids', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'node_numbers', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_facts', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_callers', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_caller_states', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_copy_versions', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_taint_dependents', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_sinks', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_sink_callers', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_exits', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_filters', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_class_filters', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_class_dependents', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_site_taints', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_leaving_states', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'entry_caller_contexts', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'link_ids', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'open_assignments', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'convergence_open_assignments', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'call_entries_reaching', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::free($this, 'reported_pointers', 'freed_after_walk');
+        \Psalm\Internal\MemCensus::mark('after_walk_frees');
 
         $this->reportFlows();
     }

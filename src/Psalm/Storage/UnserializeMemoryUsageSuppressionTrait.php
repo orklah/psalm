@@ -50,6 +50,9 @@ trait UnserializeMemoryUsageSuppressionTrait
      */
     public function __unserialize(array $properties): void
     {
+        if ($this instanceof \Psalm\Type\Union) {
+            \Psalm\Type\Union::$census_live++;
+        }
         // Read on every unserialized object, so not through a method call. A class's own __unserialize() wins over
         // its parents', so static::class always comes with the same self::class.
         /** @psalm-suppress ImpureStaticProperty Used for caching */

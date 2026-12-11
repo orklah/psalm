@@ -93,8 +93,16 @@ trait UnionTrait
      * @param TProperties $properties
      * @psalm-mutation-free
      */
+    public static int $census_live = 0;
+
+    public function __destruct()
+    {
+        self::$census_live--;
+    }
+
     public function __construct(array $types, array $properties = [])
     {
+        self::$census_live++;
         // Without properties, the type maps, cached ids and $checked already hold their defaults.
         if ($properties !== []) {
             foreach ($properties as $key => $value) {

@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Psalm\Internal;
+
+use ReflectionClass;
+use ReflectionObject;
+use ReflectionProperty;
+
+use function count;
+use function file_put_contents;
+use function gc_collect_cycles;
+use function get_declared_classes;
+use function getenv;
+use function is_array;
+use function is_object;
+use function json_encode;
+use function memory_get_peak_usage;
+use function memory_get_usage;
+use function str_starts_with;
+
+use const JSON_PRETTY_PRINT;
+
+/**
+ * Diagnostic only: memory held by each structure, measured as what freeing it gives back.
+ *
+ * @internal
+ */
+final class MemCensus
+{
+    /** @var array<string, mixed> */
+    public static array $data = [];
+
+    public static function on(): bool
+    {
+        return (string) getenv('PSALM_MEM_CENSUS') !== '';
+    }
+
+    public static function mark(string $name): void
+    {
+        if (!self::on()) {
+            return;
+        }
+        self::$data['marks'][$name] = [
+            'usage_mb' => (int) (memory_get_usage() / 1048576),
+            'peak_mb' => (int) (memory_get_peak_usage() / 1048576),
+            'unions' => \Psalm\Type\Union::$census_live,
+            'mutable_unions' => \Psalm\Type\MutableUnion::$census_live,
+        ];
+    }
+
+    /** Frees $object->$name (an array) and records what it gave back. */
+    public static function free(object $object, string $name, string $section): void
+    {
+        $prop = new ReflectionProperty($object, $name);
+        $value = $prop->getValue($object);
+        $count = is_array($value) ? count($value) : -1;
+        unset($value);
+        $before = memory_get_usage();
+        $prop->setValue($object, []);
+        if (self::on()) {
+            self::$data[$section][$name] = [(int) (($before - memory_get_usage()) / 1024), $count];
+        }
+    }
+
+    /** Frees every non-empty array property of $object, recording each. */
+    public static function freeArrays(object $object, string $section): void
+    {
+        foreach ((new ReflectionObject($object))->getProperties() as $prop) {
+            if ($prop->isStatic() || $prop->isReadOnly() || !$prop->isInitialized($object)) {
+                continue;
+            }
+            $value = $prop->getValue($object);
+            if (!is_array($value) || $value === []) {
+                continue;
+            }
+            unset($value);
+            $before = memory_get_usage();
+            $count = count($prop->getValue($object));
+            $prop->setValue($object, []);
+            self::$data[$section][$prop->getName()] = [(int) (($before - memory_get_usage()) / 1024), $count];
+        }
+    }
+
+    /** Frees the object properties of $object one by one (only gives back what nothing else holds). */
+    public static function freeObjects(object $object, string $section): void
+    {
+        foreach ((new ReflectionObject($object))->getProperties() as $prop) {
+            if ($prop->isStatic() || $prop->isReadOnly() || !$prop->isInitialized($object)) {
+                continue;
+            }
+            $type = $prop->getType();
+            if ($type !== null && !$type->allowsNull()) {
+                continue;
+            }
+            if (!is_object($prop->getValue($object))) {
+                continue;
+            }
+            $before = memory_get_usage();
+            $prop->setValue($object, null);
+            gc_collect_cycles();
+            self::$data[$section][$prop->getName()] = (int) (($before - memory_get_usage()) / 1024);
+        }
+    }
+
+    /**
+     * Frees, field by field, the array fields of every storage, recording what each field gives back over all.
+     *
+     * @param array<object> $storages
+     */
+    public static function freeStorageFields(array $storages, string $section): void
+    {
+        $first = null;
+        foreach ($storages as $first) {
+            break;
+        }
+        if ($first === null) {
+            return;
+        }
+        self::$data[$section]['_count'] = count($storages);
+        foreach ((new ReflectionObject($first))->getProperties() as $prop) {
+            if ($prop->isStatic() || $prop->isReadOnly()) {
+                continue;
+            }
+            $name = $prop->getName();
+            $before = memory_get_usage();
+            $items = 0;
+            foreach ($storages as $storage) {
+                if (!$prop->isInitialized($storage)) {
+                    continue;
+                }
+                $value = $prop->getValue($storage);
+                if (!is_array($value) || $value === []) {
+                    continue;
+                }
+                $items += count($value);
+                unset($value);
+                $prop->setValue($storage, []);
+            }
+            $freed = (int) (($before - memory_get_usage()) / 1024);
+            if ($freed > 256) {
+                self::$data[$section][$name] = [$freed, $items];
+            }
+        }
+    }
+
+    public static function freeStatics(): void
+    {
+        foreach (get_declared_classes() as $class) {
+            if (!str_starts_with($class, 'Psalm\\') || $class === self::class) {
+                continue;
+            }
+            foreach ((new ReflectionClass($class))->getProperties(ReflectionProperty::IS_STATIC) as $prop) {
+                if ($prop->isReadOnly() || !$prop->isInitialized()) {
+                    continue;
+                }
+                $value = $prop->getValue();
+                if (!is_array($value) || $value === []) {
+                    continue;
+                }
+                $count = count($value);
+                unset($value);
+                $before = memory_get_usage();
+                $prop->setValue(null, []);
+                $freed = (int) (($before - memory_get_usage()) / 1024);
+                if ($freed > 1024) {
+                    self::$data['statics'][$class . '::$' . $prop->getName()] = [$freed, $count];
+                }
+            }
+        }
+    }
+
+    public static function dump(): void
+    {
+        self::mark('end');
+        file_put_contents((string) getenv('PSALM_MEM_CENSUS'), json_encode(self::$data, JSON_PRETTY_PRINT));
+    }
+}
