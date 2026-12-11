@@ -1,0 +1,103 @@
+name: A/B memory of the taint stage, master vs compact-specialization-links
+
+# Side head: TaintFlowResolution::$specialization_links keeps a single link as a string.
+
+on:
+  push:
+    paths:
+      - .github/workflows/speclinks-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel]
+        side: [base, head]
+        include:
+          - side: base
+            repo: vimeo/psalm
+            ref: 36eec5e891eb4ba65fe06aa52d88d9443544b9c5
+          - side: head
+            repo: orklah/psalm
+            ref: compact-specialization-links
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          SIDE: ${{ matrix.side }}
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          for i in 1 2; do
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$SIDE-$i.time" \
+              php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=1 --output-format=console --monochrome \
+              --memory-limit=14G --debug-performance="../out/$SIDE-$i.profile.json") > "out/$SIDE-$i.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$SIDE-$i.time")"
+            line=$(jq -r --arg n "$NAME $SIDE-$i exit $rc" --arg rss "$rss" '
+              ([.stages[] | select(.name | test("taint"))]) as $t
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " taint_wall=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " taint_peak=\($t | map(.php_peak_bytes) | max // 0 | . / 1048576 | round)MB"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$SIDE-$i.profile.json" || echo "RESULT $NAME $SIDE-$i exit $rc missing")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$SIDE-$i.log")"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speclinks-${{ matrix.project }}-${{ matrix.side }}
+          path: out
+          retention-days: 14
