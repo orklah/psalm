@@ -328,6 +328,8 @@ final class Analyzer
                 $codebase->taint_flow_graph = null;
                 gc_collect_cycles();
                 \Psalm\Internal\MemCensus::mark('taint_graph_gone');
+                \Psalm\Internal\MemCensus::issueBreakdown();
+                \Psalm\Internal\MemCensus::mark('issues_gone');
                 \Psalm\Internal\MemCensus::freeStorageFields(\Psalm\Internal\Provider\ClassLikeStorageProvider::getAll(), 'classlike_storage_fields');
                 \Psalm\Internal\MemCensus::mark('classlike_fields_freed');
                 \Psalm\Internal\MemCensus::freeStorageFields(\Psalm\Internal\Provider\FileStorageProvider::getAll(), 'file_storage_fields');
