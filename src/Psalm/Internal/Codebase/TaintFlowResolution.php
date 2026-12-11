@@ -1126,12 +1126,15 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        \Psalm\Internal\RssMarks::mark('resolve_start');
         IssueBuffer::setAside();
         InternalCallMapHandler::clearCallablesCache();
         TypeTokenizer::clearCache();
         Reconciler::clearBrokenPaths();
 
+        \Psalm\Internal\RssMarks::mark('before_prepare_graph');
         $sink_reachable = $this->prepareGraph();
+        \Psalm\Internal\RssMarks::mark('after_prepare_graph');
 
         $sources = $this->sources;
         ksort($sources);
@@ -1161,6 +1164,7 @@ final class TaintFlowResolution
         unset($sink_reachable);
 
         $this->contractPassThroughNodes();
+        \Psalm\Internal\RssMarks::mark('after_contract');
 
         // Each round walks the states reached, or given more taints, in the previous one. The states are
         // finitely many: there is an entry per unspecialized node entered and per convergence, a filter per
@@ -1183,6 +1187,7 @@ final class TaintFlowResolution
             }
         }
 
+        \Psalm\Internal\RssMarks::mark('after_walk');
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->forward_edges = [];
@@ -1214,7 +1219,9 @@ final class TaintFlowResolution
 
         IssueBuffer::takeBackSetAside();
 
+        \Psalm\Internal\RssMarks::mark('before_report');
         $this->reportFlows();
+        \Psalm\Internal\RssMarks::mark('after_report');
     }
 
     /**

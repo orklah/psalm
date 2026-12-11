@@ -1087,6 +1087,7 @@ final class IssueBuffer
             }
         }
 
+        \Psalm\Internal\RssMarks::mark('finish_output');
         Perf\Collector::step('output');
 
         // The report is written to the terminal, not into a web page, so it goes to STDOUT rather than through echo.
