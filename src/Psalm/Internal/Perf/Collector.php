@@ -360,6 +360,7 @@ final class Collector
      */
     public static function stage(string $name): string
     {
+        \Psalm\Internal\RssMarks::mark('stage:' . $name);
         if (!self::$enabled || self::$worker) {
             return '';
         }
