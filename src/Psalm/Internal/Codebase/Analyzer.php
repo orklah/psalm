@@ -322,6 +322,7 @@ final class Analyzer
         if ($codebase->taint_flow_graph) {
             Perf\Collector::stage('taint');
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
+            \Psalm\Internal\RssMarks::mark('taint_end');
         }
 
         Perf\Collector::stage('analysis.finish');
