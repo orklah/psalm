@@ -15,6 +15,7 @@ use function get_declared_classes;
 use function getenv;
 use function is_array;
 use function is_object;
+use function spl_object_id;
 use function json_encode;
 use function memory_get_peak_usage;
 use function memory_get_usage;
@@ -166,6 +167,133 @@ final class MemCensus
                 $freed = (int) (($before - memory_get_usage()) / 1024);
                 if ($freed > 1024) {
                     self::$data['statics'][$class . '::$' . $prop->getName()] = [$freed, $count];
+                }
+            }
+        }
+    }
+
+    /**
+     * Breaks down the MethodStorage objects of every class: counts by origin, then what each parameter field and each
+     * method field gives back once reset, by origin, and last what the objects themselves (shells) give back.
+     *
+     * @param array<string, \Psalm\Storage\ClassLikeStorage> $classlikes
+     */
+    public static function methodCensus(array $classlikes, \Psalm\Config $config): void
+    {
+        $methods = [];
+        $params = [];
+        $counts = [];
+        foreach ($classlikes as $storage) {
+            $group = self::classGroup($storage, $config);
+            $counts[$group] ??= ['classes' => 0, 'methods' => 0, 'params' => 0, 'own_signatures' => 0,
+                'inherited_return_types' => 0];
+            $counts[$group]['classes']++;
+            foreach ($storage->methods as $method) {
+                $counts[$group]['methods']++;
+                $methods[$group][] = $method;
+                foreach ($method->params as $param) {
+                    $params[$group][spl_object_id($param)] = $param;
+                }
+                if ($method->own_signature !== null) {
+                    $counts[$group]['own_signatures']++;
+                    foreach ($method->own_signature->params as $param) {
+                        $params[$group][spl_object_id($param)] = $param;
+                    }
+                }
+                $counts[$group]['inherited_return_types'] += count($method->inherited_return_types);
+            }
+            $counts[$group]['params'] = count($params[$group] ?? []);
+        }
+        self::$data['method_census']['counts'] = $counts;
+        self::$data['method_census']['declared_properties'] = [
+            'MethodStorage' => count((new ReflectionClass(\Psalm\Storage\MethodStorage::class))->getProperties()),
+            'FunctionLikeParameter' => count(
+                (new ReflectionClass(\Psalm\Storage\FunctionLikeParameter::class))->getProperties(),
+            ),
+        ];
+        self::mark('method_census_start');
+        self::resetFields($params, 'param_fields');
+        self::mark('param_fields_freed');
+        self::resetFields($methods, 'method_fields');
+        self::mark('method_fields_freed');
+        unset($methods, $params);
+        foreach (['stub', 'internal', 'project', 'vendor'] as $group) {
+            $before = memory_get_usage();
+            foreach ($classlikes as $storage) {
+                if (self::classGroup($storage, $config) === $group) {
+                    $storage->methods = [];
+                }
+            }
+            gc_collect_cycles();
+            self::$data['method_census']['shells'][$group] = (int) (($before - memory_get_usage()) / 1024);
+        }
+        self::mark('method_shells_freed');
+    }
+
+    private static function classGroup(\Psalm\Storage\ClassLikeStorage $storage, \Psalm\Config $config): string
+    {
+        if ($storage->stubbed) {
+            return 'stub';
+        }
+        if (!$storage->user_defined) {
+            return 'internal';
+        }
+        $file = $storage->location?->file_path;
+        return $file !== null && $config->isInProjectDirs($file) ? 'project' : 'vendor';
+    }
+
+    /**
+     * Resets each array, object or nullable field of the objects to its default, by group, recording [KB, objects set].
+     *
+     * @param array<string, array<object>> $groups
+     */
+    private static function resetFields(array $groups, string $section): void
+    {
+        $first = null;
+        foreach ($groups as $objects) {
+            foreach ($objects as $first) {
+                break 2;
+            }
+        }
+        if ($first === null) {
+            return;
+        }
+        foreach ((new ReflectionObject($first))->getProperties() as $prop) {
+            if ($prop->isStatic() || $prop->isReadOnly()) {
+                continue;
+            }
+            $type = $prop->getType();
+            if ($prop->hasDefaultValue()) {
+                $reset = $prop->getDefaultValue();
+            } elseif ($type !== null && $type->allowsNull()) {
+                $reset = null;
+            } else {
+                continue;
+            }
+            if ($reset !== null && !is_array($reset)) {
+                continue;
+            }
+            $name = $prop->getName();
+            foreach ($groups as $group => $objects) {
+                $set = 0;
+                $before = memory_get_usage();
+                foreach ($objects as $object) {
+                    if (!$prop->isInitialized($object)) {
+                        continue;
+                    }
+                    $value = $prop->getValue($object);
+                    if ($value === null || $value === []) {
+                        continue;
+                    }
+                    unset($value);
+                    $set++;
+                    $prop->setValue($object, $reset);
+                }
+                if ($set > 0) {
+                    self::$data['method_census'][$section][$name][$group] = [
+                        (int) (($before - memory_get_usage()) / 1024),
+                        $set,
+                    ];
                 }
             }
         }
