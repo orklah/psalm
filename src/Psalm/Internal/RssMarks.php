@@ -45,6 +45,28 @@ final class RssMarks
         }
     }
 
+    private static int $files = 0;
+
+    private static float $gc_seconds = 0.0;
+
+    /**
+     * Diagnostic only: before each file the analysis runs in this process; with PSALM_GC_EVERY=<n>, hands back the
+     * empty pages every n files. Marks every 250 files.
+     */
+    public static function beforeFile(): void
+    {
+        self::$files++;
+        $every = (int) getenv('PSALM_GC_EVERY');
+        if ($every > 0 && self::$files % $every === 0) {
+            $start = microtime(true);
+            \gc_mem_caches();
+            self::$gc_seconds += microtime(true) - $start;
+        }
+        if (self::$files % 250 === 0) {
+            self::mark('file_' . self::$files . ':gc_s=' . \round(self::$gc_seconds, 3));
+        }
+    }
+
     public static function mark(string $name): void
     {
         $file = (string) getenv('PSALM_RSS_MARKS');

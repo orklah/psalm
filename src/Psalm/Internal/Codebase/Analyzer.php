@@ -469,6 +469,7 @@ final class Analyzer
             $this->analyzeInCopy($codebase);
         } else {
             foreach ($this->files_to_analyze as $file_path => $_) {
+                \Psalm\Internal\RssMarks::beforeFile();
                 try {
                     $task_done_closure(self::analysisWorker($this->config, $this->progress, $file_path));
                 } catch (CodeException $e) {
