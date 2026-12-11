@@ -1124,6 +1124,10 @@ final class TaintFlowResolution
     public function resolve(Progress $progress): void
     {
         \Psalm\Internal\RssMarks::mark('resolve_start');
+        if ((string) \getenv('PSALM_GC_MEM_CACHES') !== '') {
+            \gc_mem_caches();
+            \Psalm\Internal\RssMarks::mark('after_gc_mem_caches');
+        }
         \Psalm\Internal\RssMarks::mark('before_prepare_graph');
         $sink_reachable = $this->prepareGraph();
         \Psalm\Internal\RssMarks::mark('after_prepare_graph');
@@ -1163,7 +1167,12 @@ final class TaintFlowResolution
         // open assignment and fetched key or class (see getFilter() and dependOnClass()), and finitely many
         // open assignments a flow knows (see MAX_OPEN_ASSIGNMENT_DEPTH). Taints only grow. So the resolution
         // reaches a fixed point.
+        $rss_round = 0;
         while ($this->queue) {
+            $rss_round++;
+            if ($rss_round <= 20 || $rss_round % 20 === 0) {
+                \Psalm\Internal\RssMarks::mark('walk_round_' . $rss_round);
+            }
             $queue = $this->queue;
             $this->queue = [];
 
