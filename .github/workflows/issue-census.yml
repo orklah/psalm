@@ -65,9 +65,9 @@ jobs:
           php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
           if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
           if [ "${{ matrix.taint }}" = off ]; then
-            sed -i -e 's/runTaintAnalysis="[a-z]*"//' -e '0,/<psalm[ >]/s/<psalm\([ >]\)/<psalm runTaintAnalysis="false"\1/' project/psalm-perf.xml
+            sed -i -e 's/runTaintAnalysis="[a-z]*"//' -e '0,/<psalm/s/<psalm\b/<psalm runTaintAnalysis="false"/' project/psalm-perf.xml
           fi
-          head -c 600 project/psalm-perf.xml
+          head -c 600 project/psalm-perf.xml; grep -c 'runTaintAnalysis="false"' project/psalm-perf.xml || true
 
       - name: Analyse
         env:
