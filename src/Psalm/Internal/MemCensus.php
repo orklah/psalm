@@ -15,7 +15,10 @@ use function get_declared_classes;
 use function getenv;
 use function is_array;
 use function is_object;
+use function microtime;
+use function serialize;
 use function spl_object_id;
+use function strlen;
 use function json_encode;
 use function memory_get_peak_usage;
 use function memory_get_usage;
@@ -212,6 +215,8 @@ final class MemCensus
             ),
         ];
         self::mark('method_census_start');
+        self::internUnions($params, $methods);
+        self::mark('unions_interned');
         self::resetFields($params, 'param_fields');
         self::mark('param_fields_freed');
         self::resetFields($methods, 'method_fields');
@@ -228,6 +233,62 @@ final class MemCensus
             self::$data['method_census']['shells'][$group] = (int) (($before - memory_get_usage()) / 1024);
         }
         self::mark('method_shells_freed');
+    }
+
+    /**
+     * Replaces each Union of the parameter and method type fields with one shared instance per serialized value,
+     * recording per field the Unions seen, distinct instances, distinct values, then what that gives back.
+     *
+     * @param array<string, array<object>> $param_groups
+     * @param array<string, array<object>> $method_groups
+     */
+    private static function internUnions(array $param_groups, array $method_groups): void
+    {
+        $table = [];
+        $key_bytes = 0;
+        $before = memory_get_usage();
+        $t = microtime(true);
+        foreach ([
+            'param' => [$param_groups, ['type', 'signature_type', 'default_type', 'out_type', 'closure_this_type']],
+            'method' => [$method_groups, ['return_type', 'signature_return_type', 'self_out_type', 'if_this_is_type']],
+        ] as $kind => [$groups, $fields]) {
+            foreach ($fields as $field) {
+                $seen = 0;
+                $ids = [];
+                $values = [];
+                foreach ($groups as $objects) {
+                    foreach ($objects as $object) {
+                        $value = $object->$field;
+                        if (!$value instanceof \Psalm\Type\Union) {
+                            continue;
+                        }
+                        $seen++;
+                        $ids[spl_object_id($value)] = true;
+                        $key = serialize($value);
+                        $values[$key] = true;
+                        if (!isset($table[$key])) {
+                            $table[$key] = $value;
+                            $key_bytes += strlen($key);
+                        } else {
+                            $object->$field = $table[$key];
+                        }
+                    }
+                }
+                self::$data['method_census']['intern'][$kind . '.' . $field] = [
+                    'unions' => $seen,
+                    'instances' => count($ids),
+                    'values' => count($values),
+                ];
+            }
+        }
+        $seconds = microtime(true) - $t;
+        gc_collect_cycles();
+        self::$data['method_census']['intern']['_gain_kb_with_table'] = (int) (($before - memory_get_usage()) / 1024);
+        self::$data['method_census']['intern']['_table'] = ['entries' => count($table), 'key_bytes' => $key_bytes];
+        self::$data['method_census']['intern']['_seconds'] = round($seconds, 2);
+        unset($table);
+        gc_collect_cycles();
+        self::$data['method_census']['intern']['_gain_kb'] = (int) (($before - memory_get_usage()) / 1024);
     }
 
     private static function classGroup(\Psalm\Storage\ClassLikeStorage $storage, \Psalm\Config $config): string
