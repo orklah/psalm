@@ -1,9 +1,8 @@
 name: A/B inherited method ids on drupal
 
-# vimeo/psalm#15059 (rebased on master: share the method id arrays a class has the same as its parent or itself) and,
-# for reference, vimeo/psalm#14931 (pointer per inherited method instead of potential_declaring_method_ids, merged)
-# against its first parent. Drupal (perf corpus entry), --threads=4, base/head/head/base, Psalm peak memory, max RSS
-# and wall time; the reports must be identical.
+# vimeo/psalm#15059 rebased on master (v1) against simpler variants that share method id arrays (v2-v4).
+# Drupal (perf corpus entry), --threads=4, base/head/head/base, Psalm peak memory, max RSS and wall time; the reports
+# must be identical once the psalm-base/psalm-head paths are normalized.
 
 on:
   push:
@@ -28,11 +27,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: pr15059
+          - name: v1-pr15059
             base_repo: vimeo/psalm
-            base_ref: 9f48110ab04bc5749e50bfe01dd49d188238a499
+            base_ref: 931d37af0028040079d5ded45383b2176210d084
             head_repo: orklah/psalm
-            head_ref: 2afb64a92d795977877ce25d63ca860901462679
+            head_ref: b95bf26002ee217d1ca1930231f61437d59f4a6b
+          - name: v2-own-tables
+            base_repo: vimeo/psalm
+            base_ref: 931d37af0028040079d5ded45383b2176210d084
+            head_repo: orklah/psalm
+            head_ref: 02091cdc1cca5a5fde465a9da2785756f4c6d1a8
+          - name: v3-own-tables-overridden-vs-parent
+            base_repo: vimeo/psalm
+            base_ref: 931d37af0028040079d5ded45383b2176210d084
+            head_repo: orklah/psalm
+            head_ref: 2bc949091ba73201ee185d8a2ad675df7a88953b
+          - name: v4-v3-plus-parent-tables
+            base_repo: vimeo/psalm
+            base_ref: 931d37af0028040079d5ded45383b2176210d084
+            head_repo: orklah/psalm
+            head_ref: 1f51a3f753574d059808c29cf8bb03507c8fc84a
     steps:
       - name: Checkout base
         uses: actions/checkout@v4
@@ -91,6 +105,8 @@ jobs:
           }
           run base base-1
           run head head-1
+          run head head-2
+          run base base-2
 
       - name: Compare
         if: always()
@@ -100,7 +116,7 @@ jobs:
             echo
             echo '| Run | Wall (s) | Psalm peak (MB) | Max RSS (MB) | User CPU (s) | Issues |'
             echo '|---|--:|--:|--:|--:|--:|'
-            for name in base-1 head-1; do
+            for name in base-1 head-1 head-2 base-2; do
               [ -s "out/$name.profile.json" ] || { echo "| $name | missing profile | | | | |"; continue; }
               rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$name.time")"
               cpu="$(awk -F': ' '/User time/ {print $2}' "out/$name.time")"
@@ -110,7 +126,7 @@ jobs:
                 + " | \($rss) | \($cpu) | \($issues) |"' "out/$name.profile.json"
             done
             echo
-            for name in head-1; do
+            for name in head-1 head-2 base-2; do
               if [ -s "out/$name.report.json" ] && [ -s out/base-1.report.json ]; then
                 if cmp -s <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' out/base-1.report.json) \
                           <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' "out/$name.report.json"); then
@@ -121,13 +137,13 @@ jobs:
               fi
             done
             echo
-            for name in base-1 head-1; do
+            for name in base-1 head-1 head-2 base-2; do
               jq -c 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message) | .[]' \
-                "out/$name.report.json" > "out/$name.sorted"
+                "out/$name.report.json" | sed "s#psalm-head/#psalm-base/#g" > "out/$name.sorted"
             done
-            echo '```'
-            diff out/base-1.sorted out/head-1.sorted | head -n 60 | cut -c1-700 || true
-            echo '```'
+            for name in head-1 head-2 base-2; do
+              if cmp -s out/base-1.sorted "out/$name.sorted"; then echo "- $name: same issues as base-1 (paths normalized)"; else echo "- $name: issues differ from base-1 (paths normalized)"; diff out/base-1.sorted "out/$name.sorted" | head -n 10 | cut -c1-400; fi
+            done
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
