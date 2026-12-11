@@ -33,11 +33,6 @@ jobs:
             base_ref: 9f48110ab04bc5749e50bfe01dd49d188238a499
             head_repo: orklah/psalm
             head_ref: 2afb64a92d795977877ce25d63ca860901462679
-          - name: pr14931
-            base_repo: vimeo/psalm
-            base_ref: def1f84965991024111fd304ba266a620139a34b
-            head_repo: vimeo/psalm
-            head_ref: 990e914b2e951103c3109da41f9d38e4b905c7f1
     steps:
       - name: Checkout base
         uses: actions/checkout@v4
@@ -96,8 +91,6 @@ jobs:
           }
           run base base-1
           run head head-1
-          run head head-2
-          run base base-2
 
       - name: Compare
         if: always()
@@ -107,7 +100,7 @@ jobs:
             echo
             echo '| Run | Wall (s) | Psalm peak (MB) | Max RSS (MB) | User CPU (s) | Issues |'
             echo '|---|--:|--:|--:|--:|--:|'
-            for name in base-1 head-1 head-2 base-2; do
+            for name in base-1 head-1; do
               [ -s "out/$name.profile.json" ] || { echo "| $name | missing profile | | | | |"; continue; }
               rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$name.time")"
               cpu="$(awk -F': ' '/User time/ {print $2}' "out/$name.time")"
@@ -117,7 +110,7 @@ jobs:
                 + " | \($rss) | \($cpu) | \($issues) |"' "out/$name.profile.json"
             done
             echo
-            for name in head-1 head-2 base-2; do
+            for name in head-1; do
               if [ -s "out/$name.report.json" ] && [ -s out/base-1.report.json ]; then
                 if cmp -s <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' out/base-1.report.json) \
                           <(jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' "out/$name.report.json"); then
@@ -128,7 +121,13 @@ jobs:
               fi
             done
             echo
-            echo 'Top-level profile keys:' "$(jq -c 'keys' out/base-1.profile.json 2>/dev/null)"
+            for name in base-1 head-1; do
+              jq -c 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message) | .[]' \
+                "out/$name.report.json" > "out/$name.sorted"
+            done
+            echo '```'
+            diff out/base-1.sorted out/head-1.sorted | head -n 60 | cut -c1-700 || true
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
@@ -140,4 +139,5 @@ jobs:
             out/*.profile.json
             out/*.time
             out/*.log
+            out/*.report.json
           retention-days: 14
