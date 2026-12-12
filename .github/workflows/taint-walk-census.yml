@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [drupal, symfony, laravel]
+        # rerun 2: simulations
         threads: [1]
     steps:
       - name: Checkout Psalm
@@ -60,6 +61,8 @@ jobs:
           git -C project fetch -q --depth 1 origin "$ref"
           git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
           if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
           (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
             --ignore-platform-reqs --no-interaction --no-progress)
           php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
