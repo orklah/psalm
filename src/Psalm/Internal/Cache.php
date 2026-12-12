@@ -132,6 +132,8 @@ final class Cache
 
     private readonly bool $read_only;
 
+    public string $diag = '';
+
     public function __construct(
         Config $config,
         string $subdir,
@@ -143,6 +145,7 @@ final class Cache
         $this->arrayCache = $config->array_cache;
         $this->persistent = $mode !== CacheMode::Memory;
         $this->read_only = $mode === CacheMode::ReadOnly;
+        $this->diag = $subdir;
         if (!$this->persistent) {
             return;
         }
@@ -557,6 +560,9 @@ final class Cache
             return null;
         }
 
+        if ($this->diag === 'file_reference') {
+            \Psalm\Internal\RssMarks::mark('rc.read:' . $key, strlen($entry[3]));
+        }
         /** @var T $content */
         $content = ($from_consolidated ? $this->consolidated_serializer : $this->serializer)->unserialize($entry[3]);
         // in read-only mode a different item in memory is the only copy of what saveItem() was given
@@ -596,6 +602,7 @@ final class Cache
      */
     public function evictAll(): void
     {
+        \Psalm\Internal\RssMarks::mark('cache.evictAll:' . $this->diag, count($this->cache));
         $this->cache = [];
     }
 
@@ -662,6 +669,9 @@ final class Cache
                 self::buildHeader($hash, $key, $payload),
                 $payload,
             );
+            if ($this->diag === 'file_reference') {
+                \Psalm\Internal\RssMarks::mark('rc.save:' . $key, strlen($payload));
+            }
         }
         // Without a disk cache, or with one that is read-only, the array is the only copy. With a disk cache, keep it
         // only if arrayCache is on, otherwise a cold run holds every parsed AST and storage object in memory for

@@ -102,7 +102,10 @@ final class FileReferenceCacheProvider
      */
     private function load(string $key): ?array
     {
+        \memory_reset_peak_usage();
+        \Psalm\Internal\RssMarks::mark('rc.before:' . $key);
         $item = $this->cache->getItem($key, null);
+        \Psalm\Internal\RssMarks::mark('rc.unser:' . $key);
         $this->cache->packItem($key);
 
         return $item;

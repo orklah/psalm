@@ -512,6 +512,11 @@ final class ProjectAnalyzer
 
         Perf\Collector::step('reference_cache.load');
         $reference_cache = $this->file_reference_provider->loadReferenceCache(true);
+        \Psalm\Internal\RssMarks::mark('rc.done');
+        if (\getenv('PSALM_WARM_GC') === '1') {
+            \gc_mem_caches();
+            \Psalm\Internal\RssMarks::mark('rc.gc');
+        }
 
         $this->codebase->diff_methods = $is_diff;
 

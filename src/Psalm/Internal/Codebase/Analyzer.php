@@ -393,6 +393,7 @@ final class Analyzer
         if ($codebase->track_unused_suppressions) {
             IssueBuffer::processUnusedSuppressions($codebase->file_provider);
         }
+        \Psalm\Internal\RssMarks::mark('unused_suppressions.done');
 
         if ($codebase->diff_methods) {
             $codebase->statements_provider->resetDiffs();
