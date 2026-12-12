@@ -1,0 +1,48 @@
+name: One test case on two commits (fails without the fix, passes with it)
+
+# CacheTest::testConsolidatedDeclaredLengthIsNotAllocatedBeyondTheFile needs pcntl and PHP < 8.5 to show the
+# allocation: test-only commit bd43a88b0d (expected to fail) vs fix 4b46f679b6 (expected to pass).
+
+on:
+  push:
+    paths:
+      - .github/workflows/single-test-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [bd43a88b0d9bba7ca5893a61c04174f01a272239, 4b46f679b62ccecefd752369a698f10b2298efde]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+      - name: Test
+        run: |
+          cd psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
+          rc=0
+          php -d memory_limit=-1 vendor/bin/phpunit tests/Cache/CacheTest.php \
+            --filter 'testConsolidatedDeclaredLengthIsNotAllocatedBeyondTheFile$' || rc=$?
+          echo "RESULT ${{ matrix.ref }} exit $rc"
