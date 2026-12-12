@@ -1,0 +1,136 @@
+name: Round 2 threads copy-on-write (smaps of the parent and workers over time, env-gated experiments)
+
+# orklah/psalm mem-r2-cow-diag (mem-r2-diag + smaps_rollup / gc roots in RssMarks, worker/parent marks after 1, 2, 5,
+# 10... files, PSALM_COW_KEEP = reset() keeps the structures it replaces, PSALM_COW_TOUCH = each worker reads every
+# storage once after reset()). No --debug-performance (Perf\Collector off, as for users). snippets/pss-sampler.sh
+# samples the sum of Pss/VmRSS of every Psalm process every 0.2 s.
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-r2-cow.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: orklah/psalm ref
+        default: mem-r2-cow-diag
+      cases:
+        description: space-separated cases (mode:env, env = base or VAR=1,VAR2=1)
+        default: "t4nocache:base t4nocache:PSALM_COW_KEEP=1 t4nocache:PSALM_COW_TOUCH=1 fill:base t4warm:base t4warm:PSALM_COW_KEEP=1"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint }
+          - { project: drupal, taint: taint }
+          - { project: wordpress, taint: notaint }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ inputs.ref || 'mem-r2-cow-diag' }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          cat /sys/kernel/mm/transparent_hugepage/enabled || true
+          php -m | grep -i igbinary || echo "no igbinary"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          CASES: ${{ inputs.cases || 't4nocache:base t4nocache:PSALM_COW_KEEP=1 t4nocache:PSALM_COW_TOUCH=1 fill:base t4warm:base t4warm:PSALM_COW_KEEP=1' }}
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then base_flags+=(--no-taint-analysis); fi
+          n=0
+          for case in $CASES; do
+            n=$((n + 1))
+            mode="${case%%:*}"
+            envs="${case#*:}"
+            flags=("${base_flags[@]}")
+            case "$mode" in
+              t4nocache) flags+=(--threads=4 --no-cache) ;;
+              t4warm) flags+=(--threads=4) ;;
+              t1nocache) flags+=(--threads=1 --no-cache) ;;
+              fill) (cd project && php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true); flags+=(--threads=4) ;;
+            esac
+            envargs=()
+            if [ "$envs" != base ]; then IFS=, read -r -a envargs <<< "$envs"; fi
+            tag="$n-$mode-${envs//[^A-Za-z0-9]/_}"
+            rm -f out/stop
+            bash tools/snippets/pss-sampler.sh "psalm-head/psalm" "out/$tag.pss" out/stop &
+            sampler=$!
+            rc=0
+            start=$(date +%s.%N)
+            (cd project && env "${envargs[@]}" PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            end=$(date +%s.%N)
+            touch out/stop; wait $sampler || true
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            pss="$(awk 'BEGIN {p = 0; r = 0; k = 0} {if ($2 > p) p = $2; if ($3 > r) r = $3; if ($4 > k) k = $4} END {printf "sum_pss_peak=%dMB sum_rss_peak=%dMB procs=%d", p, r, k}' "out/$tag.pss")"
+            line="RESULT $NAME $TAINT $tag exit $rc wall=$(awk -v a="$start" -v b="$end" 'BEGIN {printf "%.1f", b - a}')s max_rss=${rss}MB $pss issues=$(grep -a -c '^ERROR' "out/$tag.log")"
+            echo "$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            jq -r 'select(.mark | test("worker_|parent_|analysis|shutdown")) | "MARK \(.pid) \(.mark) u=\(.usage) real=\(.usage_real) rss=\(.rss) pss=\(.pss) shC=\(.sh_clean) shD=\(.sh_dirty) prC=\(.pr_clean) prD=\(.pr_dirty) anon=\(.anon) huge=\(.anon_huge) roots=\(.gc_roots) buf=\(.gc_buf) runs=\(.gc_runs) extra=\(.extra)"' "out/$tag.marks" || true
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-r2-cow-${{ matrix.project }}-${{ matrix.taint }}
+          path: out
+          retention-days: 14
