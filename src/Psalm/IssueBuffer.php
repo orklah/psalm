@@ -1101,7 +1101,7 @@ final class IssueBuffer
             $project_analyzer->stdout_report_options,
             $codebase->analyzer->getTotalTypeCoverage($codebase),
         );
-        \Psalm\Internal\RssMarks::mark('output_built ' . ound(\strlen($diag_output) / 1048576, 1) . ' MB');
+        \Psalm\Internal\RssMarks::mark('output_built ' . \round(\strlen($diag_output) / 1048576, 1) . ' MB');
         fwrite(STDOUT, $diag_output);
         unset($diag_output);
         \Psalm\Internal\RssMarks::mark('output_written');

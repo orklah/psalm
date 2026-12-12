@@ -212,7 +212,7 @@ final class Cache
                     $bytes += \strlen($h);
                 }
                 RssMarks::mark('consolidated ' . $subdir . ': ' . \count($entries) . ' entries, hashes '
-                    . ound($bytes / 1048576, 1) . ' MB');
+                    . \round($bytes / 1048576, 1) . ' MB');
                 if ($dictionary !== null && $this->serializer instanceof ZstdSerializer) {
                     $this->consolidated_serializer = $this->serializer->withDictionary($dictionary[0]);
                 }
