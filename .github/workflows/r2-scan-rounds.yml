@@ -1,0 +1,95 @@
+name: Round 2 scan rounds (fork threshold of later scan rounds, --threads=4)
+
+# orklah/psalm time-diag: marks per scan round (files, pool size) and PSALM_SCAN_FORK_MIN (default 512). Sides
+# default / 256 / 128 alternating x2, --threads=4 --no-cache, notaint; sorted issues compared.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r2-scan-rounds.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel]
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: time-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm-head log --oneline -1
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=4 --no-taint-analysis)
+          for i in 1 2; do
+          for side in 512 256 128; do
+            tag="$side-$i"
+            (cd project && PSALM_SCAN_FORK_MIN=$side PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || true
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            st=$(php -r '$t0 = null; $main = null; $a = null; $r = []; $last = null;
+              foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"]; $main ??= $m["pid"]; if ($m["pid"] !== $main) continue;
+                if ($m["mark"] === "stage:analysis.files") { $a ??= $m["t"]; }
+                if ($m["mark"] === "scan_round_files") { $last = [$m["extra"], $m["t"]]; }
+                if ($m["mark"] === "scan_round_pool") { $last[] = $m["extra"]; }
+                if ($m["mark"] === "scan_round_end" && $last) { $r[] = sprintf("%d/p%d/%.2fs", $last[0], $last[2], $m["t"] - $last[1]); $last = null; } }
+              printf("to_analysis=%.2fs rounds=%s", $a - $t0, implode(",", $r));' "out/$tag.marks")
+            echo "RESULT $NAME $tag wall=$wall max_rss=${rss}MB $st issues=$(grep -a -c '^ERROR' "out/$tag.log")" | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -a -A3 '^ERROR\|^INFO' "out/$tag.log" | sort > "out/$tag.issues"
+          done
+          done
+          for t in 256-1 128-1 512-2; do
+            if cmp -s out/512-1.issues out/$t.issues; then echo "RESULT $NAME $t output identical"; else echo "RESULT $NAME $t output DIFFERS"; diff out/512-1.issues out/$t.issues | head -10; fi
+          done
