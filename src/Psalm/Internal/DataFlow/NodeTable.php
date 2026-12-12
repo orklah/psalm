@@ -101,10 +101,25 @@ final class NodeTable
     }
 
     /**
+     * Forgets the ids of the strings, which only encoding a node needs: the next one finds them again
+     *
+     * @psalm-external-mutation-free
+     */
+    public function forgetStringIds(): void
+    {
+        $this->string_ids = [];
+    }
+
+    /**
      * @psalm-external-mutation-free
      */
     private function intern(string $string): int
     {
+        if ($this->string_ids === [] && $this->strings !== []) {
+            /** @var array<string, int> */
+            $this->string_ids = array_flip($this->strings);
+        }
+
         $index = $this->string_ids[$string] ?? null;
 
         if ($index === null) {
