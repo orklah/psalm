@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Psalm\Internal\Provider;
+
+use Closure;
+use ReflectionClass;
+
+use function get_object_vars;
+use function is_array;
+use function is_object;
+use function method_exists;
+
+/**
+ * Stores the objects of the cached statements as arrays: an object that `unserialize()` or `igbinary_unserialize()`
+ * creates builds a table of its properties and keeps it (https://github.com/php/php-src/issues/10126), which takes
+ * more memory than the node itself. One built back from its array has none.
+ *
+ * An object stored as an array holds its class under the key "\0", which no other array of the statements has.
+ * Objects that serialize themselves, or that have private properties of a parent class, are kept as they are.
+ *
+ * @internal
+ */
+final class ParserCacheNodes
+{
+    private const CLASS_KEY = "\0";
+
+    /** @var array<class-string, (Closure(object): array<string, mixed>)|false> */
+    private static array $readers = [];
+
+    /** @var array<class-string, list{object, Closure(object, array<string, mixed>): void}> */
+    private static array $builders = [];
+
+    /** @psalm-capabilities read-globals|write-globals */
+    public static function toArrays(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            /** @psalm-suppress MixedAssignment */
+            foreach ($value as $key => $item) {
+                if (is_array($item) || is_object($item)) {
+                    $value[$key] = self::toArrays($item);
+                }
+            }
+
+            return $value;
+        }
+
+        if (!is_object($value)) {
+            return $value;
+        }
+
+        $class = $value::class;
+        $reader = self::$readers[$class] ??= self::makeReader($class);
+        if ($reader === false) {
+            return $value;
+        }
+
+        $properties = $reader($value);
+        /** @psalm-suppress MixedAssignment */
+        foreach ($properties as $key => $item) {
+            if (is_array($item) || is_object($item)) {
+                $properties[$key] = self::toArrays($item);
+            }
+        }
+        $properties[self::CLASS_KEY] = $class;
+
+        return $properties;
+    }
+
+    /** @psalm-capabilities read-globals|write-globals */
+    public static function fromArrays(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        /** @psalm-suppress MixedAssignment */
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = self::fromArrays($item);
+            }
+        }
+
+        if (!isset($value[self::CLASS_KEY])) {
+            return $value;
+        }
+
+        /** @var class-string $class */
+        $class = $value[self::CLASS_KEY];
+        unset($value[self::CLASS_KEY]);
+
+        [$prototype, $write] = self::$builders[$class] ??= [
+            (new ReflectionClass($class))->newInstanceWithoutConstructor(),
+            Closure::bind(
+                static function (object $object, array $properties): void {
+                    /** @psalm-suppress MixedAssignment */
+                    foreach ($properties as $key => $item) {
+                        /** @psalm-suppress MixedPropertyAssignment */
+                        $object->$key = $item;
+                    }
+                },
+                null,
+                $class,
+            ),
+        ];
+
+        $object = clone $prototype;
+        /** @var array<string, mixed> $value */
+        $write($object, $value);
+
+        return $object;
+    }
+
+    /**
+     * @param class-string $class
+     * @return (Closure(object): array<string, mixed>)|false
+     */
+    private static function makeReader(string $class): Closure|false
+    {
+        if (method_exists($class, '__serialize')
+            || method_exists($class, '__sleep')
+            || method_exists($class, '__unserialize')
+            || method_exists($class, '__wakeup')
+        ) {
+            return false;
+        }
+
+        $reflection = new ReflectionClass($class);
+        if ($reflection->isInternal() || $reflection->isEnum()) {
+            return false;
+        }
+        for ($parent = $reflection->getParentClass(); $parent; $parent = $parent->getParentClass()) {
+            foreach ($parent->getProperties() as $property) {
+                if ($property->isPrivate() && !$property->isStatic()) {
+                    return false;
+                }
+            }
+        }
+
+        /** @var Closure(object): array<string, mixed> */
+        return Closure::bind(static fn(object $object): array => get_object_vars($object), null, $class);
+    }
+}

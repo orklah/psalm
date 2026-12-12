@@ -35,7 +35,7 @@ class ParserCacheProvider
             (string) filemtime(__DIR__.DIRECTORY_SEPARATOR.'StatementsProvider.php'),
         ];
 
-        $this->stmtCache = new Cache($config, self::PARSER_CACHE_DIRECTORY, $deps, $mode);
+        $this->stmtCache = new Cache($config, self::PARSER_CACHE_DIRECTORY, $deps, $mode, true);
     }
 
     public function consolidate(): void

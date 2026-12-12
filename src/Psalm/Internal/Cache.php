@@ -8,6 +8,7 @@ use Amp\Serialization\Serializer;
 use DirectoryIterator;
 use Generator;
 use Psalm\Config;
+use Psalm\Internal\Provider\ParserCacheNodes;
 use RuntimeException;
 use Webmozart\Assert\Assert;
 
@@ -132,11 +133,16 @@ final class Cache
 
     private readonly bool $read_only;
 
+    /**
+     * @param bool $objects_as_arrays whether the items are serialized with their objects as arrays (see
+     *     ParserCacheNodes), so that the items read back take no more memory than the ones that were saved
+     */
     public function __construct(
         Config $config,
         string $subdir,
         array $dependencies = [],
         CacheMode $mode = CacheMode::Persistent,
+        private readonly bool $objects_as_arrays = false,
     ) {
         $this->serializer = $config->getCacheSerializer();
         $this->consolidated_serializer = $this->serializer;
@@ -157,7 +163,7 @@ final class Cache
         hash_update($hash, $config->computeHash());
         hash_update($hash, "\0");
         hash_update($hash, $this->serializer->serialize($this->serializer));
-        hash_update($hash, "\0");
+        hash_update($hash, $objects_as_arrays ? "\0arrays\0" : "\0");
         hash_update($hash, self::LAYOUT_VERSION);
 
         $dir .= DIRECTORY_SEPARATOR . hash_final($hash);
@@ -527,7 +533,7 @@ final class Cache
             $packed_hash = $this->packed_hashes[$key];
             if ($hash === null || $packed_hash === $hash) {
                 /** @var T */
-                return $this->serializer->unserialize($this->packed[$key]);
+                return $this->unserializeItem($this->serializer, $this->packed[$key]);
             }
         }
 
@@ -558,7 +564,10 @@ final class Cache
         }
 
         /** @var T $content */
-        $content = ($from_consolidated ? $this->consolidated_serializer : $this->serializer)->unserialize($entry[3]);
+        $content = $this->unserializeItem(
+            $from_consolidated ? $this->consolidated_serializer : $this->serializer,
+            $entry[3],
+        );
         // in read-only mode a different item in memory is the only copy of what saveItem() was given
         if ($this->arrayCache && !($this->read_only && isset($this->cache[$key]))) {
             $this->cache[$key] = [$entry[1], $content];
@@ -621,7 +630,7 @@ final class Cache
         // what the item holds reaches the readers through $this->cache: its serialized copy would lose the keys it
         // holds it under and taint every key the readers fetch
         /** @psalm-taint-escape input */
-        $payload = $this->serializer->serialize($item);
+        $payload = $this->serializeItem($item);
         $this->packed[$key] = $payload;
         $this->packed_hashes[$key] = $hash;
     }
@@ -636,7 +645,7 @@ final class Cache
         }
 
         /** @var T $item */
-        $item = $this->serializer->unserialize($this->packed[$key]);
+        $item = $this->unserializeItem($this->serializer, $this->packed[$key]);
         $this->cache[$key] = [$this->packed_hashes[$key], $item];
         unset($this->packed[$key], $this->packed_hashes[$key]);
     }
@@ -656,7 +665,7 @@ final class Cache
         }
         unset($this->packed[$key], $this->packed_hashes[$key]);
         if ($this->persistent && !$this->read_only) {
-            $payload = $this->serializer->serialize($item);
+            $payload = $this->serializeItem($item);
             self::writeEntry(
                 $this->dir . hash('xxh128', $key),
                 self::buildHeader($hash, $key, $payload),
@@ -683,6 +692,21 @@ final class Cache
         if (isset($this->cache[$key])) {
             $this->cache[$key][1] = $item;
         }
+    }
+
+    /** @param T $item */
+    private function serializeItem(array|object|string $item): string
+    {
+        return $this->serializer->serialize($this->objects_as_arrays ? ParserCacheNodes::toArrays($item) : $item);
+    }
+
+    /** @return T */
+    private function unserializeItem(Serializer $serializer, string $payload): array|object|string
+    {
+        /** @var T */
+        return $this->objects_as_arrays
+            ? ParserCacheNodes::fromArrays($serializer->unserialize($payload))
+            : $serializer->unserialize($payload);
     }
 
     /** @return array{string, string, string, string}|null see readRecord() */
