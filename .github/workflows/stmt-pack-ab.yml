@@ -1,0 +1,134 @@
+name: A/B master vs scan-statements-release (statements kept serialized between the scan and the analysis), alternating
+
+# base: vimeo/psalm master 9e8c54ae90; head: orklah/psalm scan-statements-release. Modes: nocache (--no-cache), cold (disk
+# cache cleared before each run), threads4. Each side twice, alternating; the sorted issues of base and head must match.
+
+on:
+  push:
+    paths:
+      - .github/workflows/stmt-pack-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, mode: nocache }
+          - { project: drupal, taint: taint, mode: nocache }
+          - { project: symfony, taint: notaint, mode: nocache }
+          - { project: symfony, taint: taint, mode: nocache }
+          - { project: laravel, taint: notaint, mode: nocache }
+          - { project: laravel, taint: taint, mode: nocache }
+          - { project: drupal, taint: notaint, mode: cold }
+          - { project: drupal, taint: taint, mode: cold }
+          - { project: drupal, taint: taint, mode: threads4 }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 9e8c54ae9056460c72a740deb97da9ab01c29866
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: scan-statements-release
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          case "$MODE" in
+            nocache) flags+=(--no-cache --threads=1) ;;
+            cold) flags+=(--threads=1) ;;
+            threads4) flags+=(--no-cache --threads=4) ;;
+          esac
+          for i in 1 2; do
+          for side in base head; do
+            if [ "$MODE" = cold ]; then
+              (cd project && php ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+            fi
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+            line=$(jq -r --arg n "$NAME $TAINT-$MODE $side-$i exit $rc" --arg rss "$rss" '
+              ([.stages[] | select(.name | test("taint"))]) as $t
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " taint_wall=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side-$i exit $rc missing")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$side-$i.log")"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+          done
+          done
+          if cmp -s out/base-1.issues out/head-1.issues; then
+            echo "RESULT $NAME $TAINT-$MODE output identical"
+          else
+            echo "RESULT $NAME $TAINT-$MODE output DIFFERS"; diff out/base-1.issues out/head-1.issues | head -40
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stmt-pack-${{ matrix.project }}-${{ matrix.taint }}-${{ matrix.mode }}
+          path: out
+          retention-days: 14
