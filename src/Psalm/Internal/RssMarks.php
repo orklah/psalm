@@ -53,18 +53,60 @@ final class RssMarks
      * Diagnostic only: before each file the analysis runs in this process; with PSALM_GC_EVERY=<n>, hands back the
      * empty pages every n files. Marks every 250 files.
      */
+    private static int $gc_calls = 0;
+
+    private static int $last_real = 0;
+
+    private static int $last_used = 0;
+
+    private static int $last_slack = 0;
+
+    /**
+     * Diagnostic only: before each file the analysis runs in this process, hands back the empty pages with
+     * PSALM_GC_EVERY=<n> every n files, with PSALM_GC_GROW=<MB> when memory_get_usage(true) grew by that much since
+     * the last call while memory_get_usage() did not, with PSALM_GC_SLACK=<MB> when memory_get_usage(true) -
+     * memory_get_usage() grew by that much since the last call. Marks every 250 files.
+     */
     public static function beforeFile(): void
     {
         self::$files++;
+        $real = memory_get_usage(true);
+        $used = memory_get_usage();
+        if (self::$files === 1) {
+            self::$last_real = $real;
+            self::$last_used = $used;
+            self::$last_slack = $real - $used;
+        }
         $every = (int) getenv('PSALM_GC_EVERY');
-        if ($every > 0 && self::$files % $every === 0) {
+        $grow = (int) getenv('PSALM_GC_GROW');
+        $slack = (int) getenv('PSALM_GC_SLACK');
+        if (($every > 0 && self::$files % $every === 0)
+            || ($grow > 0 && $real - self::$last_real >= $grow << 20 && $used <= self::$last_used)
+            || ($slack > 0 && ($real - $used) - self::$last_slack >= $slack << 20)
+        ) {
             $start = microtime(true);
             \gc_mem_caches();
             self::$gc_seconds += microtime(true) - $start;
+            self::$gc_calls++;
+            self::$last_real = memory_get_usage(true);
+            self::$last_used = memory_get_usage();
+            self::$last_slack = self::$last_real - self::$last_used;
+        } elseif ($grow > 0 && $used > self::$last_used) {
+            // a heap that grows because the run needs more is not a heap to hand back
+            self::$last_real = $real;
+            self::$last_used = $used;
         }
         if (self::$files % 250 === 0) {
-            self::mark('file_' . self::$files . ':gc_s=' . \round(self::$gc_seconds, 3));
+            self::mark('file_' . self::$files . ':gc_s=' . \round(self::$gc_seconds, 3) . ':gc_calls=' . self::$gc_calls);
         }
+    }
+
+    /**
+     * Diagnostic only: the analysis' gc calls so far.
+     */
+    public static function gcSummary(): void
+    {
+        self::mark('gc_summary:files=' . self::$files . ':gc_s=' . \round(self::$gc_seconds, 3) . ':gc_calls=' . self::$gc_calls);
     }
 
     public static function mark(string $name): void
