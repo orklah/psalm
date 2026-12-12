@@ -11,6 +11,7 @@ use ReflectionProperty;
 use function count;
 use function file_put_contents;
 use function getenv;
+use function implode;
 use function is_array;
 use function is_int;
 use function is_object;
@@ -135,6 +136,92 @@ final class TaintWalkCensus
             'distinct_paths' => count($tuples),
         ];
         unset($edges, $destinations, $path, $paths, $tuples);
+
+        // memo tables flattened: outer key << shift | inner key
+        foreach (['open_assignment_truncations' => 16, 'open_assignment_transitions' => 32,
+            'open_assignment_compositions' => 32] as $name => $shift
+        ) {
+            /** @var array<int, array<int, int>> $nested */
+            $nested = self::get($resolution, $name);
+            $flat = [];
+            $hist = ['1' => 0, '2' => 0, '3-4' => 0, '5+' => 0];
+            $max_inner = 0;
+            foreach ($nested as $outer => $inner) {
+                $n = count($inner);
+                $hist[$n === 1 ? '1' : ($n === 2 ? '2' : ($n <= 4 ? '3-4' : '5+'))]++;
+                foreach ($inner as $k => $v) {
+                    $max_inner = $k > $max_inner ? $k : $max_inner;
+                    $flat[($outer << $shift) | $k] = $v;
+                }
+            }
+            unset($nested, $inner);
+            $before = memory_get_usage();
+            self::set($resolution, $name, $flat);
+            unset($flat);
+            self::$data['flatten'][$name] = [
+                'saving_kb' => (int) (($before - memory_get_usage()) / 1024),
+                'hist' => $hist,
+                'max_inner' => $max_inner,
+            ];
+        }
+
+        // open assignments with their inner arrays interned
+        /** @var list<array{array{list<int>, list<int>}, array{int, int}}> $oas */
+        $oas = self::get($resolution, 'open_assignments');
+        $lists = [];
+        $pairs = [];
+        $interned = [];
+        foreach ($oas as [$made, $closed]) {
+            $a = $lists[implode(',', $made[0])] ??= $made[0];
+            $p = $lists[implode(',', $made[1])] ??= $made[1];
+            $made = $pairs['m' . implode(',', $made[0]) . '|' . implode(',', $made[1])] ??= [$a, $p];
+            $closed = $pairs['c' . $closed[0] . ',' . $closed[1]] ??= $closed;
+            $interned[] = [$made, $closed];
+        }
+        unset($oas, $made, $closed, $a, $p);
+        $before = memory_get_usage();
+        self::set($resolution, 'open_assignments', $interned);
+        unset($interned);
+        self::$data['oa_interned'] = [
+            'saving_kb' => (int) (($before - memory_get_usage()) / 1024),
+            'lists' => count($lists),
+            'pairs' => count($pairs),
+        ];
+        unset($lists, $pairs);
+
+        // skipped chains
+        /** @var array<string, array<string, string>> $chains */
+        $chains = self::get($resolution, 'skipped_chains');
+        $hist = ['1' => 0, '2' => 0, '3-4' => 0, '5+' => 0];
+        foreach ($chains as $inner) {
+            $n = count($inner);
+            $hist[$n === 1 ? '1' : ($n === 2 ? '2' : ($n <= 4 ? '3-4' : '5+'))]++;
+        }
+        self::$data['skipped_chains'] = $hist;
+        unset($chains, $inner);
+
+        // edges of a single destination split into two flat arrays
+        /** @var array<string, array<string, Path>> $edges */
+        $edges = self::get($resolution, 'forward_edges');
+        $alt = [];
+        $single_paths = [];
+        foreach ($edges as $from => $destinations) {
+            if (count($destinations) === 1) {
+                foreach ($destinations as $to => $path) {
+                    $alt[$from] = (string) $to;
+                    $single_paths[$from] = $path;
+                }
+            } else {
+                $alt[$from] = $destinations;
+            }
+        }
+        unset($edges, $destinations, $path);
+        $before = memory_get_usage();
+        self::set($resolution, 'forward_edges', $alt);
+        unset($alt);
+        self::$data['edges_single_saving_kb'] = (int) (($before - memory_get_usage()) / 1024);
+        self::set($resolution, 'forward_edges', []);
+        unset($single_paths);
 
         // open assignments
         /** @var list<array{array{list<int>, list<int>}, array{int, int}}> $oa */
