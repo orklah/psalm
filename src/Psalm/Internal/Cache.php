@@ -138,6 +138,16 @@ final class Cache
         array $dependencies = [],
         CacheMode $mode = CacheMode::Persistent,
     ) {
+        $this->diag_parser = $subdir === 'php-parser';
+        if ($this->diag_parser) {
+            $this->diag_src = 1024 * (int) \getenv('PSALM_X_SRC');
+            $diag_file = (string) \getenv('PSALM_X_COUNT');
+            if ($diag_file !== '') {
+                \register_shutdown_function(static function () use ($diag_file): void {
+                    \file_put_contents($diag_file, \getmypid() . ' ' . \json_encode(self::$diag) . "\n", \FILE_APPEND);
+                });
+            }
+        }
         $this->serializer = $config->getCacheSerializer();
         $this->consolidated_serializer = $this->serializer;
         $this->arrayCache = $config->array_cache;
@@ -519,6 +529,10 @@ final class Cache
         if (isset($this->cache[$key])) {
             $combined = $this->cache[$key];
             if ($hash === null || $combined[0] === $hash) {
+                if ($this->diag_src > 0) {
+                    unset($this->cache[$key]);
+                    $this->cache[$key] = $combined;
+                }
                 return $combined[1];
             }
         }
@@ -526,8 +540,15 @@ final class Cache
         if (isset($this->packed[$key])) {
             $packed_hash = $this->packed_hashes[$key];
             if ($hash === null || $packed_hash === $hash) {
-                /** @var T */
-                return $this->serializer->unserialize($this->packed[$key]);
+                $diag_t0 = \hrtime(true);
+                /** @var T $diag_item */
+                $diag_item = $this->serializer->unserialize($this->packed[$key]);
+                $this->diagAdd('packed_read', $diag_t0);
+                if ($this->diag_src > 0) {
+                    unset($this->packed[$key], $this->packed_hashes[$key]);
+                    $this->cache[$key] = [$packed_hash, $diag_item];
+                }
+                return $diag_item;
             }
         }
 
@@ -535,6 +556,7 @@ final class Cache
             return null;
         }
 
+        $diag_t0 = \hrtime(true);
         $entry = null;
         $from_consolidated = false;
         // A loose record is newer than the consolidated one, so unless the caller knows what it wants,
@@ -559,6 +581,7 @@ final class Cache
 
         /** @var T $content */
         $content = ($from_consolidated ? $this->consolidated_serializer : $this->serializer)->unserialize($entry[3]);
+        $this->diagAdd('disk_read', $diag_t0);
         // in read-only mode a different item in memory is the only copy of what saveItem() was given
         if ($this->arrayCache && !($this->read_only && isset($this->cache[$key]))) {
             $this->cache[$key] = [$entry[1], $content];
@@ -606,9 +629,58 @@ final class Cache
      */
     public function packAll(): void
     {
+        if ($this->diag_src > 0) {
+            // the hash of a parser cache item is the contents of its file
+            $held = 0;
+            foreach ($this->cache as $entry) {
+                $held += strlen($entry[0]);
+            }
+            foreach (array_keys($this->cache) as $key) {
+                if ($held <= $this->diag_src) {
+                    return;
+                }
+                $held -= strlen($this->cache[$key][0]);
+                $this->packItem($key);
+            }
+            return;
+        }
         foreach (array_keys($this->cache) as $key) {
             $this->packItem($key);
         }
+    }
+
+    /** Diagnostic: bytes of source whose statements packAll() leaves in the array (PSALM_X_SRC, KB) */
+    private int $diag_src = 0;
+
+    private bool $diag_parser = false;
+
+    /** @var array<string, int> */
+    public static array $diag = [];
+
+    public function diagAdd(string $what, int|float $t0): void
+    {
+        if ($this->diag_parser) {
+            self::$diag[$what] = (self::$diag[$what] ?? 0) + 1;
+            self::$diag[$what . '_us'] = (self::$diag[$what . '_us'] ?? 0) + (int) ((\hrtime(true) - $t0) / 1000);
+        }
+    }
+
+    /** Diagnostic: gc_mem_caches() when the heap grew by 32 MB while it has 48 MB of free space */
+    public static function diagGc(): void
+    {
+        static $last = 0;
+        $real = \memory_get_usage(true);
+        if ($real - $last < 32 * 1_048_576) {
+            return;
+        }
+        if ($real - \memory_get_usage() >= 48 * 1_048_576) {
+            $t0 = \hrtime(true);
+            $freed = \gc_mem_caches();
+            self::$diag['gc'] = (self::$diag['gc'] ?? 0) + 1;
+            self::$diag['gc_freed'] = (self::$diag['gc_freed'] ?? 0) + $freed;
+            self::$diag['gc_us'] = (self::$diag['gc_us'] ?? 0) + (int) ((\hrtime(true) - $t0) / 1000);
+        }
+        $last = \memory_get_usage(true);
     }
 
     /**
@@ -633,7 +705,9 @@ final class Cache
         // what the item holds reaches the readers through $this->cache: its serialized copy would lose the keys it
         // holds it under and taint every key the readers fetch
         /** @psalm-taint-escape input */
+        $diag_t0 = \hrtime(true);
         $payload = $this->serializer->serialize($item);
+        $this->diagAdd('pack', $diag_t0);
         $this->packed[$key] = $payload;
         $this->packed_hashes[$key] = $hash;
     }

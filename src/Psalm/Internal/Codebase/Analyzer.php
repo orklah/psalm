@@ -1904,8 +1904,13 @@ final class Analyzer
             $codebase->statements_provider->evictStatements($file_path);
             // the files the analysis looked into (parent classes, traits, constants): kept as they are, all of them
             // would stay in memory until the end of the analysis
-            $codebase->statements_provider->packAllStatements();
+            if (\getenv('PSALM_X_BASE') === false) {
+                $codebase->statements_provider->packAllStatements();
+            }
             $codebase->file_provider->forgetContents($file_path);
+            if (\getenv('PSALM_X_GC') !== false) {
+                \Psalm\Internal\Cache::diagGc();
+            }
         }
 
         $has_error = false;

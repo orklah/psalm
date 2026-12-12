@@ -1550,8 +1550,8 @@ final class ProjectAnalyzer
      */
     private function getStatementsForMutations(string $file_path): array
     {
-        if ($this->codebase->server_mode || $this->codebase->language_server) {
-            // files can change under us
+        if ($this->codebase->server_mode || $this->codebase->language_server || \getenv('PSALM_X_SRC') !== false) {
+            // files can change under us; PSALM_X_SRC: the parser cache bounds what it keeps itself
             return $this->codebase->getStatementsForFile($file_path);
         }
 
@@ -1563,6 +1563,8 @@ final class ProjectAnalyzer
             return $entry[0];
         }
 
+        $diag_mb = (int) \getenv('PSALM_X_MEMO');
+        $diag_budget = $diag_mb > 0 ? $diag_mb * 1_048_576 : self::MUTATION_STATEMENTS_BUDGET;
         $memory_before = memory_get_usage();
         $stmts = $this->codebase->getStatementsForFile($file_path);
 
@@ -1579,12 +1581,12 @@ final class ProjectAnalyzer
         // the statements were just unserialized, so the memory growth is about what keeping them costs
         $bytes = max(1024, memory_get_usage() - $memory_before);
 
-        if ($bytes > self::MUTATION_STATEMENTS_BUDGET) {
+        if ($bytes > $diag_budget) {
             return $stmts;
         }
 
         while ($this->mutation_statements
-            && $this->mutation_statements_bytes + $bytes > self::MUTATION_STATEMENTS_BUDGET
+            && $this->mutation_statements_bytes + $bytes > $diag_budget
         ) {
             $oldest = array_key_first($this->mutation_statements);
             $this->mutation_statements_bytes -= $this->mutation_statements[$oldest][1];
