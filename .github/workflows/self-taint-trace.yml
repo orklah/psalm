@@ -1,0 +1,44 @@
+name: Self-analysis taint traces of an orklah/psalm branch (console output, like Shepherd otherwise)
+
+on:
+  push:
+    paths:
+      - .github/workflows/self-taint-trace.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: orklah/psalm ref
+        default: baseline-group-foreach
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ inputs.ref || 'baseline-group-foreach' }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=1, opcache.jit=off
+          tools: composer:v2
+          coverage: none
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+      - name: Run Psalm
+        run: |
+          ./psalm --output-format=console --monochrome --no-progress > out.txt 2>&1 || true
+          grep -n "^ERROR" out.txt | head -40
+          awk '/^ERROR: Tainted/ {p = 1; n = 0} p {print; n++} n > 120 {p = 0}' out.txt | head -400
