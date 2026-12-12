@@ -1273,6 +1273,7 @@ final class Methods
         }
 
         $method_name = $method_id->method_name;
+        \Psalm\Internal\StorageCensus::readMethod($method_id->fq_class_name . '::' . $method_name);
         $method_storage = $class_storage->methods[$method_name] ?? null;
         if ($method_storage === null && $with_pseudo) {
             $method_storage = $class_storage->pseudo_methods[$method_name]

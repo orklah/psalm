@@ -45,6 +45,7 @@ final class ClassLikeStorageProvider
     public function get(string $fq_classlike_name): ClassLikeStorage
     {
         $fq_classlike_name_lc = strtolower($fq_classlike_name);
+        \Psalm\Internal\StorageCensus::readClass($fq_classlike_name_lc);
         /** @psalm-suppress ImpureStaticProperty Used only for caching */
         if (!isset(self::$storage[$fq_classlike_name_lc])) {
             throw new InvalidArgumentException('Could not get class storage for ' . $fq_classlike_name_lc);

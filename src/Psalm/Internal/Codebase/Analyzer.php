@@ -325,7 +325,16 @@ final class Analyzer
         }
 
         Perf\Collector::stage('analysis.files');
+        if (\Psalm\Internal\StorageCensus::on()) {
+            if (\Psalm\Internal\StorageCensus::at() === 'start') {
+                \Psalm\Internal\StorageCensus::run($codebase);
+            }
+            \Psalm\Internal\StorageCensus::$tracking = true;
+        }
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
+        if (\Psalm\Internal\StorageCensus::on()) {
+            \Psalm\Internal\StorageCensus::run($codebase);
+        }
 
         // analysisWorker() evicted the statements of each file it analysed, but the analyses of other files read some
         // of them again afterwards, which the memo of the statements for mutations holds too
