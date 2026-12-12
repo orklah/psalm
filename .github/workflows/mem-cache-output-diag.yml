@@ -1,0 +1,118 @@
+name: Diag mem-cache-output (RssMarks warm vs nocache, consolidated index, streamed console output)
+
+# orklah/psalm mem-cache-output-diag (master 905ee8074a + RssMarks). One job per project/taint; all cases of a job run
+# on one runner. Cases: nocache, warm, warm+drop (PSALM_WARM_DROP), consolidated (warm cache, then
+# --consolidate-cache, then measured), and for notaint nocache stream (PSALM_STREAM_OUTPUT).
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-cache-output-diag.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: taint, cases: "nocache warm warmdrop consolidated" }
+          - { project: symfony, taint: taint, cases: "nocache warm warmdrop consolidated" }
+          - { project: drupal, taint: notaint, cases: "nocache stream nocache stream warm consolidated" }
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-cache-output-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          CASES: ${{ matrix.cases }}
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=1)
+          if [ "$TAINT" = notaint ]; then base_flags+=(--no-taint-analysis); fi
+          psalm() { (cd project && php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "$@"); }
+          n=0
+          for c in $CASES; do
+            n=$((n + 1))
+            flags=("${base_flags[@]}")
+            envs=()
+            case "$c" in
+              nocache) flags+=(--no-cache) ;;
+              stream) flags+=(--no-cache); envs+=(PSALM_STREAM_OUTPUT=1) ;;
+              warm|warmdrop|consolidated)
+                psalm --clear-cache > /dev/null 2>&1 || true
+                psalm "${base_flags[@]}" > /dev/null 2>&1 < /dev/null || true
+                if [ "$c" = consolidated ]; then psalm --consolidate-cache > /dev/null 2>&1 || true; fi
+                if [ "$c" = warmdrop ]; then envs+=(PSALM_WARM_DROP=1); fi
+                ;;
+            esac
+            tag="$n-$c"
+            rc=0
+            (cd project && env "${envs[@]}" PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$tag.profile.json") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            line=$(jq -r --arg n "$NAME $TAINT $tag exit $rc" --arg rss "$rss" '
+              "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$tag.profile.json" || echo "RESULT $NAME $tag exit $rc missing")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$tag.log")"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '"MARK \(.mark) usage=\(.usage) real=\(.usage_real) peak=\(.peak) rss=\(.rss) hwm=\(.hwm)"' "out/$tag.marks" \
+              | grep -v 'taint_resolution\|resolve_\|after_\|before_' || true
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-cache-output-diag-${{ matrix.project }}-${{ matrix.taint }}
+          path: out
+          retention-days: 14
