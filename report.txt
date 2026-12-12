@@ -1,0 +1,77 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    1.13s ->     1.15s (+1.2%)  cases 1 -> 1  assertions 11 -> 11  tests_EndToEnd_ComposerAutoloaderMachineryTest.php
+    2.02s ->     2.04s (+1.1%)  cases 1 -> 1  assertions 1 -> 1  tests_EndToEnd_DestructiveAutoloaderTest.php
+    1.96s ->     1.98s (+1.0%)  cases 1 -> 1  assertions 4 -> 4  tests_EndToEnd_GlobalOfAConfiguredClassTest.php
+   23.12s ->    15.79s (-31.7%)  cases 9 -> 9  assertions 35 -> 35  tests_EndToEnd_PsalmAgentFooterEndToEndTest.php
+   13.96s ->    11.17s (-20.0%)  cases 6 -> 6  assertions 18 -> 18  tests_EndToEnd_PsalmBaselineEndToEndTest.php
+    4.44s ->     4.46s (+0.5%)  cases 2 -> 2  assertions 18 -> 18  tests_EndToEnd_PsalmCrashReportEndToEndTest.php
+   13.73s ->    13.48s (-1.8%)  cases 6 -> 6  assertions 242 -> 242  tests_EndToEnd_PsalmDebugPerformanceEndToEndTest.php
+  105.60s ->    86.95s (-17.7%)  cases 84 -> 84  assertions 265 -> 265  tests_EndToEnd_PsalmEndToEndTest.php
+   18.93s ->    19.04s (+0.6%)  cases 7 -> 7  assertions 26 -> 26  tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php
+   10.02s ->     6.91s (-31.0%)  cases 7 -> 7  assertions 18 -> 18  tests_EndToEnd_PsalmPathArgumentsEndToEndTest.php
+   38.44s ->    33.85s (-11.9%)  cases 16 -> 16  assertions 81 -> 81  tests_EndToEnd_PsalmShepherdEndToEndTest.php
+   10.27s ->     8.67s (-15.6%)  cases 10 -> 10  assertions 35 -> 35  tests_EndToEnd_PsalmTaintAnalysisEndToEndTest.php
+    1.22s ->     1.23s (+0.7%)  cases 1 -> 1  assertions 0 -> 0  tests_EndToEnd_SuicidalAutoloaderTest.php
+  244.86s ->   206.72s (-15.6%)  TOTAL
+
+== Slowest cases (base -> head)
+  7.207 ->   4.751 tests_EndToEnd_PsalmAgentFooterEndToEndTest.php testOtherFormatsAreTheSameUnderAnAgent
+  6.624 ->   6.572 tests_EndToEnd_PsalmEndToEndTest.php testTheStorageCachesFollowAChangeOfAPlugin with data set "plugin filename"
+  6.474 ->   6.664 tests_EndToEnd_PsalmEndToEndTest.php testTheStorageCachesFollowAChangeOfAPlugin with data set "--plugin"
+  4.871 ->   3.794 tests_EndToEnd_PsalmEndToEndTest.php testParseErrorIsReportedOnEveryRunWithAWarmCache
+  4.787 ->   3.159 tests_EndToEnd_PsalmEndToEndTest.php testTheScanCacheOfAnotherCliPhpVersionIsNotReused
+  4.774 ->   4.806 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testACrashIsReportedAsAChangeOnlyWhenTheFileChanged with data set "2 threads, file edited"
+  4.739 ->   3.713 tests_EndToEnd_PsalmAgentFooterEndToEndTest.php testAParameterTypeInferredFromItsCallsIsMarkedFixableAlsoOnAWarmCache
+  4.426 ->   4.454 tests_EndToEnd_PsalmDebugPerformanceEndToEndTest.php testTheHandlersOfAPluginAreTimedAtEveryThreadCount
+  4.352 ->   4.341 tests_EndToEnd_PsalmDebugPerformanceEndToEndTest.php testStdoutAndExitCodeDoNotChangeWithTheOption
+  3.926 ->   3.997 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testACrashIsReportedAsAChangeOnlyWhenTheFileChanged with data set "1 thread, file edited"
+  3.713 ->   2.983 tests_EndToEnd_PsalmBaselineEndToEndTest.php testBaselineDoesntHideUnsuppressibleIssues
+  3.676 ->   2.815 tests_EndToEnd_PsalmEndToEndTest.php testStatisticsOfANonConsoleFormatGoToStderr
+  3.640 ->   2.698 tests_EndToEnd_PsalmEndToEndTest.php testARunOfSomeFilesLeavesTheBaselineEntriesOfIssuesOnlyAFullRunReports
+  3.627 ->   3.063 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheIssueCountsOfTheBaselineAndTheConfig
+  3.464 ->   3.099 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsEmptyGroupsAndTheAnalysisFlagsInEffect
+  2.745 ->   2.752 tests_EndToEnd_PsalmEndToEndTest.php testABaselineEntryForOneOfTwoIssuesAtALocationCoversTheSameOneWithThreads
+  2.619 ->   1.606 tests_EndToEnd_PsalmAgentFooterEndToEndTest.php testHiddenInfoIssuesAreCountedOnTheResultLine
+  2.559 ->   1.973 tests_EndToEnd_PsalmBaselineEndToEndTest.php testPsalmSetBaselineWithUseBaselineKeepsConfig
+  2.547 ->   1.927 tests_EndToEnd_PsalmBaselineEndToEndTest.php testPsalmSetBaselineWithArgument
+  2.545 ->   2.020 tests_EndToEnd_PsalmBaselineEndToEndTest.php testPsalmSetBaseline
+  2.513 ->   1.961 tests_EndToEnd_PsalmTaintAnalysisEndToEndTest.php testNoTaintAnalysisSkipsTheTaintAnalysisTheConfigTurnsOn
+  2.482 ->   1.662 tests_EndToEnd_PsalmEndToEndTest.php testTheScanCacheOfAnotherComposerPhpVersionIsNotReused
+  2.472 ->   1.947 tests_EndToEnd_PsalmTaintAnalysisEndToEndTest.php testPartialTaintAnalysisOfACallOfAnInheritedMethod
+  2.472 ->   2.474 tests_EndToEnd_PsalmEndToEndTest.php testPsalmWithNoProgressDoesNotProduceOutputOnStderr
+  2.461 ->   1.977 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsNothingFromACiServiceWithoutAGithubRemote
+  2.455 ->   1.634 tests_EndToEnd_PsalmPathArgumentsEndToEndTest.php testShowInfoWithoutAValueShowsInfoIssues
+  2.420 ->   1.625 tests_EndToEnd_PsalmPathArgumentsEndToEndTest.php testReportShowInfoWithoutAValueWritesTheReport
+  2.409 ->   1.976 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheHeadOfAGithubActionsPullRequestAsItsCommit
+  2.405 ->   1.609 tests_EndToEnd_PsalmAgentFooterEndToEndTest.php testWithoutAnAgentEveryFormatKeepsItsOutput
+  2.387 ->   2.407 tests_EndToEnd_PsalmCrashReportEndToEndTest.php testAHookThatThrowsIsReportedWithItsPluginStatementReportFileAndLink with data set "2 threads"
+  2.385 ->   1.985 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportOfAGitlabCiJobWithADetachedHead
+  2.384 ->   1.628 tests_EndToEnd_PsalmEndToEndTest.php testTypeCoverageIsOnlyCheckedOnAFullRun
+  2.382 ->   1.674 tests_EndToEnd_PsalmEndToEndTest.php testTypeCoverageOfAWarmRunDoesNotCountADeletedFile
+  2.373 ->   1.993 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportOfAnAzurePipelinesJob
+  2.368 ->   1.978 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmWarnsWhenShepherdIsEnabledOutsideASupportedCi
+  2.367 ->   2.398 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testACrashIsReportedAsAChangeOnlyWhenTheFileChanged with data set "2 threads, file untouched"
+  2.365 ->   1.972 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsNothingOutsideACiServiceInAGithubCheckout
+  2.364 ->   1.968 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportToAnEndpointThatRedirectsToItsResult
+  2.348 ->   1.960 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportOnlyToAnHttpUrl
+  2.345 ->   2.010 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmDoesNotWarnAboutTheCiWhenItSendsTheReport
+  2.052 ->   2.053 tests_EndToEnd_PsalmCrashReportEndToEndTest.php testAHookThatThrowsIsReportedWithItsPluginStatementReportFileAndLink with data set "1 thread"
+  2.020 ->   2.043 tests_EndToEnd_DestructiveAutoloaderTest.php testSucceedsWithEmptyFile
+  2.017 ->   1.712 tests_EndToEnd_PsalmEndToEndTest.php testTheStorageCachesFollowAChangeOfAPlugin with data set "pluginClass"
+  1.999 ->   1.947 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testAFileRemovedWhileAnotherIsScannedAndRestoredBeforeTheAnalysisIsReportedInOneLine
+  1.997 ->   1.990 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportToTheGivenPath
+  1.997 ->   1.972 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmWritesTheReportToAFile
+  1.988 ->   1.957 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportToTheUrlOfTheShepherdEnvironmentVariable
+  1.987 ->   1.969 tests_EndToEnd_PsalmEndToEndTest.php testUnusedSuppressionsOfAFileAnalysedByTwoWorkersAreAllReported
+  1.986 ->   1.981 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testACrashIsReportedAsAChangeOnlyWhenTheFileChanged with data set "1 thread, file untouched"
+  1.982 ->   1.973 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmSendsTheReportToTheGivenUrlAsItIs
+  1.967 ->   1.974 tests_EndToEnd_PsalmShepherdEndToEndTest.php testPsalmAddsOnlyTheSchemeToAShepherdHost
+  1.963 ->   1.983 tests_EndToEnd_GlobalOfAConfiguredClassTest.php testTheClassesOfTheConfiguredGlobalsAreScanned
+  1.944 ->   1.962 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testADependencyRemovedWhileAnotherIsScannedAndRestoredBeforeTheAnalysisIsReportedInOneLine
+  1.938 ->   1.949 tests_EndToEnd_PsalmFileChangedDuringRunEndToEndTest.php testAFileRemovedDuringTheScanAndRestoredBeforeTheAnalysisIsReportedInOneLine
+  1.751 ->   1.755 tests_EndToEnd_PsalmEndToEndTest.php testAParameterOnlyADeletedOverrideUsedIsReportedWithAWarmCache
+  1.744 ->   1.742 tests_EndToEnd_PsalmEndToEndTest.php testAParameterAMethodStopsUsingIsReportedWithAWarmCache
+  1.660 ->   1.229 tests_EndToEnd_PsalmEndToEndTest.php testFunctionsOfARequiredPackageAreKnownWhereverTheConfigIs with data set "config next to composer.json"
+  1.637 ->   1.652 tests_EndToEnd_PsalmEndToEndTest.php testThreadedAnalysisKeepsTheParameterUsesOfEveryWorker
+  1.530 ->   1.541 tests_EndToEnd_PsalmEndToEndTest.php testFilesAPluginMakesReportableAtBootAreReportedByEveryWorker
+  1.527 ->   1.129 tests_EndToEnd_PsalmEndToEndTest.php testFunctionsOfARequiredPackageAreKnownWhereverTheConfigIs with data set "config in a subdirectory"
