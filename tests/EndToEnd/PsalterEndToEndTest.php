@@ -30,6 +30,8 @@ use const PHP_MINOR_VERSION;
  */
 final class PsalterEndToEndTest extends PsalmEndToEndTestCase
 {
+    use CachesPsalmInit;
+
     private const A_F_CALLED_IN_MATCH = "function match(int \$a): int\n{\n    return \$a;\n}\n\n"
         . "final class A\n{\n    public static function f(): int\n    {\n        return 1;\n    }\n}\n\n"
         . "final class B\n{\n}\n\n"
