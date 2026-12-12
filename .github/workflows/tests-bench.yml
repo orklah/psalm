@@ -25,9 +25,9 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           tools: composer:v2
-          coverage: none
-          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter, excimer, pcov
-          ini-values: zend.assertions=1, assert.exception=1, pcov.enabled=0
+          coverage: ${{ env.COVERAGE == '1' && 'pcov' || 'none' }}
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter, excimer
+          ini-values: zend.assertions=1, assert.exception=1
       - name: Checkout and install both sides
         env:
           COMPOSER_ROOT_VERSION: dev-master

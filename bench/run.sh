@@ -12,7 +12,7 @@ run() { # side prefix extra-phpunit-args -- php flags
             || { echo "!! exit $? : $side $f ($prefix)"; tail -n 40 "$O/$prefix.$n.log"; }
     done
 }
-PHPX=""
+PHPX="-d pcov.enabled=0"
 for ((r = 1; r <= ROUNDS; r++)); do
     if ((r % 2)); then order="base head"; else order="head base"; fi
     for s in $order; do run $s "time.$s.$r"; done
