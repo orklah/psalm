@@ -32,6 +32,7 @@ use function implode;
 use function in_array;
 use function intdiv;
 use function is_array;
+use function is_int;
 use function ksort;
 use function max;
 use function min;
@@ -475,9 +476,10 @@ final class TaintFlowResolution
      */
 
     /**
-     * Node id => (context + 1) << 32 | open assignments => state
+     * Node id => (context + 1) << 32 | open assignments => state, or its only state, which most nodes have: an array
+     * for each took a third of the memory of the resolution
      *
-     * @var array<string, array<int, int>>
+     * @var array<string, int|array<int, int>>
      */
     private array $state_ids = [];
 
@@ -2558,19 +2560,30 @@ final class TaintFlowResolution
 
         $copied_position = $this->copied_position;
 
-        if (isset($this->state_ids[$node_id])
-            && count($this->state_ids[$node_id]) >= self::WIDENING_STATES
-        ) {
+        $states = $this->state_ids[$node_id] ?? null;
+
+        if (is_array($states) && count($states) >= self::WIDENING_STATES) {
             $open_assignments = $this->widenOpenAssignments($open_assignments);
 
-            if (count($this->state_ids[$node_id]) >= self::FORGETTING_STATES) {
+            if (count($states) >= self::FORGETTING_STATES) {
                 $open_assignments = $this->forgetOpenAssignments($open_assignments);
             }
         }
 
         $key = (($context + 1) << 32) | $open_assignments;
 
-        if (!isset($this->state_ids[$node_id][$key])) {
+        if (is_array($states)) {
+            $state = $states[$key] ?? -1;
+        } elseif ($states !== null && $this->state_keys[$states] === $key) {
+            $state = $states;
+        } else {
+            $state = -1;
+        }
+
+        // a copy left here would make the array of the node copied when a state is added to it
+        unset($states);
+
+        if ($state === -1) {
             if ($copied_position !== 0) {
                 $this->copy_positions[count($this->state_nodes)] = $copied_position;
                 $this->state_copies[$predecessor][count($this->state_nodes)] = true;
@@ -2584,7 +2597,15 @@ final class TaintFlowResolution
             }
 
             $state = count($this->state_nodes);
-            $this->state_ids[$node_id][$key] = $state;
+
+            if (!isset($this->state_ids[$node_id])) {
+                $this->state_ids[$node_id] = $state;
+            } elseif (is_int($first = $this->state_ids[$node_id])) {
+                $this->state_ids[$node_id] = [$this->state_keys[$first] => $first, $key => $state];
+            } else {
+                $this->state_ids[$node_id][$key] = $state;
+            }
+
             $this->state_nodes[] = $node_id;
             $this->state_keys[] = $key;
             $this->state_kept[] = $kept;
@@ -2606,7 +2627,6 @@ final class TaintFlowResolution
             return;
         }
 
-        $state = $this->state_ids[$node_id][$key];
         $new_kept = $kept & ~$this->state_kept[$state];
         $new_added = $added & ~$this->state_added[$state];
 
@@ -2683,7 +2703,8 @@ final class TaintFlowResolution
         }
 
         if (isset($this->forward_edges[$id])) {
-            if (count($this->state_ids[$id]) >= self::CONVERGING_STATES
+            if (is_array($this->state_ids[$id])
+                && count($this->state_ids[$id]) >= self::CONVERGING_STATES
                 && !$this->isRoot($state)
                 && ($this->isOutsideOfCalls(($this->state_keys[$state] >> 32) - 1)
                     || count($this->call_entries_reaching[$id] ?? []) > 1
@@ -2750,6 +2771,7 @@ final class TaintFlowResolution
         $outside_of_calls = $this->isOutsideOfCalls($context);
 
         if ($outside_of_calls
+            && is_array($this->state_ids[$id])
             && count($this->state_ids[$id]) >= self::CONVERGING_STATES
             && !$this->isRoot($state)
         ) {
