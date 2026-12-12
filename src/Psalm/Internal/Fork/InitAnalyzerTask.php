@@ -22,6 +22,7 @@ final class InitAnalyzerTask implements Task
     #[Override]
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
+        \Psalm\Internal\RssMarks::mark('worker_analysis_start');
         Perf\Collector::workerStart('analysis');
         self::reset(ProjectAnalyzer::getInstance()->getCodebase());
 
