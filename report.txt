@@ -1,0 +1,66 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+   29.58s ->     9.39s (-68.2%)  cases 24 -> 24  assertions 75 -> 75  tests_EndToEnd_PsalterDryRunEndToEndTest.php
+   95.57s ->    30.50s (-68.1%)  cases 107 -> 107  assertions 347 -> 347  tests_EndToEnd_PsalterEndToEndTest.php
+  125.15s ->    39.90s (-68.1%)  TOTAL
+
+== Slowest cases (base -> head)
+  2.178 ->   2.240 tests_EndToEnd_PsalterEndToEndTest.php testAlter
+  2.053 ->   1.339 tests_EndToEnd_PsalterEndToEndTest.php testPsalter
+  1.886 ->   0.954 tests_EndToEnd_PsalterEndToEndTest.php testTheCacheOfTheRuntimePhpVersionIsNotReused with data set "psalm-refactor"
+  1.870 ->   1.037 tests_EndToEnd_PsalterEndToEndTest.php testTheCacheOfTheRuntimePhpVersionIsNotReused with data set "psalter"
+  1.579 ->   0.433 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterFileOptionRestrictsTheChangedFiles with data set "long option with equals sign"
+  1.541 ->   0.486 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "leading backslash on the source"
+  1.521 ->   0.502 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "leading backslash after --into="
+  1.490 ->   0.468 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "psalm-refactor with values after an equals sign"
+  1.490 ->   0.485 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterDryRunExitsWithCode0WhenNothingWouldChange
+  1.484 ->   0.475 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "namespace wildcard with --move"
+  1.471 ->   0.483 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "namespace wildcard"
+  1.461 ->   0.474 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "leading backslash on --into"
+  1.460 ->   0.486 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterAcceptsTheLongMonochromeOptionAndItOverridesForceColor
+  1.458 ->   0.459 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAppliesAFixOnceWhenPathsOverlap
+  1.457 ->   0.470 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "partial wildcard"
+  1.457 ->   0.471 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "leading backslash on --to"
+  1.452 ->   0.485 tests_EndToEnd_PsalterEndToEndTest.php testPsalterPrintsTheDiffOfARealRun
+  1.452 ->   0.471 tests_EndToEnd_PsalterEndToEndTest.php testPsalterNoDiffListsTheChangedFilesWithoutTheDiffAndStillWritesThem
+  1.451 ->   0.482 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "leading backslash after --to="
+  1.450 ->   0.475 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "method moved and renamed"
+  1.448 ->   0.470 tests_EndToEnd_PsalterEndToEndTest.php testRefactorAppliesAValidMapping with data set "class renamed into the global namespace"
+  1.445 ->   0.672 tests_EndToEnd_PsalterEndToEndTest.php testRefactorPrintsNoProgressBarOnAPipedStderr
+  1.440 ->   0.415 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesCodeForTheProjectPhpVersion with data set "phpVersion of the config, with the cache"
+  1.439 ->   0.728 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "psalm --refactor"
+  1.431 ->   0.419 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAddsPurityAnnotationsWithoutTheConfigFlag
+  1.429 ->   0.476 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "an option value after a space"
+  1.423 ->   0.464 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "leading backslash on --move source"
+  1.410 ->   0.464 tests_EndToEnd_PsalterEndToEndTest.php testPsalterColorsPipedOutputOnlyWhenForced with data set "piped"
+  1.407 ->   0.397 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterFindsTheCodeownersFileInTheProjectRootGivenByTheRootOption
+  1.402 ->   0.661 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "psalm --refactor with an option value after a space"
+  1.401 ->   0.439 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesAMethodIntoAnotherClass with data set "psalm-refactor with separate values"
+  1.399 ->   0.415 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesCodeForTheProjectPhpVersion with data set "require.php of composer.json"
+  1.398 ->   0.395 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterFileOptionRestrictsTheChangedFiles with data set "short option"
+  1.395 ->   0.493 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterWithASinglePathSeesFunctionsOfTheAutoloader with data set "directory"
+  1.394 ->   0.429 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesCodeForTheProjectPhpVersion with data set "--php-version over the config"
+  1.394 ->   0.679 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalmAlterDryRunExitsWithCode2WhenFilesWouldChange
+  1.394 ->   0.483 tests_EndToEnd_PsalterEndToEndTest.php testPsalterColorsPipedOutputOnlyWhenForced with data set "FORCE_COLOR"
+  1.388 ->   0.600 tests_EndToEnd_PsalterEndToEndTest.php testPsalmForwardsToPsalterWhenAlterFollowsAPath
+  1.386 ->   0.429 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterDryRunNumbersFilesInSortedOrderRegardlessOfArgumentOrder
+  1.382 ->   0.661 tests_EndToEnd_PsalterEndToEndTest.php testPsalterRealRunThatChangesFilesExitsWithCode0
+  1.379 ->   0.438 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterLoadsAPluginGivenByPath with data set "absolute path"
+  1.378 ->   1.148 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterDryRunPrintsEachChangedFileOnceForOverlappingPaths
+  1.376 ->   0.680 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterDryRunExitsWithCode2AndLeavesFilesUnchangedWhenFilesWouldChange
+  1.376 ->   0.692 tests_EndToEnd_PsalterEndToEndTest.php testPsalmRefactorMovesCodeForTheProjectPhpVersion
+  1.364 ->   0.439 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterLoadsAPluginGivenByPath with data set "relative path"
+  1.361 ->   0.567 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesCodeForTheProjectPhpVersion with data set "--php-version after a space"
+  1.359 ->   0.397 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAltersCodeForTheProjectPhpVersion with data set "phpVersion of the config"
+  1.329 ->   0.433 tests_EndToEnd_PsalterEndToEndTest.php testRefactorMovesCodeForTheProjectPhpVersion with data set "phpVersion of the config"
+  1.326 ->   0.405 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterFileOptionRestrictsTheChangedFiles with data set "long option with separate value"
+  1.325 ->   0.546 tests_EndToEnd_PsalterEndToEndTest.php testRefactorReportsAnInvalidDestinationWithoutCrashing with data set "destination class already exists"
+  1.325 ->   0.425 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterWithASinglePathSeesFunctionsOfTheAutoloader with data set "file"
+  1.312 ->   0.413 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterReadsTheOptionsThatFollowAPath with data set "a value in a separate argument"
+  1.310 ->   0.589 tests_EndToEnd_PsalterEndToEndTest.php testRefactorReportsAnInvalidDestinationWithoutCrashing with data set "missing destination class"
+  1.305 ->   0.874 tests_EndToEnd_PsalterEndToEndTest.php testRefactorReportsAnInvalidDestinationWithoutCrashing with data set "constant renamed to class"
+  1.301 ->   0.386 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAltersCodeForTheProjectPhpVersion with data set "--php-version over the config"
+  1.289 ->   0.382 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAltersCodeForTheProjectPhpVersion with data set "phpVersion of the config, with the cache"
+  1.289 ->   0.398 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterCodeownerOnlyChangesTheOwnedFilesInsideTheGivenPaths
+  1.288 ->   0.409 tests_EndToEnd_PsalterEndToEndTest.php testPsalterAltersCodeForTheProjectPhpVersion with data set "require.php of composer.json"
+  1.281 ->   0.394 tests_EndToEnd_PsalterDryRunEndToEndTest.php testPsalterReadsTheOptionsThatFollowAPath with data set "a flag"
+  1.277 ->   0.547 tests_EndToEnd_PsalterEndToEndTest.php testRefactorReportsAnInvalidDestinationWithoutCrashing with data set "source that is also a directory"
