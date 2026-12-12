@@ -3,11 +3,20 @@
 declare(strict_types=1);
 
 use DG\BypassFinals;
+use DG\BypassFinals\MutatingWrapper;
+use DG\BypassFinals\NativeWrapper;
 
 require __DIR__ . '/../vendor/autoload.php';
 
 // Rewriting a file is slow (token_get_all() on each one that loads, the CallMaps included), so only the final
 // classes the tests extend or mock are rewritten.
+// Registering the wrapper first makes enable() skip the opcache.enable=0 it otherwise sets. That setting guards a
+// cache shared between processes, which would serve a script without opening it; the cache of a CLI process is its own.
+class_exists(BypassFinals::class);
+class_exists(NativeWrapper::class);
+MutatingWrapper::$underlyingWrapperClass = NativeWrapper::class;
+stream_wrapper_unregister(NativeWrapper::Protocol);
+stream_wrapper_register(NativeWrapper::Protocol, MutatingWrapper::class);
 BypassFinals::enable();
 BypassFinals::allowPaths(array_map(
     static fn(string $class_path): string => '*/src/Psalm/' . $class_path . '.php',
