@@ -8,8 +8,10 @@ run() { # side prefix extra-phpunit-args -- php flags
     local flags=$BASE_FLAGS; [ "$side" = head ] && flags=$HEAD_FLAGS
     for f in $FILES; do
         local n=${f//\//_}
+        local t0=$(date +%s.%N)
         (cd "$GITHUB_WORKSPACE/$side" && php -d memory_limit=-1 $flags $PHPX vendor/bin/phpunit "$f" "${args[@]}" "${@//@N@/$n}" --log-junit "$O/$prefix.$n.xml" > "$O/$prefix.$n.log" 2>&1) \
             || { echo "!! exit $? : $side $f ($prefix)"; tail -n 40 "$O/$prefix.$n.log"; }
+        echo "$prefix $side $f $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')" >> "$O/wall.txt"
     done
 }
 PHPX="-d pcov.enabled=0"
@@ -18,6 +20,8 @@ for ((r = 1; r <= ROUNDS; r++)); do
     for s in $order; do run $s "time.$s.$r"; done
 done
 php "$H/summary.php" "$O"
+[ -f "$O/wall.txt" ] && { echo "== Wall seconds of each phpunit process, start-up included (round side file)"; cat "$O/wall.txt"; }
+for s in base head; do fl=$BASE_FLAGS; [ $s = head ] && fl=$HEAD_FLAGS; php $fl -r 'echo "php ", PHP_VERSION, " opcache.enable_cli=", ini_get("opcache.enable_cli"), " jit=", ini_get("opcache.jit"), " loaded=", (int) extension_loaded("Zend OPcache"), " gc=", ini_get("zend.enable_gc"), " assertions=", ini_get("zend.assertions"), "\n";'; done
 if [ "$PROFILE" = 1 ]; then
     mkdir -p "$O/ini" "$O/prof"
     echo "auto_prepend_file=$H/prepend.php" > "$O/ini/zz.ini"
