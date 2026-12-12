@@ -1,0 +1,46 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    4.61s ->     2.73s (-40.8%)  cases 12 -> 12  assertions 1233356 -> 662664  tests_Internal_CallMapTest.php
+    8.83s ->     7.21s (-18.4%)  cases 3 -> 3  assertions 6 -> 6  tests_TaintTest.php
+   13.44s ->     9.94s (-26.1%)  TOTAL
+CHANGED: tests_Internal_CallMapTest.php testTypesAreParsable: ok/572138 assertions -> ok/1446
+
+== Slowest cases (base -> head)
+  3.651 ->   1.817 tests_TaintTest.php testSinksPastAHelperThatIsNotSpecializedDontBlowUpWithTheNumberOfCallers with data set "helperDeclaredImpure"
+  2.678 ->   2.689 tests_TaintTest.php testSinksPastAHelperThatIsNotSpecializedDontBlowUpWithTheNumberOfCallers with data set "helperDespecializedForBeingImpure"
+  2.501 ->   2.702 tests_TaintTest.php testKeyWritesDontMakeAStateOfEveryKeyAtEveryNodeAfterThem
+  2.039 ->   0.173 tests_Internal_CallMapTest.php testTypesAreParsable
+  0.594 ->   0.580 tests_Internal_CallMapTest.php testBuiltinVersionAvailability
+  0.397 ->   0.394 tests_Internal_CallMapTest.php testSignatureKeysAndReturnMetadata
+  0.385 ->   0.385 tests_Internal_CallMapTest.php testDsLegacyInterfaceOverridesArePreserved
+  0.370 ->   0.373 tests_Internal_CallMapTest.php testMongoDbMonitoringOverridesArePreserved
+  0.332 ->   0.328 tests_Internal_CallMapTest.php testLoadCallMaps
+  0.216 ->   0.210 tests_Internal_CallMapTest.php testReflectedInterfaceMethods
+  0.123 ->   0.119 tests_Internal_CallMapTest.php testIntroductionsListTheFirstCallMapOfEachNewKey
+  0.094 ->   0.092 tests_Internal_CallMapTest.php testReturnSignatureProvenance
+  0.031 ->   0.031 tests_Internal_CallMapTest.php testGeneratorRejectsMissingRequiredExtensionBeforeWriting
+  0.024 ->   0.040 tests_Internal_CallMapTest.php testForeignImportPreservesLocalReturnMetadata
+  0.003 ->   0.003 tests_Internal_CallMapTest.php testDictionaryPathMustBeAReadableDirectory
+
+== Coverage of src/: base 26969 lines, head 26969 lines, lost 0, new 0 (line numbers shift if src/ differs)
+ src/Psalm/Internal/Codebase/TaintFlowResolution.php | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+PHPUnit 12.5.48 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.37
+Configuration: /home/runner/work/psalm/psalm/head/phpunit.xml.dist
+
+.[41;37mF[0m                                                                  2 / 2 (100%)
+
+Time: 00:33.447, Memory: 520.50 MB
+
+[4mTaint (Psalm\Tests\Taint)[0m
+[32m ✔ [0mSinks past a helper that is not specialized dont blow up with the number of callers[2m with [22m[36mhelperDespecializedForBeingImpure[0m
+[31m ✘ [0mSinks past a helper that is not specialized dont blow up with the number of callers[2m with [22m[36mhelperDeclaredImpure[0m
+   [31m┐[0m
+   [31m├[0m [41;37mFailed asserting that 405639104 is less than 167772160.[0m
+   [31m│[0m
+   [31m│[0m [2m/[22mhome[2m/[22mrunner[2m/[22mwork[2m/[22mpsalm[2m/[22mpsalm[2m/[22mhead[2m/[22mtests[2m/[22mTaintTest.php[2m:[22m[34m3161[0m
+   [31m┴[0m
+
+[37;41mFAILURES![0m
+[37;41mTests: 2[0m[37;41m, Assertions: 4[0m[37;41m, Failures: 1[0m[37;41m.[0m
