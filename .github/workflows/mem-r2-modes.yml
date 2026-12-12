@@ -1,0 +1,156 @@
+name: Round 2 modes census (dead code, alter, diff, baselines, report formats, plugins vs plain)
+
+# orklah/psalm ref (default mem-r2-diag: master 8826207b8e + RssMarks with pid). One job per project/threads; every
+# case runs on one runner, sequentially. snippets/pss-sampler.sh samples the sum of Pss/VmRSS of every Psalm process.
+# Output per case: RESULT line (wall, main php peak from the marks, max RSS, PSS sum peak, issue/output size) and the
+# main process marks around the end of the run.
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-r2-modes.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: orklah/psalm ref
+        default: mem-r2-diag
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, laravel]
+        threads: [1, 4]
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ inputs.ref || 'mem-r2-diag' }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" > project/psalm-plugins.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cp project/psalm-perf.xml pristine.xml
+          cp project/psalm-plugins.xml pristine-plugins.xml
+          echo "library plugins in vendor:"
+          jq -r '(.packages // .)[] | select(.extra.psalm.pluginClass != null) | "\(.name) \(.extra.psalm.pluginClass)"' \
+            project/vendor/composer/installed.json || true
+          git -C project ls-files '*.php' | grep -E '^(core/lib|core/modules|src)/' | grep -v -i test | head -400 | tail -20 > touch-list.txt
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          THREADS: ${{ matrix.threads }}
+        run: |
+          mkdir -p out
+          run_case() {
+            # $1 tag, $2 binary (psalm|psalter), $3 config file, rest: flags
+            local tag="$1" bin="$2" cfg="$3"; shift 3
+            cp pristine.xml project/psalm-perf.xml
+            cp pristine-plugins.xml project/psalm-plugins.xml
+            rm -f out/stop
+            bash tools/snippets/pss-sampler.sh "psalm-head/psal" "out/$tag.pss" out/stop &
+            local sampler=$! rc=0
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 "../psalm-head/$bin" --root="$PWD" -c "$cfg" --threads="$THREADS" \
+              --no-progress --monochrome "$@") > "out/$tag.log" 2> "out/$tag.err" < /dev/null || rc=$?
+            touch out/stop; wait $sampler || true
+            local rss wall pss main peak size
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            pss="$(awk 'BEGIN {p = 0; r = 0; k = 0} {if ($2 > p) p = $2; if ($3 > r) r = $3; if ($4 > k) k = $4} END {printf "sum_pss=%dMB sum_rss=%dMB procs=%d", p, r, k}' "out/$tag.pss")"
+            main="$(head -n 1 "out/$tag.marks" | jq -r .pid)"
+            peak="$(jq -s --argjson p "$main" '[.[] | select(.pid == $p) | .peak] | max' "out/$tag.marks")"
+            size="$(stat -c %s "out/$tag.log")"
+            echo "RESULT $NAME t$THREADS $tag exit=$rc wall=$wall php_peak=${peak}MB max_rss=${rss}MB $pss out_bytes=$size errors=$(grep -a -c '^ERROR' "out/$tag.log")" | tee -a out/results.txt
+            jq -r --argjson p "$main" 'select(.pid == $p) | "MARK \(.mark) usage=\(.usage) real=\(.usage_real) peak=\(.peak) rss=\(.rss) hwm=\(.hwm) extra=\(.extra)"' "out/$tag.marks" \
+              | grep -v 'resolve_\|after_\|before_\|step:taint\.' | tail -n 40 || true
+            tail -n 5 "out/$tag.err" || true
+          }
+          base=(--ignore-baseline)
+          nt=(--no-taint-analysis)
+
+          run_case plain psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache
+          run_case deadcode psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --find-dead-code
+          run_case stats psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --stats
+          run_case json psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --output-format=json
+          run_case checkstyle psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --output-format=checkstyle
+          run_case sarif psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --output-format=sarif
+          run_case reportfile psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --no-cache --report=../out/report.sarif
+          run_case setbaseline psalm psalm-perf.xml "${nt[@]}" --no-cache --set-baseline=../out/bl.xml
+          ls -la out/bl.xml || true
+          run_case usebaseline psalm psalm-perf.xml "${nt[@]}" --no-cache --use-baseline=../out/bl.xml
+          run_case plugins psalm psalm-plugins.xml "${base[@]}" "${nt[@]}" --no-cache
+          run_case alter psalter psalm-perf.xml --no-cache --issues=all --dry-run
+          run_case taint psalm psalm-perf.xml "${base[@]}" --no-cache
+          run_case taintdeadcode psalm psalm-perf.xml "${base[@]}" --no-cache --find-dead-code
+
+          # disk cache: cold (fills it), warm, warm --diff without and with changed files
+          (cd project && php ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1) || true
+          run_case cold psalm psalm-perf.xml "${base[@]}" "${nt[@]}"
+          run_case warm psalm psalm-perf.xml "${base[@]}" "${nt[@]}"
+          run_case diffnochange psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --diff
+          while read -r f; do printf '\n// changed\n' >> "project/$f"; done < touch-list.txt
+          run_case diff20 psalm psalm-perf.xml "${base[@]}" "${nt[@]}" --diff
+          while read -r f; do printf '\n// changed again\n' >> "project/$f"; done < touch-list.txt
+          run_case warm20 psalm psalm-perf.xml "${base[@]}" "${nt[@]}"
+          echo; cat out/results.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-r2-modes-${{ matrix.project }}-t${{ matrix.threads }}
+          path: |
+            out
+            !out/report.sarif
+            !out/*.log
+          retention-days: 14
