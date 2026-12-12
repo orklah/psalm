@@ -1,6 +1,6 @@
 name: Round 2 census (RssMarks per pid, PSS sum of all Psalm processes, every mode)
 
-# orklah/psalm mem-r2-diag (master 8826207b8e + RssMarks with pid). One job per project/taint, cases on one runner:
+# orklah/psalm mem-r2-diag (current master + RssMarks with pid). One job per project/taint, cases on one runner:
 # t1nocache, t1cold (cache cleared, then filled), t1warm, t4nocache, t4warm. snippets/pss-sampler.sh samples the sum of
 # Pss/VmRSS of every Psalm process (main + forked workers) every 0.2 s.
 
@@ -127,3 +127,5 @@ jobs:
           name: mem-r2-census-${{ matrix.project }}-${{ matrix.taint }}
           path: out
           retention-days: 14
+
+# rerun 2026-12-12 on master 1a1088a4f7
