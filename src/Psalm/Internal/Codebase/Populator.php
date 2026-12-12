@@ -60,6 +60,7 @@ use function array_splice;
 use function assert;
 use function count;
 use function explode;
+use function getenv;
 use function in_array;
 use function key;
 use function reset;
@@ -207,6 +208,10 @@ final class Populator
 
         $this->shareEqualTypes();
 
+        if ((string) getenv('PSALM_SHARE_TABLES') !== '') {
+            $this->shareEqualTables((string) getenv('PSALM_SHARE_TABLES'));
+        }
+
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
     }
@@ -278,6 +283,42 @@ final class Populator
         }
 
         return $types[serialize($type)] ??= $type;
+    }
+
+    /**
+     * Diagnostic A/B: equal id tables of the populated class-likes share one array
+     */
+    private function shareEqualTables(string $mode): void
+    {
+        $fields = $mode === 'inner' ? [] : [
+            'overridden_method_ids', 'overridden_property_ids', 'inherited_method_sources', 'class_implements',
+            'parent_classes', 'parent_interfaces', 'declaring_property_ids', 'appearing_property_ids',
+            'inheritable_property_ids', 'documenting_method_ids', 'used_traits', 'direct_class_interfaces',
+        ];
+        $inner = [];
+        $tables = [];
+
+        foreach ($this->classlike_storage_provider->getNew() as $storage) {
+            $overridden = $storage->overridden_method_ids;
+            foreach ($overridden as $method_name => $ids) {
+                if ($ids !== []) {
+                    $overridden[$method_name] = $inner[serialize($ids)] ??= $ids;
+                }
+            }
+            $storage->overridden_method_ids = $overridden;
+
+            $overridden = $storage->overridden_property_ids;
+            foreach ($overridden as $property_name => $ids) {
+                $overridden[$property_name] = $inner[serialize($ids)] ??= $ids;
+            }
+            $storage->overridden_property_ids = $overridden;
+
+            foreach ($fields as $field) {
+                if ($storage->$field !== []) {
+                    $storage->$field = $tables[$field][serialize($storage->$field)] ??= $storage->$field;
+                }
+            }
+        }
     }
 
     /**
