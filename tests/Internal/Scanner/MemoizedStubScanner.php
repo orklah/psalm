@@ -143,6 +143,18 @@ final class MemoizedStubScanner extends FileScanner
         $scan = self::$scans[$key] ?? null;
 
         if ($scan !== null) {
+            self::$ver ?: register_shutdown_function(static function (): void { ksort(self::$ver); foreach (self::$ver as $k => $n) fprintf(STDERR, "STATS verify %-90s %d\n", $k, $n); });
+            $others = static function () use ($classlikes): array { $r = []; foreach (ClassLikeStorageProvider::getAll() as $k => $x) { if (!isset($classlikes[$k])) { $x = clone $x; $x->populated = false; $r[$k] = serialize($x); } } return $r; };
+            $before = $others();
+            $fresh = $this->scanAndRecord($codebase, $file_storage, $progress, $serialized_classlikes);
+            $k = basename($this->file_path) . ($fresh === null ? ' UNRECORDABLE' : self::cmp($fresh, $scan));
+            foreach (array_intersect_key($others(), $before) as $n => $x) { if ($x !== $before[$n]) { $k .= ' OTHER ' . $n; } }
+            self::$ver[$k] = (self::$ver[$k] ?? 0) + 1;
+
+            return;
+        }
+
+        if ($scan !== null) {
             unset(self::$scans[$key]);
             self::$scans[$key] = $scan;
             $progress?->debug('Deep scanning ' . $this->file_path . "\n");
@@ -694,5 +706,37 @@ final class MemoizedStubScanner extends FileScanner
         foreach (get_object_vars($from) as $name => $value) {
             $to->$name = $value;
         }
+    }
+    private static array $ver = [];
+
+    private static function cmp(array $a, array $b): string
+    {
+        $only = ' same';
+        foreach ($a as $k => $v) {
+            if ($k === 'storages') { $v = unserialize($v); $w = unserialize($b[$k]); foreach ([...$v[1], ...$w[1]] as $x) { $x->dependent_classlikes = []; } foreach ($w[1] as $x) { $x->dependent_classlikes = []; } foreach ($v[1] as $x) { $x->dependent_classlikes = []; } if (self::exp($v, true) === self::exp($w, true)) { if (self::exp($v, false) !== self::exp($w, false)) { $only = ' same but shared flags'; } continue; } $v = self::exp($v, true); $w = self::exp($w, true); } else { $w = $b[$k]; }
+            if ($v !== $w) return ' DIFF ' . $k . self::path($v, $w);
+        }
+        return $only;
+    }
+    private static function path(mixed $a, mixed $b): string
+    {
+        if (is_array($a) && is_array($b)) {
+            if (array_keys($a) !== array_keys($b)) { return ' KEYS +' . substr(json_encode(array_diff_key($a, $b)), 0, 80) . ' -' . substr(json_encode(array_diff_key($b, $a)), 0, 80); }
+            foreach ($a as $k => $v) if ($v !== $b[$k]) return '/' . str_replace("\0", '~', (string) $k) . self::path($v, $b[$k]);
+        }
+        return ' ' . substr(json_encode($a), 0, 60) . ' <> ' . substr(json_encode($b), 0, 60);
+    }
+    private static function exp(mixed $value, bool $flags): mixed
+    {
+        if (is_object($value)) {
+            $p = (array) $value;
+            if ($value instanceof \Psalm\Type\Union || $value instanceof \Psalm\Type\Atomic) {
+                foreach (['checked', "\0Psalm\\Type\\Union\0id", "\0Psalm\\Type\\Union\0exact_id"] as $x) {
+                    if ($flags && array_key_exists($x, $p)) { $p[$x] = null; }
+                }
+            }
+            return [$value::class, self::exp($p, $flags)];
+        }
+        return is_array($value) ? array_map(static fn(mixed $v): mixed => self::exp($v, $flags), $value) : $value;
     }
 }
