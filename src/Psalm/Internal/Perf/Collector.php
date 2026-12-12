@@ -383,6 +383,7 @@ final class Collector
      */
     public static function step(string $name): void
     {
+        \Psalm\Internal\RssMarks::mark('step:' . $name);
         if (self::$enabled && !self::$worker) {
             self::$step_marks[] = ['name' => $name, 'stage' => self::$stage, 'mark' => self::mark($name)];
         }
