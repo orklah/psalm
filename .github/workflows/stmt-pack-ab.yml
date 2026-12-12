@@ -24,6 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { project: php-parser, taint: notaint, mode: nocache }
+          - { project: php-parser, taint: taint, mode: nocache }
           - { project: drupal, taint: notaint, mode: nocache }
           - { project: drupal, taint: taint, mode: nocache }
           - { project: symfony, taint: notaint, mode: nocache }
