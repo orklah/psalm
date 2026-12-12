@@ -1,14 +1,12 @@
 name: A/B master vs report-stream (JSON / SARIF reports one issue at a time), alternating
 
-# base: vimeo/psalm master 8826207b8e. Job diff: head orklah/psalm cli-diff-evict; per side: cache cleared, --diff on the
-# cold cache (full analysis), --diff after 20 changed files, --diff after 300 changed files (> 200: full analysis on a
-# warm cache). Job baseline: head orklah/psalm baseline-group-foreach; --set-baseline then --update-baseline, the
-# 'baseline' step of --debug-performance. Each side twice, alternating; sorted issues / baseline files compared.
+# base: vimeo/psalm master 8826207b8e, head: orklah/psalm report-stream. Per side: --output-format=json, json --pretty-print,
+# sarif, --report=x.sarif --report=x.json, console; each side twice, alternating; outputs compared byte for byte.
 
 on:
   push:
     paths:
-      - .github/workflows/modes-ab.yml
+      - .github/workflows/report-ab.yml
   workflow_dispatch:
 
 permissions:
