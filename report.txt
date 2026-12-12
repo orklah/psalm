@@ -1,0 +1,33 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    5.99s ->     5.93s (-1.0%)  cases 26 -> 26  assertions 26 -> 26  tests_Loop_LoopPassesTest.php
+    5.99s ->     5.93s (-1.0%)  TOTAL
+
+== Slowest cases (base -> head)
+  0.507 ->   0.505 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "thisPropertyPassedToACall"
+  0.231 ->   0.219 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedForeachDefiningAVariable"
+  0.231 ->   0.212 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "bitwiseOrOfOneFlagTakesNoMorePasses"
+  0.230 ->   0.227 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedDoWhileDefiningAVariable"
+  0.229 ->   0.225 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "thisPropertyPassedToACall"
+  0.227 ->   0.217 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedLoopWithABreakStartsOver"
+  0.227 ->   0.224 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "bitwiseOrOfFlagsInNestedLoopsSettles"
+  0.223 ->   0.222 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedWhileDefiningVariablesByReference"
+  0.222 ->   0.217 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "bitwiseOrOfFlagsInNestedLoopsSettles"
+  0.221 ->   0.219 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedWhileInSwitchCasesDefiningVariablesByReference"
+  0.220 ->   0.222 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedWhileInSwitchCasesDefiningVariablesByReference"
+  0.219 ->   0.216 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedLoopWithABreakStartsOver"
+  0.219 ->   0.218 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedSearchLoops"
+  0.218 ->   0.213 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "staticPropertyPassedToACall"
+  0.217 ->   0.208 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "foreachValueNarrowedByABreak"
+  0.217 ->   0.214 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "propertyPassedToACallInNestedLoops"
+  0.217 ->   0.216 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "propertyOfAVariablePassedToACall"
+  0.217 ->   0.213 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "foreachValueNarrowedByABreak"
+  0.217 ->   0.216 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "nestedWhileDefiningVariablesByReference"
+  0.214 ->   0.222 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedDoWhileDefiningAVariable"
+  0.214 ->   0.211 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedForeachDefiningAVariable"
+  0.214 ->   0.216 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBodyWithTaintAnalysis with data set "staticPropertyPassedToACall"
+  0.212 ->   0.215 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "propertyPassedToACallInNestedLoops"
+  0.211 ->   0.213 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "propertyOfAVariablePassedToACall"
+  0.209 ->   0.216 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "nestedSearchLoops"
+  0.206 ->   0.214 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "bitwiseOrOfOneFlagTakesNoMorePasses"
+
+== Coverage of src/: base 26585 lines, head 26585 lines, lost 0, new 0 (line numbers shift if src/ differs)
