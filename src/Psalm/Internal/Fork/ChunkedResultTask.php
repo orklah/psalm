@@ -50,6 +50,7 @@ final class ChunkedResultTask implements Task
 
         $serialized = Pool::createSerializer()->serialize($this->task->run($closed, $cancellation));
         $length = strlen($serialized);
+        \Psalm\Internal\RssMarks::mark('worker_result_' . (new \ReflectionClass($this->task))->getShortName(), $length);
 
         for ($offset = 0; $offset < $length; $offset += self::CHUNK_SIZE) {
             $channel->send(substr($serialized, $offset, self::CHUNK_SIZE));
