@@ -64,7 +64,8 @@ trait InitializesFilePluginsTrait
         $codebase->file_storage_provider->cache = new FileStorageCacheProvider($cache_config, '');
         $codebase->classlike_storage_provider->cache = new ClassLikeStorageCacheProvider($cache_config, '');
 
-        $codebase->scanFiles();
+        // not Codebase::scanFiles(), which would populate these classes before the code under test is scanned
+        $codebase->scanner->scanFiles($codebase->classlikes);
 
         // the code under test and the stubs are scanned by every test
         $codebase->file_storage_provider->cache = null;
