@@ -1,0 +1,150 @@
+name: Runtime A/B (huge pages, JIT) and memo probe
+
+# What memory could buy time, on vimeo/psalm master with drupal:
+# - runtime: the same checkout with the settings PsalmRestarter gives, alone, + ZendMM huge pages
+#   (USE_ZEND_ALLOC_HUGE_PAGES=1), + JIT 1205 (--force-jit's settings), + tracing JIT; 3 alternating rounds.
+# - memo: how often the hot type functions get inputs they already got (snippets/memo-*.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/runtime-ab.yml
+      - snippets/memo-*.php
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 30bc4fc2af
+  OPCACHE: >-
+    -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
+    -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64
+    -d opcache.optimization_level=0x7FFEBFFF -d opcache.preload= -d opcache.save_comments=1 -d opcache.log_verbosity_level=0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, kind: runtime, taint: notaint, threads: 1 }
+          - { project: drupal, kind: runtime, taint: notaint, threads: 4 }
+          - { project: drupal, kind: runtime, taint: taint, threads: 1 }
+          - { project: drupal, kind: memo, taint: notaint, threads: 1 }
+          - { project: laravel, kind: memo, taint: notaint, threads: 1 }
+          - { project: symfony, kind: memo, taint: notaint, threads: 1 }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          fetch-depth: 200
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm checkout -q "$PSALM_REF"; git -C psalm log --oneline -1
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Runtime A/B
+        if: matrix.kind == 'runtime'
+        env:
+          TAINT: ${{ matrix.taint }}
+          THREADS: ${{ matrix.threads }}
+        run: |
+          mkdir -p out
+          nproc; free -m; head -5 /sys/kernel/mm/transparent_hugepage/{enabled,defrag}; php -v
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          jit="-d opcache.jit_buffer_size=128M -d opcache.memory_consumption=448 -d opcache.jit_max_root_traces=100000 -d opcache.jit_max_side_traces=100000 -d opcache.jit_max_exit_counters=100000"
+          variants=(base huge jit1205 tracing)
+          for i in 1 2 3; do
+            if [ $((i % 2)) = 0 ]; then order=(tracing jit1205 huge base); else order=("${variants[@]}"); fi
+            for v in "${order[@]}"; do
+              opts="-d opcache.memory_consumption=320 -d opcache.jit=off"; huge=0
+              case "$v" in
+                huge) huge=1 ;;
+                jit1205) opts="$jit -d opcache.jit=1205" ;;
+                tracing) opts="$jit -d opcache.jit=tracing" ;;
+              esac
+              t="$v-$i"; rc=0; rm -f out/stop
+              bash tools/snippets/pss-sampler.sh "psalm/psalm" "out/$t.pss" out/stop &
+              sampler=$!
+              (cd project && USE_ZEND_ALLOC_HUGE_PAGES=$huge PSALM_ALLOW_XDEBUG=1 /usr/bin/time -v -o "../out/$t.time" \
+                php -d memory_limit=-1 $OPCACHE $opts ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") \
+                > "out/$t.log" 2>&1 < /dev/null || rc=$?
+              touch out/stop; wait $sampler || true
+              get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
+              grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
+              same=$(cmp -s "out/base-1.issues" "out/$t.issues" && echo same || echo DIFFERS)
+              echo "RESULT $TAINT t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) pss_mb=$(sort -n -k2 "out/$t.pss" | tail -1 | cut -d' ' -f2) issues=$(grep -a -c '^ERROR' "out/$t.log") $same" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
+          tail -5 out/tracing-1.log
+
+      - name: Memo probe
+        if: matrix.kind == 'memo'
+        run: |
+          mkdir -p out
+          cp -R psalm psalm-probed
+          php tools/snippets/memo-apply.php psalm-probed
+          for f in $(git -C psalm-probed diff --name-only); do php -l "psalm-probed/$f"; done
+          for w in 5000 50000; do
+            rc=0
+            (cd project && MEMO_WINDOW=$w MEMO_OUT="$PWD/../out/memo-$w.txt" PSALM_ALLOW_XDEBUG=1 /usr/bin/time -v -o "../out/memo-$w.time" \
+              php -d memory_limit=-1 -d auto_prepend_file="$PWD/../tools/snippets/memo-prepend.php" $OPCACHE \
+              -d opcache.memory_consumption=320 -d opcache.jit=off ../psalm-probed/psalm --root="$PWD" -c psalm-perf.xml \
+              --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1 \
+              --no-taint-analysis) > "out/memo-$w.log" 2>&1 < /dev/null || rc=$?
+            echo "window $w exit $rc issues $(grep -a -c '^ERROR' "out/memo-$w.log")"
+            cat "out/memo-$w.txt" || tail -30 "out/memo-$w.log"
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-ab-${{ matrix.project }}-${{ matrix.kind }}-${{ matrix.taint }}-t${{ matrix.threads }}
+          path: |
+            out/*.txt
+            out/*.time
+            out/*.pss
+          retention-days: 14
