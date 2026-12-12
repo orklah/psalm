@@ -1,0 +1,131 @@
+name: A/B memory for time (expandUnion cache, shared leaf types, huge pages)
+
+# One checkout (orklah/psalm time-for-memory-proto), each lever turned on by an environment variable, alone and together.
+
+on:
+  push:
+    paths:
+      - .github/workflows/time-for-memory-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 07226181b3492068e3bcebf7e52cb4022637e80f
+  OPCACHE: >-
+    -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
+    -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64
+    -d opcache.optimization_level=0x7FFEBFFF -d opcache.preload= -d opcache.save_comments=1 -d opcache.log_verbosity_level=0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, kind: runtime, taint: notaint, threads: 1, rounds: 5 }
+          - { project: drupal, kind: runtime, taint: notaint, threads: 4, rounds: 5 }
+          - { project: drupal, kind: runtime, taint: taint, threads: 1, rounds: 4 }
+          - { project: symfony, kind: runtime, taint: notaint, threads: 1, rounds: 4 }
+          - { project: laravel, kind: runtime, taint: notaint, threads: 1, rounds: 5 }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: time-for-memory-proto
+          fetch-depth: 3
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm checkout -q "$PSALM_REF"; git -C psalm log --oneline -1
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Runtime A/B
+        if: matrix.kind == 'runtime'
+        env:
+          TAINT: ${{ matrix.taint }}
+          THREADS: ${{ matrix.threads }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          mkdir -p out
+          nproc; free -m; head -5 /sys/kernel/mm/transparent_hugepage/{enabled,defrag}; php -v
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          variants=(base expand leaves huge all)
+          for i in $(seq $ROUNDS); do
+            for k in 0 1 2 3 4; do
+              # each round starts one variant later, so that none always runs first
+              v=${variants[$(( (k + i - 1) % 5 ))]}
+              opts="-d opcache.memory_consumption=320 -d opcache.jit=off"; huge=0; expand=0; leaves=0
+              case "$v" in
+                expand) expand=5000 ;;
+                leaves) leaves=1 ;;
+                huge) huge=1 ;;
+                all) huge=1; expand=5000; leaves=1 ;;
+              esac
+              t="$v-$i"; rc=0; rm -f out/stop
+              bash tools/snippets/pss-sampler.sh "psalm/psalm" "out/$t.pss" out/stop &
+              sampler=$!
+              (cd project && USE_ZEND_ALLOC_HUGE_PAGES=$huge PSALM_EXPAND_CACHE=$expand PSALM_SHARE_LEAVES=$leaves PSALM_ALLOW_XDEBUG=1 /usr/bin/time -v -o "../out/$t.time" \
+                php -d memory_limit=-1 $OPCACHE $opts ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") \
+                > "out/$t.log" 2>&1 < /dev/null || rc=$?
+              touch out/stop; wait $sampler || true
+              get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
+              grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
+              same=$(cmp -s "out/base-1.issues" "out/$t.issues" && echo same || echo DIFFERS)
+              echo "RESULT $TAINT t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) pss_mb=$(sort -n -k2 "out/$t.pss" | tail -1 | cut -d' ' -f2) issues=$(grep -a -c '^ERROR' "out/$t.log") $same" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
+          for v in expand leaves huge all; do echo "DIFF $v"; diff out/base-1.issues out/$v-1.issues | head -40 || true; done
+          tail -5 out/all-1.log
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfm-${{ matrix.project }}-${{ matrix.taint }}-t${{ matrix.threads }}
+          path: |
+            out/*.txt
+            out/*.time
+            out/*.pss
+          retention-days: 14
