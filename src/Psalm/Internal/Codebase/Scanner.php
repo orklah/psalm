@@ -648,6 +648,7 @@ final class Scanner
             }
 
             unset($pool, $pool_data);
+            \Psalm\Internal\MemCensus::mark("scan_pool_merged_" . $file_count);
             Perf\Collector::poolEnd();
         } else {
             foreach ($files_to_scan as $file_path => $_) {

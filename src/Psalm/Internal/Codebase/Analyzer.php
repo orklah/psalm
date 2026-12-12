@@ -324,7 +324,9 @@ final class Analyzer
         }
 
         Perf\Collector::stage('analysis.files');
+        \Psalm\Internal\MemCensus::mark("analysis_start");
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
+        \Psalm\Internal\MemCensus::analysisEnd($codebase);
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 

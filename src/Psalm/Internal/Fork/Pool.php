@@ -361,6 +361,7 @@ final class Pool
         }
 
         gc_collect_cycles();
+        \Psalm\Internal\MemCensus::beforeFork();
         $workers = [];
         for ($x = 0; $x < $this->threads; $x++) {
             $workers []= $this->pool->getWorker();
