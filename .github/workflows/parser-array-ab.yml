@@ -1,6 +1,6 @@
 name: A/B master vs parser-array-release (parser cache array packed after the analysis), alternating
 
-# base: vimeo/psalm master 2bf727c5cd; head: orklah/psalm parser-array-release f38cc6e1ed. Modes: warm (disk cache
+# base: vimeo/psalm master 2bf727c5cd; head: orklah/psalm parser-array-release 38ad72431a. Modes: warm (disk cache
 # written by a run just before), cold (disk cache cleared before each run), nocache (--no-cache); --threads=1.
 # Each side twice, alternating; the sorted issues of base and head must match.
 on:
@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: f38cc6e1ed7e4c4dfdba00f7122bd2feb8b85c24
+          ref: 38ad72431accd421ad25380623ff091d1900c5c6
           path: psalm-head
           persist-credentials: false
 
