@@ -1,7 +1,7 @@
 name: A/B master vs report-stream (JSON / SARIF reports one issue at a time), alternating
 
 # base: vimeo/psalm master 8826207b8e, head: orklah/psalm report-stream. Per side: --output-format=json, json --pretty-print,
-# sarif, --report=x.sarif --report=x.json, console; each side twice, alternating; outputs compared byte for byte.
+# sarif (whole on the head, docs read once per type), --report=x.sarif --report=x.json, console; each side twice, alternating; outputs compared byte for byte.
 
 on:
   push:
@@ -90,7 +90,7 @@ jobs:
           JOB: ${{ matrix.job }}
         run: |
           mkdir -p out
-          flags=(--no-progress --output-format=console --monochrome --memory-limit=14G --threads=1)
+          flags=(--no-progress --monochrome --memory-limit=14G --threads=1)
           if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
           measure() {
             # $1 side, $2 tag, rest: flags
@@ -118,19 +118,19 @@ jobs:
             cp "out/$side-$i-jsonpretty.log" "out/$side-$i-jsonpretty.out"
             measure $side "$side-$i-sarif" --no-cache --ignore-baseline --output-format=sarif
             cp "out/$side-$i-sarif.log" "out/$side-$i-sarif.out"
-            measure $side "$side-$i-reportfiles" --no-cache --ignore-baseline --report="../out/$side-$i.sarif" --report="../out/$side-$i.json"
-            measure $side "$side-$i-console" --no-cache --ignore-baseline
+            measure $side "$side-$i-reportfiles" --no-cache --ignore-baseline --output-format=console --report="../out/$side-$i.sarif" --report="../out/$side-$i.json"
+            measure $side "$side-$i-console" --no-cache --ignore-baseline --output-format=console
           done
           done
           for f in json jsonpretty sarif; do
             sed -e "s#psalm-base#PSALM#g" -e "s#dev-master@[0-9a-f]*#V#g" "out/base-1-$f.out" > a.txt; sed -e "s#psalm-head#PSALM#g" -e "s#dev-master@[0-9a-f]*#V#g" "out/head-1-$f.out" > b.txt
             if cmp -s a.txt b.txt; then echo "RESULT $NAME $TAINT $f output identical ($(wc -c < a.txt) bytes)"
-            else echo "RESULT $NAME $TAINT $f output DIFFERS"; cmp a.txt b.txt | head -3; fi
+            else echo "RESULT $NAME $TAINT $f output DIFFERS"; cmp a.txt b.txt || true; fi
           done
           for f in sarif json; do
             sed -e "s#psalm-base#PSALM#g" -e "s#dev-master@[0-9a-f]*#V#g" "out/base-1.$f" > a.txt; sed -e "s#psalm-head#PSALM#g" -e "s#dev-master@[0-9a-f]*#V#g" "out/head-1.$f" > b.txt
             if cmp -s a.txt b.txt; then echo "RESULT $NAME $TAINT report file $f identical ($(wc -c < a.txt) bytes)"
-            else echo "RESULT $NAME $TAINT report file $f DIFFERS"; cmp a.txt b.txt | head -3; fi
+            else echo "RESULT $NAME $TAINT report file $f DIFFERS"; cmp a.txt b.txt || true; fi
           done
           rm -f out/*.out out/*.sarif out/*.json.tmp
       - name: Upload
