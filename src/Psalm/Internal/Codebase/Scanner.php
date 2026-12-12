@@ -408,6 +408,9 @@ final class Scanner
                 if ($this->scanFilePaths($pool_size)) {
                     $has_changes = true;
                 }
+                if (!$this->is_forked) {
+                    \Psalm\Internal\RssMarks::mark("scan_round_end");
+                }
             } else {
                 $this->convertClassesToFilePaths($classlikes);
             }
@@ -515,7 +518,8 @@ final class Scanner
      */
     public static function getScanPoolSize(int $max_pool_size, int $file_count, int $uncached_count): int
     {
-        if ($file_count <= self::MAX_FILES_WITHOUT_FORKING || $uncached_count * 8 <= $file_count - $uncached_count) {
+        $min = getenv('PSALM_SCAN_FORK_MIN') !== false ? (int) getenv('PSALM_SCAN_FORK_MIN') : self::MAX_FILES_WITHOUT_FORKING;
+        if ($file_count <= $min || $uncached_count * 8 <= $file_count - $uncached_count) {
             return 1;
         }
 
@@ -568,9 +572,14 @@ final class Scanner
         }
 
         $file_count = count($files_to_scan);
-        $pool_size = !$this->is_forked && $pool_size > 1 && $file_count > self::MAX_FILES_WITHOUT_FORKING
+        $min = getenv('PSALM_SCAN_FORK_MIN') !== false ? (int) getenv('PSALM_SCAN_FORK_MIN') : self::MAX_FILES_WITHOUT_FORKING;
+        $pool_size = !$this->is_forked && $pool_size > 1 && $file_count > $min
             ? self::getScanPoolSize($pool_size, $file_count, $this->countUncachedFiles($files_to_scan, $pool_size))
             : 1;
+        if (!$this->is_forked) {
+            \Psalm\Internal\RssMarks::mark('scan_round_files', $file_count);
+            \Psalm\Internal\RssMarks::mark('scan_round_pool', $pool_size);
+        }
 
         $this->progress->expand($file_count);
         if ($pool_size > 1) {
