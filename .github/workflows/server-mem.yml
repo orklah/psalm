@@ -1,0 +1,108 @@
+name: Server memory over repeated MCP tool calls (in-process worker session)
+
+# snippets/server-mem.php drives the Session of `psalm-mcp --worker` through N edit + tool call cycles and logs memory
+# after each call. side base: as is; side gc: gc_collect_cycles() + gc_mem_caches() after each call.
+
+on:
+  push:
+    paths:
+      - .github/workflows/server-mem.yml
+      - snippets/server-mem.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, laravel]
+        scenario: [edits, project, refs, trace]
+        side: [base, gc]
+    steps:
+      - name: Checkout harness
+        uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 905ee8074a2bdd8a5b70bdbbe2c47cf40ed40f43
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Run
+        env:
+          NAME: ${{ matrix.project }}
+          SCENARIO: ${{ matrix.scenario }}
+          SIDE: ${{ matrix.side }}
+        run: |
+          mkdir -p out
+          case "$SCENARIO" in
+            edits) n=40 ;;
+            project) n=8 ;;
+            refs) n=8 ;;
+            trace) n=4 ;;
+          esac
+          # the harness file must look older than the session, which stops when a loaded file changes after it starts
+          touch -d '1 hour ago' harness/snippets/server-mem.php
+          rc=0
+          /usr/bin/time -v -o out/time.txt php -d memory_limit=-1 harness/snippets/server-mem.php \
+            "$PWD/psalm" "$PWD/project" psalm-perf.xml "$SCENARIO" "$n" "$SIDE" "$PWD/out/mem.jsonl" \
+            2> out/stderr.log || rc=$?
+          echo "exit $rc"
+          tail -5 out/stderr.log
+          grep 'Maximum resident' out/time.txt
+          jq -r --arg n "$NAME $SCENARIO $SIDE" '"MEM \($n) i=\(.i) \(.call) \(.status) \(.secs)s used=\(.used) heap=\(.heap) rss=\(.rss) hwm=\(.hwm) roots=\(.roots)"
+            + (if .cycles != null then " | cycles=\(.cycles) mem_caches=\(.mem_caches) gc=\(.gc_secs)s -> used=\(.after_used) heap=\(.after_heap) rss=\(.after_rss)" else "" end)' out/mem.jsonl
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-mem-${{ matrix.project }}-${{ matrix.scenario }}-${{ matrix.side }}
+          path: out
+          retention-days: 14
