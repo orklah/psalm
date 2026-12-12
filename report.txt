@@ -1,0 +1,66 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+   47.31s ->    14.80s (-68.7%)  cases 46 -> 46  assertions 102 -> 102  tests_LanguageServer_CompletionTest.php
+   63.56s ->    37.23s (-41.4%)  cases 70 -> 70  assertions 122 -> 122  tests_LanguageServer_DiagnosticTest.php
+  110.87s ->    52.03s (-53.1%)  TOTAL
+
+== Slowest cases (base -> head)
+  2.869 ->   2.412 tests_LanguageServer_DiagnosticTest.php testAChangeDoesNotDelayThePendingOpenOfAnother
+  2.867 ->   2.390 tests_LanguageServer_DiagnosticTest.php testARequestLeavesTheDeadlinesOfTheOtherPendingFiles
+  2.866 ->   2.403 tests_LanguageServer_DiagnosticTest.php testAnOpenDoesNotDelayThePendingChangeOfAnother
+  1.289 ->   0.622 tests_LanguageServer_CompletionTest.php testCompletionOnThisWithNoAssignment
+  1.082 ->   0.319 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNamesFromUsedNamespaceRespectFirstCharCase
+  1.082 ->   0.322 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNamesFromUsedNamespace
+  1.080 ->   0.318 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNamesFromUsedFunction
+  1.077 ->   0.318 tests_LanguageServer_CompletionTest.php testCompletionOnNamespaceWithFullyQualified
+  1.072 ->   0.340 tests_LanguageServer_CompletionTest.php testNoCrashOnLoopId
+  1.071 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnExceptionWithNamespaceAndUseInClass
+  1.067 ->   0.319 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNamesWithNamespace
+  1.066 ->   0.322 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValueWhereParamIsClosureWithStmt
+  1.065 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnNewExceptionWithoutNamespace
+  1.064 ->   0.320 tests_LanguageServer_CompletionTest.php testCompletionOnNewExceptionWithNamespaceAndUse
+  1.062 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionForFunctionNames
+  1.062 ->   0.322 tests_LanguageServer_CompletionTest.php testCompletionOnArrayKey
+  1.060 ->   0.319 tests_LanguageServer_CompletionTest.php testCompletionOnClassStaticReferenceWithAssignmentAfter
+  1.059 ->   0.323 tests_LanguageServer_CompletionTest.php testTypeContextForFunctionArgument
+  1.059 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionStaticMethodOnDocBlock
+  1.057 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnInstanceofWithNamespaceAndUse
+  1.056 ->   0.316 tests_LanguageServer_CompletionTest.php testCallStaticInInstance
+  1.055 ->   0.322 tests_LanguageServer_CompletionTest.php testCompletionOnClassInstanceReferenceWithAssignmentAfter
+  1.055 ->   0.317 tests_LanguageServer_CompletionTest.php testCompletionOnClassReference
+  1.055 ->   0.320 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNamesFromPredefinedFunctions
+  1.055 ->   0.321 tests_LanguageServer_CompletionTest.php testGetMatchingFunctionNames
+  1.054 ->   0.320 tests_LanguageServer_CompletionTest.php testCompletionOnNestedArrayKey
+  1.052 ->   0.318 tests_LanguageServer_CompletionTest.php testTypeContextForFunctionArgumentWithWhiteSpace
+  1.052 ->   0.319 tests_LanguageServer_CompletionTest.php testCompletionForFunctionNamesRespectUsedNamespaces
+  1.050 ->   0.320 tests_LanguageServer_CompletionTest.php testCompletionForFunctionNamesRespectCase
+  1.050 ->   0.318 tests_LanguageServer_CompletionTest.php testCursorPositionOnMethodCompletion
+  1.050 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnNewExceptionWithNamespaceNoUse
+  1.049 ->   0.317 tests_LanguageServer_CompletionTest.php testCompletionForNamespacedOverriddenFunctionNames
+  1.048 ->   0.320 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValueWithWhitespaceAndReturn
+  1.040 ->   0.322 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValueWhereParamIsClosure
+  1.039 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValueWithWhitespace
+  1.038 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnVariableWithWhitespaceAndReturn
+  1.037 ->   0.324 tests_LanguageServer_CompletionTest.php testCompletionOnVariableWithWhitespace
+  1.033 ->   0.325 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValueWithArgument
+  1.027 ->   0.321 tests_LanguageServer_CompletionTest.php testCompletionOnMethodArgument
+  1.026 ->   0.327 tests_LanguageServer_CompletionTest.php testCompletionOnMethodReturnValue
+  1.026 ->   0.326 tests_LanguageServer_CompletionTest.php testCompletionOnTemplatedThisProperty
+  1.017 ->   0.318 tests_LanguageServer_CompletionTest.php testCompletionOnThisPropertyWithAnotherCharacter
+  1.013 ->   0.329 tests_LanguageServer_CompletionTest.php testCompletionOnThisPropertyWithCharacter
+  1.007 ->   0.327 tests_LanguageServer_CompletionTest.php testCompletionOnThisProperty
+  1.001 ->   0.348 tests_LanguageServer_CompletionTest.php testCompletionOnThisWithIfBelow
+  0.999 ->   0.531 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "added property of a trait used by the parent"
+  0.997 ->   0.513 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "added constant fetched in a closure"
+  0.995 ->   0.471 tests_LanguageServer_DiagnosticTest.php testASaveAnalyzesTheSkippedChangeOfAnotherFile
+  0.994 ->   0.322 tests_LanguageServer_CompletionTest.php testCompletionOnSelfWithListBelow
+  0.994 ->   0.500 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "added property"
+  0.991 ->   0.496 tests_LanguageServer_DiagnosticTest.php testTheLanguageServerDoesNotPersistTheReferenceCache
+  0.988 ->   0.320 tests_LanguageServer_CompletionTest.php testCompletionOnSelfWithIfBelow
+  0.985 ->   0.509 tests_LanguageServer_DiagnosticTest.php testAChangeOfAClosedFileReanalyzesTheOpenFiles with data set "removed method"
+  0.984 ->   0.518 tests_LanguageServer_DiagnosticTest.php testTheChangesOfTwoFilesWithinTheDebounceAreBothAnalyzed
+  0.980 ->   0.529 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "added property of a nested trait"
+  0.979 ->   0.499 tests_LanguageServer_DiagnosticTest.php testAChangeOfAClosedFileReanalyzesTheOpenFiles with data set "added method"
+  0.977 ->   0.490 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "added constant"
+  0.974 ->   0.488 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheMethodsUsingAnInheritedMemberThatChanged with data set "removed constant of a grandparent"
+  0.973 ->   0.487 tests_LanguageServer_DiagnosticTest.php testABaselineSetAgainIsReadAgain
+  0.973 ->   0.493 tests_LanguageServer_DiagnosticTest.php testASaveReanalyzesTheOpenSubclassesOfTheSavedClass
