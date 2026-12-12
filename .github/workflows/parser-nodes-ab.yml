@@ -1,6 +1,6 @@
 name: A/B master vs parser-cache-node-arrays (cached statements stored with their nodes as arrays), alternating
 
-# base: vimeo/psalm master 2e07522cf3; head: orklah/psalm parser-cache-node-arrays. Modes also cold (cache cleared before
+# base: vimeo/psalm master 2e07522cf3 (run 2: head with packed items left as objects); head: orklah/psalm parser-cache-node-arrays. Modes also cold (cache cleared before
 # the measured run) and nocache4 (--no-cache --threads=4). Modes: warm (cache cleared, filled by a run of
 # the same side, then the measured run), warm4 (same with --threads=4, PSS sum sampled), nocache. Each side twice,
 # alternating; the sorted issues of base and head must match, and the warm ones those of a --no-cache run of head.
@@ -30,11 +30,10 @@ jobs:
           - { project: drupal, taint: notaint, mode: cold }
           - { project: drupal, taint: notaint, mode: warm }
           - { project: drupal, taint: notaint, mode: warm4 }
-          - { project: drupal, taint: notaint, mode: nocache4 }
-          - { project: drupal, taint: taint, mode: warm }
           - { project: wordpress, taint: notaint, mode: warm }
-          - { project: wordpress, taint: notaint, mode: warm4 }
+          - { project: wordpress, taint: notaint, mode: cold }
           - { project: symfony, taint: taint, mode: nocache }
+          - { project: laravel, taint: taint, mode: nocache }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
