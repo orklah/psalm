@@ -83,7 +83,8 @@ jobs:
           echo "library plugins in vendor:"
           jq -r '(.packages // .)[] | select(.extra.psalm.pluginClass != null) | "\(.name) \(.extra.psalm.pluginClass)"' \
             project/vendor/composer/installed.json || true
-          git -C project ls-files '*.php' | grep -E '^(core/lib|core/modules|src)/' | grep -v -i test | head -400 | tail -20 > touch-list.txt
+          git -C project ls-files '*.php' | awk '/^(core\/lib|core\/modules|src)\// && !/[Tt]est/ {n++; if (n > 380 && n <= 400) print}' > touch-list.txt
+          cat touch-list.txt
 
       - name: Analyse
         env:
@@ -128,7 +129,6 @@ jobs:
           run_case setbaseline psalm psalm-perf.xml "${nt[@]}" --no-cache --set-baseline=../out/bl.xml
           ls -la out/bl.xml || true
           run_case usebaseline psalm psalm-perf.xml "${nt[@]}" --no-cache --use-baseline=../out/bl.xml
-          run_case plugins psalm psalm-plugins.xml "${base[@]}" "${nt[@]}" --no-cache
           run_case alter psalter psalm-perf.xml --no-cache --issues=all --dry-run
           run_case taint psalm psalm-perf.xml "${base[@]}" --no-cache
           run_case taintdeadcode psalm psalm-perf.xml "${base[@]}" --no-cache --find-dead-code
