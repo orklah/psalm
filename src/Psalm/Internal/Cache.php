@@ -600,6 +600,16 @@ final class Cache
     }
 
     /**
+     * Does packItem() for every item of the array
+     */
+    public function packAll(): void
+    {
+        foreach (array_keys($this->cache) as $key) {
+            $this->packItem($key);
+        }
+    }
+
+    /**
      * Keeps the item in memory only serialized (and compressed, if the cache compresses), until unpackItem(): it then
      * takes a fraction of the memory, and each read meanwhile unserializes a copy of its own. An item that the disk
      * cache holds is read again from there instead.

@@ -120,12 +120,15 @@ final class StatementsAfterAnalysisTest extends TestCase
         self::assertSame(self::ISSUES, $issues);
     }
 
-    public function testStatementsReadAfterTheirAnalysisAreLeftOnDisk(): void
+    /** A --diff run compares the next version of a file with the disk cache, not with the statements in memory */
+    #[TestWith([false], 'plain run')]
+    #[TestWith([true], 'diff run')]
+    public function testStatementsReadAfterTheirAnalysisAreLeftOnDisk(bool $is_diff): void
     {
         $cache_directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'psalm-statements-test-' . uniqid('', true);
         $parser_cache = null;
         try {
-            [$parser_cache, $issues] = $this->analyze(cache_directory: $cache_directory);
+            [$parser_cache, $issues] = $this->analyze(cache_directory: $cache_directory, is_diff: $is_diff);
 
             $records = 0;
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
@@ -188,6 +191,7 @@ final class StatementsAfterAnalysisTest extends TestCase
         bool $language_server = false,
         bool $server_mode = false,
         ?string $cache_directory = null,
+        bool $is_diff = false,
     ): array {
         $config = Config::loadFromXML(
             __DIR__ . DIRECTORY_SEPARATOR . 'test_base_dir',
@@ -223,7 +227,7 @@ final class StatementsAfterAnalysisTest extends TestCase
         $project_analyzer = new ProjectAnalyzer($config, $providers);
         $project_analyzer->getCodebase()->language_server = $language_server;
         $project_analyzer->getCodebase()->server_mode = $server_mode;
-        $project_analyzer->check($config->base_dir);
+        $project_analyzer->check($config->base_dir, $is_diff);
         $project_analyzer->finish(microtime(true), PSALM_VERSION);
 
         $issues = [];

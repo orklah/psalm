@@ -87,6 +87,14 @@ class ParserCacheProvider
     }
 
     /**
+     * Does packStatements() for every file whose statements are in memory and not packed
+     */
+    public function packAllStatements(): void
+    {
+        $this->stmtCache->packAll();
+    }
+
+    /**
      * Keeps the statements of a file in memory only serialized until they are read again (see Cache::packItem())
      */
     public function packStatements(string $file_path): void

@@ -83,6 +83,11 @@ final class ContentsAfterAnalysisTest extends TestCase
         self::assertSame([[], []], $this->analyze(false, false));
     }
 
+    public function testADiffRunForgetsTheContentsOfEachFile(): void
+    {
+        self::assertSame([[], []], $this->analyze(false, false, true));
+    }
+
     public function testAnEditorKeepsTheContents(): void
     {
         self::assertSame([[], array_keys(self::FILES)], $this->analyze(true, false));
@@ -106,7 +111,7 @@ final class ContentsAfterAnalysisTest extends TestCase
      * @return array{list<string>, list<string>} `file:type:snippet` of the issues, and the files whose contents are
      *                                            kept after the run
      */
-    private function analyze(bool $language_server, bool $find_unused_code): array
+    private function analyze(bool $language_server, bool $find_unused_code, bool $is_diff = false): array
     {
         $base_dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'psalm-contents-' . uniqid('', true);
         mkdir($base_dir . DIRECTORY_SEPARATOR . 'src', 0777, true);
@@ -136,7 +141,7 @@ final class ContentsAfterAnalysisTest extends TestCase
             if ($find_unused_code) {
                 $codebase->reportUnusedCode();
             }
-            $project_analyzer->check($config->base_dir);
+            $project_analyzer->check($config->base_dir, $is_diff);
             $project_analyzer->finish(microtime(true), PSALM_VERSION);
 
             $issues = [];

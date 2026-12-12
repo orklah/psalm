@@ -487,8 +487,8 @@ final class CacheTest extends TestCase
     }
 
     /**
-     * The statements of a scanned file wait for its analysis serialized, except where the next run diffs them or
-     * a server reads them again
+     * The statements of a scanned file wait for its analysis serialized, except where a server reads them again (a
+     * --diff run compares a file with the disk cache)
      */
     #[DataProvider('provideStatementsAfterTheScan')]
     public function testStatementsAfterTheScan(
@@ -563,7 +563,7 @@ final class CacheTest extends TestCase
     public static function provideStatementsAfterTheScan(): iterable
     {
         yield 'packed' => [false, false, false, true];
-        yield 'kept for the diff' => [true, false, false, false];
+        yield 'packed for a --diff run' => [true, false, false, true];
         yield 'kept for the language server' => [false, true, false, false];
         yield 'kept for the server mode' => [false, false, true, false];
     }
