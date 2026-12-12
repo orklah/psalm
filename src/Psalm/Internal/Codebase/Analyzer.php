@@ -356,6 +356,30 @@ final class Analyzer
             \Psalm\Internal\RssMarks::gcPoint('post_walk');
         }
 
+        // diagnostic: PSALM_ISSUE_CENSUS=1 marks the bytes of each string field of the issues held, and their count
+        if ((string) \getenv('PSALM_ISSUE_CENSUS') !== '') {
+            $bytes = [];
+            $count = 0;
+            $traces = 0;
+            foreach (IssueBuffer::getIssuesData() as $file_issues) {
+                foreach ($file_issues as $issue) {
+                    $count++;
+                    foreach (\get_object_vars($issue) as $name => $value) {
+                        if (\is_string($value)) {
+                            $bytes[$name] = ($bytes[$name] ?? 0) + \strlen($value);
+                        } elseif (\is_array($value)) {
+                            $traces += \count($value);
+                        }
+                    }
+                }
+            }
+            \arsort($bytes);
+            $line = 'issue_census count=' . $count . ' trace_entries=' . $traces;
+            foreach ($bytes as $name => $b) {
+                $line .= ' ' . $name . '=' . \round($b / 1048576, 1) . 'MB';
+            }
+            \Psalm\Internal\RssMarks::mark($line);
+        }
         Perf\Collector::stage('analysis.finish');
         Perf\Collector::step('mutation_levels');
         MutationLevelResolver::resolve($project_analyzer);
