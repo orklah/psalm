@@ -1,0 +1,72 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    5.61s ->     3.61s (-35.6%)  cases 14 -> 14  assertions 15 -> 15  tests_ExtImagickStubTest.php
+   10.55s ->     4.92s (-53.3%)  cases 35 -> 35  assertions 47 -> 47  tests_FileManipulation_MethodMoveTest.php
+    7.42s ->     3.70s (-50.1%)  cases 26 -> 26  assertions 26 -> 26  tests_Loop_LoopPassesTest.php
+   56.20s ->    30.42s (-45.9%)  cases 188 -> 188  assertions 227 -> 227  tests_MagicPropertyTest.php
+   43.53s ->    30.81s (-29.2%)  cases 121 -> 121  assertions 116 -> 116  tests_StubTest.php
+  171.83s ->    74.24s (-56.8%)  cases 554 -> 554  assertions 828 -> 828  tests_Taint_TaintCases1Test.php
+   89.33s ->    39.93s (-55.3%)  cases 311 -> 311  assertions 393 -> 393  tests_Template_ClassTemplateExtendsTest.php
+   90.10s ->    43.68s (-51.5%)  cases 317 -> 317  assertions 271 -> 271  tests_UnusedCodeTest.php
+  474.56s ->   231.32s (-51.3%)  TOTAL
+
+== Slowest cases (base -> head)
+  0.797 ->   1.044 tests_ExtImagickStubTest.php testStubOfADisabledExtensionIsLoaded
+  0.779 ->   0.970 tests_StubTest.php testPolyfillOfANativeFunctionKeepsTheNativeSignature
+  0.759 ->   0.904 tests_StubTest.php testPolyfilledFunction
+  0.756 ->   0.922 tests_StubTest.php testClassAlias
+  0.734 ->   0.863 tests_StubTest.php testStubbedConstantVarCommentType
+  0.704 ->   0.830 tests_StubTest.php testStubDirectoryFunctions
+  0.700 ->   0.838 tests_StubTest.php testConditionalConstantDefined
+  0.696 ->   0.887 tests_StubTest.php testStubDocblocksWithUnknownPsalmTagsDoNotCrash
+  0.688 ->   0.824 tests_StubTest.php testDeprecatedConstantOfAnAutoloadedFile
+  0.660 ->   0.770 tests_UnusedCodeTest.php testValidCode with data set "resultOfARecursiveCallUsedOutsideOfTheReturnValue"
+  0.647 ->   0.761 tests_Taint_TaintCases1Test.php testValidCode with data set "privatePropertyOfSelfReadOnAChildWithATaintedMagicGetter"
+  0.634 ->   0.734 tests_Loop_LoopPassesTest.php testPassesOverTheLoopBody with data set "thisPropertyPassedToACall"
+  0.618 ->   0.716 tests_MagicPropertyTest.php testNotSetChildOfASimpleXmlElementWithoutItsStubIsStillReadThroughGet
+  0.612 ->   0.769 tests_FileManipulation_MethodMoveTest.php testValidCode with data set "moveSimpleStaticMethodWithForeachIterator"
+  0.579 ->   0.676 tests_Template_ClassTemplateExtendsTest.php testParentNamedInAnotherCaseKeepsTheTemplateArgumentsOfItsTag
+  0.495 ->   0.603 tests_StubTest.php testStubPropertyDocblockTypeWinsOverPropertyMap
+  0.494 ->   0.377 tests_Taint_TaintCases1Test.php testValidCodeTrackingUnusedVariables with data set "anchoredPatternWithoutQuotesRemovesTheXpathTaint"
+  0.487 ->   0.588 tests_StubTest.php testStubRedeclaresPropertyOfAnotherStubWithPromotion
+  0.477 ->   0.538 tests_StubTest.php testBundledStubKeepsPropertyMapTypeOfPdoExceptionCode
+  0.473 ->   0.571 tests_ExtImagickStubTest.php testValidCode with data set "image methods return their CallMap types"
+  0.462 ->   0.393 tests_Taint_TaintCases1Test.php testValidCode with data set "anchoredPatternWithoutQuotesRemovesTheXpathTaint"
+  0.459 ->   0.237 tests_StubTest.php testStubbedMethodWithConditionalReturnOverridingSource
+  0.456 ->   0.530 tests_StubTest.php testVersionDependentStubs with data set #8
+  0.449 ->   0.237 tests_Taint_TaintCases1Test.php testInvalidCodeTrackingUnusedVariables with data set "taintedDomAttribute"
+  0.442 ->   0.285 tests_StubTest.php testPropertyMapStillOverridesPropertyTypeOfRealSource
+  0.441 ->   0.307 tests_Taint_TaintCases1Test.php testInvalidCode with data set "keyedStoreOfPhpredisHashFields"
+  0.439 ->   0.243 tests_StubTest.php testWiderParamOfAnInterfaceMethodLeftOutOfAStub
+  0.436 ->   0.493 tests_StubTest.php testVersionDependentStubs with data set #7
+  0.433 ->   0.283 tests_StubTest.php testStubRedeclaresPropertyOfAnotherStubWithoutDuplicateProperty
+  0.432 ->   0.477 tests_ExtImagickStubTest.php testValidCode with data set "Imagick is Countable"
+  0.432 ->   0.239 tests_StubTest.php testStubIgnoringPartOfAReturnType with data set "false of the stubbed method"
+  0.430 ->   0.236 tests_StubTest.php testStubFileWithPartialClassDefinitionWithMoreMethods
+  0.429 ->   0.257 tests_StubTest.php testBundledStubKeepsPropertyMapTypeOfRdKafkaMessageHeaders
+  0.425 ->   0.241 tests_Taint_TaintCases1Test.php testInvalidCodeTrackingUnusedVariables with data set "keyedStoreOfPhpredisHashFields"
+  0.424 ->   0.249 tests_StubTest.php testDateIntervalDaysKeepsIgnoringFalsableIssues
+  0.424 ->   0.494 tests_StubTest.php testPreloadedStubOfBuiltinClassKeepsUndeclaredMethods
+  0.413 ->   0.451 tests_StubTest.php testAutoloadDefinedRequirePath
+  0.408 ->   0.222 tests_StubTest.php testPropertyTypeInferredFromStubConstructorDoesNotWinOverPropertyMap
+  0.404 ->   0.219 tests_StubTest.php testStubPropertyNativeTypeWinsOverPropertyMap
+  0.404 ->   0.218 tests_StubTest.php testStubPromotedPropertyWithOnlyVarDocblockWinsOverPropertyMap
+  0.404 ->   0.217 tests_StubTest.php testStubOfMappedClassKeepsPropertiesItDoesNotDeclare
+  0.403 ->   0.230 tests_Taint_TaintCases1Test.php testInvalidCode with data set "taintedDomAttribute"
+  0.402 ->   0.222 tests_StubTest.php testStubbedClassHasTheInterfaceMethodsItLeavesOut
+  0.402 ->   0.458 tests_StubTest.php testPreloadedStubOverridingALibraryClass
+  0.402 ->   0.425 tests_UnusedCodeTest.php testAFixableIssueOfTheBodyOfALoopOverNeverStaysFixable
+  0.401 ->   0.220 tests_StubTest.php testStubPropertyWithoutTypeGetsPropertyMapType
+  0.401 ->   0.219 tests_StubTest.php testStubPromotedPropertyTypeWinsOverPropertyMap
+  0.400 ->   0.200 tests_StubTest.php testPreloadedStubWithASyntaxErrorOverridesTheClassItDeclares
+  0.400 ->   0.200 tests_StubTest.php testFloatParamOverridingAnIntParamLeftOutOfAStub
+  0.399 ->   0.195 tests_StubTest.php testReturnTypeProviderAnswersForAStubbedMethodThatReturnedThis
+  0.397 ->   0.449 tests_StubTest.php testRedeclaredStubMethodKeepsTheSinksOfTheEarlierStub
+  0.396 ->   0.287 tests_StubTest.php testStubReplacingInterfaceDocblock
+  0.394 ->   0.411 tests_Taint_TaintCases1Test.php testInvalidCodeTrackingUnusedVariables with data set "fiberResumeSendsItsValueToSuspend"
+  0.393 ->   0.435 tests_StubTest.php testPhpStormMetaParsingFile
+  0.391 ->   0.197 tests_StubTest.php testProjectClassImplementingAStubInterfaceTakesItsSinks
+  0.389 ->   0.195 tests_StubTest.php testRedeclaredStubMethodAddsItsOwnSinks
+  0.388 ->   0.487 tests_Template_ClassTemplateExtendsTest.php testInvalidCode with data set "objectWithoutTypeParamsOfAnotherModelIsNotABaseFactoryOfTheCustomer"
+  0.388 ->   0.201 tests_StubTest.php testOverrideOfAStubbedMethodNoLongerReturningThisMayReturnAnotherObject
+  0.388 ->   0.196 tests_StubTest.php testProjectClassImplementingAProjectInterfaceExtendingAStubInterfaceTakesItsSinks
+  0.388 ->   0.193 tests_StubTest.php testStubIgnoringPartOfAReturnType with data set "null of another method"
