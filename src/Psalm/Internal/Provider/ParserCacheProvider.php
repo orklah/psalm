@@ -56,6 +56,15 @@ class ParserCacheProvider
             return null;
         }
 
+        // diagnostic: PSALM_STMT_STORE=serialized|gz keeps the statements serialized (gz: compressed)
+        if (\is_string($item)) {
+            if ((string) \getenv('PSALM_STMT_STORE') === 'gz') {
+                $item = (string) \gzuncompress($item);
+            }
+            /** @var array{list<PhpParser\Node\Stmt>, list<array{string, array<string, mixed>}>} $item */
+            $item = \unserialize($item, ['max_depth' => 0]);
+        }
+
         return [
             $item[0],
             array_map(
@@ -105,15 +114,25 @@ class ParserCacheProvider
         array $stmts,
         array $parse_errors,
     ): void {
+        $item = [
+            $stmts,
+            array_map(
+                static fn(PhpParser\Error $error): array => [$error->getRawMessage(), $error->getAttributes()],
+                $parse_errors,
+            ),
+        ];
+        $store = (string) \getenv('PSALM_STMT_STORE');
+        if ($store !== '') {
+            $precision = \ini_set('serialize_precision', '-1');
+            $item = \serialize($item);
+            \ini_set('serialize_precision', (string) $precision);
+            if ($store === 'gz') {
+                $item = (string) \gzcompress($item, 1);
+            }
+        }
         $this->stmtCache->saveItem(
             $file_path,
-            [
-                $stmts,
-                array_map(
-                    static fn(PhpParser\Error $error): array => [$error->getRawMessage(), $error->getAttributes()],
-                    $parse_errors,
-                ),
-            ],
+            $item,
             $file_content_hash,
         );
     }
