@@ -27,12 +27,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: drupal, job: census, threads: 1, taint: taint }
-          - { project: drupal, job: census, threads: 4, taint: taint }
-          - { project: symfony, job: census, threads: 4, taint: taint }
           - { project: drupal, job: forkgc, threads: 4, taint: taint }
           - { project: drupal, job: forkgc, threads: 4, taint: notaint }
-          - { project: symfony, job: forkgc, threads: 4, taint: notaint }
+          - { project: laravel, job: forkgc, threads: 4, taint: notaint }
     steps:
       - name: Checkout Psalm
         uses: actions/checkout@v4
