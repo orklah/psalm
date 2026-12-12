@@ -23,7 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [bd43a88b0d9bba7ca5893a61c04174f01a272239, 4b46f679b62ccecefd752369a698f10b2298efde]
+        ref: [bd43a88b0d9bba7ca5893a61c04174f01a272239]
+        php: ["8.2", "8.3"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           tools: composer:v2
           coverage: none
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
