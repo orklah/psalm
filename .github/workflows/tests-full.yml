@@ -7,8 +7,8 @@ permissions:
 concurrency: {group: tests-full, cancel-in-progress: true}
 env:
   COMPOSER_ROOT_VERSION: dev-master
-  HEAD_SHA: a4fa7e210c8dc7d6feba39d7e37332d75268eb13
-  BASE_SHA: ac75cc2075aaf0e3c8813fbcbf54be8a407890fc
+  HEAD_SHA: 76b717a31fe9d2eb4e0f234714bdff207ef45e41
+  BASE_SHA: 3b87adaedaefd02434b80f2e8c7f91991405ccd3
 jobs:
   tests:
     name: "${{ matrix.run }} ${{ matrix.chunk }}"
