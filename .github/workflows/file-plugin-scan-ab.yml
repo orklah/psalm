@@ -1,0 +1,175 @@
+name: A/B plugins declared by file name, base vs file-plugin-scan
+
+# vimeo/psalm#16819: the file of a `<plugin filename>` is parsed instead of scanned with every class its code names.
+# Alternates base and head on one runner, without a cache and with a warm one (one file changed before each run), on
+# a one-file project, webmozarts/assert with its own plugin, and drupal with examples/plugins/StringChecker.php.
+
+on:
+  push:
+    paths:
+      - .github/workflows/file-plugin-scan-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 8826207b8e87a8366a09a3c7cb2ceb87d21f669f
+  HEAD_REF: 2e2b3f5c1702393d775e4ba014870df6a00f7aef
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {project: trivial, rounds: 10}
+          - {project: webmozarts-assert, rounds: 10}
+          - {project: drupal, rounds: 3}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -euo pipefail
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          mkdir plugin out && cp psalm-base/examples/plugins/StringChecker.php plugin/
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          plugin="<plugins><plugin filename=\"$PWD/plugin/StringChecker.php\"/></plugins>"
+          if [ "$PROJECT" = trivial ]; then
+            cp -R harness/snippets/trivial project
+            composer dump-autoload --working-dir=project
+            sed "s#</psalm>#$plugin</psalm>#" project/psalm.xml > project/psalm-ab.xml
+          else
+            p=".projects[\"$PROJECT\"]"
+            repo="$(jq -r "$p.repo" corpus.json)" ref="$(jq -r "$p.ref" corpus.json)" tag="$(jq -r "$p.tag" corpus.json)"
+            mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+            git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            if [ "$PROJECT" = drupal ]; then
+              php psalm-base/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins \
+                | sed "s#</psalm>#$plugin</psalm>#" > project/psalm-ab.xml
+            else
+              cp project/psalm.xml project/psalm-ab.xml
+            fi
+          fi
+          for side in base head; do
+            sed "s#<psalm\$#<psalm cacheDirectory=\"$PWD/cache-$side\"#" project/psalm-ab.xml > project/psalm-ab-$side.xml
+            grep -q cacheDirectory project/psalm-ab-$side.xml
+            grep -q '<plugin filename' project/psalm-ab-$side.xml
+          done
+          cat project/psalm-ab-head.xml
+
+      - name: Run
+        env:
+          PROJECT: ${{ matrix.project }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          set -uo pipefail
+          mapfile -t flags < php-flags.txt
+          case "$PROJECT" in
+            trivial) changed="$(find project/src -name '*.php' | head -n 1)" ;;
+            webmozarts-assert) changed="$(find project/tests/static-analysis -name '*.php' | sort | head -n 1)" ;;
+            drupal) changed=project/core/lib/Drupal/Core/Url.php ;;
+          esac
+          echo "changed file: $changed"; [ -f "$changed" ] || exit 1
+          run() { # side mode name [psalm args]
+            local side=$1 mode=$2 name=$3 rc=0 s e; shift 3
+            s=$(date +%s%N)
+            (cd project && /usr/bin/time -f '%M %U %S' -o "../out/$name.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c "psalm-ab-$side.xml" \
+              --no-progress --ignore-baseline --memory-limit=12G --report="../out/$name.report.json" "$@") \
+              > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            e=$(date +%s%N)
+            [ "$rc" -le 2 ] && [ "$rc" -ne 1 ] || { echo "$name: exit $rc"; tail -n 30 "out/$name.log"; return 1; }
+            read -r rss user sys < <(tail -n 1 "out/$name.time")
+            echo "$mode,$side,$(( (e - s) / 1000000 )),$((rss / 1024)),$(awk "BEGIN{print int(($user+$sys)*1000)}"),$(jq length "out/$name.report.json")" | tee -a out/runs.csv
+          }
+          # not measured: fills the OS file cache and the cache of each side
+          for side in base head; do run "$side" fill "fill-$side" || exit 1; done
+          for ((i = 1; i <= ROUNDS; i++)); do
+            order="base head"; [ $((i % 2)) = 0 ] && order="head base"
+            for side in $order; do run "$side" nocache "nocache-$i-$side" --no-cache || exit 1; done
+            echo "// change $i" >> "$changed"
+            for side in $order; do run "$side" warm "warm-$i-$side" || exit 1; done
+          done
+          for side in base head; do
+            (cd project && php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c "psalm-ab-$side.xml" \
+              --no-cache --threads=1 --debug --memory-limit=12G) 2>&1 | grep -a -oE '(Parsing|Scanning|Getting) .*\.php(stub)?' | sort -u > "out/scanned-$side.txt" || true
+            echo "files in the --debug log, $side: $(wc -l < "out/scanned-$side.txt")"
+          done
+
+      - name: Compare
+        if: always()
+        run: |
+          cat > stats.php <<'PHP'
+          <?php
+          $r = [];
+          foreach (file('out/runs.csv', FILE_IGNORE_NEW_LINES) as $l) {
+              [$mode, $side, $ms, $rss, $cpu, $issues] = explode(',', $l);
+              foreach (['wall ms' => $ms, 'cpu ms' => $cpu, 'rss MB' => $rss, 'issues' => $issues] as $k => $v) {
+                  $r[$mode][$k][$side][] = (int) $v;
+              }
+          }
+          $med = static function (array $v): float { sort($v); $n = count($v); return ($v[intdiv($n - 1, 2)] + $v[intdiv($n, 2)]) / 2; };
+          echo "| Mode | | Base median (min-max) | Head median (min-max) | Delta |\n|---|---|--:|--:|--:|\n";
+          foreach ($r as $mode => $metrics) {
+              foreach ($metrics as $k => $s) {
+                  $b = $med($s['base']);
+                  $h = $med($s['head']);
+                  printf("| %s | %s | %s (%d-%d) | %s (%d-%d) | %+.0f (%+.1f%%) |\n", $mode, $k, $b, min($s['base']), max($s['base']), $h, min($s['head']), max($s['head']), $h - $b, $b ? ($h - $b) / $b * 100 : 0);
+              }
+          }
+          PHP
+          echo "RESULT ${{ matrix.project }}, $(nproc) CPUs" | tee -a "$GITHUB_STEP_SUMMARY"
+          php stats.php | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-plugin-scan-ab-${{ matrix.project }}
+          path: |
+            out/*.csv
+            out/*.log
+            out/scanned-*.txt
+          retention-days: 14
