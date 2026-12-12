@@ -1,0 +1,145 @@
+name: Main-process memory with --threads=4 (census by structure, gc_mem_caches before forking)
+
+# Diagnostic branch orklah/psalm mem-threads-census (master + MemCensus).
+# census: at the end of the analysis, frees each structure the main process holds and records what it gave back
+#   (PSALM_CENSUS_AT=analysis_end), --threads=1 vs 4.
+# forkgc: full runs, --threads=4, sides base / PSALM_FORK_GC (gc_mem_caches() before each fork) alternating x2; a
+#   sampler records the max over time of the summed PSS and RSS of all php processes and of the parent's RSS.
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-threads-census.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, job: census, threads: 1, taint: taint }
+          - { project: drupal, job: census, threads: 4, taint: taint }
+          - { project: symfony, job: census, threads: 4, taint: taint }
+          - { project: drupal, job: forkgc, threads: 4, taint: taint }
+          - { project: drupal, job: forkgc, threads: 4, taint: notaint }
+          - { project: symfony, job: forkgc, threads: 4, taint: notaint }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-threads-census
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          php -m | grep -i igbinary || echo "no igbinary"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Census
+        if: matrix.job == 'census'
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          rc=0
+          (cd project && PSALM_MEM_CENSUS="$PWD/../out/census.json" PSALM_CENSUS_AT=analysis_end /usr/bin/time -v -o ../out/time.txt \
+            php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml \
+            --no-cache --no-progress --ignore-baseline --threads=${{ matrix.threads }} --output-format=console --monochrome \
+            --memory-limit=14G) > out/log.txt 2>&1 < /dev/null || rc=$?
+          echo "exit $rc"
+          tail -5 out/log.txt
+          cat out/census.json || true
+          { echo "## $NAME t${{ matrix.threads }} (exit $rc)"; echo '```json'; cat out/census.json || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fork gc A/B
+        if: matrix.job == 'forkgc'
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          flags=()
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          for i in 1 2; do
+            for side in base forkgc; do
+              gc=
+              if [ "$side" = forkgc ]; then gc=1; fi
+              rc=0
+              (cd project && PSALM_MEM_CENSUS="$PWD/../out/$side-$i.json" PSALM_FORK_GC=$gc \
+                php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml \
+                --no-cache --no-progress --ignore-baseline --threads=4 --output-format=compact --monochrome \
+                --memory-limit=14G "${flags[@]}") > "out/$side-$i.log" 2>&1 < /dev/null &
+              pid=$!
+              start=$(date +%s)
+              maxpss=0; maxrss=0; maxparent=0
+              while kill -0 $pid 2>/dev/null; do
+                pss=0; rss=0
+                for p in $(pgrep -f "psalm/psalm --root"); do
+                  v=$(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null); pss=$((pss + ${v:-0}))
+                  v=$(awk '/^VmRSS:/{print $2}' /proc/$p/status 2>/dev/null); rss=$((rss + ${v:-0}))
+                done
+                parent=$(pgrep -of "psalm/psalm --root")
+                prss=0
+                if [ -n "$parent" ]; then prss=$(awk '/^VmRSS:/{print $2}' /proc/$parent/status 2>/dev/null); fi
+                [ "$pss" -gt "$maxpss" ] && maxpss=$pss
+                [ "$rss" -gt "$maxrss" ] && maxrss=$rss
+                [ "${prss:-0}" -gt "$maxparent" ] && maxparent=${prss:-0}
+                sleep 0.5
+              done
+              wait $pid || rc=$?
+              wall=$(($(date +%s) - start))
+              issues=$(grep -cE '^[^ ]+:[0-9]+:[0-9]+:' "out/$side-$i.log" || true)
+              line="$side-$i rc=$rc wall=${wall}s max_sum_pss=$((maxpss/1024))MB max_sum_rss=$((maxrss/1024))MB max_parent_rss=$((maxparent/1024))MB issues=$issues"
+              echo "$line" | tee -a out/summary.txt
+              php -r '$d=json_decode(@file_get_contents($argv[1]),true)?:[]; foreach(($d["marks"]??[]) as $k=>$v) if(str_starts_with($k,"fork")||str_starts_with($k,"scan")||str_starts_with($k,"analysis")) echo "  $k ".json_encode($v)."\n"; echo "  gc_s ".json_encode($d["fork_gc_s"]??null)."\n";' "out/$side-$i.json" | tee -a out/summary.txt
+            done
+          done
+          for i in 1 2; do sort out/base-$i.log | grep -E '^[^ ]+:[0-9]+:' > out/b$i.txt || true; sort out/forkgc-$i.log | grep -E '^[^ ]+:[0-9]+:' > out/f$i.txt || true; cmp -s out/b$i.txt out/f$i.txt && echo "round $i output identical" | tee -a out/summary.txt || echo "round $i output DIFFERS" | tee -a out/summary.txt; done
+          { echo "## $NAME $TAINT"; echo '```'; cat out/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-threads-${{ matrix.job }}-${{ matrix.project }}-t${{ matrix.threads }}-${{ matrix.taint }}
+          path: out
+          retention-days: 14
