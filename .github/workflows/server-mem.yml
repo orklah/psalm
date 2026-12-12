@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vimeo/psalm
-          ref: 905ee8074a2bdd8a5b70bdbbe2c47cf40ed40f43
+          ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9
           path: psalm
           persist-credentials: false
 
