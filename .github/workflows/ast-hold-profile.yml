@@ -1,0 +1,119 @@
+name: Profile drupal with and without the statements kept between two files (#16856)
+
+# Branch orklah/psalm ast-hold-variants: base = master behaviour, pack = #16856. Excimer CPU 1 ms, 4 runs per side in
+# the order base pack pack base (twice), then the difference per function (snippets/profile-diff.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/ast-hold-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, mode: nocache }
+          - { project: drupal, taint: notaint, mode: warm }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ast-hold-variants
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          case "$MODE" in
+            nocache) flags+=(--no-cache --threads=1) ;;
+            warm|cold) flags+=(--threads=1) ;;
+            warm4) flags+=(--threads=4) ;;
+          esac
+          if [ "$MODE" != nocache ]; then
+            (cd project && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+            (cd project && php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}" > /dev/null 2>&1 < /dev/null || true)
+          fi
+          n=0
+          for side in base pack pack base base pack pack base; do
+            n=$((n + 1))
+            unset PSALM_X_BASE
+            if [ "$side" = base ]; then export PSALM_X_BASE=1; fi
+            rc=0
+            (cd project && PSALM_ALLOW_XDEBUG=1 EXCIMER_OUT="$PWD/../out/$side-$n" EXCIMER_PERIOD=0.001 \
+              /usr/bin/time -v -o "../out/$side-$n.time" \
+              php -d memory_limit=-1 -d auto_prepend_file="$GITHUB_WORKSPACE/tools/snippets/trivial-prepend.php" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$side-$n.log" 2>&1 < /dev/null || rc=$?
+            cpu="$(awk -F': ' '/User time|System time/ {s += $2} END {printf "%.1f", s}' "out/$side-$n.time")"
+            sys="$(awk -F': ' '/System time/ {print $2}' "out/$side-$n.time")"
+            faults="$(awk -F': ' '/Minor/ {print $2}' "out/$side-$n.time")"
+            echo "RESULT $NAME $MODE $side-$n exit=$rc cpu=${cpu}s sys=${sys}s minor_faults=$faults issues=$(grep -a -c '^ERROR' "out/$side-$n.log")"
+          done
+
+      - name: Difference
+        run: php -d memory_limit=-1 tools/snippets/profile-diff.php out base pack | sed 's/Psalm.Internal.//g'
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ast-hold-profile-${{ matrix.project }}-${{ matrix.taint }}-${{ matrix.mode }}
+          path: out
+          retention-days: 14
