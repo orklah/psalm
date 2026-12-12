@@ -2556,6 +2556,11 @@ final class TaintFlowGraph extends DataFlowGraph
         ksort($this->generator_sends);
 
         $reaching = $this->getNodesReachingGeneratorSentNodes($reverse);
+        $gs = ['sends' => 0, 'pops' => 0, 'origin_iters' => 0, 'origin_builds' => 0, 'links' => 0, 'requeue_iters' => 0, 'skipped_visited' => 0];
+        \Psalm\Internal\RssMarks::mark('gs_reaching', count($reaching));
+        \Psalm\Internal\RssMarks::mark('gs_generator_sends', count($this->generator_sends));
+        \Psalm\Internal\RssMarks::mark('gs_sent_nodes', count($this->generator_sent_nodes));
+        \Psalm\Internal\RssMarks::mark('gs_reverse', count($reverse));
 
         // the nodes of what generators receive: the only ones a link gives a new predecessor
         $receivers = [];
@@ -2587,6 +2592,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
         for ($send_index = 0; $send_index < count($send_ids); $send_index++) {
             $send_id = $send_ids[$send_index];
+            $gs['sends']++;
             unset($queued_sends[$send_id]);
             $generator_ids = $this->generator_sends[$send_id];
             ksort($generator_ids);
@@ -2632,6 +2638,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 $searched[$id] = true;
+                $gs['pops']++;
 
                 [$unspecialized_id, $specialization_key] = $split[$id] ??= self::splitSpecializedId($id);
 
@@ -2640,6 +2647,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 if (isset($this->generator_sent_nodes[$unspecialized_id])) {
+                    $gs['links']++;
                     $new_predecessors = $this->linkGeneratorSend(
                         $reverse,
                         $send_node,
@@ -2665,6 +2673,7 @@ final class TaintFlowGraph extends DataFlowGraph
                         }
 
                         foreach ($searched_receivers as $other_send_id => $other_receivers) {
+                            $gs['requeue_iters']++;
                             if ($other_send_id !== $send_id
                                 && isset($other_receivers[$linked_id])
                                 && !isset($queued_sends[$other_send_id])
@@ -2680,6 +2689,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
                 if (!isset($origins[$id])) {
                     $origins[$id] = [];
+                    $gs['origin_builds']++;
                     $call_prefix = $specialization_key === null ? $id . self::SPECIALIZATION_SEPARATOR : null;
 
                     foreach ($reverse[$id] ?? [] as $from_id => $_) {
@@ -2700,6 +2710,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
                 foreach ($origins[$id] as $from_id => $left_call) {
                     $from_stack = $stack;
+                    $gs['origin_iters']++;
 
                     if ($specialization_key !== null && $from_id === $unspecialized_id) {
                         // into the body of a call through its return
@@ -2747,6 +2758,9 @@ final class TaintFlowGraph extends DataFlowGraph
                     }
                 }
             }
+        }
+        foreach ($gs as $k => $v) {
+            \Psalm\Internal\RssMarks::mark('gs_' . $k, $v);
         }
     }
 
