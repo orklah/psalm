@@ -1,0 +1,9 @@
+<?php
+
+class ReflectionFiber
+{
+    /**
+     * @psalm-ignore-nullable-return
+     */
+    public function getExecutingFile() {}
+}

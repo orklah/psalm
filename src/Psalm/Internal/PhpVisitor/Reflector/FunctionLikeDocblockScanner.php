@@ -241,8 +241,7 @@ final class FunctionLikeDocblockScanner
                 || !in_array($file_storage->file_path, $codebase->config->internal_stubs)
             )
         ) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->ignore_nullable_issues = true;
+            self::setReturnTypeProperties($storage, ['ignore_nullable_issues' => true]);
         }
 
         // we make sure we only add ignore flag for internal stubs if the config is set to true
@@ -252,8 +251,7 @@ final class FunctionLikeDocblockScanner
                 || !in_array($file_storage->file_path, $codebase->config->internal_stubs)
             )
         ) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->ignore_falsable_issues = true;
+            self::setReturnTypeProperties($storage, ['ignore_falsable_issues' => true]);
         }
 
         if ($docblock_info->stub_override && !$is_functionlike_override) {
@@ -1568,8 +1566,7 @@ final class FunctionLikeDocblockScanner
                 || !in_array($file_storage->file_path, $codebase->config->internal_stubs)
             )
         ) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->ignore_nullable_issues = true;
+            self::setReturnTypeProperties($storage, ['ignore_nullable_issues' => true]);
         }
 
         // we make sure we only add ignore flag for internal stubs if the config is set to true
@@ -1579,16 +1576,32 @@ final class FunctionLikeDocblockScanner
                 || !in_array($file_storage->file_path, $codebase->config->internal_stubs)
             )
         ) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->ignore_falsable_issues = true;
+            self::setReturnTypeProperties($storage, ['ignore_falsable_issues' => true]);
         }
 
         if ($stmt->returnsByRef() && $storage->return_type) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->by_ref = true;
+            self::setReturnTypeProperties($storage, ['by_ref' => true]);
         }
 
         $storage->return_type_description = $docblock_info->return_type_description;
+    }
+
+    /**
+     * The type may be shared with the CallMap and with the storages of other functions (see Populator::shareEqualTypes()):
+     * its properties are set on a copy
+     *
+     * @param array{ignore_nullable_issues?: true, ignore_falsable_issues?: true, by_ref?: true} $properties
+     */
+    private static function setReturnTypeProperties(FunctionLikeStorage $storage, array $properties): void
+    {
+        $return_type = $storage->return_type?->setProperties($properties);
+
+        // they stay the same instance, which tells that no docblock gives the type
+        if ($storage->signature_return_type === $storage->return_type) {
+            $storage->signature_return_type = $return_type;
+        }
+
+        $storage->return_type = $return_type;
     }
 
     /**

@@ -178,6 +178,19 @@ final class ClosureTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['UnusedClosureParam'],
             ],
+            'closureIgnoringItsNullableReturnKeepsTheInferredReturnType' => [
+                'code' => '<?php
+                    $closure =
+                        /** @psalm-ignore-nullable-return */
+                        function (): ?string {
+                            return "a";
+                        };
+                    $result = $closure();',
+                'assertions' => [
+                    '$result===' => "'a'",
+                ],
+                'ignored_issues' => ['LessSpecificReturnType'],
+            ],
             'closureParamDefaultingToNullKeepsNullWhereTheExpectedCallablePassesNonNull' => [
                 'code' => '<?php
                     /** @param callable(string): void $c */

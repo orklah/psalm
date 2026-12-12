@@ -1989,6 +1989,31 @@ final class StubTest extends DeferredAnalyzerTestCase
         $this->analyzeFile($file_path, new Context());
     }
 
+    public function testStubIgnoringANullableReturnLeavesTheOtherMethodsOfTheSameTypeReported(): void
+    {
+        $this->setUpWithStubFile('tests/fixtures/stubs/ignored_nullable_return.phpstub', '8.4');
+
+        $file_path = (string) getcwd() . '/src/somefile.php';
+
+        $this->addFile(
+            $file_path,
+            '<?php
+                function versionLength(ReflectionExtension $extension): int
+                {
+                    return strlen($extension->getVersion());
+                }
+
+                function fileLength(ReflectionFiber $fiber): int
+                {
+                    return strlen($fiber->getExecutingFile());
+                }',
+        );
+
+        $this->expectException(CodeException::class);
+        $this->expectExceptionMessage('somefile.php:4:35 - Argument 1 of strlen cannot be null');
+        $this->analyzeFile($file_path, new Context());
+    }
+
     public function testBundledStubKeepsPropertyMapTypeOfPdoExceptionCode(): void
     {
         $this->setUpWithStubFile('stubs/extensions/pdo.phpstub', '8.4');
