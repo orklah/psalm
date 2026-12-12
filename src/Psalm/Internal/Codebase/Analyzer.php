@@ -342,6 +342,8 @@ final class Analyzer
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
         }
 
+        \Psalm\Internal\MemAudit::afterAnalysis($codebase);
+
         Perf\Collector::stage('analysis.finish');
         Perf\Collector::step('mutation_levels');
         MutationLevelResolver::resolve($project_analyzer);
