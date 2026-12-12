@@ -207,6 +207,12 @@ final class Cache
             if ($dictionary === null || hash('xxh128', $dictionary[0]) === $dictionary[1]) {
                 $this->consolidated = $entries;
                 $this->dictionary = $dictionary;
+                $bytes = 0;
+                foreach ($entries as [$h]) {
+                    $bytes += \strlen($h);
+                }
+                RssMarks::mark('consolidated ' . $subdir . ': ' . \count($entries) . ' entries, hashes '
+                    . ound($bytes / 1048576, 1) . ' MB');
                 if ($dictionary !== null && $this->serializer instanceof ZstdSerializer) {
                     $this->consolidated_serializer = $this->serializer->withDictionary($dictionary[0]);
                 }
@@ -744,5 +750,15 @@ final class Cache
         } finally {
             restore_error_handler();
         }
+    }
+
+    /** diagnostic */
+    public function evictArray(): int
+    {
+        $n = \count($this->cache) + \count($this->packed);
+        $this->cache = [];
+        $this->packed = [];
+        $this->packed_hashes = [];
+        return $n;
     }
 }

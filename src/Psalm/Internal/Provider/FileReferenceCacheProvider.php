@@ -207,4 +207,22 @@ final class FileReferenceCacheProvider
     {
         $this->cache->saveItem(self::TYPE_COVERAGE_CACHE_NAME, $mixed_counts);
     }
+
+    /**
+     * diagnostic: item name => MB freed by evicting it from memory
+     *
+     * @return array<string, float>
+     */
+    public function evictArrayItems(): array
+    {
+        $freed = [];
+        foreach ((new \ReflectionClass(self::class))->getConstants() as $name => $key) {
+            if (\str_ends_with($name, '_CACHE_NAME') && \is_string($key)) {
+                $m = \memory_get_usage();
+                $this->cache->evictItem($key);
+                $freed[$key] = \round(($m - \memory_get_usage()) / 1048576, 1);
+            }
+        }
+        return $freed;
+    }
 }

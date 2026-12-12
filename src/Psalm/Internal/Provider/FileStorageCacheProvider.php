@@ -111,4 +111,10 @@ final class FileStorageCacheProvider
 
         return $hash !== null && $hash === $file_provider->getContentsHash($file_path);
     }
+
+    /** diagnostic */
+    public function evictArrayCache(): int
+    {
+        return $this->cache->evictArray();
+    }
 }

@@ -328,6 +328,28 @@ final class Analyzer
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 
+        // diagnostic: PSALM_WARM_DROP=1 drops the in-memory copies of the caches before the taint stage
+        if ($codebase->taint_flow_graph && (string) \getenv('PSALM_WARM_DROP') !== '') {
+            $freed = $codebase->file_reference_provider->cache?->evictArrayItems() ?? [];
+            if (!$codebase->diff_methods) {
+                $m = \memory_get_usage();
+                $codebase->file_reference_provider->setAnalyzedMethods([]);
+                $freed['static analyzed_methods'] = \round(($m - \memory_get_usage()) / 1048576, 1);
+            }
+            foreach ([
+                'parser' => $codebase->statements_provider->parser_cache_provider,
+                'file_storage' => $codebase->file_storage_provider->cache,
+                'classlike_storage' => $codebase->classlike_storage_provider->cache,
+            ] as $name => $provider) {
+                $m = \memory_get_usage();
+                $n = $provider?->evictArrayCache() ?? 0;
+                $freed["$name array ($n items)"] = \round(($m - \memory_get_usage()) / 1048576, 1);
+            }
+            foreach ($freed as $what => $mb) {
+                \Psalm\Internal\RssMarks::mark("warm_drop $what: $mb MB");
+            }
+        }
+
         if ($codebase->taint_flow_graph) {
             Perf\Collector::stage('taint');
             // the taint resolution, where the run peaks, reads none of what the analysis memoizes, and what runs after

@@ -19,6 +19,16 @@ final class ConsoleReport extends Report
     #[Override]
     public function create(): string
     {
+        if ((string) \getenv('PSALM_STREAM_OUTPUT') !== '') {
+            foreach ($this->issues_data as $issue_data) {
+                write(\STDOUT, $this->formatIssue($issue_data) . "
+" . "
+");
+            }
+
+            return '';
+        }
+
         $output = '';
         foreach ($this->issues_data as $issue_data) {
             $output .= $this->formatIssue($issue_data) . "\n" . "\n";
