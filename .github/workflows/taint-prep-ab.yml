@@ -26,7 +26,6 @@ jobs:
         include:
           - { project: symfony, taint: taint, mode: nocache }
           - { project: drupal, taint: taint, mode: nocache }
-          - { project: laravel, taint: taint, mode: nocache }
     steps:
       - name: Checkout base
         uses: actions/checkout@v4
@@ -40,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 7de41167ee4d1342f38940c7bc51bf8ac22df261
+          ref: 1ca0fb074d6e8f1a6ac4a520b161146504f4b6e2
           path: psalm-head
           persist-credentials: false
 
