@@ -3,7 +3,7 @@ name: A/B parsed statements kept serialized / compressed / parsed again, sides a
 # Branch orklah/psalm gc-points. Sides: base; reparse (PSALM_EVICT_SCAN=all: dropped after the scan, parsed again by the
 # analysis); serialized / gz (PSALM_STMT_STORE: kept serialized in memory, gz compressed); gzdrop (gz + PSALM_WALK_DROP:
 # what nothing reads during the taint walk dropped before it). Modes: nocache (--no-cache, like the perf report), cold
-# (disk cache cleared before each run), threads4 (--threads=4, --no-cache).
+# (disk cache cleared before each run), warm (disk cache filled by a first run), threads4 (--threads=4, --no-cache).
 
 on:
   push:
@@ -26,16 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: drupal, taint: notaint, mode: nocache }
-          - { project: drupal, taint: taint, mode: nocache }
-          - { project: symfony, taint: notaint, mode: nocache }
-          - { project: symfony, taint: taint, mode: nocache }
-          - { project: laravel, taint: notaint, mode: nocache }
-          - { project: laravel, taint: taint, mode: nocache }
-          - { project: drupal, taint: notaint, mode: cold }
-          - { project: drupal, taint: taint, mode: cold }
-          - { project: drupal, taint: notaint, mode: threads4 }
-          - { project: drupal, taint: taint, mode: threads4 }
+          - { project: drupal, taint: notaint, mode: warm }
+          - { project: drupal, taint: taint, mode: warm }
+          - { project: symfony, taint: notaint, mode: warm }
+          - { project: symfony, taint: taint, mode: warm }
     steps:
       - name: Checkout Psalm
         uses: actions/checkout@v4
@@ -87,10 +81,13 @@ jobs:
           if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
           case "$MODE" in
             nocache) flags+=(--no-cache --threads=1) ;;
-            cold) flags+=(--threads=1) ;;
+            cold|warm) flags+=(--threads=1) ;;
             threads4) flags+=(--no-cache --threads=4) ;;
           esac
           sides=(base reparse serialized gz)
+          if [ "$MODE" = warm ]; then
+            (cd project && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}" > /dev/null 2>&1 < /dev/null || true)
+          fi
           if [ "$TAINT" = taint ]; then sides+=(gzdrop); fi
           for i in 1 2; do
           for side in "${sides[@]}"; do
