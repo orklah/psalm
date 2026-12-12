@@ -1165,7 +1165,9 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        \Psalm\Internal\TaintWalkCensus::mark("resolve_start");
         $sink_reachable = $this->prepareGraph();
+        \Psalm\Internal\TaintWalkCensus::mark("prepared");
 
         $sources = $this->sources;
         ksort($sources);
@@ -1223,10 +1225,15 @@ final class TaintFlowResolution
             }
 
             $progress->taskDone(0);
+            \Psalm\Internal\TaintWalkCensus::round();
 
             if (Perf\Collector::$enabled) {
                 Perf\Collector::taintRound();
             }
+        }
+
+        if (\Psalm\Internal\TaintWalkCensus::on()) {
+            \Psalm\Internal\TaintWalkCensus::census($this, $this->table);
         }
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
