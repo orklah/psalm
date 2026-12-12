@@ -2857,6 +2857,16 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
             }
             $st['searched_total'] += count($searched);
+            $n_states = 0;
+            $n_empty = 0;
+            foreach ($visited as $vs) {
+                $n_states += count($vs);
+                if (isset($vs[0])) {
+                    $n_empty++;
+                }
+            }
+            \Psalm\Internal\TaintPrepStats::record('send', ['send' => $send_id, 'generators' => count($generator_ids), 'gen_hash' => md5(implode("
+", array_keys($generator_ids))), 'searched' => count($searched), 'visited_nodes' => count($visited), 'states' => $n_states, 'empty_stack_nodes' => $n_empty]);
             $st['max_visited'] = max($st['max_visited'], count($visited));
             $st['receiver_hits'] += count($searched_receivers[$send_id]);
         }
