@@ -14,7 +14,8 @@ use function str_starts_with;
 
 /**
  * Runs `psalter`, `psalm-refactor` and `psalm --alter|--refactor` on a project of a few files with `--threads=1`:
- * with more threads, they load all the classes of the worker pool, which forks for no file here.
+ * with more threads, they load all the classes of the worker pool, which forks for no file here. They also don't
+ * restart PHP to apply the opcache settings, which a short run does not repay.
  *
  * Test cases that call asAUserWould() run these commands as they are.
  *
@@ -49,6 +50,7 @@ trait FastPsalterProcesses
     ): Process {
         if (!self::$asAUser && isset($command[1]) && self::altersCode($command)) {
             $command = [...array_slice($command, 0, 2), '--threads=1', ...array_slice($command, 2)];
+            $env = ($env ?? []) + ['PSALTER_ALLOW_XDEBUG' => '1', 'PSALM_ALLOW_XDEBUG' => '1'];
         }
 
         return parent::newProcess($command, $cwd, $env, $input);
