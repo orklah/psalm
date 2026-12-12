@@ -665,4 +665,12 @@ final class Cache
             restore_error_handler();
         }
     }
+
+    /** diagnostic */
+    public function evictArray(): int
+    {
+        $n = \count($this->cache);
+        $this->cache = [];
+        return $n;
+    }
 }

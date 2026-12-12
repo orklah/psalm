@@ -136,4 +136,10 @@ class ParserCacheProvider
             $file_content_hash,
         );
     }
+
+    /** diagnostic */
+    public function evictArrayCache(): int
+    {
+        return $this->stmtCache->evictArray();
+    }
 }

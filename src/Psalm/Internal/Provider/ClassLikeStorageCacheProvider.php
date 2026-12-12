@@ -92,4 +92,10 @@ final class ClassLikeStorageCacheProvider
             hash('xxh128', $file_contents),
         );
     }
+
+    /** diagnostic */
+    public function evictArrayCache(): int
+    {
+        return $this->cache->evictArray();
+    }
 }
