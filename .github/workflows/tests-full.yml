@@ -1,0 +1,44 @@
+name: Full unit tests (base and head)
+on:
+  push:
+    branches: ['tests-full']
+permissions:
+  contents: read
+concurrency: {group: tests-full, cancel-in-progress: true}
+env:
+  COMPOSER_ROOT_VERSION: dev-master
+  HEAD_SHA: 8870b324c071f509232bccc16d3542f2876bd3f4
+  BASE_SHA: f6929da97929c300145b7efbf9acce9c59749e64
+jobs:
+  tests:
+    name: "${{ matrix.run }} ${{ matrix.chunk }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ["head 8.3", "base 8.3", "head 8.2", "head 8.6"]
+        chunk: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      CHUNK_COUNT: 8
+      CHUNK_NUMBER: ${{ matrix.chunk }}
+    steps:
+      - id: v
+        run: r='${{ matrix.run }}'; echo "php=${r#* }" >> "$GITHUB_OUTPUT"; [ "${r% *}" = head ] && s=$HEAD_SHA || s=$BASE_SHA; echo "sha=$s" >> "$GITHUB_OUTPUT"; echo "n=${r/ /-}-${{ matrix.chunk }}" >> "$GITHUB_OUTPUT"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ steps.v.outputs.php }}
+          ini-values: zend.assertions=1, assert.exception=1
+          tools: composer:v2
+          coverage: none
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+      - run: git init -q . && (git fetch -q --depth 1 https://github.com/orklah/psalm.git "${{ steps.v.outputs.sha }}" || git fetch -q --depth 1 https://github.com/vimeo/psalm.git "${{ steps.v.outputs.sha }}") && git checkout -q FETCH_HEAD
+      - run: composer install -o -q --no-interaction
+      - name: Tests
+        run: |
+          (while sleep 5; do free -m | awk 'NR==2{print $3}'; done > /tmp/mem.txt) &
+          s=0; t=$(date +%s); bin/ci/tests-github-actions.sh || s=$?
+          echo "wall $(($(date +%s) - t)) s, peak used $(sort -n /tmp/mem.txt | tail -1) MB"; exit $s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "junit-${{ steps.v.outputs.n }}", path: build/phpunit/junit.xml}
