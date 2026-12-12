@@ -45,6 +45,7 @@ use Psalm\Tests\TestConfig;
 use Revolt\EventLoop;
 
 use function Amp\delay;
+use function array_keys;
 use function array_map;
 use function array_slice;
 use function basename;
@@ -95,6 +96,10 @@ final class DiagnosticTest extends AsyncTestCase
         $this->file_provider = new FakeFileProvider();
 
         $config = new TestConfig();
+        // the language server loads the stubs of all extensions, which no case here looks at
+        foreach (array_keys($config->php_extensions) as $extension) {
+            $config->disableExtension($extension);
+        }
 
         $providers = new Providers(
             $this->file_provider,

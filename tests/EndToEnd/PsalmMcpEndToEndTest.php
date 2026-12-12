@@ -116,6 +116,9 @@ final class PsalmMcpEndToEndTest extends PsalmEndToEndTestCase
 
     private string $stderr = '';
 
+    /** @var array{string, string}|null the temporary directory and the psalm.xml that `psalm --init` wrote in it */
+    private static ?array $initialConfig = null;
+
     private int $id = 0;
 
     /**
@@ -1860,11 +1863,23 @@ final class PsalmMcpEndToEndTest extends PsalmEndToEndTestCase
         }
     }
 
+    /**
+     * `psalm --init src 1` writes the same psalm.xml for each case (the directory has the same src and vendor), so
+     * only the first case runs it
+     */
     private function initPsalm(): void
     {
-        $this->runPsalmInit(1);
-        $config = (string) file_get_contents(self::$tmpDir . '/psalm.xml');
-        file_put_contents(self::$tmpDir . '/psalm.xml', str_replace('<psalm', '<psalm runTaintAnalysis="false"', $config));
+        $path = self::$tmpDir . '/psalm.xml';
+        if (self::$initialConfig === null || self::$initialConfig[0] !== self::$tmpDir) {
+            $this->runPsalmInit(1);
+            $config = (string) file_get_contents($path);
+            self::$initialConfig = [
+                self::$tmpDir,
+                str_replace('<psalm', '<psalm runTaintAnalysis="false"', $config),
+            ];
+        }
+
+        file_put_contents($path, self::$initialConfig[1]);
     }
 
     /**
