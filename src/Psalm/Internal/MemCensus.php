@@ -377,7 +377,7 @@ final class MemCensus
         $n = ++self::$forks;
         if ($n === 1 && (string) getenv("PSALM_CENSUS_AT") === "") {
             $pid = \getmypid();
-            egister_shutdown_function(static function () use ($pid): void {
+            \register_shutdown_function(static function () use ($pid): void {
                 if (\getmypid() === $pid) {
                     self::dump();
                 }
