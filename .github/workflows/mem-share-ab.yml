@@ -1,0 +1,112 @@
+name: Shared file strings of unserialized locations/issues, --threads=4 (mem-threads-census branch)
+
+# Sides base / share (PSALM_SHARE_STRINGS) alternating x2 on one runner, peak RSS (/usr/bin/time), marks (MemCensus)
+# and sorted issue output compared; then one run with PSALM_FORK_GC (gc_mem_caches() before each fork, marks only).
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-share-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: taint, ext: ":igbinary", igb: off }
+          - { project: drupal, taint: notaint, ext: ":igbinary", igb: off }
+          - { project: laravel, taint: taint, ext: ":igbinary", igb: off }
+          - { project: drupal, taint: taint, ext: "igbinary", igb: on }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-threads-census
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: ${{ matrix.ext }}, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          php -m | grep -i igbinary || echo "no igbinary"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: A/B
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+        run: |
+          set +e
+          mkdir -p out
+          flags=()
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          run_side() {
+            side=$1; i=$2; share=$3; forkgc=$4
+            start=$(date +%s)
+            (cd project && PSALM_MEM_CENSUS="$PWD/../out/$side-$i.json" PSALM_SHARE_STRINGS=$share PSALM_FORK_GC=$forkgc \
+              /usr/bin/time -v -o "../out/$side-$i.time" \
+              php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=text --monochrome \
+              --memory-limit=14G "${flags[@]}") > "out/$side-$i.log" 2>&1 < /dev/null
+            rc=$?
+            wall=$(($(date +%s) - start))
+            rss=$(awk '/Maximum resident/{print int($6/1024)}' "out/$side-$i.time")
+            grep -E '^[^ ]+:[0-9]+:[0-9]+:' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+            echo "$side-$i rc=$rc wall=${wall}s peak_rss=${rss}MB issues=$(wc -l < "out/$side-$i.issues")" | tee -a out/summary.txt
+            php -r '$d=json_decode(@file_get_contents($argv[1]),true)?:[]; foreach(($d["marks"]??[]) as $k=>$v) echo "  $k ".json_encode($v)."\n"; if (isset($d["fork_gc_s"])) echo "  gc_s ".json_encode($d["fork_gc_s"])."\n";' "out/$side-$i.json" | tee -a out/summary.txt
+          }
+          for i in 1 2; do
+            run_side base $i "" ""
+            run_side share $i 1 ""
+          done
+          run_side forkgc 1 "" 1
+          for s in share-1 base-2 share-2 forkgc-1; do
+            if cmp -s out/base-1.issues "out/$s.issues"; then echo "$s output identical to base-1"; else echo "$s output DIFFERS"; fi | tee -a out/summary.txt
+          done
+          { echo "## $NAME $TAINT igbinary ${{ matrix.igb }}"; echo '```'; cat out/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: share-${{ matrix.project }}-${{ matrix.taint }}-igb-${{ matrix.igb }}
+          path: out
+          retention-days: 14
