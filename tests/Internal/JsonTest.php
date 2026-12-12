@@ -9,9 +9,8 @@ use Psalm\Internal\Analyzer\DataFlowNodeData;
 use Psalm\Internal\Json\Json;
 use Psalm\Tests\TestCase;
 
+use function array_map;
 use function implode;
-use function iterator_to_array;
-use function str_replace;
 
 final class JsonTest extends TestCase
 {
@@ -39,12 +38,13 @@ final class JsonTest extends TestCase
     public function testAListEncodedInPartsIsTheListEncoded(array $items, int $options): void
     {
         $this->assertSame(
-            Json::encode(['list' => $items, 'after' => 1], $options),
-            str_replace(
-                '"LIST"',
-                implode('', iterator_to_array(Json::encodeListParts($items, $options, 1), false)),
-                Json::encode(['list' => 'LIST', 'after' => 1], $options),
-            ),
+            Json::encode($items, $options),
+            $items === []
+                ? '[]'
+                : '[' . implode(',', array_map(
+                    static fn(array $item): string => Json::encodeListItem($item, $options),
+                    $items,
+                )) . Json::endList($options),
         );
     }
 

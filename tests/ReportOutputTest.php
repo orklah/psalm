@@ -472,7 +472,7 @@ final class ReportOutputTest extends TestCase
     }
 
     /**
-     * The console, JSON and SARIF reports come one issue at a time, the others in one part: together they make
+     * The console and JSON reports come one issue at a time, the others in one part: together they make
      * create()
      */
     public function testReportPartsMakeUpWhatItCreates(): void
@@ -487,11 +487,10 @@ final class ReportOutputTest extends TestCase
 
         foreach ([
             [new ConsoleReport($issues_data, [], $report_options), count($issues_data)],
-            // the opening bracket goes with the first issue, then the closing one and the line break
-            [new JsonReport($issues_data, [], $report_options), count($issues_data) + 2],
-            [new JsonReport($issues_data, [], $pretty_options), count($issues_data) + 2],
-            // what comes before the results, then as JSON
-            [new SarifReport($issues_data, [], $pretty_options), count($issues_data) + 3],
+            // the opening bracket goes with the first issue, the closing one with the line break
+            [new JsonReport($issues_data, [], $report_options), count($issues_data) + 1],
+            [new JsonReport($issues_data, [], $pretty_options), count($issues_data) + 1],
+            [new SarifReport($issues_data, [], $pretty_options), 1],
             [new CheckstyleReport($issues_data, [], $report_options), 1],
         ] as [$report, $part_count]) {
             $parts = iterator_to_array($report->createParts(), false);

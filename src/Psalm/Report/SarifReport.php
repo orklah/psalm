@@ -11,15 +11,10 @@ use Psalm\Internal\Json\Json;
 use Psalm\Report;
 
 use function array_key_exists;
-use function array_values;
 use function file_exists;
 use function file_get_contents;
-use function implode;
-use function iterator_to_array;
 use function max;
 use function sprintf;
-use function strrpos;
-use function substr;
 
 /**
  * SARIF report format suitable for import into any SARIF compatible solution
@@ -75,18 +70,25 @@ final class SarifReport extends Report
     #[Override]
     public function create(): string
     {
-        return implode('', iterator_to_array($this->createParts(), false));
-    }
+        $report = [
+            'version' => '2.1.0',
+            '$schema' => 'https://json.schemastore.org/sarif-2.1.0.json',
+            'runs' => [
+                [
+                    'tool' => [
+                        'driver' => [
+                            'name' => 'Psalm',
+                            'informationUri' => 'https://psalm.dev',
+                            'version' => PSALM_VERSION,
+                        ],
+                    ],
+                    'results' => [],
+                ],
+            ],
+        ];
 
-    /**
-     * The results one issue at a time: the report of a large project takes tens of MB as one string
-     *
-     * @return iterable<string>
-     */
-    #[Override]
-    public function createParts(): iterable
-    {
         $rules = [];
+        // read once per issue type
         $documentation = [];
 
         foreach ($this->issues_data as $issue_data) {
@@ -117,59 +119,15 @@ final class SarifReport extends Report
                     . $issue_data->type . '.md';
                 $documentation[$issue_data->type] = file_exists($markdown_documentation_path)
                     ? file_get_contents($markdown_documentation_path)
-                    : false;
+                    : null;
             }
 
             $markdown_documentation = $documentation[$issue_data->type];
-            if ($markdown_documentation !== false) {
+            if ($markdown_documentation !== null) {
                 $rules[$issue_data->type]['help']['markdown'] = $markdown_documentation;
                 $rules[$issue_data->type]['help']['text'] = $markdown_documentation;
             }
-        }
 
-        $driver = [
-            'name' => 'Psalm',
-            'informationUri' => 'https://psalm.dev',
-            'version' => PSALM_VERSION,
-        ];
-
-        if ($rules) {
-            $driver['rules'] = array_values($rules);
-        }
-
-        $options = $this->pretty ? Json::PRETTY : Json::DEFAULT;
-
-        $report = Json::encode(
-            [
-                'version' => '2.1.0',
-                '$schema' => 'https://json.schemastore.org/sarif-2.1.0.json',
-                'runs' => [
-                    [
-                        'tool' => [
-                            'driver' => $driver,
-                        ],
-                        'results' => [],
-                    ],
-                ],
-            ],
-            $options,
-        );
-
-        // the results are the last thing the report holds
-        $results_position = (int) strrpos($report, '[]');
-
-        yield substr($report, 0, $results_position);
-        yield from Json::encodeListParts($this->getResults(), $options, 3);
-        yield substr($report, $results_position + 2) . "\n";
-    }
-
-    /**
-     * @return iterable<array<string, mixed>>
-     * @psalm-mutation-free
-     */
-    private function getResults(): iterable
-    {
-        foreach ($this->issues_data as $issue_data) {
             $jsonEntry = [
                 'ruleId' => $issue_data->type,
                 'message' => [
@@ -234,7 +192,15 @@ final class SarifReport extends Report
                 }
             }
 
-            yield $jsonEntry;
+            $report['runs'][0]['results'][] = $jsonEntry;
         }
+
+        foreach ($rules as $rule) {
+            $report['runs'][0]['tool']['driver']['rules'][] = $rule;
+        }
+
+        $options = $this->pretty ? Json::PRETTY : Json::DEFAULT;
+
+        return Json::encode($report, $options) . "\n";
     }
 }

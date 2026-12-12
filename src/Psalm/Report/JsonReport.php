@@ -36,30 +36,32 @@ final class JsonReport extends Report
     #[Override]
     public function createParts(): iterable
     {
-        yield from Json::encodeListParts(
-            self::getIssueArrays($this->issues_data),
-            $this->pretty ? Json::PRETTY : Json::DEFAULT,
-        );
-        yield "\n";
+        $options = $this->pretty ? Json::PRETTY : Json::DEFAULT;
+        $separator = '[';
+
+        foreach ($this->issues_data as $issue_data) {
+            yield $separator . Json::encodeListItem(self::toArray($issue_data), $options);
+            $separator = ',';
+        }
+
+        yield ($separator === '[' ? '[]' : Json::endList($options)) . "\n";
     }
 
     /**
-     * @param array<IssueData> $issues_data
-     * @return iterable<array<string, mixed>>
+     * @return array<array-key, mixed>
      * @psalm-pure
      */
-    private static function getIssueArrays(array $issues_data): iterable
+    private static function toArray(IssueData $issue_data): array
     {
-        foreach ($issues_data as $issue_data) {
-            $issue_data = (array) $issue_data;
-            unset(
-                $issue_data['dupe_key'],
-                $issue_data['group_key'],
-                $issue_data['is_fixable'],
-                $issue_data['headline'],
-                $issue_data['headline_outline'],
-            );
-            yield $issue_data;
-        }
+        $issue_data = (array) $issue_data;
+        unset(
+            $issue_data['dupe_key'],
+            $issue_data['group_key'],
+            $issue_data['is_fixable'],
+            $issue_data['headline'],
+            $issue_data['headline_outline'],
+        );
+
+        return $issue_data;
     }
 }
