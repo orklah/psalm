@@ -29,9 +29,9 @@ final class PsalmBaselineEndToEndTest extends PsalmEndToEndTestCase
     public function testPsalmSetBaselineWithArgument(): void
     {
         $this->runPsalmInit(1);
-        $this->runPsalm(['--set-baseline=psalm-custom-baseline.xml'], self::$tmpDir, true);
+        $this->runPsalm(['--no-cache', '--set-baseline=psalm-custom-baseline.xml'], self::$tmpDir, true);
 
-        $this->assertSame(0, $this->runPsalm([], self::$tmpDir)['CODE']);
+        $this->assertSame(0, $this->runPsalm(['--no-cache'], self::$tmpDir)['CODE']);
     }
 
     public function testBaselineDoesntHideUnsuppressibleIssues(): void
@@ -79,7 +79,10 @@ final class PsalmBaselineEndToEndTest extends PsalmEndToEndTestCase
         $config_before = file_get_contents(self::$tmpDir . '/psalm.xml');
         $other_baseline = self::$tmpDir . '/psalm-other-baseline.xml';
 
-        $this->runPsalm(['--use-baseline=' . $other_baseline, '--set-baseline=' . $other_baseline], self::$tmpDir);
+        $this->runPsalm(
+            ['--no-cache', '--use-baseline=' . $other_baseline, '--set-baseline=' . $other_baseline],
+            self::$tmpDir,
+        );
 
         $this->assertFileExists($other_baseline);
         $this->assertSame($config_before, file_get_contents(self::$tmpDir . '/psalm.xml'));
@@ -91,7 +94,7 @@ final class PsalmBaselineEndToEndTest extends PsalmEndToEndTestCase
         $config_before = file_get_contents(self::$tmpDir . '/psalm.xml');
         $run_baseline = self::$tmpDir . '/psalm-run-baseline.xml';
 
-        $this->runPsalm(['--use-baseline=' . $run_baseline, '--set-baseline'], self::$tmpDir);
+        $this->runPsalm(['--no-cache', '--use-baseline=' . $run_baseline, '--set-baseline'], self::$tmpDir);
 
         $this->assertFileExists($run_baseline);
         $this->assertSame($config_before, file_get_contents(self::$tmpDir . '/psalm.xml'));
