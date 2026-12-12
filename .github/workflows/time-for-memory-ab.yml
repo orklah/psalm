@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  PSALM_REF: 07226181b3492068e3bcebf7e52cb4022637e80f
+  PSALM_REF: a1aa08233c5f86d227435435e5319f51b7f61a25
   OPCACHE: >-
     -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
     -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64
@@ -46,7 +46,7 @@ jobs:
         with:
           repository: orklah/psalm
           ref: time-for-memory-proto
-          fetch-depth: 3
+          fetch-depth: 5
           path: psalm
           persist-credentials: false
 
@@ -110,6 +110,7 @@ jobs:
                 php -d memory_limit=-1 $OPCACHE $opts ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") \
                 > "out/$t.log" 2>&1 < /dev/null || rc=$?
               touch out/stop; wait $sampler || true
+              if [ $rc != 0 ] && [ $rc != 2 ] || grep -aq "uncaught Throwable" "out/$t.log" || ! grep -aq "^ERROR" "out/$t.log"; then echo "CRASH $t exit $rc"; tail -40 "out/$t.log"; exit 1; fi
               get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
               grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
               same=$(cmp -s "out/base-1.issues" "out/$t.issues" && echo same || echo DIFFERS)
