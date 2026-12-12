@@ -26,25 +26,21 @@ jobs:
       matrix:
         include:
           - { project: drupal, scenario: edits, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: drupal, scenario: edits, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
-          - { project: drupal, scenario: edits, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: edits, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
           - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
-          - { project: drupal, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: project, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
           - { project: drupal, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: drupal, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
-          - { project: drupal, scenario: refs, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: refs, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
           - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
-          - { project: drupal, scenario: trace, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: trace, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
+          - { project: laravel, scenario: edits, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: laravel, scenario: edits, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
           - { project: laravel, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: laravel, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
-          - { project: laravel, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
-          - { project: laravel, scenario: refs, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: laravel, scenario: project, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 1 }
           - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 4 }
-          - { project: drupal, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 4 }
+          - { project: drupal, scenario: project, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 4 }
           - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 4 }
-          - { project: drupal, scenario: trace, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 4 }
+          - { project: drupal, scenario: trace, psalm: branch, ref: f81422d9fccf7498911982e724c1408c14e6e296, side: base, threads: 4 }
     steps:
       - name: Checkout harness
         uses: actions/checkout@v4
@@ -109,6 +105,8 @@ jobs:
           esac
           # the harness file must look older than the session, which stops when a loaded file changes after it starts
           touch -d '1 hour ago' harness/snippets/server-mem.php
+          # the session counts files written in the second it starts as changed since it loaded them
+          sleep 3
           rc=0
           /usr/bin/time -v -o out/time.txt php -d memory_limit=-1 harness/snippets/server-mem.php \
             "$PWD/psalm" "$PWD/project" psalm-perf.xml "$SCENARIO" "$n" "$SIDE" "$PWD/out/mem.jsonl" \
