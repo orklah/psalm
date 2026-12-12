@@ -19,6 +19,8 @@ use Psalm\Tests\TestCase;
 use Psalm\Tests\TestConfig;
 use Psalm\Type;
 
+use function array_keys;
+
 final class CompletionTest extends TestCase
 {
     protected Codebase $codebase;
@@ -31,6 +33,10 @@ final class CompletionTest extends TestCase
         $this->file_provider = new FakeFileProvider();
 
         $config = new TestConfig();
+        // the language server loads the stubs of all extensions, which no case here looks at
+        foreach (array_keys($config->php_extensions) as $extension) {
+            $config->disableExtension($extension);
+        }
         // the completions of functions use the ones of PHPUnit
         $config->setProjectPackages(['phpunit/phpunit' => true]);
         $config->collectPredefinedFunctions();
