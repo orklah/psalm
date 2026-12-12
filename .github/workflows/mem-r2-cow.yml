@@ -1,7 +1,7 @@
 name: Round 2 threads copy-on-write (smaps of the parent and workers over time, env-gated experiments)
 
 # orklah/psalm mem-r2-cow-diag (mem-r2-diag + smaps_rollup / gc roots in RssMarks, worker/parent marks after 1, 2, 5,
-# 10... files, PSALM_COW_KEEP = reset() keeps the structures it replaces, PSALM_COW_TOUCH = each worker reads every
+# 10... files; run 2: PHP 8.4 (no zend_mm re-key on fork) vs 8.5, PSALM_COW_KEEP = reset() keeps the structures it replaces, PSALM_COW_TOUCH = each worker reads every
 # storage once after reset()). No --debug-performance (Perf\Collector off, as for users). snippets/pss-sampler.sh
 # samples the sum of Pss/VmRSS of every Psalm process every 0.2 s.
 
@@ -14,9 +14,12 @@ on:
       ref:
         description: orklah/psalm ref
         default: mem-r2-cow-diag
+      php:
+        description: PHP versions (space-separated)
+        default: "8.5"
       cases:
         description: space-separated cases (mode:env, env = base or VAR=1,VAR2=1)
-        default: "t4nocache:base t4nocache:PSALM_COW_KEEP=1 t4nocache:PSALM_COW_TOUCH=1 fill:base t4warm:base t4warm:PSALM_COW_KEEP=1"
+        default: "t4nocache:base t1nocache:base fill:base t4warm:base t4nocache:base t4warm:base"
 
 permissions:
   contents: read
@@ -33,9 +36,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: drupal, taint: notaint }
-          - { project: drupal, taint: taint }
-          - { project: wordpress, taint: notaint }
+          - { project: drupal, taint: notaint, php: "8.4" }
+          - { project: drupal, taint: notaint, php: "8.5" }
+          - { project: wordpress, taint: notaint, php: "8.4" }
+          - { project: wordpress, taint: notaint, php: "8.5" }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -54,7 +58,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: ${{ matrix.php }}
           tools: composer:v2, yq
           coverage: none
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
@@ -89,7 +93,7 @@ jobs:
         env:
           NAME: ${{ matrix.project }}
           TAINT: ${{ matrix.taint }}
-          CASES: ${{ inputs.cases || 't4nocache:base t4nocache:PSALM_COW_KEEP=1 t4nocache:PSALM_COW_TOUCH=1 fill:base t4warm:base t4warm:PSALM_COW_KEEP=1' }}
+          CASES: ${{ inputs.cases || 't4nocache:base t1nocache:base fill:base t4warm:base t4nocache:base t4warm:base' }}
         run: |
           mkdir -p out
           base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
@@ -131,6 +135,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mem-r2-cow-${{ matrix.project }}-${{ matrix.taint }}
+          name: mem-r2-cow-${{ matrix.project }}-${{ matrix.taint }}-${{ matrix.php }}
           path: out
           retention-days: 14
