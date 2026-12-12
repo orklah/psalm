@@ -1,0 +1,129 @@
+name: Round 2 census (RssMarks per pid, PSS sum of all Psalm processes, every mode)
+
+# orklah/psalm mem-r2-diag (master 8826207b8e + RssMarks with pid). One job per project/taint, cases on one runner:
+# t1nocache, t1cold (cache cleared, then filled), t1warm, t4nocache, t4warm. snippets/pss-sampler.sh samples the sum of
+# Pss/VmRSS of every Psalm process (main + forked workers) every 0.2 s.
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-r2-census.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: taint }
+          - { project: drupal, taint: notaint }
+          - { project: symfony, taint: taint }
+          - { project: symfony, taint: notaint }
+          - { project: laravel, taint: taint }
+          - { project: laravel, taint: notaint }
+          - { project: wordpress, taint: taint }
+          - { project: wordpress, taint: notaint }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-r2-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then base_flags+=(--no-taint-analysis); fi
+          psalm() { (cd project && php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "$@"); }
+          n=0
+          for c in t1nocache t1cold t1warm t4nocache t4warm; do
+            n=$((n + 1))
+            flags=("${base_flags[@]}")
+            case "$c" in
+              t1nocache) flags+=(--threads=1 --no-cache) ;;
+              t1cold) psalm --clear-cache > /dev/null 2>&1 || true; flags+=(--threads=1) ;;
+              t1warm) flags+=(--threads=1) ;;
+              t4nocache) flags+=(--threads=4 --no-cache) ;;
+              t4warm) flags+=(--threads=4) ;;
+            esac
+            tag="$n-$c"
+            rm -f out/stop
+            bash tools/snippets/pss-sampler.sh "psalm-head/psalm" "out/$tag.pss" out/stop &
+            sampler=$!
+            rc=0
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$tag.profile.json") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            touch out/stop; wait $sampler || true
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            pss="$(awk 'BEGIN {p = 0; r = 0; k = 0} {if ($2 > p) p = $2; if ($3 > r) r = $3; if ($4 > k) k = $4} END {printf "sum_pss_peak=%dMB sum_rss_peak=%dMB procs=%d", p, r, k}' "out/$tag.pss")"
+            line=$(jq -r --arg n "$NAME $TAINT $tag exit $rc" --arg rss "$rss" '
+              "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB max_rss=\($rss)MB"' "out/$tag.profile.json" || echo "RESULT $NAME $tag exit $rc missing")
+            echo "$line $pss issues=$(grep -a -c '^ERROR' "out/$tag.log")"
+            echo "$line $pss" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '"MARK \(.pid) \(.mark) usage=\(.usage) real=\(.usage_real) peak=\(.peak) rss=\(.rss) hwm=\(.hwm) extra=\(.extra)"' "out/$tag.marks" \
+              | grep -v 'resolve_\|after_\|before_' || true
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-r2-census-${{ matrix.project }}-${{ matrix.taint }}
+          path: out
+          retention-days: 14
