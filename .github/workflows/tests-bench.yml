@@ -3,7 +3,7 @@ on:
   push:
     branches: ['tests-bench-*']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: tests-bench-${{ github.ref }}
   cancel-in-progress: true
@@ -41,7 +41,19 @@ jobs:
             composer install -o -q --no-interaction --working-dir=$side
           done
       - name: Bench
-        run: bash harness/bench/run.sh
+        run: mkdir -p out && bash harness/bench/run.sh 2>&1 | tee out/report.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: bench, path: out}
+      # Read the results with git, not with the API, whose rate limit every session shares
+      - name: Push the results to results/<branch>
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p res && cd res && git init -q
+          cp ../harness/bench.env . ; cp ../out/report.txt . 2>/dev/null || echo "no report: the job failed before the bench, or was cancelled" > report.txt
+          cp -r ../out/prof . 2>/dev/null && tar czf prof.tgz prof && rm -rf prof
+          echo "${{ github.sha }} ${{ job.status }}" > run.txt
+          git add -A && git -c user.name=bench -c user.email=bench@localhost commit -qm "Results of ${{ github.sha }}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" "HEAD:refs/heads/results/${{ github.ref_name }}"
