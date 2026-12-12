@@ -1,0 +1,119 @@
+name: Census of the issues held at the end of the analysis (bytes per string field)
+
+# Branch orklah/psalm gc-points: PSALM_ISSUE_CENSUS=1.
+
+on:
+  push:
+    paths:
+      - .github/workflows/issue-census-fields.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, mode: nocache }
+          - { project: symfony, taint: notaint, mode: nocache }
+          - { project: laravel, taint: notaint, mode: nocache }
+          - { project: drupal, taint: notaint, mode: threads4 }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: gc-points
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          TAINT: ${{ matrix.taint }}
+          MODE: ${{ matrix.mode }}
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          case "$MODE" in
+            nocache) flags+=(--no-cache --threads=1) ;;
+            cold|warm) flags+=(--threads=1) ;;
+            threads4) flags+=(--no-cache --threads=4) ;;
+          esac
+          sides=(census)
+          if [ "$MODE" = warm ]; then
+            (cd project && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}" > /dev/null 2>&1 < /dev/null || true)
+          fi
+          for i in 1; do
+          for side in "${sides[@]}"; do
+            export PSALM_ISSUE_CENSUS=1
+            if [ "$MODE" = cold ]; then
+              (cd project && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+            fi
+            SIDE="$TAINT-$MODE-$side"
+            rc=0
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$SIDE-$i.marks.jsonl" /usr/bin/time -v -o "../out/$SIDE-$i.time" \
+              php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}" \
+              --debug-performance="../out/$SIDE-$i.profile.json") > "out/$SIDE-$i.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$SIDE-$i.time")"
+            el="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$SIDE-$i.time")"
+            line=$(jq -r --arg n "$NAME $SIDE-$i exit $rc" --arg rss "$rss" --arg el "$el" '
+              "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s elapsed=\($el)"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$SIDE-$i.profile.json" \
+              || echo "RESULT $NAME $SIDE-$i exit $rc rss=${rss}MB elapsed=$el no-profile")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$SIDE-$i.log")"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            jq -r 'select(.mark | test("^(issue_census|stage:analysis.finish)")) | "MARK \(.mark) usage=\(.usage) real=\(.usage_real) peak=\(.peak) rss=\(.rss) hwm=\(.hwm)"' "out/$SIDE-$i.marks.jsonl" || true
+          done
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue-census-${{ matrix.project }}-${{ matrix.taint }}-${{ matrix.mode }}
+          path: out
+          retention-days: 14
