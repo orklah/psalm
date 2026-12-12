@@ -1,0 +1,153 @@
+name: A/B master vs mode fixes (--diff evictions, baseline grouping), alternating
+
+# base: vimeo/psalm master 8826207b8e. Job diff: head orklah/psalm cli-diff-evict; per side: cache cleared, --diff on the
+# cold cache (full analysis), --diff after 20 changed files, --diff after 300 changed files (> 200: full analysis on a
+# warm cache). Job baseline: head orklah/psalm baseline-group-foreach; --set-baseline then --update-baseline, the
+# 'baseline' step of --debug-performance. Each side twice, alternating; sorted issues / baseline files compared.
+
+on:
+  push:
+    paths:
+      - .github/workflows/modes-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { job: diff, head: cli-diff-evict, project: drupal, taint: notaint }
+          - { job: diff, head: cli-diff-evict, project: drupal, taint: taint }
+          - { job: diff, head: cli-diff-evict, project: laravel, taint: notaint }
+          - { job: baseline, head: baseline-group-foreach, project: drupal, taint: notaint }
+          - { job: baseline, head: baseline-group-foreach, project: laravel, taint: notaint }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 8826207b8e87a8366a09a3c7cb2ceb87d21f669f
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.head }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cp project/psalm-perf.xml pristine.xml
+          git -C project ls-files '*.php' | awk '/^(core\/lib|core\/modules|src)\// && !/[Tt]est/' > all-files.txt
+          awk 'NR > 380 && NR <= 400' all-files.txt > touch20.txt
+          awk 'NR > 400 && NR <= 700' all-files.txt > touch300.txt
+          wc -l touch20.txt touch300.txt
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          JOB: ${{ matrix.job }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --output-format=console --monochrome --memory-limit=14G --threads=1)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          measure() {
+            # $1 side, $2 tag, rest: flags
+            local side="$1" tag="$2"; shift 2
+            local rc=0
+            (cd project && /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" "$@" --debug-performance="../out/$tag.profile.json") > "out/$tag.log" 2> "out/$tag.err" < /dev/null || rc=$?
+            local rss
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            jq -r --arg n "$NAME $TAINT $tag exit $rc" --arg rss "$rss" '
+              "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$tag.profile.json" 2>/dev/null \
+              || echo "RESULT $NAME $TAINT $tag exit $rc missing"
+            grep -a -A3 '^ERROR\|^INFO' "out/$tag.log" | sort > "out/$tag.issues" || true
+            tail -n 3 "out/$tag.err"
+          }
+          for i in 1 2; do
+          for side in base head; do
+            git -C project checkout -q -- .
+            cp pristine.xml project/psalm-perf.xml
+            if [ "$JOB" = diff ]; then
+              (cd project && php ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+              measure $side "$side-$i-diffcold" --ignore-baseline --diff
+              while read -r f; do printf '\n// changed\n' >> "project/$f"; done < touch20.txt
+              measure $side "$side-$i-diff20" --ignore-baseline --diff
+              while read -r f; do printf '\n// changed\n' >> "project/$f"; done < touch300.txt
+              measure $side "$side-$i-diff300" --ignore-baseline --diff
+            else
+              rm -f "out/bl-$side-$i.xml"
+              measure $side "$side-$i-set" --no-cache --set-baseline="../out/bl-$side-$i.xml"
+              jq -c '[.. | objects | select((.name? // "") == "baseline")]' "out/$side-$i-set.profile.json" | head -c 600; echo
+              measure $side "$side-$i-update" --no-cache --use-baseline="../out/bl-$side-$i.xml" --update-baseline
+              jq -c '[.. | objects | select((.name? // "") == "baseline")]' "out/$side-$i-update.profile.json" | head -c 600; echo
+              ls -la "out/bl-$side-$i.xml"
+            fi
+          done
+          done
+          for f in out/base-1-*.issues; do
+            h="${f/base-1/head-1}"
+            if cmp -s "$f" "$h"; then echo "RESULT $NAME $TAINT $(basename "$f") output identical ($(wc -l < "$f") lines)"
+            else echo "RESULT $NAME $TAINT $(basename "$f") output DIFFERS"; diff "$f" "$h" | head -20; fi
+          done
+          if [ "$JOB" = baseline ]; then
+            cmp out/bl-base-1.xml out/bl-head-1.xml && echo "RESULT baseline files identical"
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modes-ab-${{ matrix.job }}-${{ matrix.project }}-${{ matrix.taint }}
+          path: |
+            out
+            !out/*.log
+          retention-days: 14
