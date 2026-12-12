@@ -11,7 +11,7 @@ run() { # side prefix extra-phpunit-args -- php flags
         local t0=$(date +%s.%N)
         (cd "$GITHUB_WORKSPACE/$side" && php -d memory_limit=-1 $flags $PHPX vendor/bin/phpunit "$f" "${args[@]}" "${@//@N@/$n}" --log-junit "$O/$prefix.$n.xml" > "$O/$prefix.$n.log" 2>&1) \
             || { echo "!! exit $? : $side $f ($prefix)"; tail -n 40 "$O/$prefix.$n.log"; }
-        echo "$prefix $side $f $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')" >> "$O/wall.txt"
+        echo "$prefix $side $f $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') $(grep -h '^Time:' "$O/$prefix.$n.log" | tail -n 1)" >> "$O/wall.txt"
     done
 }
 PHPX="-d pcov.enabled=0"
