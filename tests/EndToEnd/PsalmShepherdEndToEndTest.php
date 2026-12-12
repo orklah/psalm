@@ -330,6 +330,7 @@ final class PsalmShepherdEndToEndTest extends PsalmEndToEndTestCase
                 $this->psalm,
                 '-c=' . self::$tmpDir . '/psalm.xml',
                 '--no-cache',
+                '--threads=1',
                 self::$tmpDir . '/src/Clean.php',
                 '--shepherd=http://' . $address . '/exec',
             ],
@@ -417,6 +418,7 @@ final class PsalmShepherdEndToEndTest extends PsalmEndToEndTestCase
                 $this->psalm,
                 '--output-format=console',
                 '--no-cache',
+                '--threads=1',
                 '-c=' . self::$tmpDir . '/psalm.xml',
                 self::$tmpDir . '/src/Clean.php',
                 ...$args,
@@ -492,6 +494,7 @@ final class PsalmShepherdEndToEndTest extends PsalmEndToEndTestCase
             [
                 PHP_BINARY,
                 $this->psalm,
+                '--threads=1',
                 '-c=' . self::$tmpDir . '/psalm.xml',
                 ...$args,
                 '--shepherd=http://' . $address,

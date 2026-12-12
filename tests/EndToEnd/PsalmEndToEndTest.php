@@ -255,7 +255,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
             );
 
             $analysis = self::newProcess(
-                [PHP_BINARY, $this->psalm, '--no-cache', '--no-progress'],
+                [PHP_BINARY, $this->psalm, '--no-cache', '--no-progress', '--threads=1'],
                 $project_dir,
                 self::agentEnvVarsToUnset(),
             );
@@ -293,7 +293,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
 
             foreach (['8.2', '8.1', '8.2', '8.1'] as $version) {
                 $analysis = self::newProcess(
-                    [PHP_BINARY, $this->psalm, '--no-progress', '--php-version=' . $version],
+                    [PHP_BINARY, $this->psalm, '--no-progress', '--threads=1', '--php-version=' . $version],
                     $project_dir,
                     self::agentEnvVarsToUnset(),
                 );
@@ -330,7 +330,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
             foreach (['^8.2', '^8.1'] as $constraint) {
                 file_put_contents($project_dir . '/composer.json', '{"require": {"php": "' . $constraint . '"}}');
                 $analysis = self::newProcess(
-                    [PHP_BINARY, $this->psalm, '--no-progress'],
+                    [PHP_BINARY, $this->psalm, '--no-progress', '--threads=1'],
                     $project_dir,
                     self::agentEnvVarsToUnset(),
                 );
@@ -528,7 +528,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
             $install->mustRun();
 
             $analysis = self::newProcess(
-                [PHP_BINARY, $this->psalm, '--no-cache', '--no-progress', '--config=' . $config_path],
+                [PHP_BINARY, $this->psalm, '--no-cache', '--no-progress', '--threads=1', '--config=' . $config_path],
                 $project_dir,
                 self::agentEnvVarsToUnset(),
             );
@@ -606,7 +606,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
         $psalmXml = str_replace('<psalm', '<psalm runTaintAnalysis="false"', (string)$psalmXml);
         file_put_contents(self::$tmpDir . '/psalm.xml', $psalmXml);
 
-        $result = $this->runPsalm([], self::$tmpDir, true);
+        $result = $this->runPsalm([], self::$tmpDir, true, true, false);
         $this->assertStringContainsString(
             'Target PHP version: 7.1 (inferred from composer.json)',
             $result['STDERR'],
@@ -747,7 +747,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
         /** @param list<string> $args */
         $run = function (array $args): Process {
             $process = self::newProcess(
-                [PHP_BINARY, $this->psalm, '-c=' . self::$tmpDir . '/psalm.xml', '--no-cache', '--output-format=json', ...$args],
+                [PHP_BINARY, $this->psalm, '-c=' . self::$tmpDir . '/psalm.xml', '--no-cache', '--threads=1', '--output-format=json', ...$args],
                 null,
                 self::agentEnvVarsToUnset(),
             );
@@ -1345,7 +1345,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
 
         file_put_contents(self::$tmpDir . '/src/psalm.xml', $psalmXmlContent);
 
-        $process = self::newProcess([PHP_BINARY, $this->psalm, '--config=src/psalm.xml'], self::$tmpDir);
+        $process = self::newProcess([PHP_BINARY, $this->psalm, '--config=src/psalm.xml', '--threads=1'], self::$tmpDir);
         $process->run();
         $this->assertSame(2, $process->getExitCode());
         $this->assertStringContainsString('InvalidReturnType', $process->getOutput());
@@ -1360,7 +1360,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
         $psalmXml = (string) preg_replace('/findUnusedCode="(true|false)"/', 'runTaintAnalysis="false"', $psalmXml, 1);
         file_put_contents(self::$tmpDir . '/psalm.xml', $psalmXml);
 
-        $result = $this->runPsalm(['--no-progress'], self::$tmpDir);
+        $result = $this->runPsalm(['--no-progress'], self::$tmpDir, false, true, false);
 
         $this->assertSame('', $result['STDERR']);
     }
@@ -1901,7 +1901,7 @@ final class PsalmEndToEndTest extends PsalmEndToEndTestCase
     private function runPsalmInTheProject(array $args, array $env = []): Process
     {
         $process = self::newProcess(
-            [PHP_BINARY, $this->psalm, '--no-progress', ...$args],
+            [PHP_BINARY, $this->psalm, '--no-progress', ...(self::hasThreadsOption($args) ? [] : ['--threads=1']), ...$args],
             self::$tmpDir,
             [...self::agentEnvVarsToUnset(), ...$env],
         );

@@ -16,6 +16,8 @@ final class GlobalOfAConfiguredClassTest extends TestCase
             ['--no-cache'],
             __DIR__ . '/../fixtures/GlobalOfAConfiguredClass',
             true,
+            true,
+            false,
         )['STDOUT'];
 
         $this->assertStringContainsString('InvalidScalarArgument', $output);

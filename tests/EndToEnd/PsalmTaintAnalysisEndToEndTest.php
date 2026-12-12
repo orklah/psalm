@@ -20,7 +20,7 @@ final class PsalmTaintAnalysisEndToEndTest extends PsalmEndToEndTestCase
     public function testTainting(): void
     {
         $this->runPsalmInit(1);
-        $result = $this->runPsalm(['--taint-analysis'], self::$tmpDir, true);
+        $result = $this->runPsalm(['--taint-analysis'], self::$tmpDir, true, true, false);
 
         $this->assertStringContainsString('TaintedHtml', $result['STDOUT']);
         $this->assertStringContainsString('TaintedTextWithQuotes', $result['STDOUT']);
@@ -86,7 +86,7 @@ final class PsalmTaintAnalysisEndToEndTest extends PsalmEndToEndTestCase
 
     public function testTaintingWithoutInit(): void
     {
-        $result = $this->runPsalm(['--taint-analysis'], self::$tmpDir, true, false);
+        $result = $this->runPsalm(['--taint-analysis'], self::$tmpDir, true, false, false);
 
         $this->assertStringContainsString('TaintedHtml', $result['STDOUT']);
         $this->assertStringContainsString('TaintedTextWithQuotes', $result['STDOUT']);
@@ -176,6 +176,7 @@ final class PsalmTaintAnalysisEndToEndTest extends PsalmEndToEndTestCase
                 '--monochrome',
                 '--no-progress',
                 '--no-cache',
+                '--threads=1',
                 '--taint-analysis',
                 ...$files,
             ],

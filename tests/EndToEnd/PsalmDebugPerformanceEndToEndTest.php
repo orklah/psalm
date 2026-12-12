@@ -246,7 +246,7 @@ final class PsalmDebugPerformanceEndToEndTest extends PsalmEndToEndTestCase
         $this->setUpProject(2);
         $files_before = glob(self::$tmpDir . '/*');
 
-        $result = $this->runPsalm(['--no-cache', '--debug-performance'], self::$tmpDir, true);
+        $result = $this->runPsalm(['--no-cache', '--debug-performance'], self::$tmpDir, true, true, false);
 
         foreach (['Performance', 'Slowest files by CPU'] as $header) {
             $this->assertStringContainsString("\n" . $header . "\n", $result['STDOUT']);
@@ -377,7 +377,13 @@ final class PsalmDebugPerformanceEndToEndTest extends PsalmEndToEndTestCase
     private function runPsalmProcess(array $args): Process
     {
         $process = self::newProcess(
-            [PHP_BINARY, $this->psalm, '-c=' . self::$tmpDir . '/psalm.xml', ...$args],
+            [
+                PHP_BINARY,
+                $this->psalm,
+                '-c=' . self::$tmpDir . '/psalm.xml',
+                ...(self::hasThreadsOption($args) ? [] : ['--threads=1']),
+                ...$args,
+            ],
             null,
             self::agentEnvVarsToUnset(),
         );

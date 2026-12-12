@@ -235,6 +235,7 @@ final class PsalmAgentFooterEndToEndTest extends PsalmEndToEndTestCase
             [
                 PHP_BINARY,
                 $this->psalm,
+                '--threads=1',
                 '-c=' . self::$tmpDir . '/psalm.xml',
                 ...($no_cache ? ['--no-cache'] : []),
                 ...$args,

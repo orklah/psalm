@@ -9,6 +9,7 @@ use Symfony\Component\Process\Process;
 use function array_merge;
 use function array_unshift;
 use function in_array;
+use function str_starts_with;
 
 use const PHP_BINARY;
 
@@ -65,6 +66,21 @@ trait PsalmRunnerTrait
     }
 
     /**
+     * @param list<string> $args
+     * @psalm-pure
+     */
+    protected static function hasThreadsOption(array $args): bool
+    {
+        foreach ($args as $arg) {
+            if (str_starts_with($arg, '--threads')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * A process that may run for PROCESS_TIMEOUT seconds, not Symfony's default 60
      *
      * @param list<string> $command
@@ -80,6 +96,9 @@ trait PsalmRunnerTrait
     }
 
     /**
+     * $singleThread: Psalm preloads its classes for the worker pools when it may use several threads, which costs more
+     * than a run of a few files takes, so a test that is not about threads runs with --threads=1
+     *
      * @param list<string> $args
      * @return array{STDOUT: string, STDERR: string, CODE: int|null}
      */
@@ -88,10 +107,15 @@ trait PsalmRunnerTrait
         string $workingDir,
         bool $shouldFail = false,
         bool $relyOnConfigDir = true,
+        bool $singleThread = true,
     ): array {
         // Ensure CI agnostic output
         if (!in_array('--init', $args, true) && !in_array('--alter', $args, true)) {
             array_unshift($args, '--output-format=console');
+
+            if ($singleThread && !self::hasThreadsOption($args)) {
+                array_unshift($args, '--threads=1');
+            }
         }
 
         // As config files all contain `resolveFromConfigFile="true"` Psalm

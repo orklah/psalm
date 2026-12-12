@@ -12,6 +12,6 @@ final class DestructiveAutoloaderTest extends TestCase
 
     public function testSucceedsWithEmptyFile(): void
     {
-        $this->runPsalm(['--no-cache'], __DIR__ . '/' . '../fixtures/DestructiveAutoloader/', true);
+        $this->runPsalm(['--no-cache'], __DIR__ . '/' . '../fixtures/DestructiveAutoloader/', true, true, false);
     }
 }

@@ -67,6 +67,7 @@ final class PsalmPathArgumentsEndToEndTest extends PsalmEndToEndTestCase
                 $this->psalm,
                 '--output-format=console',
                 '--no-progress',
+                '--threads=1',
                 '-c=' . self::$tmpDir . '/psalm.xml',
                 '-',
             ],
