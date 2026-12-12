@@ -10,23 +10,29 @@ use PHPUnit\Event\Test\FinishedSubscriber;
 require __DIR__ . '/../vendor/autoload.php';
 
 // Rewriting a file is slow (token_get_all() on each one that loads, the CallMaps included), so only the final
-// classes the tests extend or mock are rewritten.
+// classes the tests extend or mock are rewritten. They are loaded now, then the wrapper is removed: left in place,
+// it passes every file the analysis reads (the stubs of each test, read in chunks) through PHP code.
+$final_classes = [
+    'Codebase',
+    'Config',
+    'Internal/Analyzer/ProjectAnalyzer',
+    'Internal/Codebase/Analyzer',
+    'Internal/EventDispatcher',
+    'Internal/PluginManager/ComposerLock',
+    'Internal/PluginManager/ConfigFile',
+    'Internal/PluginManager/PluginList',
+    'Internal/PluginManager/PluginListFactory',
+    'Internal/Provider/FileReferenceCacheProvider',
+];
 BypassFinals::enable();
 BypassFinals::allowPaths(array_map(
     static fn(string $class_path): string => '*/src/Psalm/' . $class_path . '.php',
-    [
-        'Codebase',
-        'Config',
-        'Internal/Analyzer/ProjectAnalyzer',
-        'Internal/Codebase/Analyzer',
-        'Internal/EventDispatcher',
-        'Internal/PluginManager/ComposerLock',
-        'Internal/PluginManager/ConfigFile',
-        'Internal/PluginManager/PluginList',
-        'Internal/PluginManager/PluginListFactory',
-        'Internal/Provider/FileReferenceCacheProvider',
-    ],
+    $final_classes,
 ));
+foreach ($final_classes as $class_path) {
+    class_exists('Psalm\\' . str_replace('/', '\\', $class_path));
+}
+stream_wrapper_restore('file');
 
 // Psalm's own CLI runs with the cycle collector off. Its runs inside an analysis walk the big live heap of the codebase
 // again and again, so the garbage of a test is collected once, when the test finishes.
