@@ -123,6 +123,11 @@ final class StatementsProvider
         $this->parser_cache_provider?->evictAllStatements();
     }
 
+    public function packAllStatements(): void
+    {
+        $this->parser_cache_provider?->packAllStatements();
+    }
+
     public function packStatements(string $file_path): void
     {
         $this->parser_cache_provider?->packStatements($file_path);
@@ -261,6 +266,7 @@ final class StatementsProvider
         }
 
         $parse_errors = [];
+        \Psalm\Internal\Cache::diagCount('php-parser:parse');
 
         $stmts = self::parseStatements(
             $file_contents,

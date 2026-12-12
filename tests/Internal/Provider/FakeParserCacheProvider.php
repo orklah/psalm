@@ -95,6 +95,11 @@ final class FakeParserCacheProvider extends ParserCacheProvider
     {
     }
 
+    #[Override]
+    public function packAllStatements(): void
+    {
+    }
+
     /**
      * @psalm-pure
      */

@@ -86,6 +86,11 @@ class ParserCacheProvider
         $this->stmtCache->evictAll();
     }
 
+    public function packAllStatements(): void
+    {
+        $this->stmtCache->packAll();
+    }
+
     /**
      * Keeps the statements of a file in memory only serialized until they are read again (see Cache::packItem())
      */

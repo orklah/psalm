@@ -1901,6 +1901,9 @@ final class Analyzer
         // version of the file with them, and an editor analyses the file again on each change.
         if (!$codebase->diff_methods && !$codebase->language_server && !$codebase->server_mode) {
             $codebase->statements_provider->evictStatements($file_path);
+            if (\getenv('PSALM_PA_HOLD') === 'pack') {
+                $codebase->statements_provider->packAllStatements();
+            }
             $codebase->file_provider->forgetContents($file_path);
         }
 

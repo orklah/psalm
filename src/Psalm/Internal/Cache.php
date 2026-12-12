@@ -132,12 +132,15 @@ final class Cache
 
     private readonly bool $read_only;
 
+    public string $subdir_name = '';
+
     public function __construct(
         Config $config,
         string $subdir,
         array $dependencies = [],
         CacheMode $mode = CacheMode::Persistent,
     ) {
+        $this->subdir_name = $subdir;
         $this->serializer = $config->getCacheSerializer();
         $this->consolidated_serializer = $this->serializer;
         $this->arrayCache = $config->array_cache;
@@ -519,6 +522,7 @@ final class Cache
         if (isset($this->cache[$key])) {
             $combined = $this->cache[$key];
             if ($hash === null || $combined[0] === $hash) {
+                self::diagCount($this->subdir_name . ':array_hit');
                 return $combined[1];
             }
         }
@@ -526,6 +530,7 @@ final class Cache
         if (isset($this->packed[$key])) {
             $packed_hash = $this->packed_hashes[$key];
             if ($hash === null || $packed_hash === $hash) {
+                self::diagCount($this->subdir_name . ':packed_read');
                 /** @var T */
                 return $this->serializer->unserialize($this->packed[$key]);
             }
@@ -557,6 +562,7 @@ final class Cache
             return null;
         }
 
+        self::diagCount($this->subdir_name . ':disk_read');
         /** @var T $content */
         $content = ($from_consolidated ? $this->consolidated_serializer : $this->serializer)->unserialize($entry[3]);
         // in read-only mode a different item in memory is the only copy of what saveItem() was given
@@ -597,6 +603,31 @@ final class Cache
     public function evictAll(): void
     {
         $this->cache = [];
+    }
+
+    /** Diagnostic: packItem() for every item of the array */
+    public function packAll(): void
+    {
+        foreach (array_keys($this->cache) as $key) {
+            $this->packItem($key);
+        }
+    }
+
+    /** @var array<string, int> */
+    public static array $diag_counts = [];
+
+    public static function diagCount(string $what): void
+    {
+        $file = (string) \getenv('PSALM_PA_COUNT');
+        if ($file === '') {
+            return;
+        }
+        if (!self::$diag_counts) {
+            \register_shutdown_function(static function () use ($file): void {
+                \file_put_contents($file, \getmypid() . ' ' . \json_encode(self::$diag_counts) . "\n", \FILE_APPEND);
+            });
+        }
+        self::$diag_counts[$what] = (self::$diag_counts[$what] ?? 0) + 1;
     }
 
     /**
