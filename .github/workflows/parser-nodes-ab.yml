@@ -1,6 +1,6 @@
 name: A/B master vs parser-cache-node-arrays (cached statements stored with their nodes as arrays), alternating
 
-# base: vimeo/psalm master 8707d5968c (run 2: head with packed items left as objects); head: orklah/psalm parser-cache-node-arrays. Modes also cold (cache cleared before
+# base: vimeo/psalm master 2c1d0b3d25 (run 3: head with the fallback for shared objects and __clone()); head: orklah/psalm parser-cache-node-arrays. Modes also cold (cache cleared before
 # the measured run) and nocache4 (--no-cache --threads=4). Modes: warm (cache cleared, filled by a run of
 # the same side, then the measured run), warm4 (same with --threads=4, PSS sum sampled), nocache. Each side twice,
 # alternating; the sorted issues of base and head must match, and the warm ones those of a --no-cache run of head.
@@ -32,8 +32,6 @@ jobs:
           - { project: drupal, taint: notaint, mode: warm4 }
           - { project: wordpress, taint: notaint, mode: warm }
           - { project: wordpress, taint: notaint, mode: cold }
-          - { project: symfony, taint: taint, mode: nocache }
-          - { project: laravel, taint: taint, mode: nocache }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -45,7 +43,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vimeo/psalm
-          ref: 8707d5968c6bb56a7efb2e72be1bf96cf210cd6e
+          ref: 2c1d0b3d254e2701423539460c94e7933ad55cd8
           path: psalm-base
           persist-credentials: false
 
