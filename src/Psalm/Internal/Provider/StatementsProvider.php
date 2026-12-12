@@ -267,6 +267,7 @@ final class StatementsProvider
 
         $parse_errors = [];
         \Psalm\Internal\Cache::diagCount('php-parser:parse');
+        $diag_t0 = \hrtime(true);
 
         $stmts = self::parseStatements(
             $file_contents,
@@ -276,6 +277,7 @@ final class StatementsProvider
             $existing_statements_copy,
             $file_changes,
         );
+        \Psalm\Internal\Cache::diagCount('parse_us', (int) ((\hrtime(true) - $diag_t0) / 1000));
 
         if (Perf\Collector::$enabled) {
             Perf\Collector::parsed();

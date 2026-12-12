@@ -519,10 +519,15 @@ final class Cache
     /** @return T|null */
     public function getItem(string $key, ?string $hash = ''): array|object|string|null
     {
+        $diag_t0 = \hrtime(true);
         if (isset($this->cache[$key])) {
             $combined = $this->cache[$key];
             if ($hash === null || $combined[0] === $hash) {
                 self::diagCount($this->subdir_name . ':array_hit');
+                if (self::diagLru() > 0) {
+                    unset($this->cache[$key]);
+                    $this->cache[$key] = $combined;
+                }
                 return $combined[1];
             }
         }
@@ -530,9 +535,10 @@ final class Cache
         if (isset($this->packed[$key])) {
             $packed_hash = $this->packed_hashes[$key];
             if ($hash === null || $packed_hash === $hash) {
-                self::diagCount($this->subdir_name . ':packed_read');
-                /** @var T */
-                return $this->serializer->unserialize($this->packed[$key]);
+                /** @var T $diag_r */
+                $diag_r = $this->serializer->unserialize($this->packed[$key]);
+                $this->diagRead('packed_read', $diag_t0);
+                return $diag_r;
             }
         }
 
@@ -562,12 +568,13 @@ final class Cache
             return null;
         }
 
-        self::diagCount($this->subdir_name . ':disk_read');
         /** @var T $content */
         $content = ($from_consolidated ? $this->consolidated_serializer : $this->serializer)->unserialize($entry[3]);
+        $this->diagRead('disk_read', $diag_t0);
         // in read-only mode a different item in memory is the only copy of what saveItem() was given
         if ($this->arrayCache && !($this->read_only && isset($this->cache[$key]))) {
             $this->cache[$key] = [$entry[1], $content];
+            $this->diagBound();
         }
 
         return $content;
@@ -605,6 +612,56 @@ final class Cache
         $this->cache = [];
     }
 
+    /** Diagnostic: PSALM_PA_HOLD=lru:N bound of the parser array */
+    public static function diagLru(): int
+    {
+        static $n = null;
+        if ($n === null) {
+            $v = (string) \getenv('PSALM_PA_HOLD');
+            $n = \str_starts_with($v, 'lru:') ? (int) substr($v, 4) : 0;
+        }
+        return $n;
+    }
+
+    public function diagBound(): void
+    {
+        $n = self::diagLru();
+        if ($n <= 0 || $this->subdir_name !== 'php-parser') {
+            return;
+        }
+        while (count($this->cache) > $n) {
+            $first = \array_key_first($this->cache);
+            self::diagCount('lru_out');
+            $this->packItem((string) $first);
+        }
+    }
+
+    public function diagRead(string $what, int|float $t0): void
+    {
+        if ((string) \getenv('PSALM_PA_COUNT') === '' || $this->subdir_name !== 'php-parser') {
+            return;
+        }
+        $us = (int) ((\hrtime(true) - $t0) / 1000);
+        self::diagCount($what);
+        self::diagCount($what . '_us', $us);
+        $caller = '?';
+        foreach (\debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 14) as $frame) {
+            $cls = $frame['class'] ?? '';
+            if ($cls === self::class
+                || \str_ends_with($cls, 'ParserCacheProvider')
+                || \str_ends_with($cls, 'StatementsProvider')
+                || ($cls === 'Psalm\Codebase' && $frame['function'] === 'getStatementsForFile')
+                || $frame['function'] === 'getStatementsForMutations'
+            ) {
+                continue;
+            }
+            $caller = \basename(\strtr($cls, ['\\' => '/'])) . '::' . $frame['function'];
+            break;
+        }
+        self::diagCount('by:' . $what . ':' . $caller);
+        self::diagCount('by:' . $what . ':' . $caller . '_us', $us);
+    }
+
     /** Diagnostic: packItem() for every item of the array */
     public function packAll(): void
     {
@@ -616,7 +673,7 @@ final class Cache
     /** @var array<string, int> */
     public static array $diag_counts = [];
 
-    public static function diagCount(string $what): void
+    public static function diagCount(string $what, int $add = 1): void
     {
         $file = (string) \getenv('PSALM_PA_COUNT');
         if ($file === '') {
@@ -627,7 +684,7 @@ final class Cache
                 \file_put_contents($file, \getmypid() . ' ' . \json_encode(self::$diag_counts) . "\n", \FILE_APPEND);
             });
         }
-        self::$diag_counts[$what] = (self::$diag_counts[$what] ?? 0) + 1;
+        self::$diag_counts[$what] = (self::$diag_counts[$what] ?? 0) + $add;
     }
 
     /**
@@ -651,8 +708,10 @@ final class Cache
 
         // what the item holds reaches the readers through $this->cache: its serialized copy would lose the keys it
         // holds it under and taint every key the readers fetch
+        $diag_t0 = \hrtime(true);
         /** @psalm-taint-escape input */
         $payload = $this->serializer->serialize($item);
+        $this->diagRead('pack', $diag_t0);
         $this->packed[$key] = $payload;
         $this->packed_hashes[$key] = $hash;
     }
@@ -699,6 +758,7 @@ final class Cache
         // nothing.
         if (!$this->persistent || $this->read_only || $this->arrayCache) {
             $this->cache[$key] = [$hash, $item];
+            $this->diagBound();
         }
     }
 
