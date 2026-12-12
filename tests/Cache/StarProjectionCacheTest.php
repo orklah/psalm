@@ -14,11 +14,11 @@ use Psalm\Internal\Provider\ClassLikeStorageCacheProvider;
 use Psalm\Internal\Provider\FakeFileProvider;
 use Psalm\Internal\Provider\FileReferenceCacheProvider;
 use Psalm\Internal\Provider\FileStorageCacheProvider;
-use Psalm\Internal\Provider\ParserCacheProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\RuntimeCaches;
 use Psalm\IssueBuffer;
 use Psalm\Tests\Internal\Provider\ProjectCacheProvider;
+use Psalm\Tests\Internal\Provider\SharedStubsParserCacheProvider;
 use Psalm\Tests\TestCase;
 use Psalm\Type\Union;
 
@@ -107,7 +107,7 @@ final class StarProjectionCacheTest extends TestCase
         $file_provider = new FakeFileProvider();
         $providers = new Providers(
             $file_provider,
-            new ParserCacheProvider($config, '', CacheMode::Memory),
+            new SharedStubsParserCacheProvider($config, '', CacheMode::Memory),
             new FileStorageCacheProvider($config, '', CacheMode::Memory),
             new ClassLikeStorageCacheProvider($config, '', CacheMode::Memory),
             new FileReferenceCacheProvider($config, '', CacheMode::Memory),
