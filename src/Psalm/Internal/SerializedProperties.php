@@ -35,6 +35,11 @@ final class SerializedProperties
      */
     public static array $defaults = [];
 
+    /** @var array<string, string> */
+    public static array $strings = [];
+
+    public static ?bool $share = null;
+
     /**
      * Key in `(array) $object` => the name of the property when $scope can write it, else the property
      *

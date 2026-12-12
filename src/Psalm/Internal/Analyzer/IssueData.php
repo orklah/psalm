@@ -15,7 +15,23 @@ use const STR_PAD_LEFT;
  */
 final class IssueData
 {
-    use UnserializeMemoryUsageSuppressionTrait;
+    use UnserializeMemoryUsageSuppressionTrait {
+        __unserialize as private unserializeProperties;
+    }
+
+    /** @param array<string, mixed> $properties */
+    public function __unserialize(array $properties): void
+    {
+        if (\Psalm\Internal\SerializedProperties::$share ??= ((string) \getenv("PSALM_SHARE_STRINGS") !== "")) {
+            foreach (['file_path', 'file_name', 'type', 'link', 'severity'] as $key) {
+                if (isset($properties[$key]) && \is_string($properties[$key])) {
+                    $properties[$key] = \Psalm\Internal\SerializedProperties::$strings[$properties[$key]]
+                        ??= $properties[$key];
+                }
+            }
+        }
+        $this->unserializeProperties($properties);
+    }
 
     public const SEVERITY_INFO = 'info';
     public const SEVERITY_ERROR = 'error';
