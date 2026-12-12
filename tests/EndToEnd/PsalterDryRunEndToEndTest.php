@@ -27,6 +27,7 @@ use const PHP_BINARY;
 final class PsalterDryRunEndToEndTest extends PsalmEndToEndTestCase
 {
     use CachesPsalmInit;
+    use FastPsalterProcesses;
 
     public function testPsalterDryRunPrintsEachChangedFileOnceForOverlappingPaths(): void
     {
