@@ -320,6 +320,13 @@ final class Analyzer
 
         $scanned_files = $codebase->scanner->getScannedFiles();
 
+        // diagnostic: PSALM_FORGET_CONTENTS=beforewalk drops the contents of all files before the taint stage
+        if ($codebase->taint_flow_graph && (string) \getenv('PSALM_FORGET_CONTENTS') === 'beforewalk') {
+            $m = \memory_get_usage();
+            $n = $codebase->file_provider->forgetAllContents();
+            \Psalm\Internal\RssMarks::mark('forget_contents ' . $n . ' files: ' . (int) (($m - \memory_get_usage()) / 1048576) . ' MB');
+        }
+
         // diagnostic: PSALM_WARM_DROP=1 drops the in-memory copies of the caches before the taint stage
         if ($codebase->taint_flow_graph && (string) \getenv('PSALM_WARM_DROP') !== '') {
             $freed = $codebase->file_reference_provider->cache?->evictArrayItems() ?? [];
@@ -1896,6 +1903,10 @@ final class Analyzer
         // again on each change.
         if (!$codebase->diff_methods && !$codebase->language_server && !$codebase->server_mode) {
             $codebase->statements_provider->evictStatements($file_path);
+            // diagnostic: PSALM_FORGET_CONTENTS=afterfile drops the contents of each file after its analysis
+            if ((string) \getenv('PSALM_FORGET_CONTENTS') === 'afterfile') {
+                $codebase->file_provider->forgetContents($file_path);
+            }
         }
 
         $has_error = false;

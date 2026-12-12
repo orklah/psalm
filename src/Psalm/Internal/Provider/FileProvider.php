@@ -292,4 +292,17 @@ class FileProvider
 
         return $file_paths;
     }
+
+    /** diagnostic */
+    public function forgetAllContents(): int
+    {
+        $n = 0;
+        foreach (self::$open_files as $path => $_) {
+            if (!isset($this->open_files_paths[$path])) {
+                unset(self::$open_files[$path]);
+                $n++;
+            }
+        }
+        return $n;
+    }
 }
