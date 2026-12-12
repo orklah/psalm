@@ -1,0 +1,7 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    0.00s ->     0.00s (-100.0%)  TOTAL
+
+== Slowest cases (base -> head)
+
+== Coverage of src/: base 68287 lines, head 68446 lines, lost 1, new 160 (line numbers shift if src/ differs)
+LOST src/Psalm/Type/Atomic.php:391
