@@ -1,5 +1,6 @@
 name: A/B parser array packed after each analysed file (PSALM_PA_HOLD=pack), alternating
 
+# Round 2 (sides lru16/lru64 = PSALM_PA_HOLD=lru:N, read timings and callers in the counts).
 # Branch orklah/psalm mem-r2-parser-hold-diag (master 3b87adaeda + knob): side "base" = master behaviour, side "pack" =
 # every parser cache entry left in memory after a file's analysis is packed (persistent cache: dropped, read again
 # from disk; --no-cache: kept serialized). PSALM_PA_COUNT counts parser cache array hits / disk reads / packed reads /
@@ -22,23 +23,16 @@ defaults:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         include:
           - { project: drupal, taint: notaint, mode: nocache }
-          - { project: drupal, taint: notaint, mode: cold }
           - { project: drupal, taint: notaint, mode: warm }
-          - { project: drupal, taint: notaint, mode: warm4 }
           - { project: drupal, taint: taint, mode: warm }
-          - { project: drupal, taint: taint, mode: nocache }
           - { project: wordpress, taint: notaint, mode: warm }
-          - { project: wordpress, taint: notaint, mode: nocache }
-          - { project: wordpress, taint: notaint, mode: warm4 }
-          - { project: symfony, taint: taint, mode: nocache }
           - { project: symfony, taint: notaint, mode: warm }
-          - { project: laravel, taint: taint, mode: warm }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -101,9 +95,9 @@ jobs:
             warm4) flags+=(--threads=4) ;;
           esac
           for i in 1 2; do
-          for side in base pack; do
+          for side in base pack lru16 lru64; do
             unset PSALM_PA_HOLD
-            if [ "$side" = pack ]; then export PSALM_PA_HOLD=pack; fi
+            case "$side" in pack) export PSALM_PA_HOLD=pack ;; lru16) export PSALM_PA_HOLD=lru:16 ;; lru64) export PSALM_PA_HOLD=lru:64 ;; esac
             if [ "$MODE" != nocache ]; then
               (cd project && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
             fi
@@ -133,7 +127,8 @@ jobs:
             grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
           done
           done
-          if cmp -s out/base-1.issues out/pack-1.issues && cmp -s out/base-2.issues out/pack-2.issues; then
+          ok=1; for s in pack lru16 lru64; do for i in 1 2; do cmp -s out/base-$i.issues out/$s-$i.issues || ok=0; done; done
+          if [ $ok = 1 ]; then
             echo "RESULT $NAME $TAINT-$MODE output identical"
           else
             echo "RESULT $NAME $TAINT-$MODE output DIFFERS"; diff out/base-1.issues out/pack-1.issues | head -40 || true
