@@ -1,0 +1,229 @@
+name: Round 2 time profiles (excimer CPU, every mode) + warm-cache serializers
+
+# orklah/psalm mem-r2-diag (master 8826207b8e + RssMarks with timestamps). Job profile: drupal/symfony x taint/notaint,
+# on one runner: t1nocache, t1cold (cache cleared, then filled), t1warm, t4nocache, t4warm, each under excimer (CPU,
+# 1 ms, one collapsed file per pid). Job serializers: drupal notaint, warm runs with each serializer/compressor,
+# alternating twice, each with its own cache directory filled first.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r2-time-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: taint }
+          - { project: drupal, taint: notaint }
+          - { project: symfony, taint: taint }
+          - { project: symfony, taint: notaint }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-r2-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          php -r 'echo "igbinary=", phpversion("igbinary"), " zstd=", phpversion("zstd"), " excimer=", phpversion("excimer"), "\n";'
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's#^<psalm$#<psalm cacheDirectory="/tmp/psalm-cache"#' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          head -5 project/psalm-perf.xml
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G)
+          if [ "$TAINT" = notaint ]; then base_flags+=(--no-taint-analysis); fi
+          n=0
+          for c in t1nocache t1cold t1warm t4nocache t4warm; do
+            n=$((n + 1))
+            flags=("${base_flags[@]}")
+            case "$c" in
+              t1nocache) flags+=(--threads=1 --no-cache) ;;
+              t1cold) rm -rf /tmp/psalm-cache; flags+=(--threads=1) ;;
+              t1warm) flags+=(--threads=1) ;;
+              t4nocache) flags+=(--threads=4 --no-cache) ;;
+              t4warm) flags+=(--threads=4) ;;
+            esac
+            tag="$n-$c"
+            rc=0
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" EXCIMER_OUT="$PWD/../out/$tag" EXCIMER_PERIOD=0.001 \
+              /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 -d auto_prepend_file="$GITHUB_WORKSPACE/tools/snippets/trivial-prepend.php" \
+              ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            user="$(awk -F': ' '/User time/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            echo "RESULT $NAME $TAINT $tag exit=$rc wall=$wall user=${user}s max_rss=${rss}MB issues=$(grep -a -c '^ERROR' "out/$tag.log") cache=$(du -sm /tmp/psalm-cache 2>/dev/null | cut -f1)MB" | tee -a "$GITHUB_STEP_SUMMARY"
+            cat "out/$tag.pids" || true
+            # Stage timeline of the main process (first pid) and worker marks.
+            php -r '
+              $t0 = null; $main = null;
+              foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $main ??= $m["pid"]; $t0 ??= $m["t"];
+                if ($m["pid"] === $main || !str_starts_with($m["mark"], "step:")) {
+                  printf("MARK %8.2f %7d %-40s usage=%d extra=%d\n", $m["t"] - $t0, $m["pid"], $m["mark"], $m["usage"], $m["extra"]); } }
+            ' "out/$tag.marks" | grep -v 'resolve_\|after_\|before_' || true
+          done
+          du -sh /tmp/psalm-cache; find /tmp/psalm-cache -maxdepth 2 | head -20
+
+      - name: Top frames
+        if: always()
+        run: |
+          for f in out/*.collapsed; do
+            echo "===== $f"
+            php tools/snippets/top.php "$f" | sed 's/Psalm.Internal.//g' | head -75
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-time-${{ matrix.project }}-${{ matrix.taint }}
+          path: out
+          retention-days: 14
+
+  serializers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-r2-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: drupal
+        run: |
+          php -r 'echo "igbinary=", phpversion("igbinary"), " zstd=", phpversion("zstd"), "\n";'
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          for v in igb-zstd igb-deflate igb-off nat-zstd; do
+            case "$v" in
+              igb-zstd) a='serializer="igbinary" compressor="zstd"' ;;
+              igb-deflate) a='serializer="igbinary" compressor="deflate"' ;;
+              igb-off) a='serializer="igbinary" compressor="off"' ;;
+              nat-zstd) a='serializer="php" compressor="zstd"' ;;
+            esac
+            sed "s#^<psalm\$#<psalm cacheDirectory=\"/tmp/cache-$v\" $a#" project/psalm-perf.xml > "project/psalm-$v.xml"
+            head -3 "project/psalm-$v.xml"
+          done
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=1 --no-taint-analysis)
+          run() {
+            v=$1; tag=$2
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c "psalm-$v.xml" "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || true
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            # Seconds from the first mark to the analysis stage, and the analysis stage to the end.
+            st=$(php -r '$t0 = null; $a = null; $e = null; foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"];
+              if ($m["mark"] === "stage:analysis") { $a ??= $m["t"]; } $e = $m["t"]; }
+              printf("to_analysis=%.2fs analysis_to_end=%.2fs", ($a ?? $e) - $t0, $e - ($a ?? $e));' "out/$tag.marks")
+            echo "RESULT $tag wall=$wall $st max_rss=${rss}MB issues=$(grep -a -c '^ERROR' "out/$tag.log") cache=$(du -sm "/tmp/cache-$v" | cut -f1)MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          for v in igb-zstd igb-deflate igb-off nat-zstd; do run "$v" "fill-$v"; done
+          for i in 1 2; do
+            for v in igb-zstd igb-deflate igb-off nat-zstd; do run "$v" "warm$i-$v"; done
+          done
+          for v in igb-zstd igb-off; do
+            echo "== marks warm1-$v"
+            php -r '$t0 = null; foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"];
+              if (!str_starts_with($m["mark"], "step:") || true) printf("MARK %8.2f %-40s usage=%d\n", $m["t"] - $t0, $m["mark"], $m["usage"]); }' "out/warm1-$v.marks" | head -60
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-time-serializers
+          path: out
+          retention-days: 14
