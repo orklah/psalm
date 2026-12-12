@@ -9,6 +9,7 @@
 //             trace   = edit a file, psalm_trace (whole project with taint)
 //             refs    = edit a file, psalm_references (re-analyses every file: all are stale after an edit)
 //   side: base | gc (gc_collect_cycles() + gc_mem_caches() after each call, logged before and after)
+//         | memcaches (gc_mem_caches() alone after each call)
 //   SERVER_MEM_THREADS (default 1)
 
 declare(strict_types=1);
@@ -111,7 +112,7 @@ function mark(): array
 }
 
 $log = fopen($out, 'w');
-$call = static function (int $i, string $name, array $arguments) use ($worker, $log, $side): void {
+$call = static function (int $i, string $name, array $arguments) use ($worker, $log, $side, $session): void {
     $t = hrtime(true);
     $answer = json_decode($worker->handle(json_encode([
         'name' => $name,
@@ -122,6 +123,26 @@ $call = static function (int $i, string $name, array $arguments) use ($worker, $
         'secs' => round((hrtime(true) - $t) / 1e9, 1)] + mark();
     if ($answer['status'] !== 'text') {
         fwrite(STDERR, substr($answer['text'], 0, 2000) . "\n");
+    }
+    if ($answer['status'] === 'outdated') {
+        // which setup file looks written since the session started
+        $started_at = (new ReflectionProperty($session, 'started_at'))->getValue($session);
+        $setup = (new ReflectionProperty($session, 'setup_states'))->getValue($session);
+        $states = (new ReflectionProperty($setup, 'states'))->getValue($setup);
+        fwrite(STDERR, "OUTDATED started_at=$started_at\n");
+        foreach ($states as $path => $state) {
+            if ($state[0] >= $started_at - 2 || $state[4] >= $started_at - 2) {
+                fwrite(STDERR, "OUTDATED $path mtime={$state[0]} ctime={$state[4]} read={$state[3]}\n");
+            }
+        }
+    }
+    if ($side === 'memcaches') {
+        $t = hrtime(true);
+        $row['mem_caches'] = (int) (gc_mem_caches() / 1048576);
+        $row['gc_secs'] = round((hrtime(true) - $t) / 1e9, 2);
+        foreach (mark() as $k => $v) {
+            $row['after_' . $k] = $v;
+        }
     }
     if ($side === 'gc') {
         $t = hrtime(true);
@@ -136,7 +157,8 @@ $call = static function (int $i, string $name, array $arguments) use ($worker, $
     fwrite(STDERR, json_encode($row) . "\n");
 };
 
-// first call: scans the project and analyses everything once
+// first calls: the scan alone (what a language server does when it starts), then the analysis of everything
+$call(-1, 'psalm_symbols', ['query' => 'zzzzzz']);
 $call(0, 'psalm_check', []);
 
 for ($i = 1; $i <= $iterations; $i++) {

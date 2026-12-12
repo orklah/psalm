@@ -24,9 +24,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [drupal, laravel]
-        scenario: [edits, project, refs, trace]
-        side: [base, gc]
+        include:
+          - { project: drupal, scenario: edits, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: drupal, scenario: edits, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
+          - { project: drupal, scenario: edits, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
+          - { project: drupal, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: drupal, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
+          - { project: drupal, scenario: refs, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: memcaches, threads: 1 }
+          - { project: drupal, scenario: trace, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: laravel, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: laravel, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: laravel, scenario: refs, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 1 }
+          - { project: laravel, scenario: refs, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 1 }
+          - { project: drupal, scenario: project, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 4 }
+          - { project: drupal, scenario: project, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 4 }
+          - { project: drupal, scenario: trace, psalm: master, ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9, side: base, threads: 4 }
+          - { project: drupal, scenario: trace, psalm: branch, ref: 560b255f36fddb19ebd992d69e79f871b7b36085, side: base, threads: 4 }
     steps:
       - name: Checkout harness
         uses: actions/checkout@v4
@@ -37,8 +55,8 @@ jobs:
       - name: Checkout psalm
         uses: actions/checkout@v4
         with:
-          repository: vimeo/psalm
-          ref: 905ee8074ac69d6b8ab642956bd807a1f19297c9
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
           path: psalm
           persist-credentials: false
 
@@ -79,13 +97,15 @@ jobs:
           NAME: ${{ matrix.project }}
           SCENARIO: ${{ matrix.scenario }}
           SIDE: ${{ matrix.side }}
+          SERVER_MEM_THREADS: ${{ matrix.threads }}
+          PSALM: ${{ matrix.psalm }}
         run: |
           mkdir -p out
           case "$SCENARIO" in
-            edits) n=40 ;;
-            project) n=8 ;;
-            refs) n=8 ;;
-            trace) n=4 ;;
+            edits) n=20 ;;
+            project) n=5 ;;
+            refs) n=5 ;;
+            trace) n=3 ;;
           esac
           # the harness file must look older than the session, which stops when a loaded file changes after it starts
           touch -d '1 hour ago' harness/snippets/server-mem.php
@@ -95,14 +115,15 @@ jobs:
             2> out/stderr.log || rc=$?
           echo "exit $rc"
           tail -5 out/stderr.log
+          grep -a OUTDATED out/stderr.log | head -20 || true
           grep 'Maximum resident' out/time.txt
-          jq -r --arg n "$NAME $SCENARIO $SIDE" '"MEM \($n) i=\(.i) \(.call) \(.status) \(.secs)s used=\(.used) heap=\(.heap) rss=\(.rss) hwm=\(.hwm) roots=\(.roots)"
-            + (if .cycles != null then " | cycles=\(.cycles) mem_caches=\(.mem_caches) gc=\(.gc_secs)s -> used=\(.after_used) heap=\(.after_heap) rss=\(.after_rss)" else "" end)' out/mem.jsonl
+          jq -r --arg n "$NAME $SCENARIO $PSALM-$SIDE t$SERVER_MEM_THREADS" '"MEM \($n) i=\(.i) \(.call) \(.status) \(.secs)s used=\(.used) heap=\(.heap) rss=\(.rss) hwm=\(.hwm) roots=\(.roots)"
+            + (if .gc_secs != null then " | cycles=\(.cycles) mem_caches=\(.mem_caches) gc=\(.gc_secs)s -> used=\(.after_used) heap=\(.after_heap) rss=\(.after_rss)" else "" end)' out/mem.jsonl
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: server-mem-${{ matrix.project }}-${{ matrix.scenario }}-${{ matrix.side }}
+          name: server-mem-${{ matrix.project }}-${{ matrix.scenario }}-${{ matrix.psalm }}-${{ matrix.side }}-t${{ matrix.threads }}
           path: out
           retention-days: 14
