@@ -326,7 +326,7 @@ final class Analyzer
             if (!$codebase->diff_methods) {
                 $m = \memory_get_usage();
                 $codebase->file_reference_provider->setAnalyzedMethods([]);
-                $freed['static analyzed_methods'] = ound(($m - \memory_get_usage()) / 1048576, 1);
+                $freed['static analyzed_methods'] = \round(($m - \memory_get_usage()) / 1048576, 1);
             }
             foreach ([
                 'parser' => $codebase->statements_provider->parser_cache_provider,
@@ -335,7 +335,7 @@ final class Analyzer
             ] as $name => $provider) {
                 $m = \memory_get_usage();
                 $n = $provider?->evictArrayCache() ?? 0;
-                $freed["$name array ($n items)"] = ound(($m - \memory_get_usage()) / 1048576, 1);
+                $freed["$name array ($n items)"] = \round(($m - \memory_get_usage()) / 1048576, 1);
             }
             foreach ($freed as $what => $mb) {
                 \Psalm\Internal\RssMarks::mark("warm_drop $what: $mb MB");

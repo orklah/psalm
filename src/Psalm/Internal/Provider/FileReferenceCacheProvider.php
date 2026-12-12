@@ -206,7 +206,7 @@ final class FileReferenceCacheProvider
             if (\str_ends_with($name, '_CACHE_NAME') && \is_string($key)) {
                 $m = \memory_get_usage();
                 $this->cache->evictItem($key);
-                $freed[$key] = ound(($m - \memory_get_usage()) / 1048576, 1);
+                $freed[$key] = \round(($m - \memory_get_usage()) / 1048576, 1);
             }
         }
         return $freed;
