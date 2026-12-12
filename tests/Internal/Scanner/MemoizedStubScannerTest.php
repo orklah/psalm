@@ -86,6 +86,8 @@ final class MemoizedStubScannerTest extends TestCase
             '<?php function f(Random\IntervalBoundary $boundary): string { return $boundary->name; }',
             '<?php function f(RoundingMode $mode): string { return $mode->name; }',
         ];
+        yield 'probeNoEnum' => ['8.5', '<?php echo 1;', '<?php function f(RoundingMode $mode): string { return $mode->name; }'];
+        yield 'probeUnitEnum' => ['8.5', '<?php function f(Random\IntervalBoundary $boundary): string { return $boundary->name; }', '<?php function f(RoundingMode $mode, UnitEnum $e): string { return $mode->name; }'];
         // a param of the functions of the namespace defaults to the constant, the global one unless it is declared there
         yield 'constantThatIsTheDefaultOfAParam' => [
             '8.6',
