@@ -1,0 +1,41 @@
+== Time per file (sum of the median time of each case), cases, assertions: base -> head
+    7.03s ->     6.39s (-9.0%)  cases 29 -> 29  assertions 58 -> 58  tests_Taint_TaintCases8Test.php
+    7.03s ->     6.39s (-9.0%)  TOTAL
+
+== Slowest cases (base -> head)
+  0.524 ->   0.496 tests_Taint_TaintCases8Test.php testInvalidCode with data set "aTemplateBoundByANumberKeepsACustomTaint"
+  0.252 ->   0.226 tests_Taint_TaintCases8Test.php testInvalidCode with data set "columnSelectedIsUnderItsNameAsWritten"
+  0.247 ->   0.226 tests_Taint_TaintCases8Test.php testInvalidCode with data set "databaseWriteBuiltFromLiteralsInABranchIsReadFromItsColumn"
+  0.244 ->   0.225 tests_Taint_TaintCases8Test.php testInvalidCode with data set "annotatedQueryMethodStoresAndReads"
+  0.239 ->   0.212 tests_Taint_TaintCases8Test.php testInvalidCode with data set "fetchOfTheKeyOfACopyOfTheElementsOfAnotherArrayUnderTheirKey"
+  0.239 ->   0.212 tests_Taint_TaintCases8Test.php testInvalidCode with data set "assertMysqliOnlyEscapesSqlTaints3"
+  0.238 ->   0.211 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayMapKeepsTheSleepTaintOfIntKeys"
+  0.238 ->   0.207 tests_Taint_TaintCases8Test.php testInvalidCode with data set "assertPGOnlyEscapesSqlTaints4"
+  0.237 ->   0.221 tests_Taint_TaintCases8Test.php testInvalidCode with data set "closureFromCallableOfAMethodReturnsItsTaints"
+  0.235 ->   0.217 tests_Taint_TaintCases8Test.php testInvalidCode with data set "closureFromCallableOfAClosureWritingByReference"
+  0.234 ->   0.214 tests_Taint_TaintCases8Test.php testInvalidCode with data set "aDespecializedHelperReturnsWhatReachedItThroughASpecializedFunctionInALaterRound"
+  0.233 ->   0.209 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayIteratorUasortPassesItsValuesToTheCallback"
+  0.232 ->   0.210 tests_Taint_TaintCases8Test.php testInvalidCode with data set "fetchOfAnotherKeyOfAForeachTransformOfThePreviousElement"
+  0.232 ->   0.208 tests_Taint_TaintCases8Test.php testInvalidCode with data set "extractSealedShapeParamTaintsTheVariableOfItsKey"
+  0.231 ->   0.206 tests_Taint_TaintCases8Test.php testInvalidCode with data set "conditionallyEscapedTaintIgnoresUnpackedArguments"
+  0.230 ->   0.204 tests_Taint_TaintCases8Test.php testInvalidCode with data set "codeOutsideTheBranchOfAnAssertionOfTheSapiPrintsToAResponse"
+  0.230 ->   0.212 tests_Taint_TaintCases8Test.php testInvalidCode with data set "canonicalPathThatIsTheStartOfADirectoryCanBeAnywhere"
+  0.229 ->   0.206 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayWalkCallbackWritingTaintedValuesByReference"
+  0.229 ->   0.209 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayMapGivenNamedArguments"
+  0.227 ->   0.206 tests_Taint_TaintCases8Test.php testInvalidCode with data set "castToStringViaArgument"
+  0.227 ->   0.207 tests_Taint_TaintCases8Test.php testInvalidCode with data set "castOfAMixedValueThatIsItselfTheTaintInsideASpecializedFunction"
+  0.227 ->   0.207 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arraySpliceRenumbersTheElementsItReturns"
+  0.227 ->   0.209 tests_Taint_TaintCases8Test.php testInvalidCode with data set "funcGetArgsForwardedByUnpacking"
+  0.227 ->   0.208 tests_Taint_TaintCases8Test.php testInvalidCode with data set "conditionalSinkOfARawDefaultMode"
+  0.225 ->   0.203 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayChangeKeyCaseReturnsTheValues"
+  0.224 ->   0.216 tests_Taint_TaintCases8Test.php testInvalidCode with data set "arrayMapGivesTheOtherArraysToAVariadicParameter"
+  0.223 ->   0.203 tests_Taint_TaintCases8Test.php testInvalidCode with data set "conditionalSinkThatIsNotAConditional"
+  0.223 ->   0.201 tests_Taint_TaintCases8Test.php testInvalidCode with data set "funcGetArgGivesTheArgumentOfAnOverwrittenVariadicParameter"
+  0.221 ->   0.204 tests_Taint_TaintCases8Test.php testInvalidCode with data set "cliOnlyCodeStillPrintsSecretsToTheTerminal"
+== Wall seconds of each phpunit process, start-up included (round side file)
+time.base.1 base tests/Taint/TaintCases8Test.php 7.4 Time: 00:06.980, Memory: 118.50 MB
+time.head.1 head tests/Taint/TaintCases8Test.php 6.8 Time: 00:06.439, Memory: 118.50 MB
+time.head.2 head tests/Taint/TaintCases8Test.php 6.9 Time: 00:06.535, Memory: 118.50 MB
+time.base.2 base tests/Taint/TaintCases8Test.php 7.4 Time: 00:06.974, Memory: 118.50 MB
+php 8.6.0 opcache.enable_cli=0 jit=1235 loaded=1 gc=1 assertions=1
+php 8.6.0 opcache.enable_cli=0 jit=1235 loaded=1 gc=1 assertions=1
