@@ -1,6 +1,7 @@
 #!/bin/bash
 # Alternates base and head over the same files, then optionally profiles head and compares the coverage.
 set -u
+. "$GITHUB_WORKSPACE/harness/bench.env"; if [ "${PROBE:-0}" = 1 ]; then cd "$GITHUB_WORKSPACE" && bash harness/bench/probe/run.sh; exit 0; fi
 H=$GITHUB_WORKSPACE/harness/bench; O=$GITHUB_WORKSPACE/out; mkdir -p "$O"
 args=(--order-by=default --colors=never); [ -n "$FILTER" ] && args+=(--filter "$FILTER")
 run() { # side prefix extra-phpunit-args -- php flags
