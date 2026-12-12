@@ -3091,10 +3091,11 @@ final class TaintTest extends TestCase
      * reports every sink.
      */
     #[DataProvider('providerHelpersThatAreNotSpecialized')]
-    public function testSinksPastAHelperThatIsNotSpecializedDontBlowUpWithTheNumberOfCallers(string $helper): void
-    {
-        $pages = 600;
-
+    public function testSinksPastAHelperThatIsNotSpecializedDontBlowUpWithTheNumberOfCallers(
+        string $helper,
+        int $pages,
+        int $max_megabytes,
+    ): void {
         $functions = implode('', array_map(
             static fn(int $i): string => <<<PHP
 
@@ -3157,11 +3158,11 @@ final class TaintTest extends TestCase
         ksort($taint_issue_types);
 
         self::assertSame(['TaintedHtml' => 5 * $pages, 'TaintedTextWithQuotes' => 5 * $pages], $taint_issue_types);
-        self::assertLessThan(400 * 1024 * 1024, $memory_used);
+        self::assertLessThan($max_megabytes * 1024 * 1024, $memory_used);
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string, int, int}>
      * @psalm-pure
      */
     public static function providerHelpersThatAreNotSpecialized(): array
@@ -3171,12 +3172,17 @@ final class TaintTest extends TestCase
                 'function html(string|\Stringable|null $s): string {
                     return htmlspecialchars((string) $s);
                 }',
+                600,
+                400,
             ],
+            // about 60 MB, and 400 MB if the sinks are replayed through every caller
             'helperDeclaredImpure' => [
                 '/** @psalm-impure */
                 function html(string|Str|null $s): string {
                     return htmlspecialchars((string) $s);
                 }',
+                300,
+                160,
             ],
         ];
     }
