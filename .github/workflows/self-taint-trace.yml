@@ -40,5 +40,10 @@ jobs:
       - name: Run Psalm
         run: |
           ./psalm --output-format=console --monochrome --no-progress > out.txt 2>&1 || true
-          grep -n "^ERROR" out.txt | head -40
-          awk '/^ERROR: Tainted/ {p = 1; n = 0} p {print; n++} n > 120 {p = 0}' out.txt | head -400
+          tail -n 30 out.txt
+          grep -n "ERROR" out.txt | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: self-taint-trace
+          path: out.txt
