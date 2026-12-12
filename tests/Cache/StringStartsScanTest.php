@@ -15,12 +15,12 @@ use Psalm\Internal\Provider\ClassLikeStorageCacheProvider;
 use Psalm\Internal\Provider\FakeFileProvider;
 use Psalm\Internal\Provider\FileReferenceCacheProvider;
 use Psalm\Internal\Provider\FileStorageCacheProvider;
+use Psalm\Internal\Provider\ParserCacheProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\RuntimeCaches;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FileStorage;
 use Psalm\Tests\Internal\Provider\ProjectCacheProvider;
-use Psalm\Tests\Internal\Provider\SharedStubsParserCacheProvider;
 use Psalm\Tests\TestCase;
 
 use function file_put_contents;
@@ -302,7 +302,7 @@ final class StringStartsScanTest extends TestCase
 
         $providers = new Providers(
             $file_provider,
-            new SharedStubsParserCacheProvider($config, '', CacheMode::Memory),
+            new ParserCacheProvider($config, '', CacheMode::Memory),
             new FileStorageCacheProvider($config, '', CacheMode::Memory),
             new ClassLikeStorageCacheProvider($config, '', CacheMode::Memory),
             new FileReferenceCacheProvider($config, '', CacheMode::Memory),
