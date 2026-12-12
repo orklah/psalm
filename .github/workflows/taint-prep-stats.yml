@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [symfony, drupal, laravel, wordpress]
+        project: [symfony]
     steps:
       - name: Checkout head
         uses: actions/checkout@v4
