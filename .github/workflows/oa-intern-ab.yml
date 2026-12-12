@@ -1,0 +1,121 @@
+name: A/B master vs mem-open-assignments-intern (shared inner arrays of open assignments)
+
+# base: vimeo/psalm master d984aebb49; head: orklah/psalm mem-open-assignments-intern 01ba1feac6. --threads=1, taint on, --no-cache.
+# Each side runs twice, alternating on one runner; the whole output (traces included, timings removed) of every head
+# must equal the base's: the JSON report, taint traces included.
+
+on:
+  push:
+    paths:
+      - .github/workflows/oa-intern-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+    env:
+      SIDES: base head
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: d984aebb49972e63e373930677870fa7070a31f9
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 01ba1feac6f20ec53b7c52ef31a163a72b013244
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in $SIDES; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          for i in 1 2; do
+          for side in $SIDES; do
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=1 --output-format=console --monochrome \
+              --memory-limit=14G --report="../out/$side-$i.report.json" --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+            line=$(jq -r --arg n "$NAME $side-$i exit $rc" --arg rss "$rss" '
+              ([.stages[] | select(.name | test("taint"))]) as $t
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " taint_wall=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side-$i exit $rc missing")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$side-$i.log")"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            jq -S -c '.[]' "out/$side-$i.report.json" | sed "s#psalm-$side/#psalm-SIDE/#g" | sort > "out/$side-$i.cmp"
+            echo "traces: $(jq '[.[] | select(.taint_trace != null)] | length' "out/$side-$i.report.json")"
+          done
+          done
+          for side in $SIDES; do
+            [ "$side" = base ] && continue
+            if cmp -s out/base-1.cmp "out/$side-1.cmp"; then
+              echo "RESULT $NAME $side output identical (traces included, $(wc -l < out/base-1.cmp) lines)" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "RESULT $NAME $side output DIFFERS" | tee -a "$GITHUB_STEP_SUMMARY"; diff out/base-1.cmp "out/$side-1.cmp" | head -40
+            fi
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oa-intern-ab-${{ matrix.project }}
+          path: out
+          retention-days: 14
