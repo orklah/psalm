@@ -17,7 +17,7 @@ for ((r = 1; r <= ROUNDS; r++)); do
     if ((r % 2)); then order="base head"; else order="head base"; fi
     for s in $order; do run $s "time.$s.$r"; done
 done
-php "$H/summary.php" "$O"
+php "$H/summary.php" "$O"; grep -ah "^STATS" "$O"/time.head.1.*.log
 if [ "$PROFILE" = 1 ]; then
     mkdir -p "$O/ini" "$O/prof"
     echo "auto_prepend_file=$H/prepend.php" > "$O/ini/zz.ini"
