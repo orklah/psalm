@@ -66,11 +66,15 @@ final class NodeTable
     /** @var list<string> */
     public array $file_names = [];
 
-    /** @var array<string, int> */
-    private array $string_ids = [];
+    /**
+     * String => its index in $strings, null once dropped (see dropIndexes())
+     *
+     * @var ?array<string, int>
+     */
+    private ?array $string_ids = [];
 
-    /** @var array<string, int> */
-    private array $file_ids = [];
+    /** @var ?array<string, int> */
+    private ?array $file_ids = [];
 
     /**
      * @param list<string> $strings
@@ -101,10 +105,23 @@ final class NodeTable
     }
 
     /**
+     * Drops the indexes only encoding reads: a taint resolution only decodes. Encoding builds them again.
+     *
+     * @psalm-external-mutation-free
+     */
+    public function dropIndexes(): void
+    {
+        $this->string_ids = null;
+        $this->file_ids = null;
+    }
+
+    /**
      * @psalm-external-mutation-free
      */
     private function intern(string $string): int
     {
+        /** @var array<string, int> */
+        $this->string_ids ??= array_flip($this->strings);
         $index = $this->string_ids[$string] ?? null;
 
         if ($index === null) {
@@ -121,6 +138,8 @@ final class NodeTable
      */
     private function internFile(string $file_path, string $file_name): int
     {
+        /** @var array<string, int> */
+        $this->file_ids ??= array_flip($this->file_paths);
         $index = $this->file_ids[$file_path] ?? null;
 
         if ($index === null) {
