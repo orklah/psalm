@@ -32,7 +32,10 @@ final class AnalyzerTask implements Task
         $pa = ProjectAnalyzer::getInstance();
 
         try {
-            return Analyzer::analysisWorker($pa->getConfig(), $pa->progress, $this->file);
+            $r = Analyzer::analysisWorker($pa->getConfig(), $pa->progress, $this->file);
+            \Psalm\Internal\RssMarks::count('worker_files');
+
+            return $r;
         } catch (Throwable $e) {
             throw CrashContext::forParent($e);
         }

@@ -24,7 +24,15 @@ final class InitAnalyzerTask implements Task
     {
         \Psalm\Internal\RssMarks::mark('worker_analysis_start');
         Perf\Collector::workerStart('analysis');
-        self::reset(ProjectAnalyzer::getInstance()->getCodebase());
+        $codebase = ProjectAnalyzer::getInstance()->getCodebase();
+        self::reset($codebase);
+        \Psalm\Internal\RssMarks::mark('worker_after_reset');
+        if (\Psalm\Internal\RssMarks::enabled('TOUCH')) {
+            $n = \Psalm\Internal\RssMarks::touch(\Psalm\Internal\Provider\ClassLikeStorageProvider::getAll());
+            \Psalm\Internal\RssMarks::mark('worker_after_touch_classlikes', $n);
+            $n = \Psalm\Internal\RssMarks::touch(\Psalm\Internal\Provider\FileStorageProvider::getAll());
+            \Psalm\Internal\RssMarks::mark('worker_after_touch_files', $n);
+        }
 
         return null;
     }
@@ -32,6 +40,14 @@ final class InitAnalyzerTask implements Task
     public static function reset(Codebase $codebase): void
     {
         $file_reference_provider = $codebase->file_reference_provider;
+        if (\Psalm\Internal\RssMarks::enabled('KEEP')) {
+            \Psalm\Internal\RssMarks::$kept[] = $codebase->taint_flow_graph;
+            \Psalm\Internal\RssMarks::$kept[] = (array) $codebase->code_use_graph;
+            \Psalm\Internal\RssMarks::$kept[] = $codebase->use_referencing_locations;
+            \Psalm\Internal\RssMarks::$kept[] = $file_reference_provider->getAllMethodDependencies();
+            \Psalm\Internal\RssMarks::$kept[] = $file_reference_provider->getAllMethodParamUses();
+            \Psalm\Internal\RssMarks::$kept[] = $file_reference_provider->getAllReferencesToMixedMemberNames();
+        }
 
         if ($codebase->taint_flow_graph) {
             $codebase->taint_flow_graph = new TaintFlowGraph();

@@ -452,7 +452,9 @@ final class Analyzer
             Perf\Collector::poolStart('analysis', count($this->files_to_analyze));
             // a plugin may have added files since ProjectAnalyzer counted them
             Preloader::preload($this->progress);
+            \Psalm\Internal\RssMarks::mark('parent_before_fork');
             await($pool->runAll(new InitAnalyzerTask));
+            \Psalm\Internal\RssMarks::mark('parent_after_init');
             Perf\Collector::poolStep('init_us');
             $remaining = count($this->files_to_analyze);
             $merged = 0;
@@ -462,6 +464,7 @@ final class Analyzer
                     AnalyzerTask::class,
                     function (int $issues) use ($task_done_closure, $pool, &$remaining, &$merged): void {
                         $task_done_closure($issues);
+                        \Psalm\Internal\RssMarks::count('parent_files');
 
                         // run() returns only once every worker is merged, so the merge phase starts with the last
                         // file; workers merged before it are not part of it
