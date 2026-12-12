@@ -1830,12 +1830,97 @@ final class TaintFlowGraph extends DataFlowGraph
         Perf\Collector::step('taint.prepare.despecialize');
         $this->despecializeImpureCalls($codebase);
 
+        if (\Psalm\Internal\TaintPrepStats::enabled()) {
+            $n_edges = 0;
+            $n_single = 0;
+            $spec_ids = [];
+            foreach ($this->forward_edges as $from_id => $destinations) {
+                $n_edges += count($destinations);
+                if (count($destinations) === 1) {
+                    $n_single++;
+                }
+                if (str_contains($from_id, self::SPECIALIZATION_SEPARATOR)) {
+                    $spec_ids[$from_id] = true;
+                }
+                foreach ($destinations as $to_id => $_) {
+                    if (str_contains($to_id, self::SPECIALIZATION_SEPARATOR)) {
+                        $spec_ids[$to_id] = true;
+                    }
+                }
+            }
+            $n_spec_nodes = 0;
+            $n_nonprefix = 0;
+            foreach ($this->nodes as $id => $row) {
+                $u = $this->table->getUnspecializedId($id, $row);
+                if ($u !== null) {
+                    $n_spec_nodes++;
+                    $spec_ids[$id] = true;
+                    if (!str_starts_with($id, $u . self::SPECIALIZATION_SEPARATOR)) {
+                        $n_nonprefix++;
+                    }
+                }
+            }
+            \Psalm\Internal\TaintPrepStats::record('graph', [
+                'from_nodes' => count($this->forward_edges),
+                'edges' => $n_edges,
+                'single_dest_from' => $n_single,
+                'nodes' => count($this->nodes),
+                'sources' => count($this->sources),
+                'sinks' => count($this->sinks),
+                'specialized_ids' => count($spec_ids),
+                'specialized_nodes' => $n_spec_nodes,
+                'nonprefix_specialized' => $n_nonprefix,
+                'specializations' => count($this->specializations),
+                'sends' => count($this->generator_sends),
+                'sent_nodes' => count($this->generator_sent_nodes),
+                'comparison_paths' => count($this->comparison_paths),
+                'hashes' => count($this->hashes),
+            ]);
+            unset($spec_ids);
+        }
+
         if ($this->generator_sends) {
             Perf\Collector::step('taint.prepare.reverse_edges');
+            \Psalm\Internal\TaintPrepStats::record('before_reverse');
             $reverse = $this->getReverseEdges();
+            if (\Psalm\Internal\TaintPrepStats::enabled()) {
+                $n_rev = 0;
+                foreach ($reverse as $o) {
+                    $n_rev += count($o);
+                }
+                \Psalm\Internal\TaintPrepStats::record('reverse', ['keys' => count($reverse), 'entries' => $n_rev]);
+                $reaching = $this->getNodesReachingGeneratorSentNodes($reverse);
+                $r_keys = 0;
+                $r_entries = 0;
+                $r_entries_from_reaching = 0;
+                $r_spec_keys = 0;
+                foreach ($reaching as $id => $_) {
+                    if (isset($reverse[$id])) {
+                        $r_keys++;
+                        $r_entries += count($reverse[$id]);
+                        foreach ($reverse[$id] as $from_id => $_2) {
+                            if (isset($reaching[$from_id])) {
+                                $r_entries_from_reaching++;
+                            }
+                        }
+                    }
+                    if (str_contains($id, self::SPECIALIZATION_SEPARATOR)) {
+                        $r_spec_keys++;
+                    }
+                }
+                \Psalm\Internal\TaintPrepStats::record('reaching', [
+                    'reaching' => count($reaching),
+                    'reaching_specialized' => $r_spec_keys,
+                    'reverse_keys_in_reaching' => $r_keys,
+                    'reverse_entries_in_reaching' => $r_entries,
+                    'reverse_entries_both_in_reaching' => $r_entries_from_reaching,
+                ]);
+                unset($reaching);
+            }
             Perf\Collector::step('taint.prepare.generator_sends');
             $this->linkGeneratorSends($reverse);
             unset($reverse);
+            \Psalm\Internal\TaintPrepStats::record('after_generator_sends');
         }
 
         $this->connectTimingComparisons($codebase->getInputTaints());
@@ -1914,7 +1999,9 @@ final class TaintFlowGraph extends DataFlowGraph
     private function connectTimingComparisons(int $input_taints): void
     {
         Perf\Collector::step('taint.prepare.secrets_reach');
+        \Psalm\Internal\TaintPrepStats::record('before_secrets_reach');
         $reached = $this->getNodesSecretsMayReach();
+        \Psalm\Internal\TaintPrepStats::record('secrets_reach', ['reached' => count($reached)]);
 
         // in the same order whichever order the analysis of the files added them in
         ksort($this->comparison_paths);
@@ -1947,11 +2034,15 @@ final class TaintFlowGraph extends DataFlowGraph
         $compared_hashes = $operands_of_nodes === [] ? [] : $this->followSecrets($operands_of_nodes);
 
         Perf\Collector::step('taint.prepare.incoming_paths');
+        \Psalm\Internal\TaintPrepStats::record('follow_secrets', ['compared_hashes' => count($compared_hashes),
+            'operands_of_nodes' => count($operands_of_nodes), 'compared_secrets' => count($this->compared_secrets)]);
         $incoming = $compared_hashes !== [] && $this->hasETags() ? $this->getIncomingPaths() : null;
+        \Psalm\Internal\TaintPrepStats::record('incoming', ['incoming' => $incoming === null ? -1 : count($incoming)]);
 
         // the paths only secrets take were followed above
         Perf\Collector::step('taint.prepare.secret_paths');
         $this->removePathsOfSecrets($reached);
+        \Psalm\Internal\TaintPrepStats::record('secret_paths', ['from_nodes' => count($this->forward_edges)]);
         Perf\Collector::step('taint.prepare.timing_sinks');
 
         foreach ($compared_hashes as [$operand, $hash]) {
@@ -1999,6 +2090,7 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
+        \Psalm\Internal\TaintPrepStats::record('timing_sinks', ['timing_sinks' => count($timing_sinks)]);
         $this->timing_sinks = $timing_sinks;
         $this->comparison_paths = $this->hashes = [];
     }
@@ -2555,7 +2647,12 @@ final class TaintFlowGraph extends DataFlowGraph
         // the graphs of the forked workers are merged in any order: keep the edges added the same
         ksort($this->generator_sends);
 
+        \Psalm\Internal\TaintPrepStats::record('lgs_start');
         $reaching = $this->getNodesReachingGeneratorSentNodes($reverse);
+        \Psalm\Internal\TaintPrepStats::record('lgs_reaching', ['reaching' => count($reaching)]);
+        $st = ['send_iters' => 0, 'pops' => 0, 'skipped_pops' => 0, 'origin_builds' => 0, 'origin_iters' => 0,
+            'pushes' => 0, 'links' => 0, 'new_preds' => 0, 'requeues' => 0, 'visited_states' => 0, 'max_visited' => 0,
+            'searched_total' => 0, 'receiver_hits' => 0];
 
         // the nodes of what generators receive: the only ones a link gives a new predecessor
         $receivers = [];
@@ -2587,6 +2684,10 @@ final class TaintFlowGraph extends DataFlowGraph
 
         for ($send_index = 0; $send_index < count($send_ids); $send_index++) {
             $send_id = $send_ids[$send_index];
+            $st['send_iters']++;
+            if (isset($stats_visited)) {
+                $st['visited_states'] += $stats_visited;
+            }
             unset($queued_sends[$send_id]);
             $generator_ids = $this->generator_sends[$send_id];
             ksort($generator_ids);
@@ -2626,8 +2727,10 @@ final class TaintFlowGraph extends DataFlowGraph
                     break;
                 }
 
+                $st['pops']++;
                 if ($stack !== 0 && isset($visited[$id][0])) {
                     // reached with the empty stack since
+                    $st['skipped_pops']++;
                     continue;
                 }
 
@@ -2640,6 +2743,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 if (isset($this->generator_sent_nodes[$unspecialized_id])) {
+                    $st['links']++;
                     $new_predecessors = $this->linkGeneratorSend(
                         $reverse,
                         $send_node,
@@ -2657,6 +2761,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     }
 
                     foreach ($new_predecessors as $linked_id => $from_id) {
+                        $st['new_preds']++;
                         // reached from $linked_id with any of its call stacks: any call matches
                         if (isset($searched[$linked_id]) && !isset($visited[$from_id][0])) {
                             $visited[$from_id][0] = true;
@@ -2671,6 +2776,7 @@ final class TaintFlowGraph extends DataFlowGraph
                             ) {
                                 $send_ids[] = $other_send_id;
                                 $queued_sends[$other_send_id] = true;
+                                $st['requeues']++;
                             }
                         }
                     }
@@ -2679,6 +2785,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 if (!isset($origins[$id])) {
+                    $st['origin_builds']++;
                     $origins[$id] = [];
                     $call_prefix = $specialization_key === null ? $id . self::SPECIALIZATION_SEPARATOR : null;
 
@@ -2699,6 +2806,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 foreach ($origins[$id] as $from_id => $left_call) {
+                    $st['origin_iters']++;
                     $from_stack = $stack;
 
                     if ($specialization_key !== null && $from_id === $unspecialized_id) {
@@ -2739,6 +2847,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
                     $visited[$from_id][$from_stack] = true;
                     $stacks_per_node[$from_id] = ($stacks_per_node[$from_id] ?? 0) + 1;
+                    $st['pushes']++;
 
                     if ($from_stack === 0) {
                         $empty_stack_queue[] = [$from_id, 0];
@@ -2747,7 +2856,22 @@ final class TaintFlowGraph extends DataFlowGraph
                     }
                 }
             }
+            $st['searched_total'] += count($searched);
+            $st['max_visited'] = max($st['max_visited'], count($visited));
+            $st['receiver_hits'] += count($searched_receivers[$send_id]);
         }
+        $n_origin_entries = 0;
+        foreach ($origins as $o) {
+            $n_origin_entries += count($o);
+        }
+        \Psalm\Internal\TaintPrepStats::record('lgs_end', $st + [
+            'origins' => count($origins),
+            'origin_entries' => $n_origin_entries,
+            'split' => count($split),
+            'stacks' => count($stack_keys),
+            'sends_distinct' => count($this->generator_sends),
+            'searched_receivers_entries' => array_sum(array_map('count', $searched_receivers)),
+        ]);
     }
 
     /**
