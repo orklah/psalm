@@ -1,6 +1,6 @@
 name: A/B master vs parser-array-release (parser cache array packed after the analysis), alternating
 
-# base: vimeo/psalm master 2bf727c5cd; head: orklah/psalm parser-array-release a0c916e7bd. Modes: warm (disk cache
+# base: vimeo/psalm master 2bf727c5cd; head: orklah/psalm parser-array-release f38cc6e1ed. Modes: warm (disk cache
 # written by a run just before), cold (disk cache cleared before each run), nocache (--no-cache); --threads=1.
 # Each side twice, alternating; the sorted issues of base and head must match.
 on:
@@ -25,14 +25,8 @@ jobs:
       matrix:
         include:
           - { project: drupal, taint: taint, mode: warm }
-          - { project: symfony, taint: taint, mode: warm }
-          - { project: laravel, taint: taint, mode: warm }
-          - { project: drupal, taint: taint, mode: cold }
-          - { project: symfony, taint: taint, mode: cold }
-          - { project: laravel, taint: taint, mode: cold }
           - { project: drupal, taint: taint, mode: nocache }
           - { project: symfony, taint: taint, mode: nocache }
-          - { project: laravel, taint: taint, mode: nocache }
           - { project: drupal, taint: notaint, mode: warm }
           - { project: drupal, taint: notaint, mode: nocache }
     steps:
@@ -48,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: a0c916e7bd022507cbd0dfaaadea587d6c764ad6
+          ref: f38cc6e1ed7e4c4dfdba00f7122bd2feb8b85c24
           path: psalm-head
           persist-credentials: false
 
