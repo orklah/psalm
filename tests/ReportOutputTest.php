@@ -15,9 +15,11 @@ use Psalm\Internal\Provider\Providers;
 use Psalm\Issue\PluginIssue;
 use Psalm\IssueBuffer;
 use Psalm\Report;
+use Psalm\Report\CheckstyleReport;
 use Psalm\Report\ConsoleReport;
 use Psalm\Report\JsonReport;
 use Psalm\Report\ReportOptions;
+use Psalm\Report\SarifReport;
 use Psalm\Tests\Internal\Provider\FakeParserCacheProvider;
 use UnexpectedValueException;
 
@@ -469,7 +471,10 @@ final class ReportOutputTest extends TestCase
         );
     }
 
-    /** The console report comes in one part per issue, the others in one part: together they make create() */
+    /**
+     * The console, JSON and SARIF reports come one issue at a time, the others in one part: together they make
+     * create()
+     */
     public function testReportPartsMakeUpWhatItCreates(): void
     {
         $this->analyzeFileForReport();
@@ -477,10 +482,17 @@ final class ReportOutputTest extends TestCase
         $issues_data = array_merge(...array_values(IssueBuffer::getIssuesData()));
         $report_options = new ReportOptions();
         $report_options->use_color = false;
+        $pretty_options = clone $report_options;
+        $pretty_options->pretty = true;
 
         foreach ([
             [new ConsoleReport($issues_data, [], $report_options), count($issues_data)],
-            [new JsonReport($issues_data, [], $report_options), 1],
+            // the opening bracket goes with the first issue, then the closing one and the line break
+            [new JsonReport($issues_data, [], $report_options), count($issues_data) + 2],
+            [new JsonReport($issues_data, [], $pretty_options), count($issues_data) + 2],
+            // what comes before the results, then as JSON
+            [new SarifReport($issues_data, [], $pretty_options), count($issues_data) + 3],
+            [new CheckstyleReport($issues_data, [], $report_options), 1],
         ] as [$report, $part_count]) {
             $parts = iterator_to_array($report->createParts(), false);
 

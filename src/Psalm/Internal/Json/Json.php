@@ -16,6 +16,8 @@ use function is_string;
 use function json_encode;
 use function json_last_error_msg;
 use function preg_replace_callback;
+use function str_repeat;
+use function str_replace;
 
 use const JSON_PRETTY_PRINT;
 use const JSON_UNESCAPED_SLASHES;
@@ -81,6 +83,33 @@ final class Json
         }
 
         return $result;
+    }
+
+    /**
+     * The encoding of a list in parts, one item at a time, for a list too long to encode as one string. $depth is how
+     * deeply the list is nested in the JSON around it, for the indentation of JSON_PRETTY_PRINT.
+     *
+     * @param iterable<array<array-key, mixed>> $items
+     * @return iterable<string>
+     * @psalm-pure
+     */
+    public static function encodeListParts(iterable $items, int $options, int $depth = 0): iterable
+    {
+        $pretty = ($options & JSON_PRETTY_PRINT) !== 0;
+        $item_indent = "\n" . str_repeat('    ', $depth + 1);
+        $separator = '[';
+
+        foreach ($items as $item) {
+            $json = self::encode($item, $options);
+            yield $separator . ($pretty ? $item_indent . str_replace("\n", $item_indent, $json) : $json);
+            $separator = ',';
+        }
+
+        if ($separator === '[') {
+            yield '[]';
+        } else {
+            yield ($pretty ? "\n" . str_repeat('    ', $depth) : '') . ']';
+        }
     }
 
     /**
