@@ -1,0 +1,91 @@
+name: Round 2 storage census (fields by origin, sharing, classes read)
+
+# orklah/psalm mem-r2-storages-diag (master ac75cc2075 + RssMarks + StorageCensus). --threads=1 --no-cache
+# --no-taint-analysis; census at the analysis start (after populate), then at the analysis end with the classes and
+# methods read during the analysis tracked.
+
+on:
+  push:
+    paths:
+      - .github/workflows/mem-r2-storages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, laravel, wordpress, symfony]
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-r2-storages-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          for at in start end; do
+            rc=0
+            (cd project && PSALM_STORAGE_CENSUS="$PWD/../out/census-$at.json" PSALM_STORAGE_CENSUS_AT=$at \
+              PSALM_RSS_MARKS="$PWD/../out/$at.marks" php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" \
+              -c psalm-perf.xml --no-progress --ignore-baseline --monochrome --threads=1 --no-cache \
+              --no-taint-analysis) > "out/$at.log" 2>&1 < /dev/null || rc=$?
+            echo "$NAME $at exit $rc"
+            tail -5 "out/$at.log"
+            jq -c '.marks' "out/census-$at.json" || true
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mem-r2-storages-${{ matrix.project }}
+          path: out
+          retention-days: 14
