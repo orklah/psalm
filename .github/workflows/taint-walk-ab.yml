@@ -2,7 +2,7 @@ name: A/B master vs taint resolution memory candidates (taint-oa-memo-flat, tain
 
 # base: vimeo/psalm master 905ee8074a; heads: orklah/psalm branches. --threads=1, taint on, --no-cache.
 # Each side runs twice, alternating on one runner; the whole output (traces included, timings removed) of every head
-# must equal the base's.
+# must equal the base's: the JSON report, taint traces included.
 
 on:
   push:
@@ -106,7 +106,7 @@ jobs:
             (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
               php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
               --no-cache --no-progress --ignore-baseline --threads=1 --output-format=console --monochrome \
-              --memory-limit=14G --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+              --memory-limit=14G --report="../out/$side-$i.report.json" --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
             rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
             line=$(jq -r --arg n "$NAME $side-$i exit $rc" --arg rss "$rss" '
               ([.stages[] | select(.name | test("taint"))]) as $t
@@ -115,7 +115,8 @@ jobs:
                 + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side-$i exit $rc missing")
             echo "$line issues=$(grep -a -c '^ERROR' "out/$side-$i.log")"
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
-            grep -a -v -E 'Checks took|seconds|memory|Psalm can automatically|^$' "out/$side-$i.log" > "out/$side-$i.cmp"
+            jq -S -c '.[]' "out/$side-$i.report.json" | sort > "out/$side-$i.cmp"
+            echo "traces: $(jq '[.[] | select(.taint_trace != null)] | length' "out/$side-$i.report.json")"
           done
           done
           for side in $SIDES; do
