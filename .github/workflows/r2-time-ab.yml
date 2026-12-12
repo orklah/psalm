@@ -1,0 +1,241 @@
+name: Round 2 time A/B (worker result chunks joined once) + generator sends counters + native serializer warm
+
+# Job ab: vimeo/psalm master 8826207b8e vs orklah/psalm pool-receive-join, --threads=4 --no-cache, sides alternating x3,
+# stage analysis.merge from --debug-performance, sorted issues compared.
+# Job diag: orklah/psalm time-diag (mem-r2-diag + linkGeneratorSends counters), t1 nocache taint, symfony + drupal.
+# Job native: drupal notaint warm t1, serializer igbinary vs default (native), zstd, alternating x2.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r2-time-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: taint }
+          - { project: drupal, taint: notaint }
+          - { project: symfony, taint: taint }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 8826207b8e87a8366a09a3c7cb2ceb87d21f669f
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: pool-receive-join
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm-base log --oneline -1; git -C psalm-head log --oneline -2
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=4)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          for i in 1 2 3; do
+          for side in base head; do
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+            line=$(jq -r --arg n "$NAME $TAINT $side-$i exit $rc" --arg rss "$rss" '
+              ([.stages[] | select(.name == "analysis.merge")]) as $m
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " merge_wall=\($m | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " merge_cpu=\($m | map(.cpu_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side-$i exit $rc missing")
+            echo "$line issues=$(grep -a -c '^ERROR' "out/$side-$i.log")" | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+          done
+          done
+          jq -r '.stages[] | "\(.name) wall=\(.wall_us / 1e6) cpu=\(.cpu_us / 1e6)"' out/base-1.profile.json
+          for i in 1 2 3; do
+            if cmp -s out/base-$i.issues out/head-$i.issues; then echo "RESULT run $i output identical"; else echo "RESULT run $i output DIFFERS"; diff out/base-$i.issues out/head-$i.issues | head -20; fi
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-time-ab-${{ matrix.project }}-${{ matrix.taint }}
+          path: |
+            out/*.profile.json
+            out/*.time
+          retention-days: 14
+
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [symfony, drupal]
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: time-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          (cd project && PSALM_RSS_MARKS="$PWD/../out/diag.marks" php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml \
+            --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1) > out/diag.log 2>&1 < /dev/null || true
+          jq -r 'select(.mark | test("^gs_|generator_sends|taint.prepare.specializations")) | "MARK \(.t) \(.mark) \(.extra)"' out/diag.marks
+
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: mem-r2-diag
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: drupal
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          for v in igb nat; do
+            case "$v" in
+              igb) a='serializer="igbinary" compressor="zstd"' ;;
+              nat) a='serializer="default" compressor="zstd"' ;;
+            esac
+            sed "s#^<psalm\$#<psalm cacheDirectory=\"/tmp/cache-$v\" $a#" project/psalm-perf.xml > "project/psalm-$v.xml"
+          done
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=1 --no-taint-analysis)
+          run() {
+            v=$1; tag=$2
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c "psalm-$v.xml" "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || true
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            st=$(php -r '$t0 = null; $a = null; $e = null; foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"];
+              if ($m["mark"] === "stage:analysis.files") { $a ??= $m["t"]; } $e = $m["t"]; }
+              printf("to_analysis=%.2fs analysis_to_end=%.2fs", ($a ?? $e) - $t0, $e - ($a ?? $e));' "out/$tag.marks")
+            echo "RESULT $tag wall=$wall $st max_rss=${rss}MB issues=$(grep -a -c '^ERROR' "out/$tag.log") cache=$(du -sm "/tmp/cache-$v" | cut -f1)MB" | tee -a "$GITHUB_STEP_SUMMARY"
+            head -3 "out/$tag.log"
+          }
+          for v in igb nat; do run "$v" "fill-$v"; done
+          for i in 1 2; do
+            for v in igb nat; do run "$v" "warm$i-$v"; done
+          done
