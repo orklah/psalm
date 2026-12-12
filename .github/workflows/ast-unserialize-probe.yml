@@ -23,9 +23,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: drupal, ext: "" }
-          - { project: wordpress, ext: "" }
           - { project: drupal, ext: "igbinary" }
+          - { project: wordpress, ext: "igbinary" }
+          - { project: drupal, ext: ":igbinary" }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -76,5 +76,5 @@ jobs:
       - name: Probe
         run: |
           php -m | grep -i 'igbinary\|zstd' || true
-          php -d memory_limit=-1 tools/snippets/ast-unserialize-probe.php psalm-head project 1500
+          php -d memory_limit=-1 tools/snippets/ast-unserialize-probe2.php psalm-head project 1500
 
