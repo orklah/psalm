@@ -29,6 +29,7 @@ final class ShutdownAnalyzerTask implements Task
     #[Override]
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
+        \Psalm\Internal\RssMarks::mark('worker_analysis_end');
         $project_analyzer = ProjectAnalyzer::getInstance();
         $project_analyzer->progress->debug('Gathering data for forked process'."\n");
 

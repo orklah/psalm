@@ -29,6 +29,7 @@ final class ShutdownScannerTask implements Task
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
         $project_analyzer = ProjectAnalyzer::getInstance();
+        \Psalm\Internal\RssMarks::mark('worker_scan_end');
         $project_analyzer->progress->debug('Collecting data from forked scanner process' . PHP_EOL);
 
         $project_analyzer = ProjectAnalyzer::getInstance();
