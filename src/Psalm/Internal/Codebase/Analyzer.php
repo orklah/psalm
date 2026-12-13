@@ -457,7 +457,7 @@ final class Analyzer
             $merged = 0;
             try {
                 $pool->run(
-                    $this->files_to_analyze,
+                    $this->getFilesInPoolOrder($pool_size),
                     AnalyzerTask::class,
                     function (int $issues) use ($task_done_closure, $pool, &$remaining, &$merged): void {
                         $task_done_closure($issues);
@@ -662,6 +662,49 @@ final class Analyzer
             0,
             $crash,
         );
+    }
+
+    /**
+     * The order in which the analysis pool receives the files: the 2 × $pool_size files with the most complex
+     * function first, so that none of them is picked up last and becomes the tail of the phase, then the rest in
+     * path order. Analysis without a pool keeps path order.
+     *
+     * @return array<string, string>
+     */
+    public function getFilesInPoolOrder(int $pool_size): array
+    {
+        // diagnostic knob (r3 threads-order): PSALM_ORDER=path|pr|pr-all|size|size-all|times|times-top
+        $variant = (string) \getenv('PSALM_ORDER');
+        $count = \str_ends_with($variant, '-all') ? count($this->files_to_analyze) : 2 * $pool_size;
+        if ($variant === 'times' || $variant === 'times-top') {
+            /** @var array<string, int> $times */
+            $times = (array) \json_decode((string) \file_get_contents((string) \getenv('PSALM_ORDER_TIMES')), true);
+            $order = AnalysisOrder::mostExpensiveFirst(
+                $this->files_to_analyze,
+                $variant === 'times' ? count($this->files_to_analyze) : $count,
+                fn(string $file_path): int => (int) ($times[$this->config->shortenFileName($file_path)] ?? 0),
+            );
+        } elseif (\str_starts_with($variant, 'size')) {
+            $order = AnalysisOrder::mostExpensiveFirst(
+                $this->files_to_analyze,
+                $count,
+                static fn(string $file_path): int => (int) \filesize($file_path),
+            );
+        } elseif (\str_starts_with($variant, 'pr')) {
+            $order = AnalysisOrder::mostExpensiveFirst(
+                $this->files_to_analyze,
+                $count,
+                fn(string $file_path): int => $this->file_storage_provider->has($file_path)
+                    ? $this->file_storage_provider->get($file_path)->max_function_branches
+                    : 0,
+            );
+        } else {
+            $order = $this->files_to_analyze;
+        }
+        if (\getenv('PSALM_ORDER_DUMP')) {
+            \file_put_contents((string) \getenv('PSALM_ORDER_DUMP'), \implode("\n", \array_keys($order)) . "\n");
+        }
+        return $order;
     }
 
     public function loadCachedResults(ProjectAnalyzer $project_analyzer): void
