@@ -1,4 +1,4 @@
-name: Round 3 trait sharing A/B, master 064b812b49 vs orklah/r3-trait-sharing (PSALM_TRAIT_SHARE=share)
+name: Round 3 trait sharing A/B, run 2, master 064b812b49 vs orklah/r3-trait-sharing 12c3db62b4 (PSALM_TRAIT_SHARE=share)
 
 # Same runner per job, ABBA x2 (4 runs per side), --no-cache, corpus config. cpu = user + sys, wall; peak RSS.
 # Sorted issue output and sorted JSON reports (taint traces included) of every run compared with base-1.
@@ -19,7 +19,7 @@ defaults:
 
 env:
   BASE_SHA: 064b812b49604d530b0d13a9aac0229bceb035ae
-  HEAD_SHA: 085c714d9e6b3bae731e1a82c8f73b0fb34fec0c
+  HEAD_SHA: 12c3db62b40820760d62c250f93512fd6c5c7351
 
 jobs:
   run:
@@ -100,6 +100,7 @@ jobs:
           TAINT: ${{ matrix.taint }}
           THREADS: ${{ matrix.threads }}
         run: |
+          set +e +o pipefail
           mkdir -p out
           mapfile -t ini < php-flags.txt
           flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
@@ -117,18 +118,21 @@ jobs:
             wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$n-$side.time")"
             rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$n-$side.time")"
             grep -a -A3 '^ERROR\|^INFO' "out/$n-$side.log" | sort > "out/$n-$side.issues"
-            jq -S 'sort_by(.file_path, .line_from, .column_from, .type, .message, (.taint_trace | tostring))' "out/$n-$side.json" > "out/$n-$side.sorted.json" || true
+            sed 's#psalm-head/#psalm-base/#g' "out/$n-$side.json" | jq -S 'sort_by(.file_path, .line_from, .column_from, .type, .message, (.taint_trace | tostring))' > "out/$n-$side.sorted.json"
             grep -a 'infer types\|issues\|No errors' "out/$n-$side.log" | tail -3 > "out/$n-$side.summary"
             echo "RESULT $NAME $TAINT t$THREADS run=$n side=$side exit=$rc cpu=$cpu wall=$wall rss=${rss}MB issues=$(grep -a -c '^ERROR\|^INFO' "out/$n-$side.log")" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-          for n in 2 3 4 5 6 7 8 9; do
-            for kind in issues sorted.json summary; do
-              f=$(ls out/$n-*.$kind)
-              if cmp -s out/1-base.$kind "$f"; then echo "SAME $f"; else echo "DIFF $f"; diff out/1-base.$kind "$f" | head -60; fi
-            done
+          # a share or verify run is SAME if it equals some base run (master itself is nondeterministic at t4)
+          for f in out/*-share.* out/*-verify.*; do
+            case "$f" in *.issues|*.sorted.json|*.summary) ;; *) continue ;; esac
+            kind="${f#out/*-*.}"; same=
+            for b in out/*-base.$kind; do if cmp -s "$b" "$f"; then same=$b; break; fi; done
+            if [ -n "$same" ]; then echo "SAME $f ($same)"; else echo "DIFF $f"; diff out/1-base.$kind "$f" | head -80; fi
           done
+          for f in out/*-base.issues; do cmp -s out/1-base.issues "$f" || echo "BASE-NONDET $f"; done
           for f in out/*.share.jsonl; do echo "== $f"; grep -c mismatch "$f" || true; grep stats "$f" | head -8; done
-          grep -h mismatch out/9-verify.share.jsonl | head -30 | cut -c1-2500 || true
+          grep -h mismatch out/9-verify.share.jsonl | head -30 | cut -c1-3000
+          true
 
       - name: Upload
         if: always()
