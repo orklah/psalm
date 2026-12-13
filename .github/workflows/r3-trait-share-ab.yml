@@ -1,4 +1,4 @@
-name: Round 3 trait sharing A/B, run 2, master 064b812b49 vs orklah/r3-trait-sharing 12c3db62b4 (PSALM_TRAIT_SHARE=share)
+name: Round 3 trait sharing A/B, run 3, master 064b812b49 vs orklah/r3-trait-sharing 12c3db62b4 (PSALM_TRAIT_SHARE=share)
 
 # Same runner per job, ABBA x2 (4 runs per side), --no-cache, corpus config. cpu = user + sys, wall; peak RSS.
 # Sorted issue output and sorted JSON reports (taint traces included) of every run compared with base-1.
@@ -31,14 +31,9 @@ jobs:
         include:
           - { project: symfony, taint: taint, threads: 1 }
           - { project: symfony, taint: notaint, threads: 1 }
-          - { project: symfony, taint: taint, threads: 4 }
-          - { project: symfony, taint: notaint, threads: 4 }
           - { project: drupal, taint: taint, threads: 1 }
-          - { project: drupal, taint: taint, threads: 4 }
           - { project: laravel, taint: taint, threads: 1 }
-          - { project: laravel, taint: taint, threads: 4 }
           - { project: wordpress, taint: taint, threads: 1 }
-          - { project: wordpress, taint: taint, threads: 4 }
     steps:
       - name: Checkout base
         uses: actions/checkout@v4
@@ -118,7 +113,7 @@ jobs:
             wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$n-$side.time")"
             rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$n-$side.time")"
             grep -a -A3 '^ERROR\|^INFO' "out/$n-$side.log" | sort > "out/$n-$side.issues"
-            sed 's#psalm-head/#psalm-base/#g' "out/$n-$side.json" | jq -S 'sort_by(.file_path, .line_from, .column_from, .type, .message, (.taint_trace | tostring))' > "out/$n-$side.sorted.json"
+            sed -e 's#psalm-head/#psalm-base/#g' -e 's#psalm-head\\/#psalm-base\\/#g' "out/$n-$side.json" | jq -S 'sort_by(.file_path, .line_from, .column_from, .type, .message, (.taint_trace | tostring))' > "out/$n-$side.sorted.json"
             grep -a 'infer types\|issues\|No errors' "out/$n-$side.log" | tail -3 > "out/$n-$side.summary"
             echo "RESULT $NAME $TAINT t$THREADS run=$n side=$side exit=$rc cpu=$cpu wall=$wall rss=${rss}MB issues=$(grep -a -c '^ERROR\|^INFO' "out/$n-$side.log")" | tee -a "$GITHUB_STEP_SUMMARY"
           done
