@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [drupal, psl, trivial]
+        project: [trivial]
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -110,7 +110,7 @@ jobs:
                 if ($m["mark"] === "stage:analysis.files") { $a ??= $m["t"]; }
                 if (preg_match("/^(share:types_us|libstubs:)/", $m["mark"])) { $o[$m["mark"]] = ($o[$m["mark"]] ?? 0) + $m["extra"]; } }
               printf("to_analysis=%.3f", $a - $t0); foreach ($o as $k => $v) printf(" %s=%d", $k, $v);' "out/$tag.marks")
-            md5=$(grep -a '^ERROR' "out/$tag.log" | sort | md5sum | cut -c1-8)
+            md5=$( (grep -a '^ERROR' "out/$tag.log" || true) | sort | md5sum | cut -c1-8)
             echo "RESULT $NAME $mode $side exit=$rc wall=$wall cpu=$(echo "$user + $sys" | bc) rss=${rss}MB $marks issues=$(grep -a -c '^ERROR' "out/$tag.log") md5=$md5" | tee -a out/results.txt "$GITHUB_STEP_SUMMARY"
           }
           rm -rf /tmp/psalm-cache
