@@ -1,0 +1,55 @@
+name: r3 prefetch PoolTest (test-only efee1a4bae must fail the new case, head 14b44c3ba4 passes PoolTest)
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-prefetch-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ref: efee1a4bae152a80569adc802b92a50e55540137, filter: "testAWorkerIsSentItsNextFileWhileItRunsTheCurrentOneAndRunsThemInTurn$" }
+          - { ref: 14b44c3ba40cbb632f559d1b525fcb39a7146801, filter: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+      - name: Test
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: |
+          cd psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
+          rc=0
+          if [ -n "$FILTER" ]; then
+            php -d memory_limit=-1 vendor/bin/phpunit tests/Internal/Fork/PoolTest.php --filter "$FILTER" || rc=$?
+          else
+            php -d memory_limit=-1 vendor/bin/phpunit tests/Internal/Fork/PoolTest.php || rc=$?
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              php -d memory_limit=-1 vendor/bin/phpunit tests/Internal/Fork/PoolTest.php --filter 'testAWorkerIsSentItsNextFileWhileItRunsTheCurrentOneAndRunsThemInTurn$' > /dev/null || { echo "RESULT repeat $i failed"; rc=1; }
+            done
+          fi
+          echo "RESULT ${{ matrix.ref }} exit $rc"

@@ -1,0 +1,122 @@
+name: r3 A/B pool prefetch (master 248c96bf37 vs r3-pool-prefetch 14b44c3ba4, --threads=4)
+
+# Round 3, lead threads-order: a worker is sent its next file while it runs the current one. Same runner, ABBA x2.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-prefetch-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 248c96bf37a4813a71f54ce8dff4617a51f20dec
+  HEAD_REF: 14b44c3ba40cbb632f559d1b525fcb39a7146801
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: drupal, projects: "drupal", modes: "nocache warm" }
+          - { name: symfony, projects: "symfony", modes: "nocache" }
+          - { name: laravel-wordpress, projects: "laravel wordpress", modes: "nocache" }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Checkout snippets
+        uses: actions/checkout@v4
+        with:
+          path: profile
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          nproc
+          for side in base head; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          for NAME in $PROJECTS; do
+            repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+            ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+            tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+            before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+            after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+            mkdir "p-$NAME"
+            git -C "p-$NAME" init -q
+            git -C "p-$NAME" remote add origin "$repo"
+            git -C "p-$NAME" fetch -q --depth 1 origin "$ref"
+            git -C "p-$NAME" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            if [ -n "$before" ]; then (cd "p-$NAME" && bash -c "$before"); fi
+            (cd "p-$NAME" && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd "p-$NAME" && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > "p-$NAME/psalm-perf.xml"
+            if [ -n "$after" ]; then (cd "p-$NAME" && bash -c "$after"); fi
+          done
+
+      - name: Analyse
+        env:
+          PROJECTS: ${{ matrix.projects }}
+          MODES: ${{ matrix.modes }}
+        run: |
+          for NAME in $PROJECTS; do
+            for MODE in $MODES; do
+              i=0
+              for side in base head head base base head head base; do
+                i=$((i + 1))
+                if [ "$MODE" = warm ]; then
+                  (cd "p-$NAME" && php ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+                  (cd "p-$NAME" && php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --no-taint-analysis --threads=4 > /dev/null 2>&1 < /dev/null || true)
+                fi
+                bash profile/snippets/r3-threads-run.sh "$PWD/psalm-$side" "p-$NAME" notaint "$MODE" 4 "$NAME-$MODE-$side-t4-$i"
+              done
+            done
+          done 2>&1 | tee results.txt
+          for f in out/*.issues; do echo "$(md5sum < "$f" | cut -c1-8) $(basename "$f" .issues)"; done | sort > out/md5.txt
+          cat out/md5.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-prefetch-ab-${{ matrix.name }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*.issues
+            out/md5.txt
+            results.txt
+          retention-days: 14
