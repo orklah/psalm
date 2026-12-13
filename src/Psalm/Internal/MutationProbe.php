@@ -20,6 +20,8 @@ final class MutationProbe
     private static array $seen = ['k1' => [], 'k2' => [], 'k3' => [], 'k4' => [], 'k5' => []];
     private static array $stack = [];
     private static int $hit_depth = 0;
+    private static array $diffs = [];
+    private static array $seen_self = [];
     public static array $pass = ['calls' => 0, 'skipped_first' => 0, 'full' => 0, 'ns' => 0, 'classes' => []];
 
     public static function on(): bool
@@ -114,6 +116,9 @@ final class MutationProbe
         foreach (['k1' => $out, 'k2' => $out, 'k3' => $out, 'k4' => $out_n, 'k5' => $out_d] as $n => $o) {
             if ($hits[$n] !== null) {
                 $row[$n . '_hits'] = ($row[$n . '_hits'] ?? 0) + 1;
+                if ($hits[$n] !== $o && $n === 'k4' && count(self::$diffs) < 40) {
+                    self::$diffs[] = ['key' => $k4, 'self' => $self, 'prev_self' => self::$seen_self[$k4] ?? '', 'prev' => $hits[$n], 'now' => $o];
+                }
                 if ($hits[$n] === $o) {
                     $row[$n . '_same'] = ($row[$n . '_same'] ?? 0) + 1;
                     if (!$outer_hit || $n !== 'k3') {
@@ -129,6 +134,7 @@ final class MutationProbe
         self::$seen['k2'][$k2] = $out;
         self::$seen['k3'][$k3] = $out;
         self::$seen['k4'][$k4] = $out_n;
+        self::$seen_self[$k4] = $self;
         self::$seen['k5'][$k5] = $out_d;
         $m = &self::$c['methods'][$k1];
         $m ??= ['calls' => 0, 'ns' => 0];
@@ -148,6 +154,7 @@ final class MutationProbe
             'pass' => self::$pass,
             'distinct' => array_map('count', self::$seen),
             'top_methods' => array_slice($methods, 0, 40, true),
+            'diffs' => self::$diffs,
         ];
         $data['pass']['classes'] = count(self::$pass['classes']);
         file_put_contents($out, json_encode($data, JSON_PRETTY_PRINT));
