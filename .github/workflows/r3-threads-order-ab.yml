@@ -1,0 +1,114 @@
+name: r3 threads-order A/B of analysis orders (r3-order-diag 4c9922b935, --threads=4)
+
+# Round 3, lead threads-order: order of the files handed to the analysis workers (PSALM_ORDER on r3-order-diag = master
+# 248c96bf37 + #12553): path (master), pr (#12553: 2N files with the most branches first), size-all (all files by size,
+# largest first), times (all files by the wall time of the first path run of the job). --threads=4, 4 rounds ABCD DCBA.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-threads-order-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 4c9922b93510ade4efbb3ba49a51d42b1a62068b
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: symfony, projects: "symfony", taints: "notaint", modes: "nocache" }
+          - { name: small, projects: "laravel php-parser doctrine-orm", taints: "notaint", modes: "nocache" }
+          - { name: drupal-wordpress, projects: "drupal wordpress", taints: "notaint", modes: "nocache" }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout snippets
+        uses: actions/checkout@v4
+        with:
+          path: profile
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          nproc
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          for NAME in $PROJECTS; do
+            repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+            ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+            tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+            before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+            after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+            mkdir "p-$NAME"
+            git -C "p-$NAME" init -q
+            git -C "p-$NAME" remote add origin "$repo"
+            git -C "p-$NAME" fetch -q --depth 1 origin "$ref"
+            git -C "p-$NAME" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            if [ -n "$before" ]; then (cd "p-$NAME" && bash -c "$before"); fi
+            (cd "p-$NAME" && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd "p-$NAME" && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > "p-$NAME/psalm-perf.xml"
+            if [ -n "$after" ]; then (cd "p-$NAME" && bash -c "$after"); fi
+          done
+
+      - name: Analyse
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          run="bash profile/snippets/r3-threads-run.sh $PWD/psalm"
+          for NAME in $PROJECTS; do
+            PSALM_ORDER=path $run "p-$NAME" notaint nocache 4 "$NAME-times-src-t4-0"
+            jq "[.files[] | select(.op == \"analysis\") | {(.path): .wall_us}] | add" "out/$NAME-times-src-t4-0.profile.json" > "out/$NAME-times.json"
+            export PSALM_ORDER_TIMES="$PWD/out/$NAME-times.json"
+            i=0
+            for v in path pr size-all times times size-all pr path path pr size-all times times size-all pr path; do
+              i=$((i + 1))
+              PSALM_ORDER=$v PSALM_ORDER_DUMP="$PWD/out/$NAME-$v-$i.order" $run "p-$NAME" notaint nocache 4 "$NAME-$v-t4-$i"
+            done
+          done 2>&1 | tee results.txt
+          for f in out/*.issues; do echo "$(md5sum < "$f" | cut -c1-8) $(basename "$f" .issues)"; done | sort > out/md5.txt
+          cat out/md5.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-threads-order-ab-${{ matrix.name }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*.issues
+            out/md5.txt
+            out/*.json
+            out/*.order
+            results.txt
+          retention-days: 14
