@@ -49,7 +49,7 @@ jobs:
             sed -i '/addThrowToTries(.*context, null);/d' psalm/src/Psalm/Internal/Analyzer/Statements/Expression/Call/{Function,Method,Static}CallAnalyzer.php
             git -C psalm diff --stat
           fi
-          COMPOSER_ROOT_VERSION=7.x-dev composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
           COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
           cat > project/psalm-trace.xml <<'XML'
           <?xml version="1.0"?>
