@@ -1,0 +1,123 @@
+name: Round 3 A/B, memo of the constructor initialisation pass (master 248c96bf37 vs orklah ctor-mutation-memo)
+
+# Same runner per job, sides alternated ABBA (A B B A A B B A), --threads=1 --no-cache. cpu = user + system.
+# The sorted issue output of every run is compared with the first base run.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-ctor-memo-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_SHA: 248c96bf37a4813a71f54ce8dff4617a51f20dec
+  HEAD_SHA: b0eed9720cefa52788e0be80294499094ed086e7
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, order: "base head head base base head head base" }
+          - { project: symfony, taint: notaint, order: "base head head base base head head base" }
+          - { project: laravel, taint: notaint, order: "base head head base base head head base" }
+          - { project: drupal, taint: taint, order: "base head head base" }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_SHA }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_SHA }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          head -12 project/psalm-perf.xml
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          ORDER: ${{ matrix.order }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=1 --no-cache)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          n=0
+          for side in $ORDER; do
+            n=$((n + 1))
+            tag="$n-$side"
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            user=$(awk -F': ' '/User time/ {print $2}' "out/$tag.time")
+            sys=$(awk -F': ' '/System time/ {print $2}' "out/$tag.time")
+            wall=$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")
+            rss=$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")
+            grep -a -A3 '^ERROR\|^INFO' "out/$tag.log" | sort > "out/$tag.issues"
+            echo "RESULT $NAME $TAINT $tag exit=$rc cpu=$(echo "$user + $sys" | bc) wall=$wall rss=${rss}MB issues=$(grep -a -c '^ERROR' "out/$tag.log") $(tail -2 "out/$tag.log" | head -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          first=$(ls out/*-base.issues | head -1)
+          for f in out/*.issues; do
+            if cmp -s "$first" "$f"; then echo "SAME $f"; else echo "DIFF $f"; diff "$first" "$f" | head -30; fi
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-ctor-memo-ab-${{ matrix.project }}-${{ matrix.taint }}
+          path: |
+            out/*.time
+            out/*.issues
+          retention-days: 14
