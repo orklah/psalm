@@ -1,0 +1,133 @@
+name: R3 runtime knobs - JIT variants through the restart
+
+# orklah/psalm r3-runtime-diag (master 248c96bf37 + env knobs): PSALM_R3_OPCACHE adds opcache settings to the ones
+# PsalmRestarter passes to the restarted child, PSALM_R3_MEMORY sets opcache.memory_consumption, PSALM_R3_REPORT prints
+# opcache_get_status() at start and end. Every side goes through the real restart (no PSALM_ALLOW_XDEBUG).
+# PHP's ini is set like a stock PHP 8.5 (jit=disable, jit_buffer_size=64M) before the restart.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-runtime-knobs-jit.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, threads: 1, rounds: 3, set: all }
+          - { project: drupal, taint: notaint, threads: 4, rounds: 4, set: modes }
+          - { project: drupal, taint: taint, threads: 1, rounds: 3, set: modes }
+          - { project: drupal, taint: taint, threads: 4, rounds: 3, set: modes }
+          - { project: symfony, taint: notaint, threads: 1, rounds: 4, set: modes }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 98c4e68fe887605dc5dfc0384e1d69fda2ff606c
+          fetch-depth: 3
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1, opcache.jit=disable, opcache.jit_buffer_size=64M
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm log --oneline -2
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: A/B
+        env:
+          TAINT: ${{ matrix.taint }}
+          THREADS: ${{ matrix.threads }}
+          ROUNDS: ${{ matrix.rounds }}
+          SET: ${{ matrix.set }}
+        run: |
+          mkdir -p out
+          nproc; php -v; php -i | grep -E '^opcache\.(jit|enable|memory)'
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          B=134217728; T="jit_max_root_traces=100000;jit_max_side_traces=100000;jit_max_exit_counters=100000"
+          declare -A cfg mem
+          cfg[off]=""; mem[off]=""
+          cfg[t1254]="jit=1254;jit_buffer_size=$B"; mem[t1254]=448
+          cfg[t1254x]="jit=1254;jit_buffer_size=$B;$T"; mem[t1254x]=448
+          cfg[t1255]="jit=1255;jit_buffer_size=$B"; mem[t1255]=448
+          cfg[f1235]="jit=1235;jit_buffer_size=$B"; mem[f1235]=448
+          cfg[f1205]="jit=1205;jit_buffer_size=$B"; mem[f1205]=448
+          cfg[b64]="jit=1254;jit_buffer_size=67108864"; mem[b64]=384
+          cfg[b256]="jit=1254;jit_buffer_size=268435456"; mem[b256]=576
+          variants=(off t1254 t1254x t1255 f1235 f1205)
+          if [ "$SET" = all ]; then variants+=(b64 b256); fi
+          n=${#variants[@]}
+          for i in $(seq $ROUNDS); do
+            order=()
+            for k in $(seq 0 $((n - 1))); do order+=("${variants[$(( (k + i - 1) % n ))]}"); done
+            if [ $((i % 2)) = 0 ]; then rev=(); for ((j=n-1; j>=0; j--)); do rev+=("${order[$j]}"); done; order=("${rev[@]}"); fi
+            for v in "${order[@]}"; do
+              t="$v-$i"; rc=0
+              (cd project && PSALM_R3_REPORT=1 PSALM_R3_OPCACHE="${cfg[$v]}" PSALM_R3_MEMORY="${mem[$v]}" \
+                /usr/bin/time -v -o "../out/$t.time" \
+                php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$t.log" 2>&1 < /dev/null || rc=$?
+              get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
+              grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
+              ref=out/off-1.issues; [ -e "$ref" ] || ref="out/$t.issues"
+              same=$(cmp -s "$ref" "out/$t.issues" && echo same || echo DIFFERS)
+              mainpid=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | sed 's/.* pid=\([0-9]*\).*/\1/')
+              st=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | grep -o 'jit_ini=[^ ]*\|"on":[a-z]*\|restarted=[a-z]*' | tr '\n' ' ')
+              en=$(grep -a "^R3OPCACHE end pid=$mainpid " "out/$t.log" | grep -o '"buffer_free":[0-9]*\|"used_memory":[0-9]*' | tr '\n' ' ')
+              echo "RESULT $TAINT t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) issues=$(grep -a -c '^ERROR' "out/$t.log") $same | $st| $en" | tee -a "$GITHUB_STEP_SUMMARY"
+              if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH $t exit $rc"; tail -30 "out/$t.log"; fi
+            done
+          done
+          for f in out/*.issues; do cmp -s out/off-1.issues "$f" || { echo "== diff $f"; diff out/off-1.issues "$f" | head -40; }; done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-jit-${{ matrix.project }}-${{ matrix.taint }}-t${{ matrix.threads }}
+          path: |
+            out/*.time
+            out/*.issues
+          retention-days: 14
