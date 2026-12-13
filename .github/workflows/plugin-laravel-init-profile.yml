@@ -1,0 +1,78 @@
+name: plugin-laravel init profile
+
+# Where psalm/plugin-laravel spends its init (16 s of a 103 s run in https://psalm-report.pages.dev/psalm7-ixdf-perf).
+# Apps and install script of the plugin's own /psalm-delta, with Blade on. Psalm is killed right after the plugin's init.
+on:
+  push:
+    paths: [.github/workflows/plugin-laravel-init-profile.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kanka, coolify, unit3d, monica, m3u-editor, bookstack]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: psalm/psalm-plugin-laravel, ref: ff79457a, fetch-depth: 0, path: plugin, persist-credentials: false }
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, redis, gd, exif
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          yq -o=json plugin/bin/ci/test-apps.yml > apps.json
+          q() { jq -r --arg a "$APP" ".apps[] | select(.name == \$a) | .$1 // empty" apps.json; }
+          sed -i 's/^    echo \$pin;/    echo "7.38.0";/' plugin/bin/ci/delta-app.sh
+          mkdir -p "delta/$APP"
+          for l in base head; do echo '[]' > "delta/$APP/$APP-$l--issues.json"; echo '{}' > "delta/$APP/$APP-$l--perf.json"; done
+          bash plugin/bin/ci/delta-app.sh --app "$APP" --repo "$(q repo)" --ref "$(q ref)" --plugin-base plugin --plugin-head plugin \
+            --out "$PWD/delta" --base-label base --head-label head --project-dir "$(q project_dir)" --before-install "$(q before_install)"
+          cd "delta/$APP/src"
+          composer show vimeo/psalm laravel/framework 2>/dev/null | grep -E '^(name|versions)' || composer show | grep -E 'vimeo/psalm|laravel/framework|livewire/livewire'
+          sed -i 's#<pluginClass class="Psalm.LaravelPlugin.Plugin">#<pluginClass class="InitStart"/><pluginClass class="Psalm\\LaravelPlugin\\Plugin"><blade/><findMissingViews value="true"/><findMissingTranslations value="true"/>#; s#</plugins>#<pluginClass class="InitStop"/></plugins>#' psalm.xml
+          cat psalm.xml
+          echo "templates: $(find . -path ./vendor -prune -o -name '*.blade.php' -print | wc -l) migrations: $(find . -path ./vendor -prune -o -path '*migrations*' -name '*.php' -print | wc -l)"
+      - name: Profile
+        env:
+          APP: ${{ matrix.app }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          one() { # tag cachedir [env...]
+            tag=$1; dir=$2; shift 2
+            mkdir -p "$dir"
+            (cd "delta/$APP/src" && env TMPDIR="$dir" "$@" php -d auto_prepend_file="$GITHUB_WORKSPACE/tools/snippets/plugin-init-prepend.php" \
+              vendor/vimeo/psalm/psalm --no-progress --threads=4 --debug -c psalm.xml) > "out/$tag.log" 2>&1 < /dev/null || true
+            echo "RESULT $APP $tag $(grep -a '^INIT' "out/$tag.log" || tail -c 600 "out/$tag.log")"
+          }
+          for i in 1 2 3; do
+            one "cold$i" "/tmp/c$i"
+            one "warm$i" "/tmp/c$i"
+          done
+          one prof-cold /tmp/cp EXCIMER_OUT="$PWD/out/cold"
+          one prof-warm /tmp/cp EXCIMER_OUT="$PWD/out/warm"
+          grep -a "Laravel plugin" -A12 out/warm1.log | cut -c1-250 | head -60
+      - name: Tree
+        if: always()
+        run: |
+          for m in cold warm; do echo "===== $m"; php tools/snippets/tree.php "out/$m.collapsed" 1.5 26 | cut -c1-220; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "plugin-init-${{ matrix.app }}", path: out, retention-days: 14 }
