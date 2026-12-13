@@ -543,6 +543,20 @@ class FileAnalyzer extends SourceAnalyzer
         Context $this_context,
         bool $from_project_analyzer = false,
     ): void {
+        if (!$from_project_analyzer && \Psalm\Internal\MutationProbe::on()) {
+            $probe = \Psalm\Internal\MutationProbe::start((string) $method_id, $this_context);
+            $this->getMethodMutationsInner($method_id, $this_context, $from_project_analyzer);
+            \Psalm\Internal\MutationProbe::end($probe, $this_context);
+            return;
+        }
+        $this->getMethodMutationsInner($method_id, $this_context, $from_project_analyzer);
+    }
+
+    private function getMethodMutationsInner(
+        MethodIdentifier $method_id,
+        Context $this_context,
+        bool $from_project_analyzer,
+    ): void {
         $fq_class_name = $method_id->fq_class_name;
         $method_name = $method_id->method_name;
         $fq_class_name_lc = strtolower($fq_class_name);

@@ -1663,6 +1663,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $fq_class_name,
             )
         ) {
+            if (\Psalm\Internal\MutationProbe::on()) {
+                \Psalm\Internal\MutationProbe::$pass['skipped_first']++;
+            }
+
             if (!IssueBuffer::isRecording()) {
                 $codebase->analyzer->setAnalyzedMethod(
                     $included_file_path,
@@ -1672,6 +1676,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             }
 
             return;
+        }
+
+        if ($constructor_analyzer && \Psalm\Internal\MutationProbe::on()) {
+            \Psalm\Internal\MutationProbe::$pass['full']++;
+            \Psalm\Internal\MutationProbe::$pass['classes'][$fq_class_name_lc] = true;
+            $probe_t0 = hrtime(true);
         }
 
         if ($constructor_analyzer) {
@@ -1721,6 +1731,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $global_context,
                 true,
             );
+
+            if (isset($probe_t0)) {
+                \Psalm\Internal\MutationProbe::$pass['ns'] += hrtime(true) - $probe_t0;
+            }
 
             foreach ($uninitialized_properties as $property_id => $property_storage) {
                 [, $property_name] = explode('::$', $property_id);
