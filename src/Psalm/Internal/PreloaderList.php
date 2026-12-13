@@ -901,6 +901,7 @@ final class PreloaderList {
         \Psalm\Internal\Fork\Pool::class,
         \Psalm\Internal\Fork\PsalmRestarter::class,
         \Psalm\Internal\Fork\ScannerTask::class,
+        \Psalm\Internal\Fork\SerialTask::class,
         \Psalm\Internal\Fork\ShutdownAnalyzerTask::class,
         \Psalm\Internal\Fork\ShutdownScannerTask::class,
         \Psalm\Internal\Fork\SignalDiagnosticContext::class,

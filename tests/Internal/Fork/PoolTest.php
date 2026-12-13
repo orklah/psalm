@@ -22,9 +22,14 @@ use RuntimeException;
 use function Amp\async;
 use function Amp\delay;
 use function array_fill;
+use function array_filter;
+use function array_flip;
 use function array_keys;
+use function array_values;
 use function bin2hex;
+use function explode;
 use function extension_loaded;
+use function file;
 use function file_get_contents;
 use function file_put_contents;
 use function fread;
@@ -32,6 +37,7 @@ use function fwrite;
 use function gc_collect_cycles;
 use function getmypid;
 use function glob;
+use function in_array;
 use function mkdir;
 use function posix_kill;
 use function random_bytes;
@@ -47,6 +53,7 @@ use function tempnam;
 use function touch;
 use function unlink;
 
+use const FILE_IGNORE_NEW_LINES;
 use const PHP_EOL;
 use const STREAM_IPPROTO_IP;
 use const STREAM_PF_UNIX;
@@ -324,6 +331,31 @@ final class PoolTest extends TestCase
 
         sort($done);
         $this->assertSame(['a', 'b', 'c', 'd', 'e', 'f'], $done);
+    }
+
+    public function testAWorkerIsSentItsNextFileWhileItRunsTheCurrentOneAndRunsThemInTurn(): void
+    {
+        $dir = $this->createTempDir();
+        $pool = new Pool(2, 1000.0, new VoidProgress());
+        $pool->run(
+            [$dir . '/a', $dir . '/b', $dir . '/c', $dir . '/d'],
+            LogOrderTask::class,
+            message_handler: static fn(array $_message): true => true,
+        );
+
+        $events = [];
+        foreach (file($dir . '/log', FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            [$pid, $event, $name] = explode(' ', $line);
+            $events[$pid][] = $event . ' ' . $name;
+        }
+
+        // each worker gets one of the first files; then the worker of "b" gets "c" along with it
+        $worker = array_values(array_filter($events, static fn(array $e): bool => in_array('start b', $e, true)));
+        $this->assertCount(1, $worker);
+        $order = array_flip($worker[0]);
+        $this->assertArrayHasKey('received c', $order);
+        $this->assertLessThan($order['end b'], $order['received c'], 'c is received while b runs');
+        $this->assertGreaterThan($order['end b'], $order['start c'], 'c starts once b is done');
     }
 
     #[RunInSeparateProcess]

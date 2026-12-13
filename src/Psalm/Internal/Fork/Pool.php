@@ -139,7 +139,9 @@ final class Pool
     }
 
     /**
-     * Each worker takes the next task data as soon as it is done with the previous one.
+     * Each worker takes the next task data as soon as it is done with the previous one: it is sent while the worker
+     * runs the previous one, so that the worker doesn't wait for this process in between, except for the last ones,
+     * which go to whichever worker is free first.
      *
      * @template TResult
      * @template TReceive
@@ -211,9 +213,29 @@ final class Pool
                 &$done,
                 &$failed,
             ): void {
+                $queued = null;
                 try {
-                    while (!$failed && $next < $total) {
-                        $result = $this->runTask($worker, $main_task, $files[$next++], $message_handler);
+                    while (!$failed) {
+                        if ($queued !== null) {
+                            [$file, $future] = $queued;
+                            $queued = null;
+                        } elseif ($next < $total) {
+                            $file = $files[$next++];
+                            $future = $this->submitTask($worker, $main_task, $file, $message_handler);
+                        } else {
+                            break;
+                        }
+
+                        // once every worker has its first file
+                        if ($next >= $this->threads && $total - $next >= $this->threads) {
+                            $queued_file = $files[$next++];
+                            $queued = [
+                                $queued_file,
+                                $this->submitTask($worker, $main_task, $queued_file, $message_handler),
+                            ];
+                        }
+
+                        $result = $this->awaitTask($future, $file);
 
                         if (++$done % 10 === 0) {
                             $percent = (int) (($done * 100) / $total);
@@ -274,21 +296,38 @@ final class Pool
      * @template TSend
      * @param class-string<Task<TResult, TReceive, TSend>> $main_task
      * @param null|Closure(TSend):TReceive $message_handler
-     * @return TResult
+     * @return Future<TResult>
      */
-    private function runTask(Worker $worker, string $main_task, string $file, ?Closure $message_handler): mixed
+    private function submitTask(Worker $worker, string $main_task, string $file, ?Closure $message_handler): Future
     {
-        $execution = $worker->submit(new $main_task($file));
+        $execution = $worker->submit(new SerialTask(new $main_task($file)));
 
         // a task that fails says which file it was given: the trace of the worker cuts the path short
         $result = $execution->getFuture()->catch(
-            static function (Throwable $e) use ($file, $main_task): never {
+            static function (Throwable $e) use ($file): never {
                 throw $e instanceof TaskFailureThrowable
-                    ? TaskCrashedException::inWorker($file, CrashContext::fromWorker($e), $main_task)
+                    ? TaskCrashedException::inWorker($file, CrashContext::fromWorker($e), SerialTask::class)
                     : TaskCrashedException::workerLost($file, $e);
             },
         );
 
+        if ($message_handler !== null) {
+            $result = $this->pumpMessages($execution, $result, $message_handler);
+        }
+
+        // a task queued behind one that fails is never awaited
+        $result->ignore();
+
+        return $result;
+    }
+
+    /**
+     * @template TResult
+     * @param Future<TResult> $result
+     * @return TResult
+     */
+    private function awaitTask(Future $result, string $file): mixed
+    {
         // once per task: repeating it every few seconds would bury the rest of the output
         $id = EventLoop::delay($this->timeLimit, function () use ($file): void {
             $this->progress->warning(
@@ -298,9 +337,7 @@ final class Pool
         });
 
         try {
-            return $message_handler === null
-                ? $result->await()
-                : $this->pumpMessages($execution, $result, $message_handler)->await();
+            return $result->await();
         } finally {
             EventLoop::cancel($id);
         }
