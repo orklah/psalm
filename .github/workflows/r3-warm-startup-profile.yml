@@ -1,0 +1,136 @@
+name: Round 3 warm startup profiles (excimer CPU, time before the first analysed file)
+
+# orklah/psalm r3-warm-diag = master 248c96bf37 + RssMarks. Per project: a cold run fills the cache, then warm runs:
+# t1 under excimer (CPU), t4 under excimer (main process), then 3 plain t1 warm runs with marks for the stage timeline.
+# Taint off (perf config otherwise). PSALM_ALLOW_XDEBUG=1: no restart.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-warm-startup-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, psl, trivial]
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 4a84ca225cabff4c917c71ba5dfb2ecd1d9a05ed
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          if [ "$NAME" = trivial ]; then
+            cp -R tools/snippets/trivial project
+            composer dump-autoload --working-dir=project
+            sed 's#^<psalm$#<psalm cacheDirectory="/tmp/psalm-cache"#' project/psalm.xml > project/psalm-perf.xml
+            exit 0
+          fi
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's#^<psalm$#<psalm cacheDirectory="/tmp/psalm-cache"#' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          head -5 project/psalm-perf.xml
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-taint-analysis)
+          period=0.001
+          if [ "$NAME" != drupal ]; then period=0.0002; fi
+          one() { # tag profile(0|1) flags...
+            tag=$1; prof=$2; shift 2
+            pre=()
+            if [ "$prof" = 1 ]; then pre=(-d auto_prepend_file="$GITHUB_WORKSPACE/tools/snippets/trivial-prepend.php"); fi
+            rc=0
+            (cd project && PSALM_RSS_MARKS="$PWD/../out/$tag.marks" EXCIMER_OUT="$PWD/../out/$tag" EXCIMER_PERIOD=$period \
+              /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 "${pre[@]}" ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "${base_flags[@]}" "$@") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            user="$(awk -F': ' '/User time/ {print $2}' "out/$tag.time")"
+            sys="$(awk -F': ' '/System time/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            to_an=$(php -r '$t0 = null; $a = null; $e = null; foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"];
+              if ($m["mark"] === "stage:analysis.files") { $a ??= $m["t"]; } $e = $m["t"]; }
+              printf("to_analysis=%.3fs", ($a ?? $e) - $t0);' "out/$tag.marks" 2>/dev/null || echo "to_analysis=?")
+            echo "RESULT $NAME $tag exit=$rc wall=$wall user=${user}s sys=${sys}s $to_an max_rss=${rss}MB issues=$(grep -a -c '^ERROR' "out/$tag.log")" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          rm -rf /tmp/psalm-cache
+          one 0-nocache 0 --threads=1 --no-cache
+          one 1-cold 0 --threads=1
+          one 2-t1warm-prof 1 --threads=1
+          one 3-t4warm-prof 1 --threads=4
+          for i in 1 2 3; do one "4-t1warm-$i" 0 --threads=1; one "5-t4warm-$i" 0 --threads=4; done
+          php -r '
+            $t0 = null; $main = null;
+            foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $main ??= $m["pid"]; $t0 ??= $m["t"];
+              if ($m["pid"] === $main) {
+                printf("MARK %8.3f %-40s usage=%d\n", $m["t"] - $t0, $m["mark"], $m["usage"]); } }
+          ' out/4-t1warm-1.marks | grep -v 'resolve_\|after_\|before_' | head -80 || true
+
+      - name: Top frames
+        if: always()
+        run: |
+          for f in out/*.collapsed; do
+            echo "===== $f"
+            php tools/snippets/top.php "$f" | sed 's/Psalm.Internal.//g' | head -60
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-warm-${{ matrix.project }}
+          path: out
+          retention-days: 14
