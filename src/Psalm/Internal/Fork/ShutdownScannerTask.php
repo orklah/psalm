@@ -36,6 +36,13 @@ final class ShutdownScannerTask implements Task
         $statements_provider = $codebase->statements_provider;
         $perf = Perf\Collector::workerData();
 
+        if (getenv("PSALM_X_TYPES") === "worker") {
+            \Psalm\Internal\Codebase\Populator::shareEqualTypes(
+                $codebase->classlike_storage_provider->getAll(),
+                $codebase->file_storage_provider->getAll(),
+            );
+        }
+
         return [
             'classlikes_data' => $codebase->classlikes->getThreadData(),
             'scanner_data' => $codebase->scanner->getThreadData(),

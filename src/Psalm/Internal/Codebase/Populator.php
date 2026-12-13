@@ -206,8 +206,12 @@ final class Populator
 
         Perf\Collector::step('populate.share_types');
 
-        $this->shareEqualTypes();
-        $this->shareEqualIdTables();
+        if ((getenv("PSALM_X_TYPES") ?: "main") === "main") {
+            self::shareEqualTypes($this->classlike_storage_provider->getNew(), $this->file_storage_provider->getNew());
+        }
+        if ((getenv("PSALM_X_TABLES") ?: "main") === "main") {
+            $this->shareEqualIdTables();
+        }
 
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
@@ -217,11 +221,11 @@ final class Populator
      * Types are immutable, and most declared ones repeat (`string`, `?array`, `list<int>`), so the populated
      * methods, functions and properties share one instance per type instead of one per declaration
      */
-    private function shareEqualTypes(): void
+    public static function shareEqualTypes(array $class_storages, array $file_storages): void
     {
         $types = [];
 
-        foreach ($this->classlike_storage_provider->getNew() as $class_storage) {
+        foreach ($class_storages as $class_storage) {
             foreach ($class_storage->methods as $method_storage) {
                 self::shareFunctionLikeTypes($method_storage, $types);
 
@@ -236,7 +240,7 @@ final class Populator
             }
         }
 
-        foreach ($this->file_storage_provider->getNew() as $file_storage) {
+        foreach ($file_storages as $file_storage) {
             foreach ($file_storage->functions as $function_storage) {
                 self::shareFunctionLikeTypes($function_storage, $types);
             }
