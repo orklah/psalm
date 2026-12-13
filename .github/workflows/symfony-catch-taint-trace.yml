@@ -1,0 +1,98 @@
+name: Symfony taint traces for vimeo/psalm#17010 (base, head, head without the never calls)
+
+on:
+  push:
+    paths:
+      - .github/workflows/symfony-catch-taint-trace.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: base, ref: ea0e00dc9a1989ca856304610d173f8d50ecdf3d}
+          - {name: head, ref: 01839bd69b2a79ed4e08b7391801be02286cf876}
+          - {name: nonever, ref: 01839bd69b2a79ed4e08b7391801be02286cf876}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: symfony/symfony
+          ref: bf87b9fa8fb16095fe4293f9b32d961bdc44079d
+          path: project
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        run: |
+          if [ "${{ matrix.name }}" = nonever ]; then
+            sed -i '/addThrowToTries(.*context, null);/d' psalm/src/Psalm/Internal/Analyzer/Statements/Expression/Call/{Function,Method,Static}CallAnalyzer.php
+            git -C psalm diff --stat
+          fi
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
+          cat > project/psalm-trace.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm
+              errorLevel="1"
+              resolveFromConfigFile="true"
+              findUnusedCode="false"
+              findUnusedBaselineEntry="false"
+              findUnusedIssueHandlerSuppression="false"
+              ensureOverrideAttribute="false"
+              loadLibraryPlugins="false"
+              xmlns="https://getpsalm.org/schema/config"
+          >
+              <projectFiles>
+                  <directory name="src"/>
+                  <ignoreFiles allowMissingFiles="true">
+                      <directory name="src/Symfony/*/*/Tests"/>
+                      <directory name="src/Symfony/*/*/*/Tests"/>
+                      <directory name="src/Symfony/*/*/*/*/Tests"/>
+                      <directory name="src/Symfony/Component/Intl/Resources/data"/>
+                      <directory name="src/Symfony/Component/Emoji/Resources/data"/>
+                      <directory name="src/Symfony/*/*/Resources/views"/>
+                      <directory name="src/Symfony/*/*/*/Resources/views"/>
+                      <directory name="vendor"/>
+                  </ignoreFiles>
+              </projectFiles>
+          </psalm>
+          XML
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          cd project
+          php ../psalm/psalm -c psalm-trace.xml --no-cache --no-progress --threads=1 --output-format=compact \
+            --report=../report.json --memory-limit=12G > ../psalm.log 2>&1 || true
+          tail -n 5 ../psalm.log
+          jq -c '[.[] | select(.type | startswith("Tainted"))]' ../report.json > ../taint.json
+          jq length ../taint.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: taint-${{ matrix.name }}
+          path: |
+            taint.json
+            psalm.log
+          retention-days: 14
