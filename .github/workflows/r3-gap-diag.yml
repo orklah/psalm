@@ -1,4 +1,4 @@
-name: r3 threads-order gap diag (r3-gap-diag c01cfba5bf)
+name: r3 threads-order gap diag 2 (r3-gap-diag 039cbccd84: worker excimer, PHP 8.4 vs 8.5 pool init)
 
 # Where the ~0.5 ms between two analysed files of a worker goes: time between AnalyzerTask::run() calls (amphp + IPC)
 # vs inside run() outside the file record, with and without --debug-performance, t2 and t4.
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  PSALM_REF: c01cfba5bfd4acb369d0e79d8fa52c40b5e168c5
+  PSALM_REF: 039cbccd84eaaca6aeb6251951450951b8d07b03
 
 defaults:
   run:
@@ -27,7 +27,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: drupal, projects: "drupal" }
+          - { name: drupal-85, projects: "drupal", php: "8.5" }
+          - { name: drupal-84, projects: "drupal", php: "8.4" }
     steps:
       - name: Checkout Psalm
         uses: actions/checkout@v4
@@ -46,10 +47,10 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: ${{ matrix.php }}
           tools: composer:v2, yq
           coverage: none
-          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd, excimer
           ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
 
       - name: Install
@@ -80,14 +81,14 @@ jobs:
 
       - name: Analyse
         run: |
-          for c in t4-perf t4-plain t2-plain t4-perf t4-plain t2-plain; do
+          for c in t4-perf t4-excimer t4-perf; do
             d="$PWD/out/gap-$c-$RANDOM"; mkdir -p "$d"
             t=${c%%-*}; t=${t#t}
             if [ "${c#*-}" = perf ]; then
               PSALM_GAP_DIAG="$d" bash profile/snippets/r3-threads-run.sh "$PWD/psalm" p-drupal notaint nocache "$t" "drupal-$c-t$t-1"
             else
               start=$(date +%s.%N)
-              (cd p-drupal && PSALM_GAP_DIAG="$d" php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-progress --no-cache --no-taint-analysis --threads=$t --output-format=compact > /dev/null 2>&1 < /dev/null || true)
+              (cd p-drupal && PSALM_WORKER_EXCIMER="$d" PSALM_GAP_DIAG="$d" php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-progress --no-cache --no-taint-analysis --threads=$t --output-format=compact > /dev/null 2>&1 < /dev/null || true)
               echo "RESULTPLAIN $c wall=$(echo "$(date +%s.%N) - $start" | bc)"
             fi
             for g in "$d"/gap.*; do echo "GAP $c $(cat "$g")"; done
