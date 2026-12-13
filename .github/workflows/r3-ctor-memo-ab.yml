@@ -18,7 +18,7 @@ defaults:
 
 env:
   BASE_SHA: 248c96bf37a4813a71f54ce8dff4617a51f20dec
-  HEAD_SHA: b0eed9720cefa52788e0be80294499094ed086e7
+  HEAD_SHA: 39a98905a4b7d6fd36c0a80a157b9d0e277d33ef
 
 jobs:
   run:
@@ -30,7 +30,6 @@ jobs:
         include:
           - { project: drupal, taint: notaint, order: "base head head base base head head base" }
           - { project: symfony, taint: notaint, order: "base head head base base head head base" }
-          - { project: laravel, taint: notaint, order: "base head head base base head head base" }
           - { project: drupal, taint: taint, order: "base head head base" }
     steps:
       - name: Checkout base
