@@ -1,0 +1,106 @@
+name: r3 threads-order gap diag (r3-gap-diag c01cfba5bf)
+
+# Where the ~0.5 ms between two analysed files of a worker goes: time between AnalyzerTask::run() calls (amphp + IPC)
+# vs inside run() outside the file record, with and without --debug-performance, t2 and t4.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-gap-diag.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: c01cfba5bfd4acb369d0e79d8fa52c40b5e168c5
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: drupal, projects: "drupal" }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout snippets
+        uses: actions/checkout@v4
+        with:
+          path: profile
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          nproc
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          for NAME in $PROJECTS; do
+            repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+            ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+            tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+            before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+            after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+            mkdir "p-$NAME"
+            git -C "p-$NAME" init -q
+            git -C "p-$NAME" remote add origin "$repo"
+            git -C "p-$NAME" fetch -q --depth 1 origin "$ref"
+            git -C "p-$NAME" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            if [ -n "$before" ]; then (cd "p-$NAME" && bash -c "$before"); fi
+            (cd "p-$NAME" && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd "p-$NAME" && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > "p-$NAME/psalm-perf.xml"
+            if [ -n "$after" ]; then (cd "p-$NAME" && bash -c "$after"); fi
+          done
+
+      - name: Analyse
+        run: |
+          for c in t4-perf t4-plain t2-plain t4-perf t4-plain t2-plain; do
+            d="$PWD/out/gap-$c-$RANDOM"; mkdir -p "$d"
+            t=${c%%-*}; t=${t#t}
+            if [ "${c#*-}" = perf ]; then
+              PSALM_GAP_DIAG="$d" bash profile/snippets/r3-threads-run.sh "$PWD/psalm" p-drupal notaint nocache "$t" "drupal-$c-t$t-1"
+            else
+              start=$(date +%s.%N)
+              (cd p-drupal && PSALM_GAP_DIAG="$d" php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-progress --no-cache --no-taint-analysis --threads=$t --output-format=compact > /dev/null 2>&1 < /dev/null || true)
+              echo "RESULTPLAIN $c wall=$(echo "$(date +%s.%N) - $start" | bc)"
+            fi
+            for g in "$d"/gap.*; do echo "GAP $c $(cat "$g")"; done
+          done 2>&1 | tee results.txt
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-gap-diag-${{ matrix.name }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*.issues
+            out/gap-*
+            results.txt
+          retention-days: 14
