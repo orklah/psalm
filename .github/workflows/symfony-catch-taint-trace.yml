@@ -50,6 +50,8 @@ jobs:
             git -C psalm diff --stat
           fi
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          # --no-dev still resolves require-dev: an advisory on a package never installed here fails the install
+          (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json)
           COMPOSER_ROOT_VERSION=8.2.0 composer update --working-dir=project --no-dev --no-scripts --no-plugins --no-interaction --no-progress --ignore-platform-reqs
           cat > project/psalm-trace.xml <<'XML'
           <?xml version="1.0"?>
