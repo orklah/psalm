@@ -1,0 +1,76 @@
+name: A/B of share-types-in-scan-workers, --threads=4
+
+# Which steps of https://psalm-report.pages.dev/psalm7-ixdf-perf show up on public projects, with taint, t4, no cache.
+on:
+  push:
+    paths: [.github/workflows/ixdf-share-pr-ab.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, laravel, symfony]
+        group:
+          - { name: pr, refs: "4c524548b6 52ee21e519391250c4726a356ca1054324f84b9b fd7c09f908c5c1c410ea07843598385adabc3813" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: profile, persist-credentials: false }
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+          REFS: ${{ matrix.group.refs }}
+        run: |
+          git clone -q --filter=blob:none https://github.com/vimeo/psalm src
+          git -C src fetch -q https://github.com/orklah/psalm share-types-in-scan-workers
+          git -C src worktree add -q --detach ../psalm-corpus 82c3021248
+          for r in $REFS; do
+            git -C src worktree add -q --detach "../psalm-$r" "$r"
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="psalm-$r" --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-corpus --no-dev --no-scripts --no-interaction --no-progress -q
+          yq -o=json psalm-corpus/bin/perf/corpus.yml > corpus.json
+          q() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          mkdir project; git -C project init -q; git -C project remote add origin "$(q repo)"
+          git -C project fetch -q --depth 1 origin "$(q ref)"; git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          tag="$(q tag)"; before="$(q before_install)"; after="$(q after_install)"
+          cd project
+          if [ -n "$before" ]; then bash -c "$before"; fi
+          jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json
+          COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q
+          php ../psalm-corpus/bin/perf/perf.php config --corpus ../corpus.json --project "$NAME" --no-library-plugins > psalm-perf.xml
+          if [ -n "$after" ]; then bash -c "$after"; fi
+          cat psalm-perf.xml; nproc; free -g
+      - name: Analyse
+        env:
+          REFS: ${{ matrix.group.refs }}
+        run: |
+          refs=($REFS); rev=(); for r in "${refs[@]}"; do rev=("$r" "${rev[@]}"); done
+          for round in 1 2 3 4 5 6; do
+            if [ $((round % 2)) = 1 ]; then order=("${refs[@]}"); else order=("${rev[@]}"); fi
+            for r in "${order[@]}"; do bash profile/snippets/series-run.sh "$PWD/psalm-$r" project 4 "$r--$round"; done
+          done 2>&1 | tee results.txt
+          tail -n 15 out/*--1.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ixdf-share-pr-ab-${{ matrix.project }}-${{ matrix.group.name }}
+          path: results.txt
+          retention-days: 14
