@@ -1,0 +1,128 @@
+name: r3 diff mode A/B (master warm vs old diff vs #16330)
+
+# Round 3, lead diff-mode. Warm runs, taint off, one job per project x threads (same runner for every side):
+#   M = master 248c96bf37 (orklah/r3-diff-diag, no env), every file analysed again
+#   D = master + the pre-#11416 diff mode (same build, PSALM_R3_OLD_DIFF=1)
+#   P = #16330 (danog's rebase of #15979) merged with master 248c96bf37 (orklah/r3-diff-16330-merged), --diff
+# Scenarios: no file changed; a leaf file's method body changed; a widely used base class's method body changed.
+# Issues of every timed run are compared with a --no-cache run of the same code on the same tree. See
+# snippets/r3-diff-run.sh.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-diff-mode-ab.yml
+      - snippets/r3-diff-*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: drupal
+            threads: 1
+            leaf: core/modules/ban/src/Form/BanAdmin.php buildForm
+            base: core/lib/Drupal/Core/Entity/EntityBase.php label
+          - project: drupal
+            threads: 4
+            leaf: core/modules/ban/src/Form/BanAdmin.php buildForm
+            base: core/lib/Drupal/Core/Entity/EntityBase.php label
+          - project: symfony
+            threads: 1
+            leaf: src/Symfony/Component/Console/Command/DumpCompletionCommand.php execute
+            base: src/Symfony/Component/Console/Command/Command.php getName
+          - project: symfony
+            threads: 4
+            leaf: src/Symfony/Component/Console/Command/DumpCompletionCommand.php execute
+            base: src/Symfony/Component/Console/Command/Command.php getName
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout diag (master + env-gated old diff)
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 93b9a5098762c799b85194064c68973f7abb76d9
+          path: psalm-diag
+          persist-credentials: false
+
+      - name: Checkout #16330 merged with master
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 7314ad77bc1b7919e1f728252ff5ae6fd7526817
+          path: psalm-pr
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in diag pr; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-diag/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-diag/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+
+      - name: Measure
+        env:
+          NAME: ${{ matrix.project }}
+          THREADS: ${{ matrix.threads }}
+          REPS: 4
+          LEAF: ${{ matrix.leaf }}
+          BASE: ${{ matrix.base }}
+        run: bash harness/snippets/r3-diff-run.sh
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-diff-mode-${{ matrix.project }}-t${{ matrix.threads }}
+          path: |
+            out/*.issues
+            out/*.issuediff
+            out/*.err
+            out/*.time
+            out/*.rc
+            out/*.profile.json
+            out/results.txt
+          retention-days: 14
