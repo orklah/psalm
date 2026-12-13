@@ -20,6 +20,7 @@ use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\LanguageServer\LanguageServer;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Internal\Perf;
+use Psalm\Internal\Preloader;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileProvider;
 use Psalm\Internal\Provider\FileReferenceProvider;
@@ -41,6 +42,7 @@ use Psalm\Issue\MissingParamType;
 use Psalm\Issue\MissingPropertyType;
 use Psalm\Issue\MissingReturnType;
 use Psalm\Issue\ParamNameMismatch;
+use Psalm\Issue\PluginIssue;
 use Psalm\Issue\PossiblyUndefinedGlobalVariable;
 use Psalm\Issue\PossiblyUndefinedVariable;
 use Psalm\Issue\PossiblyUnusedMethod;
@@ -60,7 +62,6 @@ use Psalm\Report;
 use Psalm\Report\ReportOptions;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type;
-use ReflectionProperty;
 use RuntimeException;
 use Symfony\Component\Filesystem\Path;
 use UnexpectedValueException;
@@ -390,6 +391,18 @@ final class ProjectAnalyzer
         return $report_options;
     }
 
+    /**
+     * Preloads before the plugins and the autoloader of the project run: they can register another version of a
+     * package Psalm uses, which its workers must not load.
+     */
+    private function preloadForAnalysisWorkers(int $file_count): void
+    {
+        if ($this->threads > 1 && $file_count > $this->threads) {
+            Perf\Collector::step('preload');
+            Preloader::preload($this->progress);
+        }
+    }
+
     private function visitAutoloadFiles(): void
     {
         $start_time = microtime(true);
@@ -543,7 +556,7 @@ final class ProjectAnalyzer
         Perf\Collector::step('reference_cache.load');
         $cache = $this->file_reference_provider->cache;
         $previous = $is_diff ? $cache?->getAnalysisSnapshot() : null;
-        $reference_cache = (!$is_diff || $previous !== null)
+        $reference_cache = $is_diff && $previous !== null
             && $this->file_reference_provider->loadReferenceCache(true);
         if ($is_diff && !$reference_cache) {
             FileReferenceProvider::clearCache();
@@ -611,6 +624,8 @@ final class ProjectAnalyzer
         }
 
         if ($diff_files === null || count($diff_files) > 200) {
+            $this->preloadForAnalysisWorkers(count($project_files));
+
             Perf\Collector::step('stubs.preloaded');
             $this->config->visitPreloadedStubFiles($this->codebase, $this->progress);
             Perf\Collector::step('plugins.init');
@@ -633,6 +648,7 @@ final class ProjectAnalyzer
             $this->codebase->analyzer->addFilesToShowResults($project_files);
 
             $file_list = $this->getReferencedFilesFromDiff($diff_files);
+            $this->preloadForAnalysisWorkers(count($file_list));
             $this->config->visitPreloadedStubFiles($this->codebase, $this->progress);
             $this->config->initializePlugins($this);
             $this->visitAutoloadFiles();
@@ -941,10 +957,7 @@ final class ProjectAnalyzer
                 continue;
             }
 
-            $source_class_constants = $this->codebase->classlikes->getConstantsForClass(
-                $source_parts[0],
-                ReflectionProperty::IS_PRIVATE,
-            );
+            $source_class_constants = $this->codebase->classlikes->getConstantsForClass($source_parts[0]);
 
             if (isset($source_class_constants[$source_parts[1]])) {
                 $source_storage = $this->codebase->classlike_storage_provider->get($source_parts[0]);
@@ -982,7 +995,6 @@ final class ProjectAnalyzer
 
                 $destination_class_constants = $this->codebase->classlikes->getConstantsForClass(
                     $destination_parts[0],
-                    ReflectionProperty::IS_PRIVATE,
                 );
 
                 if (isset($destination_class_constants[$destination_parts[1]])) {
@@ -1432,6 +1444,8 @@ final class ProjectAnalyzer
         }
         $this->initExtraFiles();
 
+        $this->preloadForAnalysisWorkers(count($this->project_files ?? []));
+
         Perf\Collector::step('stubs.preloaded');
         $this->config->visitPreloadedStubFiles($this->codebase, $this->progress);
 
@@ -1855,8 +1869,6 @@ final class ProjectAnalyzer
         string $root_file_name,
         ?FileAnalyzer $calling_file_analyzer = null,
     ): void {
-        $fq_class_name = $original_method_id->fq_class_name;
-
         $appearing_method_id = $this->codebase->methods->getAppearingMethodId($original_method_id);
 
         if (!$appearing_method_id) {
@@ -1873,6 +1885,7 @@ final class ProjectAnalyzer
         }
 
         if (!$this_context->self) {
+            $fq_class_name = $original_method_id->fq_class_name;
             $this_context->self = $fq_class_name;
             $this_context->vars_in_scope['$this'] = Type::parseString($fq_class_name);
         }
@@ -1943,6 +1956,22 @@ final class ProjectAnalyzer
         $file_analyzer->conditional_class_analyzers = [];
 
         return $function_analyzer;
+    }
+
+    /**
+     * Whether psalter can fix the issue: a plugin knows whether it fixes its own
+     *
+     * @psalm-pure
+     */
+    public static function canFixIssue(CodeIssue $issue): bool
+    {
+        return $issue instanceof PluginIssue
+            || !str_starts_with($issue::class, 'Psalm\\Issue\\')
+            || in_array(
+                $issue::getIssueType(),
+                [...self::getSupportedIssuesToFix(), ...self::NAMED_ISSUES_TO_FIX],
+                true,
+            );
     }
 
     /**

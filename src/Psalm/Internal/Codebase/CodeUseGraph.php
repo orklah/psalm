@@ -225,6 +225,14 @@ final class CodeUseGraph
     private int $escaping_code_depth = 0;
 
     /**
+     * While edges aren't recorded, the nodes the edges to which still are: all CliOutput::getCliOnlyMethods() reads of
+     * the graph
+     *
+     * @var array<string, true>|null
+     */
+    public ?array $recorded_targets = null;
+
+    /**
      * @psalm-mutation-free
      */
     public function __construct(
@@ -461,7 +469,7 @@ final class CodeUseGraph
      */
     public function addEdge(string $source_node, string $target_node, string $type = self::EDGE_USE): void
     {
-        if (!$this->record_edges || $source_node === $target_node) {
+        if (!$this->recordsEdgeTo($target_node) || $source_node === $target_node) {
             return;
         }
 
@@ -481,6 +489,24 @@ final class CodeUseGraph
         $this->backward_edges[$target_node][$source_node] = $type;
         $this->used = null;
         $this->class_referencing_nodes = null;
+    }
+
+    /**
+     * Whether any edges are recorded: all of them, or those CliOutput::getCliOnlyMethods() reads
+     *
+     * @psalm-mutation-free
+     */
+    public function recordsEdges(): bool
+    {
+        return $this->record_edges || $this->recorded_targets !== null;
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private function recordsEdgeTo(string $target_node): bool
+    {
+        return $this->record_edges || isset($this->recorded_targets[$target_node]);
     }
 
     /**
@@ -517,7 +543,7 @@ final class CodeUseGraph
         string $type = self::EDGE_USE,
         ?string $file_path = null,
     ): void {
-        if (!$this->record_edges) {
+        if (!$this->recordsEdgeTo($target_node)) {
             return;
         }
 
@@ -1383,7 +1409,8 @@ final class CodeUseGraph
     {
         $edges = [];
 
-        foreach ($this->forward_edges as $source_node => $targets) {
+        // the edges to the recorded targets only are no use to a later run
+        foreach ($this->record_edges ? $this->forward_edges : [] as $source_node => $targets) {
             foreach ($targets as $target_node => $type) {
                 if (!isset(self::STRUCTURAL_EDGES[$type])) {
                     $edges[$source_node][$target_node] = $type;

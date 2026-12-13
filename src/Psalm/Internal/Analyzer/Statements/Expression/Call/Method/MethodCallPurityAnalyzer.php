@@ -16,6 +16,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Assignment\InstancePropertyAss
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ByRefArgumentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\NoDiscardAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\Call\ParamPropertyMutationResolver;
 use Psalm\Internal\Analyzer\Statements\Expression\CallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\GlobalStateAnalyzer;
@@ -80,6 +81,12 @@ final class MethodCallPurityAnalyzer
 
     /** Set on a method call that gives back the caller's own `$this` */
     private const RETURNS_THIS = 'returns_this';
+
+    /**
+     * Set on a call on the caller's own `$this` of a method with `$this` as a member of its return type, as `?$this`.
+     * Callers don't treat the result as their receiver.
+     */
+    public const RETURNS_THIS_MEMBER = 'returns_this_member';
 
     /** Stands in for a template that a conditional return type gives back as it is */
     private const RETURNED_TEMPLATE = 'returned ';
@@ -596,7 +603,7 @@ final class MethodCallPurityAnalyzer
     public static function resetReturnsThis(Expr\StaticCall $stmt): void
     {
         $attributes = $stmt->getAttributes();
-        unset($attributes[self::RETURNS_THIS]);
+        unset($attributes[self::RETURNS_THIS], $attributes[self::RETURNS_THIS_MEMBER]);
         $stmt->setAttributes($attributes);
     }
 
@@ -606,6 +613,7 @@ final class MethodCallPurityAnalyzer
     public static function forwardReturnsThis(Expr\MethodCall $forwarded_call, Expr\StaticCall $stmt): void
     {
         $stmt->setAttribute(self::RETURNS_THIS, $forwarded_call->getAttribute(self::RETURNS_THIS, false) === true);
+        $stmt->setAttribute(self::RETURNS_THIS_MEMBER, $forwarded_call->getAttribute(self::RETURNS_THIS_MEMBER));
     }
 
     /**
@@ -635,10 +643,24 @@ final class MethodCallPurityAnalyzer
                         $template_result,
                     )),
         );
+
+        $stmt->setAttribute(
+            self::RETURNS_THIS_MEMBER,
+            $stmt->getAttribute(self::RETURNS_THIS_MEMBER, true) === true
+                && $stmt->class instanceof PhpParser\Node\Name
+                && strtolower($stmt->class->getFirst()) === 'parent'
+                && ReturnAnalyzer::findThisMemberStorage(
+                    $statements_analyzer->getCodebase(),
+                    $method_storage,
+                    $method_id,
+                ) !== null,
+        );
     }
 
     /**
      * @param array<string, array<string, Union>> $class_template_params
+     * @param bool $runs_on_mixin the method of a mixin runs on the object as the mixin, not through the __call() of
+     *     the class using it (an interface has none): what it writes is forgotten, not typed as the mixin declares it
      */
     public static function analyze(
         StatementsAnalyzer $statements_analyzer,
@@ -654,6 +676,7 @@ final class MethodCallPurityAnalyzer
         AtomicMethodCallAnalysisResult $result,
         ?TemplateResult $template_result = null,
         array $class_template_params = [],
+        bool $runs_on_mixin = false,
     ): void {
         $result->analysed_receiver_classes[] = [$class_storage, $class_template_params];
 
@@ -689,6 +712,13 @@ final class MethodCallPurityAnalyzer
                 && ((ReturnAnalyzer::mustReturnThis($codebase, $method_storage, $method_id)
                         && self::isReceiverThis($stmt->var))
                     || self::returnsThisArgument($codebase, $method_storage, $stmt->getArgs(), $template_result)),
+        );
+
+        $stmt->setAttribute(
+            self::RETURNS_THIS_MEMBER,
+            $stmt->getAttribute(self::RETURNS_THIS_MEMBER, true) === true
+                && self::isReceiverThis($stmt->var)
+                && ReturnAnalyzer::findThisMemberStorage($codebase, $method_storage, $method_id) !== null,
         );
 
         $receiver_capabilities = $method_capabilities;
@@ -917,8 +947,10 @@ final class MethodCallPurityAnalyzer
             );
         }
 
-        $this_property_mutations = $method_storage->this_property_mutations
-            ?? self::getBuiltinPropertyMutations($method_storage, $class_storage, $callee_capabilities);
+        $this_property_mutations = ParamPropertyMutationResolver::getThisPropertyMutations(
+            $statements_analyzer,
+            $method_storage,
+        ) ?? self::getBuiltinPropertyMutations($method_storage, $class_storage, $callee_capabilities);
 
         if (!$config->remember_property_assignments_after_call
             && Capabilities::mayWriteProperties($method_capabilities)
@@ -958,6 +990,7 @@ final class MethodCallPurityAnalyzer
                     $this_property_mutations,
                     $class_storage,
                     $class_template_params,
+                    $runs_on_mixin,
                 );
             }
         } else {
@@ -1032,9 +1065,16 @@ final class MethodCallPurityAnalyzer
         array $this_property_mutations,
         ClassLikeStorage $class_storage,
         array $class_template_params,
+        bool $runs_on_mixin,
     ): void {
         foreach ($this_property_mutations as $name => $writes_property) {
             $mutation_var_id = $lhs_var_id . '->' . $name;
+
+            if ($runs_on_mixin) {
+                $context->forgetAssignedProperty($mutation_var_id);
+
+                continue;
+            }
             $item_mutations = $method_storage->this_property_item_mutations[$name] ?? [];
 
             if (!$writes_property && $item_mutations && !isset($item_mutations[''])) {
