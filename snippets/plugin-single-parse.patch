@@ -1,0 +1,428 @@
+From 46fcdb2a2e1a156b189da53e8c1ac04388c9293a Mon Sep 17 00:00:00 2001
+From: RM <ronan_morin@hotmail.com>
+Date: Sun, 13 Dec 2026 20:09:08 +0100
+Subject: [PATCH] perf(blade): parse each compiled template once
+
+PreludeBuilder, ContractParser and ViewReferenceCollector each parsed the same compiled output.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/Blade/BladeBootstrapper.php               | 17 ++--
+ src/Blade/CompiledTemplateParser.php          | 70 ++++++++++++++++
+ src/Blade/ContractParser.php                  |  9 ++-
+ src/Blade/PreludeBuilder.php                  | 33 +++-----
+ src/Blade/ShadowCompiler.php                  | 10 ++-
+ src/Blade/ShadowResult.php                    |  3 +
+ src/Blade/ViewReferenceCollector.php          | 22 +-----
+ .../Unit/Blade/CompiledTemplateParserTest.php | 79 +++++++++++++++++++
+ 8 files changed, 185 insertions(+), 58 deletions(-)
+ create mode 100644 src/Blade/CompiledTemplateParser.php
+ create mode 100644 tests/Unit/Blade/CompiledTemplateParserTest.php
+
+diff --git a/src/Blade/BladeBootstrapper.php b/src/Blade/BladeBootstrapper.php
+index 341fc118..5fe69c09 100644
+--- a/src/Blade/BladeBootstrapper.php
++++ b/src/Blade/BladeBootstrapper.php
+@@ -154,7 +154,7 @@ final class BladeBootstrapper
+         $manifest = new ShadowManifest($shadowDir, $environmentHash);
+         $manifest->load();
+ 
+-        $shadows = $this->compileAll(new ShadowCompiler($compiler), $manifest, $templates, $roots, $failures, $trustedEnvironment);
++        $shadows = $this->compileAll($compiler, $manifest, $templates, $roots, $failures, $trustedEnvironment);
+ 
+         if ($templatesFullyDiscovered) {
+             $manifest->prune($templates);
+@@ -315,7 +315,7 @@ final class BladeBootstrapper
+      * @return array<string, string> template path => shadow path
+      */
+     private function compileAll(
+-        ShadowCompiler $compiler,
++        BladeCompiler $bladeCompiler,
+         ShadowManifest $manifest,
+         array $templates,
+         array $roots,
+@@ -323,8 +323,11 @@ final class BladeBootstrapper
+         bool $trustedEnvironment,
+     ): array {
+         $shadows = [];
+-        $parser = new ContractParser();
+-        $collector = $this->collectDataIncludes ? new ViewReferenceCollector() : null;
++        // One parser for the three readers of a compiled template, so that each template is parsed once.
++        $compiledParser = new CompiledTemplateParser();
++        $compiler = new ShadowCompiler($bladeCompiler, $compiledParser);
++        $parser = new ContractParser($compiledParser);
++        $collector = $this->collectDataIncludes ? new ViewReferenceCollector($compiledParser) : null;
+         $requiredSlots = $this->collectDataIncludes ? ShadowManifest::SLOT_DATA_INCLUDES : 0;
+ 
+         foreach ($templates as $template) {
+@@ -379,12 +382,12 @@ final class BladeBootstrapper
+             try {
+                 // Built AFTER compile so the read set comes off compiled output.
+                 $contract = $this->collectDataIncludes
+-                    ? $parser->parseDataContract($source, $shadow->contents)
+-                    : $parser->parseDeclarations($source, $shadow->contents);
++                    ? $parser->parseDataContract($source, $shadow->compiled)
++                    : $parser->parseDeclarations($source, $shadow->compiled);
+ 
+                 // Null (not empty) when the pass is off, so isFresh() can tell "never collected"
+                 // from "collected nothing".
+-                $dataIncludes = $this->collectDataIncludes ? $collector?->collectDataIncludes($shadow->contents) : null;
++                $dataIncludes = $this->collectDataIncludes ? $collector?->collectDataIncludes($shadow->compiled) : null;
+             } catch (\Throwable $throwable) {
+                 $this->skipUncompiled(CompileFailureReason::fromThrowable($template, $throwable), $source, $roots, $failures);
+ 
+diff --git a/src/Blade/CompiledTemplateParser.php b/src/Blade/CompiledTemplateParser.php
+new file mode 100644
+index 00000000..2e281f96
+--- /dev/null
++++ b/src/Blade/CompiledTemplateParser.php
+@@ -0,0 +1,70 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\LaravelPlugin\Blade;
++
++use PhpParser\ErrorHandler\Collecting;
++use PhpParser\Node\Stmt;
++use PhpParser\Parser;
++use PhpParser\ParserFactory;
++
++/**
++ * Parses compiled templates and keeps the last one: {@see PreludeBuilder}, {@see ContractParser} and
++ * {@see ViewReferenceCollector} each walk the same compiled output, and parsing is most of what a
++ * template costs. Share one instance between the three to parse each template once.
++ *
++ * @internal
++ */
++final class CompiledTemplateParser
++{
++    /** Constructing a parser re-reads PHP's own token tables, so one serves every template. */
++    private ?Parser $parser = null;
++
++    private ?string $php = null;
++
++    /** @var list<Stmt> */
++    private array $statements = [];
++
++    private bool $complete = false;
++
++    /**
++     * The statements an error-tolerant parse recovers, like Psalm's own parse of the shadow.
++     *
++     * @return list<Stmt>
++     */
++    public function recoverable(string $php): array
++    {
++        $this->parse($php);
++
++        return $this->statements;
++    }
++
++    /** @return list<Stmt>|null null when the source has any syntax error */
++    public function strict(string $php): ?array
++    {
++        $this->parse($php);
++
++        return $this->complete ? $this->statements : null;
++    }
++
++    private function parse(string $php): void
++    {
++        if ($this->php === $php) {
++            return;
++        }
++
++        $this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
++        $errors = new Collecting();
++
++        try {
++            $this->statements = \array_values($this->parser->parse($php, $errors) ?? []);
++            $this->complete = !$errors->hasErrors();
++        } catch (\Throwable) {
++            $this->statements = [];
++            $this->complete = false;
++        }
++
++        $this->php = $php;
++    }
++}
+diff --git a/src/Blade/ContractParser.php b/src/Blade/ContractParser.php
+index a3fa0da7..c2e6c3ec 100644
+--- a/src/Blade/ContractParser.php
++++ b/src/Blade/ContractParser.php
+@@ -64,6 +64,9 @@ final class ContractParser
+ 
+     private ?Parser $parser = null;
+ 
++    /** @psalm-mutation-free */
++    public function __construct(private readonly CompiledTemplateParser $compiledParser = new CompiledTemplateParser()) {}
++
+     /**
+      * {@see self::parseDeclarations()} plus the read set, for the UnusedViewData rule: a key the
+      * call site passes that neither `$vars` nor `$readVariables` mentions is passed for nothing.
+@@ -713,11 +716,9 @@ final class ContractParser
+      */
+     private function walkReads(string $compiled): array
+     {
+-        $parser = $this->parser();
++        $ast = $this->compiledParser->strict($compiled);
+ 
+-        try {
+-            $ast = $parser->parse($compiled) ?? [];
+-        } catch (\Throwable) {
++        if ($ast === null) {
+             // Unparseable, not empty: an empty read set reads as "the template reads nothing", which
+             // would turn every key a call site passes into a false positive.
+             return [[], [], true];
+diff --git a/src/Blade/PreludeBuilder.php b/src/Blade/PreludeBuilder.php
+index 66563f58..4333fae1 100644
+--- a/src/Blade/PreludeBuilder.php
++++ b/src/Blade/PreludeBuilder.php
+@@ -4,13 +4,10 @@ declare(strict_types=1);
+ 
+ namespace Psalm\LaravelPlugin\Blade;
+ 
+-use PhpParser\ErrorHandler\Collecting;
+ use PhpParser\Node;
+ use PhpParser\NodeFinder;
+ use PhpParser\NodeTraverser;
+ use PhpParser\NodeVisitorAbstract;
+-use PhpParser\Parser;
+-use PhpParser\ParserFactory;
+ use Psalm\Exception\TypeParseTreeException;
+ use Psalm\Internal\Type\ParseTree;
+ use Psalm\Internal\Type\ParseTreeCreator;
+@@ -55,7 +52,8 @@ final class PreludeBuilder
+ 
+     private const COMPONENT_SLOT_TYPE = '\Illuminate\View\ComponentSlot';
+ 
+-    private ?Parser $parser = null;
++    /** @psalm-mutation-free */
++    public function __construct(private readonly CompiledTemplateParser $parser = new CompiledTemplateParser()) {}
+ 
+     /**
+      * @param array<string, string> $propTypes variable name (without $) => the type a `@props` literal
+@@ -331,32 +329,19 @@ final class PreludeBuilder
+         return $names;
+     }
+ 
+-    /** One parser for every template in the pass: constructing one re-reads PHP's own token tables. */
+-    private function parser(): Parser
+-    {
+-        return $this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
+-    }
+-
+     /**
+      * @param array<string, string> $declared
+      * @return list<string> variable names (without $), sorted, deduplicated
+      */
+     private function undeclaredVariables(string $compiled, array $declared): array
+     {
+-        $parser = $this->parser();
+-
+-        // A collecting handler mirrors Psalm's own error-tolerant parse (StatementsProvider uses
+-        // the same class): a syntax error anywhere in the compiled shadow must drop only the
+-        // erroring statement, not the whole net — Psalm still analyzes every statement it recovers
+-        // and would otherwise report UndefinedGlobalVariable for names this pass never sees.
+-        // A null result (unrecoverable, e.g. brace imbalance) or a throw still drops the net,
+-        // which is safe: Psalm's parse of that shadow yields no statements either, so nothing
+-        // is analyzed and only ParseError is reported.
+-        try {
+-            $ast = $parser->parse($compiled, new Collecting()) ?? [];
+-        } catch (\Throwable) {
+-            return [];
+-        }
++        // Error-tolerant, like Psalm's own parse (StatementsProvider): a syntax error anywhere in
++        // the compiled shadow must drop only the erroring statement, not the whole net — Psalm still
++        // analyzes every statement it recovers and would otherwise report UndefinedGlobalVariable
++        // for names this pass never sees. An unrecoverable source (e.g. brace imbalance) still drops
++        // the net, which is safe: Psalm's parse of that shadow yields no statements either, so
++        // nothing is analyzed and only ParseError is reported.
++        $ast = $this->parser->recoverable($compiled);
+ 
+         $finder = new NodeFinder();
+         /** @var array<int, string> $rootAssigns Assign node id => target name */
+diff --git a/src/Blade/ShadowCompiler.php b/src/Blade/ShadowCompiler.php
+index ed82bfd5..d81bd992 100644
+--- a/src/Blade/ShadowCompiler.php
++++ b/src/Blade/ShadowCompiler.php
+@@ -21,9 +21,11 @@ final class ShadowCompiler
+     /**
+      * @psalm-mutation-free
+      */
+-    public function __construct(private readonly BladeCompiler $compiler)
+-    {
+-        $this->preludeBuilder = new PreludeBuilder();
++    public function __construct(
++        private readonly BladeCompiler $compiler,
++        CompiledTemplateParser $parser = new CompiledTemplateParser(),
++    ) {
++        $this->preludeBuilder = new PreludeBuilder($parser);
+         $this->suppressionInjector = new SuppressionInjector();
+     }
+ 
+@@ -68,7 +70,7 @@ final class ShadowCompiler
+         $suppressions = $this->suppressionInjector->resolve($content, $source, $lineMap, $markerPrefix);
+         $content = $this->suppressionInjector->inject($content, $source, $lineMap, $markerPrefix);
+ 
+-        return new ShadowResult($content, $lineMap, $suppressions);
++        return new ShadowResult($content, $lineMap, $suppressions, $compiled);
+     }
+ 
+     /**
+diff --git a/src/Blade/ShadowResult.php b/src/Blade/ShadowResult.php
+index 86c5ab92..c682ba6c 100644
+--- a/src/Blade/ShadowResult.php
++++ b/src/Blade/ShadowResult.php
+@@ -15,10 +15,13 @@ final class ShadowResult
+     /**
+      * @param array<int, int>          $lineMap      shadow line (1-based) => blade source line (1-based); 0 for prelude lines
+      * @param array<int, list<string>> $suppressions blade line => issue types suppressed there
++     * @param string                   $compiled     Blade's own output inside $contents, without the prelude and the
++     *                                               suppression comments: the same statements otherwise
+      */
+     public function __construct(
+         public readonly string $contents,
+         public readonly array $lineMap,
+         public readonly array $suppressions = [],
++        public readonly string $compiled = '',
+     ) {}
+ }
+diff --git a/src/Blade/ViewReferenceCollector.php b/src/Blade/ViewReferenceCollector.php
+index 14ee100d..e21d1726 100644
+--- a/src/Blade/ViewReferenceCollector.php
++++ b/src/Blade/ViewReferenceCollector.php
+@@ -14,11 +14,8 @@ use PhpParser\Node\Expr\Variable;
+ use PhpParser\Node\Identifier;
+ use PhpParser\Node\Name;
+ use PhpParser\Node\Scalar\String_;
+-use PhpParser\Node\Stmt;
+ use PhpParser\Node\VariadicPlaceholder;
+ use PhpParser\NodeFinder;
+-use PhpParser\Parser;
+-use PhpParser\ParserFactory;
+ 
+ /**
+  * Finds the compiled template references that inherit the including template's whole scope.
+@@ -27,21 +24,8 @@ use PhpParser\ParserFactory;
+  */
+ final class ViewReferenceCollector
+ {
+-    private ?Parser $parser = null;
+-
+-
+-    /** @return list<Stmt>|null null when the source does not parse */
+-    private function parse(string $php): ?array
+-    {
+-        $this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
+-
+-        try {
+-            return \array_values($this->parser->parse($php) ?? []);
+-        } catch (\Throwable) {
+-            return null;
+-        }
+-    }
+-
++    /** @psalm-mutation-free */
++    public function __construct(private readonly CompiledTemplateParser $parser = new CompiledTemplateParser()) {}
+ 
+     /**
+      * Finds the subset of compiled template references that inherit the including template's whole
+@@ -56,7 +40,7 @@ final class ViewReferenceCollector
+      */
+     public function collectDataIncludes(string $php): array
+     {
+-        $stmts = $this->parse($php);
++        $stmts = $this->parser->strict($php);
+ 
+         if ($stmts === null) {
+             return [[], true];
+diff --git a/tests/Unit/Blade/CompiledTemplateParserTest.php b/tests/Unit/Blade/CompiledTemplateParserTest.php
+new file mode 100644
+index 00000000..c9e4ff2b
+--- /dev/null
++++ b/tests/Unit/Blade/CompiledTemplateParserTest.php
+@@ -0,0 +1,79 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Tests\Psalm\LaravelPlugin\Unit\Blade;
++
++use Illuminate\Filesystem\Filesystem;
++use Illuminate\View\Compilers\BladeCompiler;
++use PHPUnit\Framework\Attributes\CoversClass;
++use PHPUnit\Framework\Attributes\Test;
++use PHPUnit\Framework\TestCase;
++use Psalm\LaravelPlugin\Blade\CompiledTemplateParser;
++use Psalm\LaravelPlugin\Blade\ContractParser;
++use Psalm\LaravelPlugin\Blade\ShadowCompiler;
++use Psalm\LaravelPlugin\Blade\ShadowResult;
++use Psalm\LaravelPlugin\Blade\ViewReferenceCollector;
++
++#[CoversClass(CompiledTemplateParser::class)]
++final class CompiledTemplateParserTest extends TestCase
++{
++    #[Test]
++    public function the_same_source_is_parsed_once(): void
++    {
++        $parser = new CompiledTemplateParser();
++
++        $statements = $parser->recoverable('<?php echo $a;');
++
++        $this->assertCount(1, $statements);
++        $this->assertSame($statements, $parser->strict('<?php echo $a;'));
++        $this->assertNotSame($statements, $parser->strict('<?php echo $b;'));
++    }
++
++    #[Test]
++    public function a_syntax_error_leaves_the_other_statements_to_the_recoverable_parse_only(): void
++    {
++        $parser = new CompiledTemplateParser();
++        $broken = '<?php echo $a; $b = ; echo $c;';
++
++        $this->assertNotSame([], $parser->recoverable($broken));
++        $this->assertNull($parser->strict($broken));
++        $this->assertNotNull($parser->strict('<?php echo $a;'), 'an error must not stick to the next template');
++        $this->assertNull($parser->strict($broken));
++    }
++
++    #[Test]
++    public function an_unrecoverable_source_has_no_statements(): void
++    {
++        $parser = new CompiledTemplateParser();
++
++        $this->assertSame([], $parser->recoverable('<?php if ($a) { echo $b;'));
++        $this->assertNull($parser->strict('<?php if ($a) { echo $b;'));
++    }
++
++    /** The prelude and the suppression comments of a shadow add nothing the contract or the includes read. */
++    #[Test]
++    public function the_compiled_output_and_the_whole_shadow_give_the_same_facts(): void
++    {
++        $source = <<<'BLADE'
++            @php /** @var \App\Post $post */ @endphp
++            {{-- @psalm-suppress UndefinedPropertyFetch --}}
++            <h1>{{ $post->title }}</h1>
++            @foreach ($tags as $tag) {{ $tag }} @endforeach
++            @include('partials.footer')
++            BLADE;
++        $compiler = new ShadowCompiler(new BladeCompiler(new Filesystem(), \sys_get_temp_dir()));
++
++        $shadow = $compiler->compile('/views/page.blade.php', $source);
++
++        $this->assertInstanceOf(ShadowResult::class, $shadow);
++        $this->assertStringContainsString('/** @psalm-suppress UndefinedPropertyFetch */', $shadow->contents);
++        $this->assertStringNotContainsString('@psalm-suppress', $shadow->compiled);
++        $this->assertEquals(
++            (new ContractParser())->parseDataContract($source, $shadow->contents),
++            (new ContractParser())->parseDataContract($source, $shadow->compiled),
++        );
++        $this->assertSame([['partials.footer'], false], (new ViewReferenceCollector())->collectDataIncludes($shadow->compiled));
++        $this->assertSame([['partials.footer'], false], (new ViewReferenceCollector())->collectDataIncludes($shadow->contents));
++    }
++}
+-- 
+2.56.0.windows.4
+

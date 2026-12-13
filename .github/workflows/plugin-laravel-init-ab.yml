@@ -1,0 +1,83 @@
+name: plugin-laravel init A/B (single parse)
+
+# Base ff79457a against snippets/plugin-single-parse.patch: time of the init from an empty plugin cache, and whether
+# the compiled shadows and the manifest are the same bytes.
+# Apps and install script of the plugin's own /psalm-delta, with Blade on. Psalm is killed right after the plugin's init.
+on:
+  push:
+    paths: [.github/workflows/plugin-laravel-init-ab.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kanka, coolify, unit3d, monica, m3u-editor, bookstack]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: psalm/psalm-plugin-laravel, ref: ff79457a7bc3f6d8c31febedfb6da5647a607ee1, fetch-depth: 0, path: plugin, persist-credentials: false }
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, redis, gd, exif
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          yq -o=json plugin/bin/ci/test-apps.yml > apps.json
+          q() { jq -r --arg a "$APP" ".apps[] | select(.name == \$a) | .$1 // empty" apps.json; }
+          sed -i 's/^    echo \$pin;/    echo "7.38.0";/' plugin/bin/ci/delta-app.sh
+          mkdir -p "delta/$APP"
+          for l in base head; do echo '[]' > "delta/$APP/$APP-$l--issues.json"; echo '{}' > "delta/$APP/$APP-$l--perf.json"; done
+          bash plugin/bin/ci/delta-app.sh --app "$APP" --repo "$(q repo)" --ref "$(q ref)" --plugin-base plugin --plugin-head plugin \
+            --out "$PWD/delta" --base-label base --head-label head --project-dir "$(q project_dir)" --before-install "$(q before_install)"
+          cd "delta/$APP/src"
+          composer show vimeo/psalm laravel/framework 2>/dev/null | grep -E '^(name|versions)' || composer show | grep -E 'vimeo/psalm|laravel/framework|livewire/livewire'
+          sed -i 's#<pluginClass class="Psalm.LaravelPlugin.Plugin">#<pluginClass class="InitStart"/><pluginClass class="Psalm\\LaravelPlugin\\Plugin"><blade/><findMissingViews value="true"/><findMissingTranslations value="true"/>#; s#</plugins>#<pluginClass class="InitStop"/></plugins>#' psalm.xml
+          cat psalm.xml
+          echo "templates: $(find . -path ./vendor -prune -o -name '*.blade.php' -print | wc -l) migrations: $(find . -path ./vendor -prune -o -path '*migrations*' -name '*.php' -print | wc -l)"
+      - name: A/B
+        env:
+          APP: ${{ matrix.app }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          cp -R plugin head
+          git -C head apply --verbose "$PWD/tools/snippets/plugin-single-parse.patch"
+          mkdir -p out
+          link="delta/$APP/src/vendor/psalm/plugin-laravel"
+          ls -ld "$link"
+          one() { # side tag [env...]
+            side=$1; tag=$2; shift 2
+            rm -rf "$link" /tmp/plugin-cache; ln -s "$PWD/$side" "$link"; mkdir /tmp/plugin-cache
+            (cd "delta/$APP/src" && env PSALM_LARAVEL_PLUGIN_CACHE_PATH=/tmp/plugin-cache "$@" php -d auto_prepend_file="$GITHUB_WORKSPACE/tools/snippets/plugin-init-prepend.php" \
+              vendor/vimeo/psalm/psalm --no-progress --threads=4 --debug -c psalm.xml) > "out/$side-$tag.log" 2>&1 < /dev/null || true
+            echo "RESULT $APP $side $tag $(grep -a ^INIT "out/$side-$tag.log" || tail -c 600 "out/$side-$tag.log")"
+          }
+          for i in 1 2 3 4 5 6; do
+            if [ $((i % 2)) = 1 ]; then order="plugin head"; else order="head plugin"; fi
+            for side in $order; do
+              one "$side" "$i"
+              if [ "$i" = 1 ]; then cp -R /tmp/plugin-cache "cache-$side"; fi
+            done
+          done
+          echo "SHADOWS $APP files=$(find cache-plugin -type f | wc -l) bytes=$(du -sb cache-plugin | cut -f1) $(diff -r cache-plugin cache-head > out/cache.diff && echo IDENTICAL || echo DIFFERENT)"
+          head -40 out/cache.diff
+          one head prof EXCIMER_OUT="$PWD/out/head"
+          php tools/snippets/tree.php out/head.collapsed 1.5 20 | cut -c1-200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "plugin-init-ab-${{ matrix.app }}", path: out, retention-days: 14 }
