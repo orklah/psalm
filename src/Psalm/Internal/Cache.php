@@ -43,6 +43,7 @@ use function hash_update;
 use function intdiv;
 use function is_dir;
 use function is_file;
+use function memory_get_usage;
 use function iterator_to_array;
 use function min;
 use function mkdir;
@@ -614,7 +615,9 @@ final class Cache
      */
     public function packItem(string $key): void
     {
-        if ($this->no_pack || !isset($this->cache[$key])) {
+        if ($this->no_pack || !isset($this->cache[$key])
+            || (getenv('PSALM_X_PACK_MIN') !== false && memory_get_usage() < (int) getenv('PSALM_X_PACK_MIN') * 1_048_576)
+        ) {
             return;
         }
 
