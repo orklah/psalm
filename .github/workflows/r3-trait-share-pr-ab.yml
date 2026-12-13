@@ -1,0 +1,147 @@
+name: Round 3 trait sharing PR A/B, master 2094e228cd vs PR head 28c9995318 with experimentalShareTraitAnalysis="true"
+
+# Same runner per job, ABBA x2 (4 runs per side), --no-cache, corpus config. cpu = user + sys, wall; peak RSS.
+# Sorted issue output and sorted JSON reports (taint traces included) of every run compared with base-1.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-trait-share-pr-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_SHA: 2094e228cdab1abb76167003f40ef80e74e32aa4
+  HEAD_SHA: 28c9995318b6cd8d106928a2bf49fe40b8cbc5f3
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: symfony, taint: taint, threads: 1 }
+          - { project: symfony, taint: notaint, threads: 1 }
+          - { project: symfony, taint: taint, threads: 4 }
+          - { project: symfony, taint: notaint, threads: 4 }
+          - { project: drupal, taint: taint, threads: 1 }
+          - { project: drupal, taint: taint, threads: 4 }
+          - { project: laravel, taint: taint, threads: 1 }
+          - { project: laravel, taint: taint, threads: 4 }
+          - { project: wordpress, taint: taint, threads: 1 }
+          - { project: wordpress, taint: taint, threads: 4 }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_SHA }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_SHA }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          composer=$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$composer" != false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          THREADS: ${{ matrix.threads }}
+        run: |
+          set +e +o pipefail
+          mkdir -p out
+          mapfile -t ini < php-flags.txt
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          n=0
+          sed '0,/<psalm/s//<psalm experimentalShareTraitAnalysis="true"/' project/psalm-perf.xml > project/psalm-share.xml
+          grep -c experimentalShareTraitAnalysis project/psalm-share.xml
+          for side in base share share base base share share base; do
+            n=$((n + 1))
+            rc=0
+            if [ "$side" = base ]; then dir=psalm-base; cfg=psalm-perf.xml; else dir=psalm-head; cfg=psalm-share.xml; fi
+            (cd project && \
+              /usr/bin/time -v -o "../out/$n-$side.time" \
+              php -d memory_limit=-1 "${ini[@]}" ../$dir/psalm --root="$PWD" -c $cfg \
+              "${flags[@]}" --report="$GITHUB_WORKSPACE/out/$n-$side.json") > "out/$n-$side.log" 2>&1 < /dev/null || rc=$?
+            cpu="$(awk -F': ' '/User time/ {u=$2} /System time/ {s=$2} END {printf "%.2f", u + s}' "out/$n-$side.time")"
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$n-$side.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$n-$side.time")"
+            grep -a -A3 '^ERROR\|^INFO' "out/$n-$side.log" | sort > "out/$n-$side.issues"
+            sed -e 's#psalm-head/#psalm-base/#g' -e 's#psalm-head\\/#psalm-base\\/#g' "out/$n-$side.json" | jq -S 'sort_by(.file_path, .line_from, .column_from, .type, .message, (.taint_trace | tostring))' > "out/$n-$side.sorted.json"
+            grep -a 'infer types\|issues\|No errors' "out/$n-$side.log" | tail -3 > "out/$n-$side.summary"
+            echo "RESULT $NAME $TAINT t$THREADS run=$n side=$side exit=$rc cpu=$cpu wall=$wall rss=${rss}MB issues=$(grep -a -c '^ERROR\|^INFO' "out/$n-$side.log")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # a share or verify run is SAME if it equals some base run (master itself is nondeterministic at t4)
+          for f in out/*-share.*; do
+            case "$f" in *.issues|*.sorted.json|*.summary) ;; *) continue ;; esac
+            kind="${f#out/*-*.}"; same=
+            for b in out/*-base.$kind; do if cmp -s "$b" "$f"; then same=$b; break; fi; done
+            if [ -n "$same" ]; then echo "SAME $f ($same)"; else echo "DIFF $f"; diff out/1-base.$kind "$f" | head -80; fi
+          done
+          for f in out/*-base.issues; do cmp -s out/1-base.issues "$f" || echo "BASE-NONDET $f"; done
+          true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-trait-share-${{ matrix.project }}-${{ matrix.taint }}-t${{ matrix.threads }}
+          path: |
+            out/*.issues
+            out/*.summary
+            out/*.time
+            out/*.jsonl
+            out/*.log
+          retention-days: 14
