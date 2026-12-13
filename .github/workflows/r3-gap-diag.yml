@@ -1,4 +1,4 @@
-name: r3 threads-order gap diag 2 (r3-gap-diag 039cbccd84: worker excimer, PHP 8.4 vs 8.5 pool init)
+name: r3 threads-order gap diag 2 (r3-gap-diag 039cbccd84, worker excimer, PHP 8.4 vs 8.5 pool init)
 
 # Where the ~0.5 ms between two analysed files of a worker goes: time between AnalyzerTask::run() calls (amphp + IPC)
 # vs inside run() outside the file record, with and without --debug-performance, t2 and t4.
