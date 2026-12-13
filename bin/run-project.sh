@@ -61,6 +61,8 @@ install() {
         local lock="$HERE/../locks/$NAME/$REF.lock" command=update
         # Some projects set "lock": false (monolog); the copy we analyse needs one to be pinned.
         (cd "$PROJ" && composer config --no-interaction lock true)
+        # --no-dev still resolves require-dev: a security advisory on a package never installed here fails the install.
+        (cd "$PROJ" && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
         if [ -f "$lock" ]; then
             cp "$lock" "$PROJ/composer.lock"
             command=install
