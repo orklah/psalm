@@ -3605,6 +3605,31 @@ final class Config
             return self::$library_stubs[$dir];
         }
 
+        $t0 = \hrtime(true);
+        $probe_file = null;
+        if (\getenv('PSALM_R3_LIBSTUBS') && ($cache_dir = self::getInstance()->getCacheDirectory()) !== null) {
+            $h = \hash_init('xxh128');
+            $vendors = is_dir($dir) ? scandir($dir) : false;
+            foreach ($vendors === false ? [] : $vendors as $vendor) {
+                $vendor_dir = $dir . DIRECTORY_SEPARATOR . $vendor;
+                if (str_starts_with($vendor, '.') || !is_dir($vendor_dir)) {
+                    continue;
+                }
+                foreach (scandir($vendor_dir) ?: [] as $file) {
+                    if (str_ends_with($file, '.phpstub')) {
+                        \hash_update($h, $vendor_dir . DIRECTORY_SEPARATOR . $file . " " . (string) file_get_contents($vendor_dir . DIRECTORY_SEPARATOR . $file) . " ");
+                    }
+                }
+            }
+            $probe_file = $cache_dir . DIRECTORY_SEPARATOR . 'library_stubs_' . \hash_final($h);
+            $cached = @file_get_contents($probe_file);
+            if ($cached !== false) {
+                /** @var array<string, array{list<string>, list<lowercase-string>}> */
+                $r = \unserialize($cached);
+                \Psalm\Internal\RssMarks::mark('libstubs:hit_us', (int) ((\hrtime(true) - $t0) / 1000));
+                return self::$library_stubs[$dir] = $r;
+            }
+        }
         $parser = (new ParserFactory())->createForHostVersion();
         $library_stubs = [];
         // scandir() rather than glob(), which doesn't list the files of a phar
@@ -3644,6 +3669,11 @@ final class Config
                 $library_stubs[$path] = [$classlikes, $functions];
             }
         }
+
+        if ($probe_file !== null) {
+            @file_put_contents($probe_file, \serialize($library_stubs));
+        }
+        \Psalm\Internal\RssMarks::mark('libstubs:parse_us', (int) ((\hrtime(true) - $t0) / 1000));
 
         return self::$library_stubs[$dir] = $library_stubs;
     }

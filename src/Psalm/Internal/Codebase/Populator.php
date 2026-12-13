@@ -206,8 +206,19 @@ final class Populator
 
         Perf\Collector::step('populate.share_types');
 
+        $t0 = \hrtime(true);
+        self::$probe = [0, 0, 0, 0];
+        self::$identity = \getenv('PSALM_R3_SHARE_ID') ? new \WeakMap() : null;
         $this->shareEqualTypes();
+        self::$identity = null;
+        $t1 = \hrtime(true);
         $this->shareEqualIdTables();
+        \Psalm\Internal\RssMarks::mark('share:types_us', (int) (($t1 - $t0) / 1000));
+        \Psalm\Internal\RssMarks::mark('share:tables_us', (int) ((\hrtime(true) - $t1) / 1000));
+        \Psalm\Internal\RssMarks::mark('share:calls', self::$probe[0]);
+        \Psalm\Internal\RssMarks::mark('share:identity_hits', self::$probe[1]);
+        \Psalm\Internal\RssMarks::mark('share:classlike', self::$probe[2]);
+        \Psalm\Internal\RssMarks::mark('share:serialized', self::$probe[3]);
 
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
@@ -264,11 +275,30 @@ final class Populator
     /**
      * @param array<string, Union> $types
      */
+    /** @var array{int, int, int, int} */
+    public static array $probe = [0, 0, 0, 0];
+    /** @var \WeakMap<Union, Union>|null */
+    public static ?\WeakMap $identity = null;
+
     private static function shareType(?Union $type, array &$types): ?Union
     {
         if ($type === null) {
             return null;
         }
+        ++self::$probe[0];
+        if (self::$identity !== null) {
+            if (isset(self::$identity[$type])) {
+                ++self::$probe[1];
+                return self::$identity[$type];
+            }
+            return self::$identity[$type] = self::shareTypeOnce($type, $types);
+        }
+        return self::shareTypeOnce($type, $types);
+    }
+
+    /** @param array<string, Union> $types */
+    private static function shareTypeOnce(Union $type, array &$types): Union
+    {
 
         // TypeChecker remembers on the type that it checked it without an issue, while a class name is checked again
         // at each place: its casing next to the file's `use` imports, its deprecation, the uses it records
@@ -276,9 +306,11 @@ final class Populator
         $classlike_visitor->traverseArray($type->getAtomicTypes());
 
         if ($classlike_visitor->matches()) {
+            ++self::$probe[2];
             return $type;
         }
 
+        ++self::$probe[3];
         return $types[serialize($type)] ??= $type;
     }
 
