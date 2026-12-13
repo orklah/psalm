@@ -18,7 +18,7 @@ defaults:
 
 env:
   BASE_SHA: e048ff2c4f8f8ff8f55d566bd38d5181a8916106
-  HEAD_SHA: 3c01a9e836f6ef757d91fb8a871e039b80e9ff5a
+  HEAD_SHA: 31f31dfa7877f3b2bcd31ff02a022050723d7a94
 
 jobs:
   run:
