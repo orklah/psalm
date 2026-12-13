@@ -1,4 +1,4 @@
-name: r3 taint-time diag (sends, components, resolve stages)
+name: r3 taint-time diag t4 (serialized graph sizes)
 
 # Round 3, lead taint-time: one diagnostic run per project (taint, --threads=1 --no-cache) on orklah/psalm
 # r3-taint-diag (master 248c96bf37 + env-gated counters, PSALM_TAINT_DIAG).
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: c17c0b44343f669d3a68e951f32b09312784c280
+          ref: 099c323f43ac4d648f3334b0f82fdf5b25f49eb5
           path: psalm-head
           persist-credentials: false
 
@@ -74,7 +74,7 @@ jobs:
           (cd project && PSALM_TAINT_DIAG="$PWD/../out/diag.jsonl" /usr/bin/time -v -o ../out/run.time \
             php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml \
             --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G \
-            --no-cache --threads=1 --debug-performance=../out/profile.json) > out/run.log 2>&1 < /dev/null || rc=$?
+            --no-cache --threads=4 --debug-performance=../out/profile.json) > out/run.log 2>&1 < /dev/null || rc=$?
           echo "exit $rc"; grep -a -c '^ERROR' out/run.log || true
           grep -E 'Elapsed|Maximum resident' out/run.time
           jq -c 'if .kind == "send" then del(.starts, .links) + {starts: (.starts | length), links: (.links | length)} else . end' out/diag.jsonl
