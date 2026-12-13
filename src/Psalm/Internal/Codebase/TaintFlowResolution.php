@@ -1399,8 +1399,11 @@ final class TaintFlowResolution
             }
         }
 
+        $diag_t = hrtime(true);
         $this->computeObservableDepths($reverse);
+        $diag_t2 = hrtime(true);
         $this->computeTaintAddingReachable($reverse);
+        \Psalm\Internal\TaintDiag::write("depths", ["depths_time" => ($diag_t2 - $diag_t) / 1e9, "adding_time" => (hrtime(true) - $diag_t2) / 1e9, "observable" => count($this->observable_depths), "path_types" => count($this->path_types)]);
 
         return $sink_reachable;
     }
