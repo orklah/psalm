@@ -19,7 +19,7 @@ final class Preloader
      */
     public static function preload(Progress $progress): void
     {
-        if (self::$preloaded) {
+        if (self::$preloaded || \getenv("PSALM_R3_NO_PRELOAD")) {
             return;
         }
 
