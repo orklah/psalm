@@ -57,7 +57,7 @@ jobs:
           COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q
           php ../psalm-corpus/bin/perf/perf.php config --corpus ../corpus.json --project "$NAME" --no-library-plugins > psalm-perf.xml
           if [ -n "$after" ]; then bash -c "$after"; fi
-          cat psalm-perf.xml; nproc; free -g
+          sed -i "s/runTaintAnalysis=\"true\"/runTaintAnalysis=\"false\"/" psalm-perf.xml; grep runTaintAnalysis psalm-perf.xml; nproc; free -g
       - name: Analyse
         env:
           REFS: ${{ matrix.group.refs }}
@@ -65,7 +65,7 @@ jobs:
           refs=($REFS); rev=(); for r in "${refs[@]}"; do rev=("$r" "${rev[@]}"); done
           for round in 1 2 3 4; do
             if [ $((round % 2)) = 1 ]; then order=("${refs[@]}"); else order=("${rev[@]}"); fi
-            for r in "${order[@]}"; do bash profile/snippets/series-run.sh "$PWD/psalm-$r" project 4 "$r--$round" notaint; done
+            for r in "${order[@]}"; do bash profile/snippets/series-run.sh "$PWD/psalm-$r" project 4 "$r--$round"; done
           done 2>&1 | tee results.txt
           tail -n 15 out/*--1.log | cut -c1-300
       - uses: actions/upload-artifact@v4
