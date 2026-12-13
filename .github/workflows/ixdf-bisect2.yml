@@ -1,0 +1,77 @@
+name: Bisect 2 of the release steps at --threads=4
+
+# Which steps of https://psalm-report.pages.dev/psalm7-ixdf-perf show up on public projects, with taint, t4, no cache.
+on:
+  push:
+    paths: [.github/workflows/ixdf-bisect2.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [x]
+        group:
+          - { name: s25a, project: laravel, refs: "93775d804a 24c65ece3e 6c56d3ad02 9fb43745fe 92969e0063 2e109b8e40 ee2d7e9580 fa6e64ca1e e6d7caa695 78a41e0bbb 63c4876a00 3c0eb7f36c 6266cfc9ee 4549c00ddd 916d73c730 0716f04f5d 8e17e116b1 f7edf52553 3ff1305873 d4b18c8d23 78db5b9aa8" }
+          - { name: s25b, project: laravel, refs: "78db5b9aa8 c963574efe 900978df4a 7ac34fa852 d19c75a285 b2675e110e bc6983d892 419fbbcbc6 2e88dff670 a4614fcb45 21c44f0211 dbd57e361e 2eba6a7509 6e95f89910 050cd95f44 798703a797 b84614906d 5685fe938a c23caa4bec 52511396a2" }
+          - { name: s19d, project: drupal, refs: "7.18.0 19e43d632d c6a8b9eb23 cc1876b3d6 e739f47568 cc856830d7 fbc79d4592 d1990c956d 7.19.0" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: profile, persist-credentials: false }
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        env:
+          NAME: ${{ matrix.group.project }}
+          REFS: ${{ matrix.group.refs }}
+        run: |
+          git clone -q --filter=blob:none https://github.com/vimeo/psalm src
+          git -C src worktree add -q --detach ../psalm-corpus 82c3021248
+          for r in $REFS; do
+            git -C src worktree add -q --detach "../psalm-$r" "$r"
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="psalm-$r" --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-corpus --no-dev --no-scripts --no-interaction --no-progress -q
+          yq -o=json psalm-corpus/bin/perf/corpus.yml > corpus.json
+          q() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          mkdir project; git -C project init -q; git -C project remote add origin "$(q repo)"
+          git -C project fetch -q --depth 1 origin "$(q ref)"; git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          tag="$(q tag)"; before="$(q before_install)"; after="$(q after_install)"
+          cd project
+          if [ -n "$before" ]; then bash -c "$before"; fi
+          jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json
+          COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q
+          php ../psalm-corpus/bin/perf/perf.php config --corpus ../corpus.json --project "$NAME" --no-library-plugins > psalm-perf.xml
+          if [ -n "$after" ]; then bash -c "$after"; fi
+          cat psalm-perf.xml; nproc; free -g
+      - name: Analyse
+        env:
+          REFS: ${{ matrix.group.refs }}
+        run: |
+          refs=($REFS); rev=(); for r in "${refs[@]}"; do rev=("$r" "${rev[@]}"); done
+          for round in 1 2 3; do
+            if [ $((round % 2)) = 1 ]; then order=("${refs[@]}"); else order=("${rev[@]}"); fi
+            for r in "${order[@]}"; do bash profile/snippets/series-run.sh "$PWD/psalm-$r" project 4 "$r--$round"; done
+          done 2>&1 | tee results.txt
+          tail -n 15 out/*--1.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ixdf-bisect2-${{ matrix.project }}-${{ matrix.group.name }}
+          path: results.txt
+          retention-days: 14
