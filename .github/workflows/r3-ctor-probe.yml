@@ -1,7 +1,6 @@
-name: Round 3 ctor probe: getMethodMutations repeats (orklah/psalm r3-ctor-diag)
+name: Round 3 ctor probe, getMethodMutations repeats (orklah/psalm r3-ctor-diag)
 
-# drupal and symfony, --no-taint-analysis --threads=1 --no-cache. Tool excimer: CPU 1 ms (PHP 8.5, like the corpus).
-# Tool xhprof: call counts and wall per parent==>child edge (PHP 8.4; xhprof slows the run ~4x).
+# drupal, symfony, laravel: --no-taint-analysis --threads=1 --no-cache under PSALM_MUT_PROBE.
 
 on:
   push:
