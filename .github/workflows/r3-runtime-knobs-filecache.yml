@@ -115,9 +115,8 @@ jobs:
                 ref="out/$mode-restart-1.issues"; [ -e "$ref" ] || ref="out/$t.issues"
                 same=$(cmp -s "$ref" "out/$t.issues" && echo same || echo DIFFERS)
                 st=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | grep -o 'enabled=[a-z]*\|restarted=[a-z]*\|t=[0-9.]*' | tr '\n' ' ')
-                mainpid=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | sed 's/.* pid=\([0-9]*\).*//')
-                st="$st $(grep -a "^R3OPCACHE end pid=$mainpid " "out/$t.log" | grep -o '"used_memory":[0-9]*\|"free_memory":[0-9]*\|"wasted_memory":[0-9]*' | tr '
-' ' ')"
+                mainpid=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | sed 's/.* pid=\([0-9]*\).*/\1/')
+                st="$st $(grep -a "^R3OPCACHE end pid=$mainpid " "out/$t.log" | grep -o '"used_memory":[0-9]*\|"free_memory":[0-9]*\|"wasted_memory":[0-9]*' | tr '\n' ' ')"
                 echo "RESULT $mode t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) issues=$(grep -a -c '^ERROR' "out/$t.log") $same | $st" | tee -a "$GITHUB_STEP_SUMMARY"
                 if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH $t exit $rc"; tail -30 "out/$t.log"; fi
               done
