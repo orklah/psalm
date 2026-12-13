@@ -88,9 +88,18 @@ ra_patch(
 ra_patch(
     $la,
     "                \$statements_analyzer->analyze(\$stmts, \$continue_context, null, \$loop_scope->body_start);\n",
-    "                \\Psalm\Internal\RaProbe::extraPass();\n"
+    "                \\Psalm\Internal\RaProbe::extraPass(\$i, \$assignment_depth);\n"
     . "                \$statements_analyzer->analyze(\$stmts, \$continue_context, null, \$loop_scope->body_start);\n",
 );
+
+foreach (['widening' => "                        ++\$widening_passes;\n",
+    'propagation' => "                        ++\$propagation_passes;\n",
+    'bitwise' => "                    ++\$bitwise_passes;\n",
+    'dataflow' => "                    \$data_flow_pass_added = true;\n"] as $reason => $anchor
+) {
+    ra_patch($la, $anchor, $anchor . str_repeat(' ', strlen($anchor) - strlen(ltrim($anchor)))
+        . "\Psalm\Internal\RaProbe::reason('$reason');\n");
+}
 
 // ---------------------------------------------------------------- the probe class, loaded by the autoloader
 $probe = <<<'PHP'
@@ -133,7 +142,7 @@ final class RaProbe
     public static function loopStart(): int
     {
         self::register();
-        self::$stack[] = [hrtime(true), 0, 0];
+        self::$stack[] = [hrtime(true), 0, 0, [], null, 0, []];
         return count(self::$stack) - 1;
     }
 
@@ -145,18 +154,56 @@ final class RaProbe
         }
     }
 
-    public static function extraPass(): void
+    public static function reason(string $r): void
     {
         $i = count(self::$stack) - 1;
         if ($i >= 0) {
-            self::$stack[$i][2]++;
+            self::$stack[$i][3][] = $r;
         }
     }
+
+    /** a pass after the first: why it was scheduled (depth of the assignment map, or the reason queued for it) */
+    public static function extraPass(int $pass, int $depth): void
+    {
+        $i = count(self::$stack) - 1;
+        if ($i < 0) {
+            return;
+        }
+        $now = hrtime(true);
+        self::closePass($i, $now);
+        self::$stack[$i][2]++;
+        $reason = $pass < $depth ? 'depth' : (array_shift(self::$stack[$i][3]) ?? 'other');
+        self::$stack[$i][4] = $reason;
+        self::$stack[$i][5] = $now;
+    }
+
+    private static function closePass(int $i, int $now): void
+    {
+        if (self::$stack[$i][4] !== null) {
+            $r = self::$stack[$i][4];
+            self::$stack[$i][6][$r] = (self::$stack[$i][6][$r] ?? [0, 0]);
+            self::$stack[$i][6][$r][0]++;
+            self::$stack[$i][6][$r][1] += $now - self::$stack[$i][5];
+        }
+    }
+
+    /** @var array<string, array{int, int, int, int}> passes all, ns top-level, passes top-level, loops top-level */
+    private static array $reasons = [];
 
     public static function loopEnd(int $depth, string $file, int $line, string $fn): void
     {
         $end = hrtime(true);
-        [$start, $first_end, $extra] = array_pop(self::$stack);
+        self::closePass(count(self::$stack) - 1, $end);
+        [$start, $first_end, $extra, , , , $by_reason] = array_pop(self::$stack);
+        foreach ($by_reason as $reason => [$n, $ns]) {
+            $rr = self::$reasons[$reason] ?? [0, 0, 0];
+            $rr[0] += $n;
+            if ($depth === 0) {
+                $rr[1] += $ns;
+                $rr[2] += $n;
+            }
+            self::$reasons[$reason] = $rr;
+        }
         $key = $file . ':' . $line;
         $r = self::$loops[$key] ?? ['file' => $file, 'line' => $line, 'fn' => $fn, 'calls' => 0, 'calls_top' => 0,
             'extra' => 0, 'extra_top' => 0, 'ns' => 0, 'ns_top' => 0, 'extra_ns_top' => 0, 'max_depth' => 0,
@@ -180,7 +227,8 @@ final class RaProbe
     public static function dump(): void
     {
         if (self::$loops) {
-            file_put_contents(self::out() . '/loops-' . getmypid() . '.json', json_encode(array_values(self::$loops)));
+            file_put_contents(self::out() . '/loops-' . getmypid() . '.json', json_encode(array_values(self::$loops), JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
+            file_put_contents(self::out() . '/reasons-' . getmypid() . '.json', json_encode(self::$reasons));
         }
     }
 
