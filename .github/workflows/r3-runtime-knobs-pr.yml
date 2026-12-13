@@ -1,0 +1,110 @@
+name: R3 runtime knobs - opcache file cache PR vs master
+
+# base: vimeo/psalm 9361ed0f54 (master). head: orklah/psalm r3-opcache-file-cache 2b459f6ac5 (file cache in
+# <cacheDirectory>/opcache). Both run as users do (real restart), warm cache filled by a first run of each side.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-runtime-knobs-pr.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: monolog, threads: 1, rounds: 10 }
+          - { project: laravel, threads: 1, rounds: 5 }
+          - { project: drupal, threads: 4, rounds: 4 }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 9361ed0f54afb3c531a2bf1fea0051af823bb093
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 2b459f6ac54538f005eed5a66662c616baa6d715
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1, opcache.jit=disable, opcache.jit_buffer_size=64M
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for s in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$s --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: A/B
+        env:
+          THREADS: ${{ matrix.threads }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          mkdir -p out
+          set +o pipefail
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=$THREADS --no-taint-analysis)
+          for s in base head; do
+            (cd project && php -d memory_limit=-1 ../psalm-$s/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > out/fill-$s.log 2>&1 < /dev/null || true
+            tail -2 out/fill-$s.log
+          done
+          ls -la ~/.cache/psalm || true; du -sh ~/.cache/psalm/opcache || true
+          for i in $(seq $ROUNDS); do
+            if [ $((i % 2)) = 1 ]; then order=(base head); else order=(head base); fi
+            for s in "${order[@]}"; do
+              t="$s-$i"; rc=0
+              (cd project && /usr/bin/time -v -o "../out/$t.time" \
+                php -d memory_limit=-1 ../psalm-$s/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$t.log" 2>&1 < /dev/null || rc=$?
+              get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
+              grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
+              ref="out/base-1.issues"; [ -e "$ref" ] || ref="out/$t.issues"
+              same=$(cmp -s "$ref" "out/$t.issues" && echo same || echo DIFFERS)
+              echo "RESULT warm t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) issues=$(grep -a -c '^ERROR' "out/$t.log") $same" | tee -a "$GITHUB_STEP_SUMMARY"
+              if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH $t exit $rc"; tail -30 "out/$t.log"; fi
+            done
+          done
+          du -sh ~/.cache/psalm/opcache || true
