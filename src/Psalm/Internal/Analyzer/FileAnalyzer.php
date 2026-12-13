@@ -549,7 +549,11 @@ class FileAnalyzer extends SourceAnalyzer
             : MethodMutationMemo::getKey($this->project_analyzer->getCodebase(), $method_id, $this_context);
 
         if ($memo_key === null) {
+            $t0 = hrtime(true);
             $this->collectMethodMutations($method_id, $this_context, $from_project_analyzer);
+            if (!$from_project_analyzer && !MethodMutationMemo::isRecording()) {
+                MethodMutationMemo::stat('nokey_s', (hrtime(true) - $t0) / 1e9);
+            }
 
             return;
         }

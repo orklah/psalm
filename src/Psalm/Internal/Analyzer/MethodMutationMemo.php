@@ -92,6 +92,20 @@ final class MethodMutationMemo
     /**
      * @psalm-external-mutation-free
      */
+    /** @var array<string, int|float> */
+    public static array $stats = [];
+
+    public static function stat(string $name, int|float $by = 1): void
+    {
+        if (self::$stats === [] && getenv('PSALM_MEMO_STATS')) {
+            register_shutdown_function(static function (): void {
+                arsort(self::$stats);
+                file_put_contents(getenv('PSALM_MEMO_STATS') . '.' . getmypid() . '.json', json_encode(self::$stats, JSON_PRETTY_PRINT));
+            });
+        }
+        self::$stats[$name] = (self::$stats[$name] ?? 0) + $by;
+    }
+
     public static function clear(): void
     {
         self::$entries = [];
@@ -165,6 +179,11 @@ final class MethodMutationMemo
                 $this_context->vars_possibly_in_scope[$var_id] = true;
             }
 
+            if (self::$recordings === []) {
+                self::stat('saved_s', $entry['ns'] / 1e9);
+                self::stat('hits_outer');
+            }
+            self::stat('hits');
             // the analysis would raise them again, and IssueBuffer keeps the first of equal ones
             foreach ($entry['issues'] as [$issue, $suppressed_issues, $is_fixable]) {
                 IssueBuffer::accepts(clone $issue, $suppressed_issues, $is_fixable);
@@ -193,6 +212,8 @@ final class MethodMutationMemo
             'constants' => [],
             'escaped' => false,
             'issues' => [],
+            't0' => hrtime(true),
+            'esc' => '',
         ];
     }
 
@@ -229,11 +250,25 @@ final class MethodMutationMemo
             $outer['properties'] += $recording['properties'];
             $outer['constants'] += $recording['constants'];
             $outer['escaped'] = $outer['escaped'] || $recording['escaped'];
+            $outer['esc'] = $outer['esc'] ?: $recording['esc'];
             $outer['issues'] = [...$outer['issues'], ...$recording['issues']];
             self::$recordings[] = $outer;
         }
 
+        $ns = hrtime(true) - $recording['t0'];
+        $outermost = self::$recordings === [];
+        if ($outermost) {
+            self::stat('outer_s', $ns / 1e9);
+        }
+        $reason = $recording['escaped'] ? 'escaped ' . $recording['esc'] : null;
         $this_storage = self::getThisStorage($codebase, $this_context);
+
+        if ($reason !== null || $this_storage === null) {
+            if ($outermost) {
+                self::stat('refused_s ' . ($reason ?? 'storage'), $ns / 1e9);
+            }
+            return;
+        }
 
         if ($this_storage === null
             || $recording['escaped']
@@ -302,7 +337,11 @@ final class MethodMutationMemo
             }
         }
 
+        if ($outermost) {
+            self::stat('stored_s', $ns / 1e9);
+        }
         self::$entries[$key][] = [
+            'ns' => $ns,
             'methods' => $recording['methods'],
             'properties' => $recording['properties'],
             'constants' => $recording['constants'],
@@ -448,6 +487,7 @@ final class MethodMutationMemo
 
         if ($names === null) {
             $recording['escaped'] = true;
+            $recording['esc'] = $recording['esc'] ?: $stmt->name->name;
         } else {
             $recording['methods'] += $names['methods'];
             $recording['properties'] += $names['properties'];
