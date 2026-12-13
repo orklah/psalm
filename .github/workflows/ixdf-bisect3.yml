@@ -57,7 +57,7 @@ jobs:
           COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q
           php ../psalm-corpus/bin/perf/perf.php config --corpus ../corpus.json --project "$NAME" --no-library-plugins > psalm-perf.xml
           if [ -n "$after" ]; then bash -c "$after"; fi
-          sed -i "s/runTaintAnalysis=\"true\"/runTaintAnalysis=\"false\"/" psalm-perf.xml; grep runTaintAnalysis psalm-perf.xml; nproc; free -g
+          nproc; free -g
       - name: Analyse
         env:
           REFS: ${{ matrix.group.refs }}
