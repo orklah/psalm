@@ -1,0 +1,112 @@
+name: Round 3 repeated-analysis census (trait methods per user, loop passes), master 248c96bf37
+
+# Psalm master patched by snippets/r3-ra-apply.php (env RA_OUT): each trait-method analysis per using class, and each
+# loop analysis with its body passes, timed. Corpus config, --threads=1 --no-cache, taint on (corpus) then
+# --no-taint-analysis, with --debug-performance. Summary by snippets/r3-ra-summary.php in the log.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-repeated-analysis-census.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, doctrine-orm]
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 248c96bf37a4813a71f54ce8dff4617a51f20dec
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          php tools/snippets/r3-ra-apply.php psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          composer=$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$composer" != false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          for mode in taint notaint; do
+            out="$GITHUB_WORKSPACE/out/$mode"
+            mkdir -p "$out"
+            extra=()
+            if [ "$mode" = notaint ]; then extra=(--no-taint-analysis); fi
+            rc=0
+            (cd project && RA_OUT="$out" /usr/bin/time -v -o "$out/time.txt" \
+              php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache \
+              --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G \
+              --debug-performance="$out/profile.json" "${extra[@]}") > "$out/psalm.log" 2> "$out/psalm.stderr" < /dev/null || rc=$?
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "$out/time.txt")"
+            user="$(awk -F': ' '/User time/ {print $2}' "$out/time.txt")"
+            sys="$(awk -F': ' '/System time/ {print $2}' "$out/time.txt")"
+            echo "===================== RESULT $NAME $mode exit=$rc wall=$wall user=$user sys=$sys issues=$(grep -a -c '^ERROR\|^INFO' "$out/psalm.log")"
+            tail -n 3 "$out/psalm.stderr"
+            jq -r '.stages // empty | tostring' "$out/profile.json" 2>/dev/null | head -c 2000 || true
+            echo
+            php tools/snippets/r3-ra-summary.php "$out" "$PWD/project/"
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-ra-census-${{ matrix.project }}
+          path: out
+          retention-days: 14
