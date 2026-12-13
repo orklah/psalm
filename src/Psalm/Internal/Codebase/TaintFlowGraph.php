@@ -1453,6 +1453,17 @@ final class TaintFlowGraph extends DataFlowGraph
         $data['file_paths'] = $this->table->file_paths;
         $data['file_names'] = $this->table->file_names;
 
+        if (\Psalm\Internal\TaintDiag::enabled()) {
+            $sizes = [];
+            $total = 0;
+            foreach ($data as $key => $value) {
+                $len = strlen(igbinary_serialize($value));
+                $total += $len;
+                $sizes[$key] = [is_array($value) ? count($value) : -1, $len];
+            }
+            \Psalm\Internal\TaintDiag::write('serialize', ['pid' => getmypid(), 'total' => $total, 'sizes' => $sizes]);
+        }
+
         return $data;
     }
 
