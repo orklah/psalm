@@ -23,6 +23,12 @@ final class InitAnalyzerTask implements Task
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
         Perf\Collector::workerStart('analysis');
+        if (\getenv('PSALM_WORKER_EXCIMER')) {
+            $GLOBALS['__worker_excimer'] = $p = new \ExcimerProfiler();
+            $p->setPeriod(0.0002);
+            $p->setEventType(\EXCIMER_CPU);
+            $p->start();
+        }
         self::reset(ProjectAnalyzer::getInstance()->getCodebase());
 
         return null;
