@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Psalm\Internal;
 
+use Amp\Serialization\NativeSerializer;
 use Amp\Serialization\Serializer;
 use DirectoryIterator;
 use Generator;
 use Psalm\Config;
+use Psalm\Internal\Fork\IgbinarySerializer;
 use RuntimeException;
 use Webmozart\Assert\Assert;
 
@@ -33,6 +35,7 @@ use function fread;
 use function fseek;
 use function fstat;
 use function fwrite;
+use function getenv;
 use function hash;
 use function hash_final;
 use function hash_init;
@@ -49,6 +52,7 @@ use function rename;
 use function restore_error_handler;
 use function set_error_handler;
 use function str_ends_with;
+use function str_starts_with;
 use function stream_copy_to_stream;
 use function stream_get_contents;
 use function strlen;
@@ -95,6 +99,9 @@ final class Cache
     /** @psalm-suppress PropertyNotSetInConstructor intentional */
     private readonly string $dir;
     private readonly Serializer $serializer;
+    /** Serializes the items packItem() keeps in memory */
+    private readonly Serializer $pack_serializer;
+    private readonly bool $no_pack;
 
     /** @var array<string, list{string, T}> */
     private array $cache = [];
@@ -140,6 +147,7 @@ final class Cache
     ) {
         $this->serializer = $config->getCacheSerializer();
         $this->consolidated_serializer = $this->serializer;
+        [$this->pack_serializer, $this->no_pack] = self::diagPackSerializer($this->serializer, $config->use_igbinary);
         $this->arrayCache = $config->array_cache;
         $this->persistent = $mode !== CacheMode::Memory;
         $this->read_only = $mode === CacheMode::ReadOnly;
@@ -527,7 +535,7 @@ final class Cache
             $packed_hash = $this->packed_hashes[$key];
             if ($hash === null || $packed_hash === $hash) {
                 /** @var T */
-                return $this->serializer->unserialize($this->packed[$key]);
+                return $this->pack_serializer->unserialize($this->packed[$key]);
             }
         }
 
@@ -606,7 +614,7 @@ final class Cache
      */
     public function packItem(string $key): void
     {
-        if (!isset($this->cache[$key])) {
+        if ($this->no_pack || !isset($this->cache[$key])) {
             return;
         }
 
@@ -621,7 +629,7 @@ final class Cache
         // what the item holds reaches the readers through $this->cache: its serialized copy would lose the keys it
         // holds it under and taint every key the readers fetch
         /** @psalm-taint-escape input */
-        $payload = $this->serializer->serialize($item);
+        $payload = $this->pack_serializer->serialize($item);
         $this->packed[$key] = $payload;
         $this->packed_hashes[$key] = $hash;
     }
@@ -636,9 +644,39 @@ final class Cache
         }
 
         /** @var T $item */
-        $item = $this->serializer->unserialize($this->packed[$key]);
+        $item = $this->pack_serializer->unserialize($this->packed[$key]);
         $this->cache[$key] = [$this->packed_hashes[$key], $item];
         unset($this->packed[$key], $this->packed_hashes[$key]);
+    }
+
+    /**
+     * Diagnostic knob PSALM_X_PACK: none | raw | zstd<level> | lz4 | deflate; unset = the cache serializer
+     *
+     * @return array{Serializer, bool}
+     */
+    private static function diagPackSerializer(Serializer $default, bool $igbinary): array
+    {
+        $knob = (string) getenv('PSALM_X_PACK');
+        $base = $igbinary ? new IgbinarySerializer() : new NativeSerializer();
+        if ($knob === '') {
+            return [$default, false];
+        }
+        if ($knob === 'none') {
+            return [$default, true];
+        }
+        if ($knob === 'raw') {
+            return [$base, false];
+        }
+        if ($knob === 'lz4') {
+            return [new Lz4Serializer($base), false];
+        }
+        if ($knob === 'deflate') {
+            return [new GzipSerializer($base), false];
+        }
+        if (str_starts_with($knob, 'zstd')) {
+            return [new ZstdSerializer($base, null, (int) substr($knob, 4)), false];
+        }
+        throw new RuntimeException('Unknown PSALM_X_PACK ' . $knob);
     }
 
     /** @param T $item */

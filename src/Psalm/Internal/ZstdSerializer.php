@@ -24,13 +24,14 @@ final class ZstdSerializer implements Serializer
     public function __construct(
         private readonly Serializer $serializer,
         private readonly ?string $dictionary = null,
+        private readonly int $level = self::COMPRESSION_LEVEL,
     ) {
     }
 
     /** @psalm-mutation-free */
     public function withDictionary(?string $dictionary): self
     {
-        return new self($this->serializer, $dictionary);
+        return new self($this->serializer, $dictionary, $this->level);
     }
 
     #[Override]
@@ -48,7 +49,7 @@ final class ZstdSerializer implements Serializer
     /** @throws SerializationException */
     public function compress(string $data): string
     {
-        $data = zstd_compress($data, self::COMPRESSION_LEVEL, $this->dictionary);
+        $data = zstd_compress($data, $this->level, $this->dictionary);
         if ($data === false) {
             $error = error_get_last();
             throw new SerializationException('Could not compress data: ' . ($error['message'] ?? 'unknown error'));
