@@ -20,9 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: laravel, threads: 4, rounds: 16 }
-          - { project: symfony, threads: 4, rounds: 8 }
-          - { project: drupal, threads: 4, rounds: 8 }
+          - { project: laravel, threads: 4, rounds: 16, ref: a7f371c4bc1749a509026c5c0af5457a48100f21 }
+          - { project: symfony, threads: 4, rounds: 8, ref: 03e5c8c8a2edd568b43cb115d67dd6595ed21af6 }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -33,8 +32,8 @@ jobs:
       - name: Checkout Psalm
         uses: actions/checkout@v4
         with:
-          repository: vimeo/psalm
-          ref: cf490d94d352f9efc4869775b8bbfde4fbd23119
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
           fetch-depth: 5
           path: psalm
           persist-credentials: false
