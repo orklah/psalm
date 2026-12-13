@@ -1,4 +1,4 @@
-name: r3 taint-time A/B (master vs branch, taint t1 --no-cache, ABBA)
+name: r3 taint-time A/B (master vs 2 branch heads, taint t1 --no-cache, ABCCBA)
 
 # Round 3, lead taint-time: base = vimeo/psalm master, head = orklah/psalm branch. Same runner, ABBA x2
 # (4 runs per side), cpu = user + system of /usr/bin/time, taint stage wall from --debug-performance,
@@ -19,9 +19,10 @@ defaults:
 
 env:
   BASE_REPO: vimeo/psalm
-  BASE_REF: 248c96bf373b93f65bcb8b6d4b16ba1ba6c7e473
+  BASE_REF: 248c96bf37a4813a71f54ce8dff4617a51f20dec
   HEAD_REPO: orklah/psalm
   HEAD_REF: c424b34cb5dbcedfdab47b48d0ce351d6253e3f2
+  HEAD2_REF: 45d1e82c18ce2b1fb621172c6853814c18d88c6f
 
 jobs:
   run:
@@ -50,6 +51,14 @@ jobs:
           path: psalm-head
           persist-credentials: false
 
+      - name: Checkout head2
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.HEAD_REPO }}
+          ref: ${{ env.HEAD2_REF }}
+          path: psalm-head2
+          persist-credentials: false
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -63,7 +72,7 @@ jobs:
         env:
           NAME: ${{ matrix.project }}
         run: |
-          for side in base head; do
+          for side in base head head2; do
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
           done
           yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
@@ -92,7 +101,7 @@ jobs:
           mkdir -p out
           flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
           n=0
-          for side in base head head base base head head base; do
+          for side in base head head2 head2 head base base head head2; do
             n=$((n + 1))
             rc=0
             (cd project && /usr/bin/time -v -o "../out/$side-$n.time" \
