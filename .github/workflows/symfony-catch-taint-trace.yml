@@ -21,8 +21,7 @@ jobs:
       matrix:
         include:
           - {name: base, ref: ea0e00dc9a1989ca856304610d173f8d50ecdf3d}
-          - {name: head, ref: 01839bd69b2a79ed4e08b7391801be02286cf876}
-          - {name: nonever, ref: 01839bd69b2a79ed4e08b7391801be02286cf876}
+          - {name: head, ref: 6368756a7421ffbef248a1deaf9a883ab2e87877}
     steps:
       - uses: actions/checkout@v4
         with:
