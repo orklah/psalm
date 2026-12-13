@@ -1,0 +1,135 @@
+name: R3 runtime knobs - opcache settings and the restart
+
+# orklah/psalm r3-runtime-diag (master 248c96bf37 + env knobs, see r3-runtime-knobs-jit.yml).
+# restart: master as users run it. norestart: every setting PsalmRestarter wants already given with -d (and huge pages
+# set like the restart does), so it doesn't restart. allowx: PSALM_ALLOW_XDEBUG=1 with the stock ini (opcache off in the
+# CLI), what the perf report runs. The other sides restart with one setting changed.
+# Modes: cold (--no-cache) and warm (cache filled by a first run).
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-runtime-knobs-startup.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: monolog, modes: "cold warm", threads: 1, rounds: 10 }
+          - { project: drupal, modes: "warm", threads: 1, rounds: 4 }
+          - { project: drupal, modes: "warm", threads: 4, rounds: 4 }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 98c4e68fe887605dc5dfc0384e1d69fda2ff606c
+          fetch-depth: 3
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1, opcache.jit=disable, opcache.jit_buffer_size=64M
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm log --oneline -2
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: A/B
+        env:
+          MODES: ${{ matrix.modes }}
+          THREADS: ${{ matrix.threads }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          mkdir -p out fc
+          nproc; php -v; php -i | grep -E '^opcache\.(jit|enable|memory|max_acc|interned|file_cache)'
+          PRE="-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0
+            -d opcache.max_accelerated_files=1000000 -d opcache.interned_strings_buffer=64 -d opcache.optimization_level=0x7FFEBFFF
+            -d opcache.preload= -d opcache.log_verbosity_level=0 -d opcache.save_comments=1 -d opcache.restrict_api=
+            -d opcache.jit=off -d opcache.memory_consumption=320"
+          variants=(restart norestart allowx filecache mem128 maf20k isb16)
+          n=${#variants[@]}
+          for mode in $MODES; do
+            flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=$THREADS --no-taint-analysis)
+            if [ "$mode" = cold ]; then flags+=(--no-cache); else
+              (cd project && php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > out/fill.log 2>&1 < /dev/null || true
+              tail -3 out/fill.log
+            fi
+            for i in $(seq $ROUNDS); do
+              order=()
+              for k in $(seq 0 $((n - 1))); do order+=("${variants[$(( (k + i - 1) % n ))]}"); done
+              if [ $((i % 2)) = 0 ]; then rev=(); for ((j=n-1; j>=0; j--)); do rev+=("${order[$j]}"); done; order=("${rev[@]}"); fi
+              for v in "${order[@]}"; do
+                t="$mode-$v-$i"; rc=0
+                e=(env PSALM_R3_REPORT=1); d=()
+                case "$v" in
+                  norestart) e+=(USE_ZEND_ALLOC_HUGE_PAGES=1); d=($PRE) ;;
+                  allowx) e+=(PSALM_ALLOW_XDEBUG=1) ;;
+                  filecache) e+=(PSALM_R3_OPCACHE="file_cache=$PWD/fc") ;;
+                  mem128) e+=(PSALM_R3_MEMORY=128) ;;
+                  maf20k) e+=(PSALM_R3_OPCACHE="max_accelerated_files=20000") ;;
+                  isb16) e+=(PSALM_R3_OPCACHE="interned_strings_buffer=16") ;;
+                esac
+                (cd project && "${e[@]}" /usr/bin/time -v -o "../out/$t.time" \
+                  php -d memory_limit=-1 "${d[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$t.log" 2>&1 < /dev/null || rc=$?
+                get() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$t.time"; }
+                grep -a -A3 '^ERROR\|^INFO' "out/$t.log" | sort > "out/$t.issues" || true
+                ref="out/$mode-restart-1.issues"; [ -e "$ref" ] || ref="out/$t.issues"
+                same=$(cmp -s "$ref" "out/$t.issues" && echo same || echo DIFFERS)
+                st=$(grep -a -m1 '^R3OPCACHE start' "out/$t.log" | grep -o 'enabled=[a-z]*\|restarted=[a-z]*\|t=[0-9.]*' | tr '\n' ' ')
+                echo "RESULT $mode t$THREADS $t exit=$rc wall=$(get 'Elapsed (wall') user=$(get 'User time') sys=$(get 'System time') rss_mb=$(( $(get 'Maximum resident') / 1024 )) issues=$(grep -a -c '^ERROR' "out/$t.log") $same | $st" | tee -a "$GITHUB_STEP_SUMMARY"
+                if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH $t exit $rc"; tail -30 "out/$t.log"; fi
+              done
+            done
+          done
+          du -sh fc
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-startup-${{ matrix.project }}-t${{ matrix.threads }}
+          path: |
+            out/*.time
+            out/*.issues
+          retention-days: 14
