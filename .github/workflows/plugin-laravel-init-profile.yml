@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: tools, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { repository: psalm/psalm-plugin-laravel, ref: ff79457a, fetch-depth: 0, path: plugin, persist-credentials: false }
+        with: { repository: psalm/psalm-plugin-laravel, ref: ff79457a7bc3f6d8c31febedfb6da5647a607ee1, fetch-depth: 0, path: plugin, persist-credentials: false }
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
