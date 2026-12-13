@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 8b2b996b53b7f865842086541b37b12bee48bb0f
+          ref: c95e1f66a49ffbec851705be3bfe90b969e0a9fd
           path: psalm-head
           persist-credentials: false
 
