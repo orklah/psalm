@@ -1,4 +1,4 @@
-name: Round 3 repeated-analysis census (trait methods per user, loop passes), master 248c96bf37
+name: Round 3 repeated-analysis census v2 (trait methods per user, loop passes), master 248c96bf37
 
 # Psalm master patched by snippets/r3-ra-apply.php (env RA_OUT): each trait-method analysis per using class, and each
 # loop analysis with its body passes, timed. Corpus config, --threads=1 --no-cache, taint on (corpus) then

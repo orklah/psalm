@@ -71,7 +71,8 @@ ra_patch(
     . " \$continue_context, \$is_do, \$always_enters_loop, \$only_last_condition_decides);\n"
     . "        \$ra_node = \$stmts[0] ?? \$pre_conditions[0] ?? null;\n"
     . "        \\Psalm\Internal\RaProbe::loopEnd(\$ra, \$statements_analyzer->getFilePath(), \$ra_node ? \$ra_node->getStartLine() : 0,"
-    . " \$statements_analyzer->getSource()->getId());\n"
+    . " \$statements_analyzer->getSource() instanceof \\Psalm\\Internal\\Analyzer\\FunctionLikeAnalyzer"
+    . " ? \$statements_analyzer->getSource()->getId() : '(file)');\n"
     . "        return \$r;\n"
     . "    }\n\n"
     . "    private static function raAnalyze(\n        StatementsAnalyzer \$statements_analyzer,\n",
