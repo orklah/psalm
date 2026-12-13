@@ -2853,10 +2853,12 @@ final class TaintFlowGraph extends DataFlowGraph
 
             // the specialization links go both ways in $reverse
             $linked_ids = $reverse[$id] ?? [];
+            $specialization_prefix = $id . self::SPECIALIZATION_SEPARATOR;
+            $is_specialized = str_contains($id, self::SPECIALIZATION_SEPARATOR);
 
             foreach (is_string($linked_ids) ? [$linked_ids => true] : $linked_ids as $linked_id => $_) {
-                if (str_starts_with($linked_id, $id . self::SPECIALIZATION_SEPARATOR)
-                    || str_starts_with($id, $linked_id . self::SPECIALIZATION_SEPARATOR)
+                if (str_starts_with($linked_id, $specialization_prefix)
+                    || ($is_specialized && str_starts_with($id, $linked_id . self::SPECIALIZATION_SEPARATOR))
                 ) {
                     $targets[$linked_id] = true;
                 }
