@@ -29,6 +29,13 @@ final class ShutdownAnalyzerTask implements Task
     #[Override]
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
+        if (isset($GLOBALS['__worker_excimer'])) {
+            $GLOBALS['__worker_excimer']->stop();
+            \file_put_contents(
+                \getenv('PSALM_WORKER_EXCIMER') . '/worker.' . \getmypid() . '.collapsed',
+                $GLOBALS['__worker_excimer']->getLog()->formatCollapsed(),
+            );
+        }
         $project_analyzer = ProjectAnalyzer::getInstance();
         $project_analyzer->progress->debug('Gathering data for forked process'."\n");
 
