@@ -388,7 +388,8 @@ final class Psalm
 
         $show_info = self::initShowInfo($options);
 
-        $is_diff = false; // self::initIsDiff($options);
+        // r3 diagnostic: PSALM_R3_OLD_DIFF=1 restores the pre-#11416 diff mode
+        $is_diff = getenv('PSALM_R3_OLD_DIFF') === '1' && self::initIsDiff($options);
 
         $find_references_to = isset($options['find-references-to']) && is_string($options['find-references-to'])
             ? $options['find-references-to']
@@ -658,12 +659,12 @@ final class Psalm
             && ($options['show-info'] === false || $options['show-info'] === 'true' || $options['show-info'] === '1');
     }
 
-    /*private static function initIsDiff(array $options): bool
+    private static function initIsDiff(array $options): bool
     {
         return !isset($options['no-diff'])
             && !isset($options['set-baseline'])
             && !isset($options['update-baseline']);
-    }*/
+    }
 
     /**
      * @param array<int, string> $args
