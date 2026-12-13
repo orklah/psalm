@@ -1,0 +1,141 @@
+name: A/B serializer of the in-memory statements pack (#16781), --no-cache, alternating
+
+# Branch orklah/psalm r3-pack-diag (master 248c96bf37 + knob PSALM_X_PACK). def = cache serializer (igbinary + zstd 3,
+# master), none = nothing packed (before #16781), raw = igbinary only, zstd1 / zstd-5 = zstd at that level, lz4,
+# deflate = what a setup without ext-zstd gets. cpu = user + system. Order of the sides reversed every other round.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-pack-variants-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, taint: notaint, threads: 1 }
+          - { project: drupal, taint: taint, threads: 1 }
+          - { project: drupal, taint: notaint, threads: 4 }
+          - { project: symfony, taint: taint, threads: 1 }
+          - { project: wordpress, taint: notaint, threads: 1 }
+          - { project: wordpress, taint: notaint, threads: 4 }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ac2963a30c752e411d29b1765c73b47456875e9c
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, lz4, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Probe
+        run: |
+          php -m | grep -i 'igbinary\|zstd\|lz4' || true
+          php -r 'var_dump(phpversion("zstd"), strlen(zstd_compress(str_repeat("abc", 1000), -5)), strlen(zstd_compress(str_repeat("abc", 1000), 1)));'
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+          THREADS: ${{ matrix.threads }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache "--threads=$THREADS")
+          if [ "$TAINT" = notaint ]; then flags+=(--no-taint-analysis); fi
+          sides=(def none raw zstd1 zstd-5 lz4 deflate)
+          for i in 1 2 3 4; do
+          if [ $((i % 2)) = 0 ]; then order=(); for ((k=${#sides[@]}-1; k>=0; k--)); do order+=("${sides[k]}"); done; else order=("${sides[@]}"); fi
+          for side in "${order[@]}"; do
+            unset PSALM_X_PACK
+            if [ "$side" != def ]; then export PSALM_X_PACK="$side"; fi
+            rm -f out/stop
+            bash tools/snippets/pss-sampler.sh "psalm/psalm" "out/$side-$i.pss" out/stop &
+            sampler=$!
+            rc=0
+            (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+              php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+            touch out/stop; wait $sampler || true
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+            cpu="$(awk -F': ' '/User time|System time/ {s += $2} END {printf "%.1f", s}' "out/$side-$i.time")"
+            pss="$(awk 'BEGIN {p = 0} {if ($2 > p) p = $2} END {printf "%d", p}' "out/$side-$i.pss")"
+            line=$(jq -r --arg n "$NAME $TAINT-t$THREADS $side-$i exit $rc" --arg rss "$rss" --arg pss "$pss" '
+              ([.stages[] | select(.name | test("taint"))]) as $t
+              | ([.stages[] | select(.name == "analysis.files")]) as $a
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s"
+                + " analysis_wall=\($a | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " taint_wall=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB pss_sum=\($pss)MB"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side-$i exit $rc missing")
+            echo "$line cpu=${cpu}s issues=$(grep -a -c '^ERROR' "out/$side-$i.log")"
+            echo "$line cpu=${cpu}s" >> "$GITHUB_STEP_SUMMARY"
+            grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+          done
+          done
+          ok=1; for s in "${sides[@]}"; do for i in 1 2 3 4; do cmp -s out/def-1.issues out/$s-$i.issues || { ok=0; echo "DIFF $s-$i"; }; done; done
+          if [ $ok = 1 ]; then
+            echo "RESULT $NAME $TAINT-t$THREADS output identical"
+          else
+            echo "RESULT $NAME $TAINT-t$THREADS output DIFFERS"; tail -30 out/def-1.log
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-pack-variants-${{ matrix.project }}-${{ matrix.taint }}-t${{ matrix.threads }}
+          path: |
+            out/*.time
+            out/*.issues
+            out/*.profile.json
+            out/*.pss
+          retention-days: 14
