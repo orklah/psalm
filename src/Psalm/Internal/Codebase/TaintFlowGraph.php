@@ -2626,7 +2626,7 @@ final class TaintFlowGraph extends DataFlowGraph
              * @var list<array{string, int}> $queue
              */
             $queue = [];
-            /** @var list<array{string, int}> $empty_stack_queue */
+            /** @var list<string> $empty_stack_queue the node ids of the states with the empty stack */
             $empty_stack_queue = [];
             // node id => stack id => true
             $visited = [];
@@ -2638,7 +2638,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     continue;
                 }
 
-                $empty_stack_queue[] = [$generator_id, 0];
+                $empty_stack_queue[] = $generator_id;
                 $visited[$generator_id][0] = true;
             }
 
@@ -2646,7 +2646,8 @@ final class TaintFlowGraph extends DataFlowGraph
 
             while (true) {
                 if ($empty_stack_queue) {
-                    [$id, $stack] = array_pop($empty_stack_queue);
+                    $id = array_pop($empty_stack_queue);
+                    $stack = 0;
                 } elseif ($queue) {
                     [$id, $stack] = array_pop($queue);
                 } else {
@@ -2693,7 +2694,7 @@ final class TaintFlowGraph extends DataFlowGraph
                         if (isset($searched[$linked_id]) && !isset($visited[$from_id][0])) {
                             $visited[$from_id][0] = true;
                             $stacks_per_node[$from_id] = ($stacks_per_node[$from_id] ?? 0) + 1;
-                            $empty_stack_queue[] = [$from_id, 0];
+                            $empty_stack_queue[] = $from_id;
                         }
 
                         foreach ($searched_receivers as $other_send_id => $other_receivers) {
@@ -2779,7 +2780,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     $stacks_per_node[$from_id] = ($stacks_per_node[$from_id] ?? 0) + 1;
 
                     if ($from_stack === 0) {
-                        $empty_stack_queue[] = [$from_id, 0];
+                        $empty_stack_queue[] = $from_id;
                     } else {
                         $queue[] = [$from_id, $from_stack];
                     }
