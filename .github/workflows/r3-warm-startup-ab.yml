@@ -1,0 +1,154 @@
+name: Round 3 warm startup A/B (env-knob sides, ABBA)
+
+# orklah/psalm r3-warm-diag c04df4e059 = master 248c96bf37 + RssMarks + knobs. base = no knob; opt =
+# PSALM_R3_SHARE_ID=1 (identity memo in Populator::shareType) + PSALM_R3_LIBSTUBS=1 (library stub index read from a
+# file of the cache directory instead of parsing every library stub). Marks share:* and libstubs:* time those steps
+# in-process. Taint off, PSALM_ALLOW_XDEBUG=1. cpu = user + system.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-warm-startup-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, psl, trivial]
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: c04df4e059a8751f7223af545ad11735e1f70c55
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          if [ "$NAME" = trivial ]; then
+            cp -R tools/snippets/trivial project
+            composer dump-autoload --working-dir=project
+            sed 's#^<psalm$#<psalm cacheDirectory="/tmp/psalm-cache"#' project/psalm.xml > project/psalm-perf.xml
+            exit 0
+          fi
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's#^<psalm$#<psalm cacheDirectory="/tmp/psalm-cache"#' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          base_flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-taint-analysis)
+          one() { # side mode tag
+            side=$1; mode=$2; tag=$3
+            flags=("${base_flags[@]}")
+            case "$mode" in
+              t1warm) flags+=(--threads=1) ;;
+              t4warm) flags+=(--threads=4) ;;
+              t1nocache) flags+=(--threads=1 --no-cache) ;;
+            esac
+            env=()
+            if [ "$side" = opt ]; then env=(PSALM_R3_SHARE_ID=1 PSALM_R3_LIBSTUBS=1); fi
+            rc=0
+            (cd project && env "${env[@]}" PSALM_RSS_MARKS="$PWD/../out/$tag.marks" /usr/bin/time -v -o "../out/$tag.time" \
+              php -d memory_limit=-1 ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > "out/$tag.log" 2>&1 < /dev/null || rc=$?
+            wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' "out/$tag.time")"
+            user="$(awk -F': ' '/User time/ {print $2}' "out/$tag.time")"
+            sys="$(awk -F': ' '/System time/ {print $2}' "out/$tag.time")"
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$tag.time")"
+            marks=$(php -r '$t0 = null; $a = null; $main = null; $o = [];
+              foreach (file($argv[1]) as $l) { $m = json_decode($l, true); $t0 ??= $m["t"]; $main ??= $m["pid"];
+                if ($m["pid"] !== $main) continue;
+                if ($m["mark"] === "stage:analysis.files") { $a ??= $m["t"]; }
+                if (preg_match("/^(share:types_us|libstubs:)/", $m["mark"])) { $o[$m["mark"]] = ($o[$m["mark"]] ?? 0) + $m["extra"]; } }
+              printf("to_analysis=%.3f", $a - $t0); foreach ($o as $k => $v) printf(" %s=%d", $k, $v);' "out/$tag.marks")
+            md5=$(grep -a '^ERROR' "out/$tag.log" | sort | md5sum | cut -c1-8)
+            echo "RESULT $NAME $mode $side exit=$rc wall=$wall cpu=$(echo "$user + $sys" | bc) rss=${rss}MB $marks issues=$(grep -a -c '^ERROR' "out/$tag.log") md5=$md5" | tee -a out/results.txt "$GITHUB_STEP_SUMMARY"
+          }
+          rm -rf /tmp/psalm-cache
+          one base t1warm fill
+          one opt t1warm fill-opt
+          reps=2; if [ "$NAME" = trivial ]; then reps=6; fi
+          modes=(t1warm t4warm); if [ "$NAME" = drupal ]; then modes+=(t1nocache); fi
+          for mode in "${modes[@]}"; do
+            for i in $(seq 1 $reps); do
+              one base "$mode" "$mode-$i-a"; one opt "$mode" "$mode-$i-b"; one opt "$mode" "$mode-$i-c"; one base "$mode" "$mode-$i-d"
+            done
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          grep RESULT out/results.txt | php -r '
+            $rows = [];
+            while (($l = fgets(STDIN)) !== false) {
+              if (!preg_match("/RESULT (\S+) (\S+) (\S+) .*wall=(\S+) cpu=(\S+) rss=(\d+)MB to_analysis=(\S+)/", $l, $m)) continue;
+              [$w1, $w2] = array_pad(explode(":", $m[4]), -2, 0); $wall = $w1 * 60 + $w2;
+              $rows["$m[1] $m[2]"][$m[3]][] = [$wall, (float) $m[5], (int) $m[6], (float) $m[7]];
+            }
+            $med = function (array $a) { sort($a); $n = count($a); return $n % 2 ? $a[intdiv($n, 2)] : ($a[$n / 2 - 1] + $a[$n / 2]) / 2; };
+            foreach ($rows as $k => $sides) {
+              if (!isset($sides["base"], $sides["opt"])) continue;
+              $o = [];
+              foreach (["base", "opt"] as $s) { $r = $sides[$s];
+                $o[$s] = [$med(array_column($r, 0)), $med(array_column($r, 1)), $med(array_column($r, 2)), $med(array_column($r, 3)), count($r)]; }
+              printf("SUMMARY %-16s n=%d wall %.3f -> %.3f (%+.2f%%) cpu %.3f -> %.3f (%+.2f%%) to_analysis %.3f -> %.3f rss %d -> %d\n", $k, $o["base"][4],
+                $o["base"][0], $o["opt"][0], 100 * ($o["opt"][0] / $o["base"][0] - 1), $o["base"][1], $o["opt"][1], 100 * ($o["opt"][1] / $o["base"][1] - 1),
+                $o["base"][3], $o["opt"][3], $o["base"][2], $o["opt"][2]);
+            }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-warm-ab-${{ matrix.project }}
+          path: out
+          retention-days: 14
