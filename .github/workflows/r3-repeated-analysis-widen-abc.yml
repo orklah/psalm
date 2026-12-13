@@ -1,4 +1,4 @@
-name: Round 3 A/B/C widening, symfony notaint: master 248c96bf37, bounds 5ca1e4515f, bounds+noforce 2ba830e569
+name: Round 3 A/B/C widening, symfony notaint, master 248c96bf37, bounds 5ca1e4515f, bounds+noforce 2ba830e569
 
 # Same runner, ABBA x2 (4 runs per side), --threads=1 --no-cache, corpus config. cpu = user + sys, wall; peak RSS.
 # Sorted issue output of every run compared with base-1.
