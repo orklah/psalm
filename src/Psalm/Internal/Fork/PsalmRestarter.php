@@ -338,10 +338,31 @@ final class PsalmRestarter extends XdebugHandler
     private function getEffectiveOpcacheSettings(): array
     {
         if ($this->enableJit) {
-            return array_merge(self::REQUIRED_OPCACHE_SETTINGS, self::JIT_OPCACHE_SETTINGS);
+            return array_merge(self::REQUIRED_OPCACHE_SETTINGS, self::JIT_OPCACHE_SETTINGS, self::diagSettings());
         }
 
-        return self::REQUIRED_OPCACHE_SETTINGS;
+        return array_merge(self::REQUIRED_OPCACHE_SETTINGS, self::diagSettings());
+    }
+
+    /**
+     * DIAG: PSALM_R3_OPCACHE="jit=1254;jit_buffer_size=134217728" adds or overrides opcache settings
+     *
+     * @return array<string, int|string>
+     * @psalm-mutation-free
+     */
+    private static function diagSettings(): array
+    {
+        /** @psalm-suppress ImpureFunctionCall */
+        $env = getenv('PSALM_R3_OPCACHE');
+        if ($env === false || $env === '') {
+            return [];
+        }
+        $out = [];
+        foreach (\explode(';', $env) as $pair) {
+            [$k, $v] = \explode('=', $pair, 2);
+            $out[$k] = \ctype_digit($v) ? (int) $v : $v;
+        }
+        return $out;
     }
 
     /**
@@ -349,6 +370,11 @@ final class PsalmRestarter extends XdebugHandler
      */
     private function getRequiredMemoryConsumption(): int
     {
+        $diag = getenv('PSALM_R3_MEMORY');
+        if ($diag !== false && $diag !== '') {
+            return (int) $diag;
+        }
+
         // Reserve for byte-codes
         $result = 256;
 

@@ -1103,6 +1103,21 @@ final class Psalm
         $progress->write(PHP_EOL."Running on PHP ".PHP_VERSION.', Psalm '.$psalm_version.'.'.PHP_EOL.PHP_EOL);
 
         $has_opcache = function_exists('opcache_get_status');
+        if (getenv('PSALM_R3_REPORT') === '1') {
+            $r3 = static function (string $when): void {
+                $st = \function_exists('opcache_get_status') ? \opcache_get_status(false) : false;
+                $jit = \is_array($st) ? ($st['jit'] ?? []) : [];
+                $mem = \is_array($st) ? ($st['memory_usage'] ?? []) : [];
+                fwrite(STDERR, 'R3OPCACHE ' . $when . ' pid=' . \getmypid() . ' enabled='
+                    . \var_export(\is_array($st) && ($st['opcache_enabled'] ?? false), true)
+                    . ' jit_ini=' . (string) ini_get('opcache.jit') . ' jit=' . \json_encode($jit)
+                    . ' mem=' . \json_encode($mem) . ' file_cache=' . (string) ini_get('opcache.file_cache')
+                    . ' restarted=' . (\Composer\XdebugHandler\XdebugHandler::getRestartSettings() !== null ? 'yes' : 'no')
+                    . ' t=' . \round(\microtime(true) - $_SERVER['REQUEST_TIME_FLOAT'], 3) . PHP_EOL);
+            };
+            $r3('start');
+            \register_shutdown_function($r3, 'end');
+        }
         $hasJit = $has_opcache && true === (opcache_get_status()['jit']['on'] ?? false);
         if ($force_jit && !$hasJit) {
             fwrite(STDERR, 'JIT is not available, but --force-jit was set. ' . ($has_opcache
