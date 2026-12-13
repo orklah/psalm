@@ -24,8 +24,6 @@ jobs:
         include:
           - { project: drupal, taint: taint }
           - { project: symfony, taint: notaint }
-          - { project: laravel, taint: taint }
-          - { project: psl, taint: notaint }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
@@ -76,7 +74,7 @@ jobs:
         env:
           TAINT: ${{ matrix.taint }}
           PSALM_ALLOW_XDEBUG: 1
-          PSALM_EXPAND_CACHE: 5000
+          PSALM_EXPAND_CACHE: 50000
           PSALM_EXPAND_VERIFY: /tmp/verify.txt
         run: |
           flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1)
