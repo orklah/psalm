@@ -1,0 +1,125 @@
+name: r3 taint-time diag A/B (resolve stage timers, diag vs diag+prepare)
+
+# Round 3, lead taint-time: base = vimeo/psalm master, head = orklah/psalm branch. Same runner, ABBA x2
+# (4 runs per side), cpu = user + system of /usr/bin/time, taint stage wall from --debug-performance,
+# sorted issue output compared on every run.
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-taint-time-diag-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_REPO: orklah/psalm
+  BASE_REF: 521e0b1d07e270018e0ce6528decc3f829737524
+  HEAD_REPO: orklah/psalm
+  HEAD_REF: cecbaf64fa1bed1eb8bf437a7c71c57761760ddc
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, threads: 1 }
+          - { project: symfony, threads: 1 }
+    steps:
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BASE_REPO }}
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.HEAD_REPO }}
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          THREADS: ${{ matrix.threads }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=$THREADS)
+          n=0
+          for side in base head head base base head; do
+            n=$((n + 1))
+            rc=0
+            (cd project && PSALM_TAINT_DIAG="$PWD/../out/$side-$n.diag" /usr/bin/time -v -o "../out/$side-$n.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$side-$n.profile.json") > "out/$side-$n.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$n.time")"
+            cpu="$(awk -F': ' '/User time/ {u=$2} /System time/ {s=$2} END {printf "%.2f", u + s}' "out/$side-$n.time")"
+            line=$(jq -r --arg n "$NAME t$THREADS $side-$n exit $rc" --arg rss "$rss" --arg cpu "$cpu" '
+              ([.stages[] | select(.name | test("taint"))]) as $t
+              | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s cpu=\($cpu)s"
+                + " taint_wall=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)s"
+                + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$n.profile.json" || echo "RESULT $NAME $side-$n exit $rc missing")
+            jq -c "select(.kind == \"prepare_graph\" or .kind == \"depths\" or .kind == \"walk_done\" or .kind == \"report_done\") | {kind, time, depths_time, adding_time, observable, path_types, states}" "out/$side-$n.diag" | sed "s/^/DIAG $side-$n /"
+            grep -a -A3 '^ERROR\|^INFO\|^SECURITY' "out/$side-$n.log" | sed "s#psalm-$side/#psalm-X/#g" | sort > "out/$side-$n.issues"
+            echo "$line issues=$(grep -a -c '^ERROR\|^SECURITY' "out/$side-$n.log") md5=$(md5sum < "out/$side-$n.issues" | cut -c1-12)"
+          done
+          for f in out/*.issues; do
+            if cmp -s out/base-1.issues "$f"; then echo "RESULT $f identical to base-1"; else echo "RESULT $f DIFFERS from base-1"; diff out/base-1.issues "$f" | head -20 || true; fi
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-taint-time-diag-ab-${{ matrix.project }}-t${{ matrix.threads }}
+          path: |
+            out/*.time
+            out/*.profile.json
+            out/*.issues
+          retention-days: 14
