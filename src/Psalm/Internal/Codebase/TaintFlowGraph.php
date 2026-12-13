@@ -2964,7 +2964,9 @@ final class TaintFlowGraph extends DataFlowGraph
                     $reverse[$to_id] = [$reverse[$to_id] => true, $from_id => true];
                 }
 
-                self::linkSpecialization($reverse, $to_id);
+                if (str_contains($to_id, self::SPECIALIZATION_SEPARATOR)) {
+                    self::linkSpecialization($reverse, $to_id);
+                }
             }
         }
 
