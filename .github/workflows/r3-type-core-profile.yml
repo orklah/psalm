@@ -1,0 +1,119 @@
+name: Round 3 type-core profiles (excimer CPU + xhprof call counts), master 248c96bf37
+
+# drupal and symfony, --no-taint-analysis --threads=1 --no-cache. Tool excimer: CPU 1 ms (PHP 8.5, like the corpus).
+# Tool xhprof: call counts and wall per parent==>child edge (PHP 8.4; xhprof slows the run ~4x).
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-type-core-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: drupal, tool: excimer, php: "8.5" }
+          - { project: symfony, tool: excimer, php: "8.5" }
+          - { project: drupal, tool: xhprof, php: "8.4" }
+          - { project: symfony, tool: xhprof, php: "8.4" }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 248c96bf37a4813a71f54ce8dff4617a51f20dec
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2, yq
+          coverage: none
+          extensions: ${{ matrix.tool }}, igbinary, zstd, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          TOOL: ${{ matrix.tool }}
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --threads=1 --no-cache --no-taint-analysis)
+          if [ "$TOOL" = excimer ]; then
+            prepend="$GITHUB_WORKSPACE/tools/snippets/trivial-prepend.php"
+          else
+            prepend="$GITHUB_WORKSPACE/tools/snippets/xhprof-prepend.php"
+          fi
+          rc=0
+          (cd project && EXCIMER_OUT="$PWD/../out/run" EXCIMER_PERIOD=0.001 XHPROF_OUT="$PWD/../out/xhprof.ser" \
+            /usr/bin/time -v -o ../out/run.time \
+            php -d memory_limit=-1 -d auto_prepend_file="$prepend" \
+            ../psalm-head/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > out/run.log 2>&1 < /dev/null || rc=$?
+          wall="$(awk -F': ' '/Elapsed \(wall clock\)/ {print $2}' out/run.time)"
+          echo "RESULT $NAME $TOOL exit=$rc wall=$wall issues=$(grep -a -c '^ERROR' out/run.log)" | tee -a "$GITHUB_STEP_SUMMARY"
+          tail -5 out/run.log
+          ls -la out
+
+      - name: Top frames
+        if: matrix.tool == 'excimer'
+        run: |
+          for f in out/*.collapsed; do
+            echo "===== $f"
+            php tools/snippets/top.php "$f" | sed 's/Psalm.Internal.//g' | head -60
+          done
+
+      - name: Compress
+        if: matrix.tool == 'xhprof'
+        run: gzip -9 out/xhprof.ser
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-type-core-${{ matrix.project }}-${{ matrix.tool }}
+          path: out
+          retention-days: 14
