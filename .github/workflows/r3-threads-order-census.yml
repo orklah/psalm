@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  PSALM_REF: 248c96bf37f2ab7a1e8e5eb3d6c06fa01e4fb3a9
+  PSALM_REF: 248c96bf37a4813a71f54ce8dff4617a51f20dec
 
 defaults:
   run:
