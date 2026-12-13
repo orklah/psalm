@@ -31,10 +31,27 @@ final class AnalyzerTask implements Task
     {
         $pa = ProjectAnalyzer::getInstance();
 
+        // diagnostic (r3 threads-order): PSALM_GAP_DIAG=<dir> writes, per worker, the time between tasks
+        // (amphp + IPC) and inside run() outside the analysis of the file
+        static $last_exit = 0, $between = 0, $inside = 0, $n = 0;
+        $enter = \hrtime(true);
         try {
             return Analyzer::analysisWorker($pa->getConfig(), $pa->progress, $this->file);
         } catch (Throwable $e) {
             throw CrashContext::forParent($e);
+        } finally {
+            $exit = \hrtime(true);
+            if ($last_exit > 0) {
+                $between += $enter - $last_exit;
+            }
+            $inside += $exit - $enter;
+            $last_exit = $exit;
+            if (++$n % 50 === 0 && \getenv('PSALM_GAP_DIAG')) {
+                \file_put_contents(
+                    \getenv('PSALM_GAP_DIAG') . '/gap.' . \getmypid(),
+                    \sprintf("n=%d between_us=%d inside_run_us=%d\n", $n, \intdiv($between, 1000), \intdiv($inside, 1000)),
+                );
+            }
         }
     }
 }
