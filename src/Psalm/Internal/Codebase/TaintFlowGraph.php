@@ -1863,6 +1863,10 @@ final class TaintFlowGraph extends DataFlowGraph
             count($this->specializations),
         );
 
+        if (\Psalm\Internal\TaintDiag::enabled()) {
+            \Psalm\Internal\TaintDiag::components($this->forward_edges, $this->nodes, $this->sources, $this->sinks);
+        }
+
         $resolution = new TaintFlowResolution(
             $this,
             $this->forward_edges,
@@ -1896,7 +1900,11 @@ final class TaintFlowGraph extends DataFlowGraph
         // the walk, where the run peaks, reuses them rather than taking new memory
         gc_mem_caches();
 
+        $diag_t = hrtime(true);
         $resolution->resolve($progress);
+        if (\Psalm\Internal\TaintDiag::enabled()) {
+            \Psalm\Internal\TaintDiag::statesPerComponent($resolution->diagStateNodes(), (hrtime(true) - $diag_t) / 1e9);
+        }
 
         $this->reportTimingComparisons();
 
@@ -2588,6 +2596,13 @@ final class TaintFlowGraph extends DataFlowGraph
 
         for ($send_index = 0; $send_index < count($send_ids); $send_index++) {
             $send_id = $send_ids[$send_index];
+            $d_t = hrtime(true);
+            $d_pops = 0;
+            $d_pops0 = 0;
+            $d_links = [];
+            $d_depth_caps = 0;
+            $d_stack_caps = 0;
+            $d_iters = 0;
             unset($queued_sends[$send_id]);
             $generator_ids = $this->generator_sends[$send_id];
             ksort($generator_ids);
@@ -2633,6 +2648,10 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 $searched[$id] = true;
+                $d_pops++;
+                if ($stack === 0) {
+                    $d_pops0++;
+                }
 
                 [$unspecialized_id, $specialization_key] = $split[$id] ??= self::splitSpecializedId($id);
 
@@ -2641,6 +2660,7 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
 
                 if (isset($this->generator_sent_nodes[$unspecialized_id])) {
+                    $d_links[] = $id . '#' . $stack;
                     $new_predecessors = $this->linkGeneratorSend(
                         $reverse,
                         $send_node,
@@ -2704,12 +2724,14 @@ final class TaintFlowGraph extends DataFlowGraph
 
                 foreach ($origins[$id] as $from_id => $left_call) {
                     $from_stack = $stack;
+                    $d_iters++;
 
                     if ($specialization_key !== null && $from_id === $unspecialized_id) {
                         // into the body of a call through its return
                         if ($stack_depths[$stack] >= self::GENERATOR_SEND_CALL_DEPTH) {
                             // too deep (recursion): any call matches
                             $from_stack = 0;
+                            $d_depth_caps++;
                         } elseif (isset($stack_children[$stack][$specialization_key])) {
                             $from_stack = $stack_children[$stack][$specialization_key];
                         } else {
@@ -2733,6 +2755,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     ) {
                         // a new call stack at a node with too many: any call matches
                         $from_stack = 0;
+                        $d_stack_caps++;
                     }
 
                     if (isset($visited[$from_id][$from_stack])
@@ -2751,6 +2774,39 @@ final class TaintFlowGraph extends DataFlowGraph
                     }
                 }
             }
+
+            if (\Psalm\Internal\TaintDiag::enabled()) {
+                $d_starts = [];
+                foreach ($generator_ids as $generator_id => $_) {
+                    if (isset($reaching[$generator_id])) {
+                        $d_starts[] = $generator_id;
+                    }
+                }
+                \Psalm\Internal\TaintDiag::write('send', [
+                    'index' => $send_index,
+                    'send' => $send_id,
+                    'starts' => $d_starts,
+                    'pops' => $d_pops,
+                    'pops0' => $d_pops0,
+                    'nodes' => count($searched),
+                    'iters' => $d_iters,
+                    'links' => $d_links,
+                    'depth_caps' => $d_depth_caps,
+                    'stack_caps' => $d_stack_caps,
+                    'stacks' => count($stack_keys),
+                    'time' => (hrtime(true) - $d_t) / 1e9,
+                    'searched_hash' => md5(implode("\n", array_keys($searched))),
+                ]);
+            }
+        }
+
+        if (\Psalm\Internal\TaintDiag::enabled()) {
+            \Psalm\Internal\TaintDiag::write('sends_done', [
+                'reaching' => count($reaching),
+                'reverse' => count($reverse),
+                'origins' => count($origins),
+                'sent_nodes' => count($this->generator_sent_nodes),
+            ]);
         }
     }
 

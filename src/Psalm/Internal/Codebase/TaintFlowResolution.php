@@ -1171,9 +1171,18 @@ final class TaintFlowResolution
         }
     }
 
+    /** @psalm-suppress all */
+    public function diagStateNodes(): array
+    {
+        return $this->state_nodes;
+    }
+
     public function resolve(Progress $progress): void
     {
+        $diag_t = hrtime(true);
         $sink_reachable = $this->prepareGraph();
+        \Psalm\Internal\TaintDiag::write('prepare_graph', ['time' => (hrtime(true) - $diag_t) / 1e9, 'sink_reachable' => count($sink_reachable), 'edges_from' => count($this->forward_edges)]);
+        $diag_rounds = 0;
 
         $sources = $this->sources;
         ksort($sources);
@@ -1231,6 +1240,7 @@ final class TaintFlowResolution
             }
 
             $progress->taskDone(0);
+            $diag_rounds++;
 
             if (Perf\Collector::$enabled) {
                 Perf\Collector::taintRound();
@@ -1270,7 +1280,9 @@ final class TaintFlowResolution
         $this->call_entries_reaching = [];
         $this->reported_pointers = [];
 
+        \Psalm\Internal\TaintDiag::write('walk_done', ['time' => (hrtime(true) - $diag_t) / 1e9, 'rounds' => $diag_rounds, 'states' => count($this->state_nodes)]);
         $this->reportFlows();
+        \Psalm\Internal\TaintDiag::write('report_done', ['time' => (hrtime(true) - $diag_t) / 1e9]);
     }
 
     /**
