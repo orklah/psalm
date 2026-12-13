@@ -335,6 +335,9 @@ final class Analyzer
             $codebase->code_use_graph->recorded_targets = CliOutput::getPrivateMethodNodes($codebase);
         }
 
+        if (getenv('PSALM_R3_COUNT') === '1') {
+            fwrite(STDERR, 'R3 files_to_analyze=' . count($this->files_to_analyze) . PHP_EOL);
+        }
         Perf\Collector::stage('analysis.files');
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
 
