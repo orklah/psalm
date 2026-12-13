@@ -1293,12 +1293,13 @@ final class TaintFlowResolution
                 // A single predecessor needs no array. Promote it only when a second edge arrives.
                 if (!isset($reverse[$to_id])) {
                     $reverse[$to_id] = $from_id;
+                    // once per node
+                    self::linkSpecialization($links, $to_id);
                 } elseif (is_array($reverse[$to_id])) {
                     $reverse[$to_id][] = $from_id;
                 } else {
                     $reverse[$to_id] = [$reverse[$to_id], $from_id];
                 }
-                self::linkSpecialization($links, $to_id);
             }
         }
 
@@ -1704,43 +1705,40 @@ final class TaintFlowResolution
             }
         }
 
+        // path type => depths => the depths observed through an edge of that type
+        $observed = [];
+
         // whenever the depths of a node grow, so may those of the nodes with an edge to it
         while ($queue) {
             $id = array_pop($queue);
             $depths = $this->observable_depths[$id];
 
             foreach ((array) ($reverse[$id] ?? []) as $from_id) {
-                if (isset($this->forward_edges[$from_id][$id])) {
-                    $this->raiseObservableDepths(
-                        $queue,
-                        $from_id,
-                        $this->getObservedDepths(
-                            $depths,
-                            $this->getPathTypeId($this->forward_edges[$from_id][$id]->type),
-                        ),
-                    );
+                if (!isset($this->forward_edges[$from_id][$id])) {
+                    continue;
+                }
+
+                $type = $this->forward_edges[$from_id][$id]->type;
+                $raised = $observed[$type][$depths] ??= $this->getObservedDepths($depths, $this->getPathTypeId($type));
+                $previous = $this->observable_depths[$from_id] ?? 0;
+
+                if ($raised !== 0
+                    && $raised !== $previous
+                    && ($raised = self::maxDepths($previous, $raised)) !== $previous
+                ) {
+                    $this->observable_depths[$from_id] = $raised;
+                    $queue[] = $from_id;
                 }
             }
 
             foreach ((array) ($this->specialization_links[$id] ?? []) as $linked_id) {
-                $this->raiseObservableDepths($queue, $linked_id, $depths);
+                $previous = $this->observable_depths[$linked_id] ?? 0;
+
+                if ($depths !== $previous && ($raised = self::maxDepths($previous, $depths)) !== $previous) {
+                    $this->observable_depths[$linked_id] = $raised;
+                    $queue[] = $linked_id;
+                }
             }
-        }
-    }
-
-    /**
-     * @param list<string> $queue
-     * @param-out list<string> $queue
-     * @psalm-external-mutation-free
-     */
-    private function raiseObservableDepths(array &$queue, string $id, int $depths): void
-    {
-        $previous = $this->observable_depths[$id] ?? 0;
-        $depths = self::maxDepths($previous, $depths);
-
-        if ($depths !== $previous) {
-            $this->observable_depths[$id] = $depths;
-            $queue[] = $id;
         }
     }
 

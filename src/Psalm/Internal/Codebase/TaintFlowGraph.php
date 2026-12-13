@@ -2600,7 +2600,7 @@ final class TaintFlowGraph extends DataFlowGraph
              * @var list<array{string, int}> $queue
              */
             $queue = [];
-            /** @var list<array{string, int}> $empty_stack_queue */
+            /** @var list<string> $empty_stack_queue the node ids of the states with the empty stack */
             $empty_stack_queue = [];
             // node id => stack id => true
             $visited = [];
@@ -2612,7 +2612,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     continue;
                 }
 
-                $empty_stack_queue[] = [$generator_id, 0];
+                $empty_stack_queue[] = $generator_id;
                 $visited[$generator_id][0] = true;
             }
 
@@ -2620,7 +2620,8 @@ final class TaintFlowGraph extends DataFlowGraph
 
             while (true) {
                 if ($empty_stack_queue) {
-                    [$id, $stack] = array_pop($empty_stack_queue);
+                    $id = array_pop($empty_stack_queue);
+                    $stack = 0;
                 } elseif ($queue) {
                     [$id, $stack] = array_pop($queue);
                 } else {
@@ -2662,7 +2663,7 @@ final class TaintFlowGraph extends DataFlowGraph
                         if (isset($searched[$linked_id]) && !isset($visited[$from_id][0])) {
                             $visited[$from_id][0] = true;
                             $stacks_per_node[$from_id] = ($stacks_per_node[$from_id] ?? 0) + 1;
-                            $empty_stack_queue[] = [$from_id, 0];
+                            $empty_stack_queue[] = $from_id;
                         }
 
                         foreach ($searched_receivers as $other_send_id => $other_receivers) {
@@ -2745,7 +2746,7 @@ final class TaintFlowGraph extends DataFlowGraph
                     $stacks_per_node[$from_id] = ($stacks_per_node[$from_id] ?? 0) + 1;
 
                     if ($from_stack === 0) {
-                        $empty_stack_queue[] = [$from_id, 0];
+                        $empty_stack_queue[] = $from_id;
                     } else {
                         $queue[] = [$from_id, $from_stack];
                     }
@@ -2786,10 +2787,12 @@ final class TaintFlowGraph extends DataFlowGraph
 
             // the specialization links go both ways in $reverse
             $linked_ids = $reverse[$id] ?? [];
+            $specialization_prefix = $id . self::SPECIALIZATION_SEPARATOR;
+            $is_specialized = str_contains($id, self::SPECIALIZATION_SEPARATOR);
 
             foreach (is_string($linked_ids) ? [$linked_ids => true] : $linked_ids as $linked_id => $_) {
-                if (str_starts_with($linked_id, $id . self::SPECIALIZATION_SEPARATOR)
-                    || str_starts_with($id, $linked_id . self::SPECIALIZATION_SEPARATOR)
+                if (str_starts_with($linked_id, $specialization_prefix)
+                    || ($is_specialized && str_starts_with($id, $linked_id . self::SPECIALIZATION_SEPARATOR))
                 ) {
                     $targets[$linked_id] = true;
                 }
@@ -2897,7 +2900,9 @@ final class TaintFlowGraph extends DataFlowGraph
                     $reverse[$to_id] = [$reverse[$to_id] => true, $from_id => true];
                 }
 
-                self::linkSpecialization($reverse, $to_id);
+                if (str_contains($to_id, self::SPECIALIZATION_SEPARATOR)) {
+                    self::linkSpecialization($reverse, $to_id);
+                }
             }
         }
 
