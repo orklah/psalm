@@ -1,0 +1,123 @@
+name: r3 threads-order census (master 248c96bf37, --threads 2-5, nocache/warm)
+
+# Round 3, lead threads-order: time (cpu = user + sys, wall) and memory (max of the PSS sum over all Psalm processes) of
+# --threads=2..5 on a 4-vCPU runner, in ABBA order (2 3 4 5 5 4 3 2), plus one --threads=1 run; the
+# --debug-performance JSON of each run keeps the per-worker and per-file timeline (tail, scan -> analysis gap).
+
+on:
+  push:
+    paths:
+      - .github/workflows/r3-threads-order-census.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 248c96bf37f2ab7a1e8e5eb3d6c06fa01e4fb3a9
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: drupal, projects: "drupal", taints: "notaint taint", modes: "nocache warm" }
+          - { name: symfony, projects: "symfony", taints: "notaint taint", modes: "nocache warm" }
+          - { name: laravel-wordpress, projects: "laravel wordpress", taints: "notaint", modes: "nocache warm" }
+          - { name: mid, projects: "doctrine-orm psl phpunit tempest php-parser", taints: "notaint", modes: "nocache" }
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout snippets
+        uses: actions/checkout@v4
+        with:
+          path: profile
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary, zstd
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          nproc
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          for NAME in $PROJECTS; do
+            repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+            ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+            tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+            before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+            after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+            mkdir "p-$NAME"
+            git -C "p-$NAME" init -q
+            git -C "p-$NAME" remote add origin "$repo"
+            git -C "p-$NAME" fetch -q --depth 1 origin "$ref"
+            git -C "p-$NAME" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            if [ -n "$before" ]; then (cd "p-$NAME" && bash -c "$before"); fi
+            (cd "p-$NAME" && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd "p-$NAME" && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+            php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > "p-$NAME/psalm-perf.xml"
+            if [ -n "$after" ]; then (cd "p-$NAME" && bash -c "$after"); fi
+          done
+
+      - name: Analyse
+        env:
+          PROJECTS: ${{ matrix.projects }}
+          TAINTS: ${{ matrix.taints }}
+          MODES: ${{ matrix.modes }}
+        run: |
+          run="bash profile/snippets/r3-threads-run.sh $PWD/psalm"
+          for NAME in $PROJECTS; do
+            for TAINT in $TAINTS; do
+              for MODE in $MODES; do
+                if [ "$MODE" = warm ]; then
+                  (cd "p-$NAME" && php ../psalm/psalm --root="$PWD" -c psalm-perf.xml --clear-cache > /dev/null 2>&1 || true)
+                  $run "p-$NAME" "$TAINT" warm 4 "$NAME-$TAINT-fill-t4" > /dev/null
+                else
+                  $run "p-$NAME" "$TAINT" nocache 1 "$NAME-$TAINT-nocache-t1-1"
+                fi
+                i=0
+                for t in 2 3 4 5 5 4 3 2; do
+                  i=$((i + 1))
+                  $run "p-$NAME" "$TAINT" "$MODE" "$t" "$NAME-$TAINT-$MODE-t$t-$i"
+                done
+              done
+            done
+          done 2>&1 | tee results.txt
+          for f in out/*.issues; do echo "$(md5sum < "$f" | cut -c1-8) $(basename "$f" .issues)"; done | sort | awk '{print}' > out/md5.txt
+          cat out/md5.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-threads-order-census-${{ matrix.name }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*.issues
+            out/md5.txt
+            results.txt
+          retention-days: 14
