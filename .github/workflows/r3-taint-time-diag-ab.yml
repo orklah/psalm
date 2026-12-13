@@ -1,4 +1,4 @@
-name: r3 taint-time diag A/B (resolve stage timers, diag vs diag+prepare)
+name: r3 taint-time diag A/B (resolve stage timers, diag vs diag+memo without dedupe)
 
 # Round 3, lead taint-time: base = vimeo/psalm master, head = orklah/psalm branch. Same runner, ABBA x2
 # (4 runs per side), cpu = user + system of /usr/bin/time, taint stage wall from --debug-performance,
@@ -21,7 +21,7 @@ env:
   BASE_REPO: orklah/psalm
   BASE_REF: 521e0b1d07e270018e0ce6528decc3f829737524
   HEAD_REPO: orklah/psalm
-  HEAD_REF: cecbaf64fa1bed1eb8bf437a7c71c57761760ddc
+  HEAD_REF: b93016fcc4c25ee10e9e09b920863a3cd0b87f94
 
 jobs:
   run:
