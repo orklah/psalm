@@ -212,8 +212,16 @@ final class Pool
                 &$failed,
             ): void {
                 try {
+                    // diagnostic (r3 threads-order): PSALM_BATCH=k gives an analysis worker k files per task, except
+                    // for the last 2 * k * threads files
+                    $batch = \max(1, (int) \getenv('PSALM_BATCH'));
                     while (!$failed && $next < $total) {
-                        $result = $this->runTask($worker, $main_task, $files[$next++], $message_handler);
+                        $take = $batch > 1 && $main_task === AnalyzerTask::class
+                            && $total - $next > 2 * $batch * $this->threads ? $batch : 1;
+                        $data = \implode("\0", \array_slice($files, $next, $take));
+                        $next += $take;
+                        $result = $this->runTask($worker, $main_task, $data, $message_handler);
+                        $done += $take - 1;
 
                         if (++$done % 10 === 0) {
                             $percent = (int) (($done * 100) / $total);

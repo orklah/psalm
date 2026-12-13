@@ -36,7 +36,12 @@ final class AnalyzerTask implements Task
         static $last_exit = 0, $between = 0, $inside = 0, $n = 0;
         $enter = \hrtime(true);
         try {
-            return Analyzer::analysisWorker($pa->getConfig(), $pa->progress, $this->file);
+            $result = 0;
+            foreach (\explode("\0", $this->file) as $file) {
+                $result = \max($result, Analyzer::analysisWorker($pa->getConfig(), $pa->progress, $file));
+            }
+
+            return $result;
         } catch (Throwable $e) {
             throw CrashContext::forParent($e);
         } finally {
