@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - { project: wordpress, threads: 4, rounds: 8, ref: c7bc03911021ef623052d6654aa80989f0338e0a }
-          - { project: wordpress, threads: 4, rounds: 8, ref: 32ce8265fba16cb94c05e89b992fd27fbf67178d }
+          - { project: wordpress, threads: 4, rounds: 8, ref: 808cb7ee44a84d984b83f6a7a5ff05ef12d0ec51 }
     steps:
       - name: Checkout tools
         uses: actions/checkout@v4
