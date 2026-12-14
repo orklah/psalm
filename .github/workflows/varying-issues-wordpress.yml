@@ -1,0 +1,88 @@
+name: Issues that vary between runs (wordpress, 4 threads, scan pool order)
+
+on:
+  push:
+    paths:
+      - .github/workflows/varying-issues-wordpress.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: wordpress, threads: 4, rounds: 8, ref: c7bc03911021ef623052d6654aa80989f0338e0a }
+          - { project: wordpress, threads: 4, rounds: 8, ref: 32ce8265fba16cb94c05e89b992fd27fbf67178d }
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
+          fetch-depth: 5
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm log --oneline -1
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          repo=$(get repo); ref=$(get ref); tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Compare
+        env:
+          THREADS: ${{ matrix.threads }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          mkdir -p out
+          run() {
+            (cd project && php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-progress --ignore-baseline \
+              --output-format=emacs --monochrome --memory-limit=14G --no-cache --no-taint-analysis --threads=$1) > out/raw 2>&1 < /dev/null || true
+            grep -aE ':[0-9]+:[0-9]+:' out/raw | sort > "out/$2"
+            echo "RUN $2 $(wc -l < out/$2) $(md5sum < out/$2 | cut -c1-8)"
+          }
+          run 1 t1-a; run 1 t1-b
+          for i in $(seq $ROUNDS); do run $THREADS t$THREADS-$i; done
+          for f in $(cd out && ls | grep -v raw); do
+            h=$(md5sum < out/$f | cut -c1-8)
+            if [ ! -e "seen-$h" ]; then touch "seen-$h"; echo "DIFF t1-a -> $f ($h)"; diff out/t1-a out/$f | grep '^[<>]' | cut -c1-700 | head -60 || true; fi
+          done
