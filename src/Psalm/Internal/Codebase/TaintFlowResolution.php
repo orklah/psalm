@@ -80,6 +80,8 @@ use const SORT_STRING;
  */
 final class TaintFlowResolution
 {
+    use TaintRedundancyDiag;
+
     /**
      * The expression types whose assignments and fetches shouldIgnoreFetch() matches, in the order
      * appendPathType() matches a fetch against them. The assignments and fetches of array keys are those of
@@ -1175,7 +1177,9 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        $this->dgStart();
         $sink_reachable = $this->prepareGraph();
+        $this->dgMark('prepareGraph');
 
         $sources = $this->sources;
         ksort($sources);
@@ -1205,6 +1209,12 @@ final class TaintFlowResolution
         unset($sink_reachable);
 
         $this->contractPassThroughNodes();
+        $this->dgMark('sources and contraction');
+
+        if ($this->dg_mode > 1) {
+            $this->dgPrepare();
+            $this->dgMark('diagnostic: reachability of overwrites and conversions');
+        }
 
         foreach ($this->forward_edges as $from_id => $destinations) {
             if (count($destinations) === 1) {
@@ -1238,6 +1248,10 @@ final class TaintFlowResolution
                 Perf\Collector::taintRound();
             }
         }
+
+        $this->dgMark('walk');
+        $this->dgFixedPoint();
+        $this->dgMark('diagnostic: fixed point');
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
@@ -1273,6 +1287,9 @@ final class TaintFlowResolution
         $this->reported_pointers = [];
 
         $this->reportFlows();
+        $this->dgMark('report');
+        $this->dgOrigins();
+        $this->dgWrite();
     }
 
     /**
@@ -2682,6 +2699,17 @@ final class TaintFlowResolution
         $key = (($context + 1) << 32) | $open_assignments;
 
         if (!isset($this->state_ids[$node_id][$key])) {
+            if ($this->dg_mode > 2
+                && $copied_position === 0
+                && $predecessor !== -1
+                && ($context === -1 || ($this->entry_roots[$context] ?? null) !== count($this->state_nodes))
+                && $this->dgIsCovered($node_id, $context, $open_assignments, $kept, $added)
+            ) {
+                $this->dg_pruned_reach++;
+
+                return;
+            }
+
             if ($copied_position !== 0) {
                 $this->copy_positions[count($this->state_nodes)] = $copied_position;
                 $this->state_copies[$predecessor][count($this->state_nodes)] = true;
@@ -2714,6 +2742,10 @@ final class TaintFlowResolution
             $this->queue[] = $state;
             $this->queued[$state] = true;
 
+            if ($this->dg_mode === 2) {
+                $this->dgReached($predecessor, $state, 1);
+            }
+
             return;
         }
 
@@ -2736,6 +2768,10 @@ final class TaintFlowResolution
                 $this->queue[] = $state;
                 $this->queued[$state] = true;
             }
+        }
+
+        if ($this->dg_mode === 2) {
+            $this->dgReached($predecessor, $state, $new_kept === 0 && $new_added === 0 ? 3 : 2);
         }
 
         if ($new_kept === 0 && $new_added === 0) {
@@ -2767,6 +2803,10 @@ final class TaintFlowResolution
      */
     private function walk(int $state): void
     {
+        if ($this->dg_mode > 0 && $this->dgWalk($state)) {
+            return;
+        }
+
         $id = $this->state_nodes[$state];
         $context = (($this->state_keys[$state] >> 32) - 1);
 
@@ -2937,6 +2977,10 @@ final class TaintFlowResolution
             return;
         }
 
+        if ($this->dg_mode === 2) {
+            $this->dgWalkEdges($state, $from_id);
+        }
+
         $context = ($this->state_keys[$state] >> 32) - 1;
         $open_assignments = $this->state_keys[$state] & 0xFFFFFFFF;
         $kept = $this->state_kept[$state];
@@ -2992,6 +3036,7 @@ final class TaintFlowResolution
                 }
             }
 
+            $this->dg_outcome = 0;
             $this->takeEdge(
                 $context,
                 $open_assignments,
@@ -3003,6 +3048,10 @@ final class TaintFlowResolution
                 $to_id,
                 $path_type,
             );
+
+            if ($this->dg_mode === 2) {
+                $this->dgTookEdge();
+            }
         }
     }
 
@@ -5266,7 +5315,12 @@ final class TaintFlowResolution
                 continue;
             }
 
+            $this->dg_trace = $this->dg_mode === 2 ? [] : null;
             $trace = $this->buildTrace($state, $link, $taint, false, $time);
+
+            if ($this->dg_mode === 2) {
+                $this->dgReported($sink_id, $predecessor_id, $origin, $taint);
+            }
 
             $this->reported_flows[$sink_id][$predecessor_id][$origin] = $reported | $taint | match ($taint) {
                 TaintKind::INPUT_SSRF,
@@ -5578,6 +5632,10 @@ final class TaintFlowResolution
         $steps = [];
 
         while (true) {
+            if ($this->dg_trace !== null) {
+                $this->dg_trace[] = $state;
+            }
+
             // An added edge can trace an arbitrary incoming taint. Its origin may change when a call gets more
             // taints, so it can't identify interchangeable callers (see getSinkCallerTaints()).
             if ($stable_origin && $which === self::TRACE_ANY) {
