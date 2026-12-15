@@ -294,6 +294,9 @@ final class TaintFlowResolution
     private const NO_REACH = -1;
     private const FIRST_REACH = -2;
 
+    /** How many states have their first reach packed at once (see $packed_firsts) */
+    private const PACKED_REACHES = 16384;
+
     /** The ints of a later reach of a state (see $later_reaches) */
     private const LATER_REACH_SIZE = 6;
 
@@ -549,6 +552,17 @@ final class TaintFlowResolution
 
     /** @var list<int> */
     private array $state_path_types = [];
+
+    /**
+     * The $state_firsts of each PACKED_REACHES states in turn, as signed 64-bit ints, and their $state_path_types, as
+     * signed 32-bit ints: only the traces read them, so the walk keeps just those of its last states in the lists
+     *
+     * @var list<string>
+     */
+    private array $packed_firsts = [];
+
+    /** @var list<string> */
+    private array $packed_path_types = [];
 
     /**
      * State => how the flows that gave it more taints reached it, LATER_REACH_SIZE ints each, in order: predecessor,
@@ -1272,7 +1286,41 @@ final class TaintFlowResolution
         $this->call_entries_reaching = [];
         $this->reported_pointers = [];
 
+        $this->unpackFirstReaches();
         $this->reportFlows();
+    }
+
+    /**
+     * Puts the first reaches packed during the walk (see $packed_firsts) back in their lists, which the traces read
+     *
+     * @psalm-external-mutation-free
+     */
+    private function unpackFirstReaches(): void
+    {
+        $last_firsts = $this->state_firsts;
+        $last_path_types = $this->state_path_types;
+        $this->state_firsts = [];
+        $this->state_path_types = [];
+
+        foreach ($this->packed_firsts as $i => $packed_firsts) {
+            /** @var int $first */
+            foreach (unpack('q*', $packed_firsts) as $first) {
+                $this->state_firsts[] = $first;
+            }
+
+            /** @var int $path_type */
+            foreach (unpack('l*', $this->packed_path_types[$i]) as $path_type) {
+                $this->state_path_types[] = $path_type;
+            }
+        }
+
+        foreach ($last_firsts as $i => $first) {
+            $this->state_firsts[] = $first;
+            $this->state_path_types[] = $last_path_types[$i];
+        }
+
+        $this->packed_firsts = [];
+        $this->packed_path_types = [];
     }
 
     /**
@@ -2702,6 +2750,13 @@ final class TaintFlowResolution
             $this->state_added[] = $added;
             $this->state_firsts[] = (($predecessor + 1) << 32) | $this->sequence++;
             $this->state_path_types[] = $path_type;
+
+            if (count($this->state_firsts) === self::PACKED_REACHES) {
+                $this->packed_firsts[] = pack('q*', ...$this->state_firsts);
+                $this->packed_path_types[] = pack('l*', ...$this->state_path_types);
+                $this->state_firsts = [];
+                $this->state_path_types = [];
+            }
 
             if ($caller !== -1) {
                 $link = $this->getLink($caller, $link);
