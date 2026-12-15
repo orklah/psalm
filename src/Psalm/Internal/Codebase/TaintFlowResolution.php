@@ -60,7 +60,7 @@ use const SORT_STRING;
  *   Which edges a flow takes doesn't depend on its taints, so a state is walked again only when it gets
  *   taints it didn't have (bit-vector propagation).
  * - Within the body walk of an entry, those taints are relative to the taints of the calls entering it: a
- *   state keeps the taints of the call it doesn't remove ($state_kept) and adds its own ($state_added). For
+ *   state keeps the taints of the call it doesn't remove ($kept_taints) and adds its own ($added_taints). For
  *   any call, the taints of a state of the walk are `($call_taints & $kept) | $added`. So a body walk is
  *   shared by every call, whatever its taints. (Those of a call having a taint hidden by its place in a string
  *   are the taints it would get back: see getPassedTaints().)
@@ -521,18 +521,33 @@ final class TaintFlowResolution
     private array $state_keys = [];
 
     /**
+     * The taints of the state, as an index of $kept_taints and $added_taints: millions of states have a few hundred
+     * different ones
+     *
+     * @var list<int>
+     */
+    private array $state_taints = [];
+
+    /**
      * The taints of the call entering the context the flows reaching the state keep (0 outside of any)
      *
      * @var list<int>
      */
-    private array $state_kept = [];
+    private array $kept_taints = [];
 
     /**
      * The taints the flows reaching the state add (outside of any context, all of their taints)
      *
      * @var list<int>
      */
-    private array $state_added = [];
+    private array $added_taints = [];
+
+    /**
+     * Kept taints => added taints => their index in $kept_taints and $added_taints
+     *
+     * @var array<int, array<int, int>>
+     */
+    private array $taint_pair_ids = [];
 
     /*
      * How each state was reached first (see buildTrace()): the state it came from (-1 for a taint source),
@@ -2804,8 +2819,7 @@ final class TaintFlowResolution
             $this->state_ids[$node_id][$id_key] = $state;
             $this->state_nodes[] = $node_id;
             $this->state_keys[] = $key;
-            $this->state_kept[] = $kept;
-            $this->state_added[] = $added;
+            $this->state_taints[] = $this->taint_pair_ids[$kept][$added] ?? $this->getTaintPair($kept, $added);
             $this->state_firsts[] = (($predecessor + 1) << 32) | $this->sequence++;
             $this->state_path_types[] = $path_type;
 
@@ -2831,8 +2845,9 @@ final class TaintFlowResolution
         }
 
         $state = $this->state_ids[$node_id][$id_key];
-        $new_kept = $kept & ~$this->state_kept[$state];
-        $new_added = $added & ~$this->state_added[$state];
+        $state_taints = $this->state_taints[$state];
+        $new_kept = $kept & ~$this->kept_taints[$state_taints];
+        $new_added = $added & ~$this->added_taints[$state_taints];
 
         if (isset($this->copy_positions[$state])
             && ($copied_position === 0 || ($this->copy_positions[$state] & $copied_position) === 0)
@@ -2859,8 +2874,10 @@ final class TaintFlowResolution
             $link = $this->getLink($caller, $link);
         }
 
-        $this->state_kept[$state] |= $new_kept;
-        $this->state_added[$state] |= $new_added;
+        $this->state_taints[$state] = $this->getTaintPair(
+            $this->kept_taints[$state_taints] | $new_kept,
+            $this->added_taints[$state_taints] | $new_added,
+        );
         $this->later_reaches[$state][] = $predecessor;
         $this->later_reaches[$state][] = $link;
         $this->later_reaches[$state][] = $path_type;
@@ -2872,6 +2889,20 @@ final class TaintFlowResolution
             $this->queue[] = $state;
             $this->queued[$state] = true;
         }
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    private function getTaintPair(int $kept, int $added): int
+    {
+        if (!isset($this->taint_pair_ids[$kept][$added])) {
+            $this->taint_pair_ids[$kept][$added] = count($this->kept_taints);
+            $this->kept_taints[] = $kept;
+            $this->added_taints[] = $added;
+        }
+
+        return $this->taint_pair_ids[$kept][$added];
     }
 
     /**
@@ -2961,8 +2992,8 @@ final class TaintFlowResolution
                     $unspecialized_id,
                     ($this->state_keys[$state] >> 32) - 1,
                     $this->state_keys[$state] & 0xFFFFFFFF,
-                    $this->state_kept[$state],
-                    $this->state_added[$state],
+                    $this->kept_taints[$this->state_taints[$state]],
+                    $this->added_taints[$this->state_taints[$state]],
                     $state,
                     0,
                     -1,
@@ -3004,8 +3035,8 @@ final class TaintFlowResolution
                     $specialized_id,
                     $context,
                     $this->state_keys[$state] & 0xFFFFFFFF,
-                    $this->state_kept[$state],
-                    $this->state_added[$state],
+                    $this->kept_taints[$this->state_taints[$state]],
+                    $this->added_taints[$this->state_taints[$state]],
                     $state,
                     0,
                     -1,
@@ -3027,8 +3058,8 @@ final class TaintFlowResolution
                 $this->state_keys[$state] & 0xFFFFFFFF,
                 $state,
                 0,
-                $this->state_kept[$state],
-                $this->state_added[$state],
+                $this->kept_taints[$this->state_taints[$state]],
+                $this->added_taints[$this->state_taints[$state]],
             );
 
             if (isset($this->impure_functions[$this->entry_functions[$this->entry_bases[$context]]])) {
@@ -3052,8 +3083,8 @@ final class TaintFlowResolution
 
         $context = ($this->state_keys[$state] >> 32) - 1;
         $open_assignments = $this->state_keys[$state] & 0xFFFFFFFF;
-        $kept = $this->state_kept[$state];
-        $added = $this->state_added[$state];
+        $kept = $this->kept_taints[$this->state_taints[$state]];
+        $added = $this->added_taints[$this->state_taints[$state]];
 
         $input_taints = $this->codebase->getInputTaints();
 
@@ -3301,7 +3332,7 @@ final class TaintFlowResolution
     /**
      * The shadows (see TaintShadows) some flows of state $state have without their taints: a place in a string removed
      * those taints. The walk of an entry is shared by the flows entering it, with their taints relative to theirs (see
-     * $state_kept), so those differing by that enter their own (see getEntry()).
+     * $kept_taints), so those differing by that enter their own (see getEntry()).
      *
      * A call entering the context of the state passes it each taint with its shadow, or neither (see
      * getPassedTaints()). So a shadow the state keeps comes with its taint if the state keeps or adds that, and one it
@@ -3312,8 +3343,8 @@ final class TaintFlowResolution
      */
     private function getHiddenShadows(int $state, bool $certain): int
     {
-        $kept = $this->state_kept[$state];
-        $added = $this->state_added[$state];
+        $kept = $this->kept_taints[$this->state_taints[$state]];
+        $added = $this->added_taints[$this->state_taints[$state]];
         $hidden = ($kept | $added) & TaintShadows::ALL & ~TaintShadows::of($kept | $added);
 
         return $certain ? $hidden : $hidden | ($added & TaintShadows::ALL & ~TaintShadows::of($added));
@@ -3332,8 +3363,8 @@ final class TaintFlowResolution
             return false;
         }
 
-        $kept = $this->state_kept[$state];
-        $added = $this->state_added[$state];
+        $kept = $this->kept_taints[$this->state_taints[$state]];
+        $added = $this->added_taints[$this->state_taints[$state]];
 
         $this->reach(
             $this->state_nodes[$state],
@@ -3657,8 +3688,8 @@ final class TaintFlowResolution
             $taints |= $caller_taints;
         }
 
-        $kept = $this->state_kept[$state];
-        $added = $this->state_added[$state];
+        $kept = $this->kept_taints[$this->state_taints[$state]];
+        $added = $this->added_taints[$this->state_taints[$state]];
         $union_taints = $this->getUnionTaints($state);
 
         foreach ($this->specializations[$id] as $specialization_key => $specialized_id) {
@@ -3930,7 +3961,7 @@ final class TaintFlowResolution
                     $sink_added |= $sink_taints | $this->sink_taints[$sink_id] & self::OVERLAPPING_TAINTS;
 
                     foreach ($reaches as [$state, $link, $kept, $added]) {
-                        $kept &= $sink_added | $this->state_added[$state];
+                        $kept &= $sink_added | $this->added_taints[$this->state_taints[$state]];
                         $this->addSinkThroughCaller($entry, $sink_id, $state, $link, $kept, $added, $caller);
                     }
                 }
@@ -3940,7 +3971,7 @@ final class TaintFlowResolution
                     $sink_added |= $this->sink_taints[$sink_id] & self::OVERLAPPING_TAINTS;
 
                     foreach ($reaches as [$state, $link, $kept, $added]) {
-                        $kept &= $sink_added | $this->state_added[$state];
+                        $kept &= $sink_added | $this->added_taints[$this->state_taints[$state]];
                         $this->addSinkThroughCaller($entry, $sink_id, $state, $link, $kept, $added, $caller);
                     }
                 }
@@ -4760,8 +4791,8 @@ final class TaintFlowResolution
             $this->state_nodes[$state],
             $filter,
             $this->state_keys[$state] & 0xFFFFFFFF,
-            $this->state_kept[$state],
-            $this->state_added[$state],
+            $this->kept_taints[$this->state_taints[$state]],
+            $this->added_taints[$this->state_taints[$state]],
             $state,
             0,
             -1,
@@ -4847,9 +4878,9 @@ final class TaintFlowResolution
             $this->specializations[$exit_id][$specialization_key],
             ($this->state_keys[$caller] >> 32) - 1,
             $this->composeOpenAssignments($this->state_keys[$caller] & 0xFFFFFFFF, $open_assignments),
-            $this->getPassedTaints($entry, $this->state_kept[$caller]) & $kept,
-            ($this->getPassedTaints($entry, $this->state_added[$caller]) & $kept)
-                | $this->getTaintsAddedTo($this->state_kept[$caller] | $this->state_added[$caller], $added),
+            $this->getPassedTaints($entry, $this->kept_taints[$this->state_taints[$caller]]) & $kept,
+            ($this->getPassedTaints($entry, $this->added_taints[$this->state_taints[$caller]]) & $kept)
+                | $this->getTaintsAddedTo($this->kept_taints[$this->state_taints[$caller]] | $this->added_taints[$this->state_taints[$caller]], $added),
             $state,
             $link,
             -1,
@@ -4956,7 +4987,7 @@ final class TaintFlowResolution
         // A taint the walk also adds may have its source in the walk: that sink is replayed through every call. So are
         // the overlapping kinds, which reportFlow() drops by each other in a call: they stay in one with its others.
         $unshared_kept = $new_kept & (
-            $sink[2] | $added | $this->state_added[$state] | $this->sink_taints[$sink_id] & self::OVERLAPPING_TAINTS
+            $sink[2] | $added | $this->added_taints[$this->state_taints[$state]] | $this->sink_taints[$sink_id] & self::OVERLAPPING_TAINTS
         );
         $shared_kept = $new_kept & ~$unshared_kept;
 
@@ -4977,7 +5008,7 @@ final class TaintFlowResolution
             $taints = $shared_kept === 0
                 ? 0
                 : ($this->state_keys[$caller] >> 32 === 0
-                    && ($this->state_added[$caller] & ~($this->entry_sink_caller_taints[$entry][$caller] ?? 0)) !== 0
+                    && ($this->added_taints[$this->state_taints[$caller]] & ~($this->entry_sink_caller_taints[$entry][$caller] ?? 0)) !== 0
                     ? $this->getSinkCallerTaints($entry, $caller)
                     : $this->entry_sink_callers[$entry][$caller] ?? 0);
             $caller_kept = ($shared_kept & $taints) | $unshared_kept;
@@ -5010,10 +5041,10 @@ final class TaintFlowResolution
         }
 
         // a sink takes no shadow (see TaintShadows)
-        $taints = $this->getPassedTaints($entry, $this->state_added[$caller])
+        $taints = $this->getPassedTaints($entry, $this->added_taints[$this->state_taints[$caller]])
             & ~TaintShadows::INTERNAL
             & ~$this->getPassedTaints($entry, $this->entry_sink_caller_taints[$entry][$caller] ?? 0);
-        $this->entry_sink_caller_taints[$entry][$caller] = $this->state_added[$caller];
+        $this->entry_sink_caller_taints[$entry][$caller] = $this->added_taints[$this->state_taints[$caller]];
 
         for ($taint = 1; $taints !== 0; $taint <<= 1) {
             if (($taints & $taint) === 0) {
@@ -5095,12 +5126,12 @@ final class TaintFlowResolution
         $context = ($this->state_keys[$state] >> 32) - 1;
 
         if ($context === -1) {
-            return $this->state_added[$state];
+            return $this->added_taints[$this->state_taints[$state]];
         }
 
         $taints = $this->entry_taints[$context] ?? 0;
 
-        return ($taints & $this->state_kept[$state]) | $this->getTaintsAddedTo($taints, $this->state_added[$state]);
+        return ($taints & $this->kept_taints[$this->state_taints[$state]]) | $this->getTaintsAddedTo($taints, $this->added_taints[$this->state_taints[$state]]);
     }
 
     /**
@@ -5225,9 +5256,9 @@ final class TaintFlowResolution
         int $added,
         int $caller,
     ): void {
-        $caller_kept = $this->getPassedTaints($entry, $this->state_kept[$caller]) & $kept;
-        $caller_added = ($this->getPassedTaints($entry, $this->state_added[$caller]) & $kept)
-            | $this->getTaintsAddedTo($this->state_kept[$caller] | $this->state_added[$caller], $added);
+        $caller_kept = $this->getPassedTaints($entry, $this->kept_taints[$this->state_taints[$caller]]) & $kept;
+        $caller_added = ($this->getPassedTaints($entry, $this->added_taints[$this->state_taints[$caller]]) & $kept)
+            | $this->getTaintsAddedTo($this->kept_taints[$this->state_taints[$caller]] | $this->added_taints[$this->state_taints[$caller]], $added);
         $context = ($this->state_keys[$caller] >> 32) - 1;
         $sink_taints = $this->sink_taints[$sink_id];
 
@@ -5666,7 +5697,7 @@ final class TaintFlowResolution
             }
         }
 
-        return ($this->state_added[$state] & ~$later_added) | $added_before;
+        return ($this->added_taints[$this->state_taints[$state]] & ~$later_added) | $added_before;
     }
 
     /**
@@ -5676,7 +5707,7 @@ final class TaintFlowResolution
      *
      * Each state remembers the state it was first reached from, and those that gave it more taints later
      * on. Going back from $state, the trace follows the one that gave it $taint, and whether that taint is
-     * one the state keeps of the call entering its context, or one it adds (see $state_kept): a trace
+     * one the state keeps of the call entering its context, or one it adds (see $kept_taints): a trace
      * leaving the root of the body walk of an entry through a kept taint goes on with the call it was
      * entered by. That's the innermost call it left (a flow reported through the calls entering a body walk,
      * or that left it through them) if any, else the first call to enter it.
@@ -5934,7 +5965,7 @@ final class TaintFlowResolution
         // A kept taint of a nested caller may later get an added origin, which getTraced() would prefer.
         if ($stable_origin
             && $this->state_keys[$caller] >> 32 !== 0
-            && ($this->state_added[$caller] & $this->getPassedFrom(($this->state_keys[$state] >> 32) - 1, $taint)) === 0
+            && ($this->added_taints[$this->state_taints[$caller]] & $this->getPassedFrom(($this->state_keys[$state] >> 32) - 1, $taint)) === 0
         ) {
             return null;
         }
@@ -6232,9 +6263,9 @@ final class TaintFlowResolution
 
         if ($which === self::TRACE_ANY
             || ($which === self::TRACE_KEPT
-                && ($this->state_kept[$state] & ~$this->getLaterTaints($state, self::TRACE_KEPT) & $taint) !== 0)
+                && ($this->kept_taints[$this->state_taints[$state]] & ~$this->getLaterTaints($state, self::TRACE_KEPT) & $taint) !== 0)
             || ($which === self::TRACE_ADDED
-                && ($this->state_added[$state] & ~$this->getLaterTaints($state, self::TRACE_ADDED) & $taint) !== 0)
+                && ($this->added_taints[$this->state_taints[$state]] & ~$this->getLaterTaints($state, self::TRACE_ADDED) & $taint) !== 0)
         ) {
             return self::FIRST_REACH;
         }
