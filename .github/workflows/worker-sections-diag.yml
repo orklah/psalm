@@ -1,0 +1,105 @@
+name: Sizes of the parts of the result of an analysis worker, drupal, 4 threads
+
+on:
+  push:
+    paths:
+      - .github/workflows/worker-sections-diag.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NAME: drupal
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: f777a0519b6b9095cefa4058cda39fbdcee1bae9
+          path: base/psalm
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 492665989fd1c305bbc8021520b1708a33758fe7
+          path: head/psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for d in base head; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d/psalm --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json head/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)" != false ]; then
+            # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php head/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        run: |
+          mkdir out
+          export PSALM_ALLOW_XDEBUG=1
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          run() {
+            local name=$1 side=$2 rc=0
+            rm -f stop
+            php tools/snippets/memory-timeline/sampler.php "out/$name.rss.txt" "$PWD/stop" &
+            (cd project && PSALM_DIAG="$PWD/../out/$name.diag." php "${flags[@]}" "../$side/psalm/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=console --monochrome \
+              --memory-limit=12G --report="$PWD/../out/$name.report.json" \
+              --debug-performance="$PWD/../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            touch stop
+            wait
+            echo "$name: exit $rc"
+          }
+          php -m | grep -i -E 'igbinary|opcache' || echo 'no igbinary'
+          run head-1 head
+          tail -n +1 out/*.diag.*
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-sections-diag
+          path: |
+            out
+            !out/*.report.json
+          retention-days: 30
