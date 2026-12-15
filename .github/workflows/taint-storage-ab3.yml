@@ -1,0 +1,113 @@
+name: A/B of the storage of the taint resolution, exact bases
+
+# two bases: master (f777a0519b) and the head of vimeo/psalm 17374. ids: state_ids keys spread; sparse: ids + empty values
+# not stored per entry; pairs: sparse + interned (kept, added) taints. Each side only differs from its base by these.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-storage-ab3.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SIDES: "base ids sparse pairs"
+  SHAS_master: f777a0519b6b9095cefa4058cda39fbdcee1bae9 fb004a4e1f861128360651f773b1a3f881fe5155 43ed1c27aef978436289293f2523da80fb5936ae 98dd8f81b951d9e7e9454ae73d57c5a0ff505c51
+  SHAS_pr17374: 0b48d289087f34d8ec5bc1e3c3f61993117dcc47 578b01b504e4d7c591ac311f90f7b52f7f56dd91 af952ffa05aab0ac09670b5fa1970970b2e83491 250debc63ebff51f7029f88cc4898e1eb25eb6c1
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel]
+        group: [master, pr17374]
+    steps:
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          shas="SHAS_$GROUP"; read -ra shas <<< "${!shas}"; n=0
+          for side in $SIDES; do
+            sha="${shas[$n]}"; n=$((n + 1))
+            git init -q "psalm-$side"
+            git -C "psalm-$side" fetch -q --depth 1 https://github.com/orklah/psalm.git "$sha" || git -C "psalm-$side" fetch -q --depth 1 https://github.com/vimeo/psalm.git "$sha"
+            git -C "psalm-$side" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="psalm-$side" --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress -q)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          mkdir -p out
+          curl -sL https://raw.githubusercontent.com/orklah/psalm/phpstan-profile/snippets/taint-output-cmp.php -o cmp.php
+          order=($SIDES)
+          for i in 1 2 3 4 5; do
+            for side in "${order[@]}"; do
+              rc=0
+              (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+                php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --no-cache --threads=1 \
+                --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G \
+                --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+              rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+              jq -r --arg n "$NAME-$GROUP $side $i $rc" --arg rss "$rss" '
+                ([.stages[] | select(.name | test("taint"))]) as $t
+                | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100) taint=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)"
+                  + " php_peak=\(.totals.php_peak_bytes / 1048576 | round) rss=\($rss)"' "out/$side-$i.profile.json" || { echo "RESULT $NAME-$GROUP $side $i $rc missing"; tail -15 "out/$side-$i.log"; }
+              sed -i "s#psalm-$side/#psalm/#g" "out/$side-$i.log"
+              grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+              if [ "$side-$i" != base-1 ]; then
+                cmp -s out/base-1.issues "out/$side-$i.issues" && echo "SAME $NAME-$GROUP $side-$i issues ($(grep -a -c '^ERROR' out/$side-$i.log))" || { echo "SAME $NAME-$GROUP $side-$i issues DIFFER"; diff out/base-1.issues "out/$side-$i.issues" | head -20 || true; }
+                php cmp.php out/base-1.log "out/$side-$i.log" | sed "s/^/SAME $NAME-$GROUP $side-$i traces: /" | head -30 || true
+              fi
+            done
+            order=("${order[@]:1}" "${order[@]:0:1}")
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-storage-ab3-${{ matrix.project }}-${{ matrix.group }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/base-1.log
+          retention-days: 14
