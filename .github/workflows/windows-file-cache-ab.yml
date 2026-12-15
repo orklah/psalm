@@ -13,8 +13,8 @@ defaults:
     shell: bash
 
 env:
-  BASE_SHA: 
-  HEAD_SHA: 
+  BASE_SHA: f777a0519b6b9095cefa4058cda39fbdcee1bae9
+  HEAD_SHA: 97096b025a7b334ddac52096a4688f6e2cdd9492
 
 jobs:
   run:
