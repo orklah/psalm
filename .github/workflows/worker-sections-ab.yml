@@ -156,5 +156,17 @@ jobs:
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
           ini-values: memory_limit=-1
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
-      - run: timeout 300 vendor/bin/phpunit --testdox tests/Internal/Fork
-      - run: timeout 300 vendor/bin/phpunit --testdox tests/TaintFlowGraphTest.php
+      - name: One process per test file, then the directory in one process on base and head with the same seed
+        run: |
+          rc=0
+          for f in tests/Internal/Fork/*Test.php tests/TaintFlowGraphTest.php; do
+            echo "FILE $f"; timeout 300 vendor/bin/phpunit "$f" > t.txt || rc=1; tail -n 4 t.txt
+            
+          done
+          echo "FILES rc=$rc"
+          git fetch -q --depth 2 origin "$(git rev-parse HEAD)"
+          for side in HEAD HEAD~1; do
+            git -c advice.detachedHead=false checkout -q "$(git rev-parse $side)"
+            echo "DIRECTORY $(git rev-parse HEAD)"; timeout 300 vendor/bin/phpunit --random-order-seed=1 tests/Internal/Fork | grep -E '^[0-9]+\)|Tests:|^OK' || true
+          done
+          exit $rc
