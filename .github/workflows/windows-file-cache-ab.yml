@@ -17,7 +17,19 @@ env:
   HEAD_SHA: 97096b025a7b334ddac52096a4688f6e2cdd9492
 
 jobs:
+  # yq is missing on the Windows runners
+  corpus:
+    runs-on: ubuntu-latest
+    outputs:
+      corpus: ${{ steps.corpus.outputs.corpus }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: "${{ env.BASE_SHA }}", persist-credentials: false }
+      - id: corpus
+        run: echo "corpus=$(yq -o=json bin/perf/corpus.yml | jq -c '.projects |= {monolog, laravel} | .jobs = {laravel:["laravel"], small:["monolog"]}')" >> "$GITHUB_OUTPUT"
+
   run:
+    needs: corpus
     name: ${{ matrix.project }} defender=${{ matrix.defender }}
     runs-on: windows-latest
     timeout-minutes: 120
@@ -51,11 +63,12 @@ jobs:
       - name: Install
         env:
           NAME: ${{ matrix.project }}
+          CORPUS: ${{ needs.corpus.outputs.corpus }}
         run: |
           for s in base head; do
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$s --no-dev --no-scripts --no-interaction --no-progress
           done
-          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          printf "%s" "$CORPUS" > corpus.json
           get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json | tr -d '\r'; }
           mkdir project
           git -C project init -q
