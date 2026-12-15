@@ -15,6 +15,17 @@ use Psalm\Progress\Progress;
 use Psalm\Type\TaintKind;
 
 use function array_combine;
+use function array_fill;
+use function arsort;
+use function array_sum;
+use function file_get_contents;
+use function file_put_contents;
+use function getenv;
+use function preg_match;
+use function preg_replace;
+use function sprintf;
+use function strrpos;
+use function substr_count;
 use function array_diff_key;
 use function array_filter;
 use function array_key_exists;
@@ -1237,6 +1248,10 @@ final class TaintFlowResolution
             if (Perf\Collector::$enabled) {
                 Perf\Collector::taintRound();
             }
+        }
+
+        if ((string) getenv('PSALM_TAINT_HOTSPOTS') !== '') {
+            $this->dumpHotspots((string) getenv('PSALM_TAINT_HOTSPOTS'));
         }
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
@@ -6179,5 +6194,411 @@ final class TaintFlowResolution
     private function getLaterReachSequence(int $state, int $index): int
     {
         return $this->later_reaches[$state][$index * self::LATER_REACH_SIZE + 3];
+    }
+
+    /** Temporary diagnostics: which nodes hold the states, and why */
+    private function dumpHotspots(string $file): void
+    {
+        $out = "";
+        $table = static function (string $title, array $header, array $rows) use (&$out): void {
+            $out .= "\n### $title\n" . implode(' | ', $header) . "\n";
+            foreach ($rows as $row) {
+                $out .= implode(' | ', $row) . "\n";
+            }
+        };
+        $pct = static fn(int|float $n, int $total): string => sprintf('%.1f%%', $total ? 100 * $n / $total : 0);
+
+        $total = count($this->state_nodes);
+        $node_count = count($this->state_ids);
+        $entry_count = count($this->entry_nodes);
+        $outside_kinds = ['outside', 'conv', 'conv-filter', 'call', 'call-filter'];
+        $kind_of = [];
+        for ($e = 0; $e < $entry_count; $e++) {
+            $kind_of[$e] = ($this->entry_kinds[$e] === self::ENTRY_CALL ? 3 : 1)
+                + ($this->entry_bases[$e] === $e ? 0 : 1);
+        }
+
+        // what became of each state
+        $to_conv = [];
+        $to_call = [];
+        for ($e = 0; $e < $entry_count; $e++) {
+            if ($this->entry_bases[$e] !== $e) {
+                continue;
+            }
+            foreach ($this->getCallerStates($e) as $caller) {
+                if ($this->entry_kinds[$e] === self::ENTRY_CALL) {
+                    $to_call[$caller] = true;
+                } else {
+                    $to_conv[$caller] = true;
+                }
+            }
+        }
+        $roots = [];
+        foreach ($this->entry_roots as $e => $root) {
+            if ($root !== null && $this->entry_bases[$e] === $e) {
+                $roots[$root] = $e;
+            }
+        }
+
+        // reverse degree in the walked graph
+        $in = [];
+        foreach ($this->walk_edges as $destinations) {
+            foreach (is_string($destinations) ? [$destinations => 1] : $destinations as $to => $_) {
+                $in[$to] = ($in[$to] ?? 0) + 1;
+            }
+        }
+
+        $edges_total = 0;
+        $file_dir = static fn(string $p): string
+            => (string) preg_replace('~^.*?/(core|modules|vendor|src|lib)/~', '$1/', $p);
+        $info = function (string $id) use ($file_dir): array {
+            $row = $this->getRow($id);
+            $label = $row === null ? '?' : $this->table->getLabel($row);
+            $path = $row === null ? null : $this->table->getFilePath($row);
+            $line = '';
+            if ($row !== null && $path !== null) {
+                [$raw] = $this->table->getRawBounds($row);
+                static $contents = [];
+                $contents[$path] ??= (string) @file_get_contents($path);
+                $line = ':' . (substr_count(substr($contents[$path], 0, $raw), "\n") + 1);
+            }
+            $specialized = str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR);
+            $base = $specialized
+                ? (string) substr($id, 0, (int) strpos($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR)) : $id;
+            if (DataFlowNode::isPropertyOrGlobal($id)) {
+                $kind = 'property/global';
+            } elseif (preg_match('~#\d+$~', $base)) {
+                $kind = 'parameter';
+            } elseif (str_contains($base, '#')) {
+                $kind = 'callable-other(' . preg_replace('~\d+~', 'N', substr($base, (int) strrpos($base, '#'), 12)) . ')';
+            } elseif (str_contains($base, 'dispatch')) {
+                $kind = 'dispatch';
+            } elseif ($path !== null && preg_match('~^\$\w+$~', $label)) {
+                $kind = 'variable';
+            } elseif ($path !== null && str_starts_with($label, '$')) {
+                $kind = 'fetch ' . (str_ends_with($label, ']') ? '[]' : '->');
+            } elseif (preg_match('~^[\w\\\\]+(::[\w]+)?$~', $base)) {
+                $kind = 'return';
+            } elseif ($path === null) {
+                $kind = 'no location';
+            } else {
+                $kind = 'expression';
+            }
+            return [$kind . ($specialized ? ' (call site)' : ''), $label,
+                $path === null ? '-' : $file_dir($path) . $line, $path === null ? '-' : $file_dir($path), $base];
+        };
+
+        $by_kind = array_fill(0, 5, 0);
+        $by_role = [];
+        $signatures = [];
+        $collapsed_total = 0;
+        $collapsible = 0;
+        $subsumed = 0;
+        $subsumed_conv = 0;
+        $after_both = 0;
+        $same_made = 0;
+        $zero_depth = 0;
+        $zero_depth_distinct = 0;
+        $counts = [];
+        $collapsed_counts = [];
+        $per_node = [];
+        $path_kinds = [];
+        $closed_name = static fn(int $c): string => $c === self::NO_CALL ? 'none'
+            : ($c === self::FORGOTTEN ? 'forgotten' : 'k' . $c);
+
+        foreach ($this->state_ids as $id => $states) {
+            $count = count($states);
+            $counts[$id] = $count;
+            $bases = [];
+            $contexts = [];
+            $made_set = [];
+            $oas = [];
+            $collapsed = [];
+            $tops = 0;
+            $roles = ['root' => 0, 'to conv' => 0, 'to call' => 0, 'walked' => 0, 'end' => 0];
+            $has_edges = isset($this->walk_edges[$id]);
+            $unknown_states = [];
+            $depths = $this->observable_depths[$id] ?? 0;
+            $zero_ids = [];
+            foreach ($states as $key => $state) {
+                $context = ($key >> 32) - 1;
+                $oa = $key & 0xFFFFFFFF;
+                [$made, $closed] = $this->open_assignments[$oa];
+                $slot = $this->open_assignment_slots[$oa];
+                $kind = $context === -1 ? 0 : $kind_of[$context];
+                $by_kind[$kind]++;
+                $contexts[$context] = true;
+                $bases[$context === -1 ? -1 : $this->entry_bases[$context]] = true;
+                $oas[$oa] = true;
+                $made_key = implode(',', $made[0]) . '|' . implode(',', $made[1]) . '|' . $slot;
+                $made_set[$made_key] = true;
+                $role = isset($roots[$state]) ? 'root'
+                    : (isset($to_conv[$state]) ? 'to conv'
+                        : (isset($to_call[$state]) ? 'to call' : ($has_edges ? 'walked' : 'end')));
+                $roles[$role]++;
+                $by_role[$outside_kinds[$kind]][$role] = ($by_role[$outside_kinds[$kind]][$role] ?? 0) + 1;
+                $signature = $outside_kinds[$kind] . ' | closed ' . $closed_name($closed[0]) . ' '
+                    . $closed_name($closed[1]) . ' | made ' . min(3, count($made[0])) . ' ' . min(3, count($made[1]));
+                $signatures[$signature] = ($signatures[$signature] ?? 0) + 1;
+                $path_type = $this->state_path_types[$state];
+                $path_name = $path_type === -1 ? '(none: root, copy, exit, entry)'
+                    : (string) preg_replace('~^(array(?:key|value)|property)-(fetch|assignment|overwrite).*$~', '$1-$2',
+                        $this->path_types[$path_type]);
+                $path_kinds[$path_name] = ($path_kinds[$path_name] ?? 0) + 1;
+
+                $knows_nothing = ($closed[0] === self::NO_CALL || $closed[0] === self::FORGOTTEN)
+                    && ($closed[1] === self::NO_CALL || $closed[1] === self::FORGOTTEN);
+                if ($kind <= 2 && $knows_nothing) {
+                    $taints = $this->getUnionTaints($state);
+                    if ($kind > 0) {
+                        $collapsible++;
+                    }
+                    $collapsed['c' . $made_key] = ($collapsed['c' . $made_key] ?? 0) | $taints;
+                    if ($made === [[], []]) {
+                        $tops |= $taints;
+                    }
+                } else {
+                    $collapsed[$key] = 0;
+                }
+                if ($kind <= 2 && $depths === 0) {
+                    $zero_depth++;
+                    $zero_ids[$slot] = true;
+                }
+            }
+            $zero_depth_distinct += count($zero_ids);
+            foreach ($states as $key => $state) {
+                $context = ($key >> 32) - 1;
+                if ($context !== -1 && $kind_of[$context] >= 3) {
+                    continue;
+                }
+                [$made] = $this->open_assignments[$key & 0xFFFFFFFF];
+                if ($made !== [[], []] && ($this->getUnionTaints($state) & ~$tops) === 0) {
+                    $subsumed++;
+                }
+            }
+            // collapsed, then without those the state knowing nothing covers
+            foreach ($collapsed as $key => $taints) {
+                if (!is_string($key) || str_starts_with($key, 'c||') || ($taints & ~$tops) !== 0) {
+                    $after_both++;
+                }
+            }
+            $collapsed_counts[$id] = count($collapsed);
+            $collapsed_total += count($collapsed);
+            $same_made += count($made_set);
+            $per_node[$id] = [count($bases), count($contexts), count($oas), count($made_set), $roles, count($collapsed)];
+        }
+        arsort($counts);
+
+        $facts = [
+            ['states', $total], ['nodes with states', $node_count],
+            ['walked edges from-nodes', count($this->walk_edges)],
+            ['open assignments', count($this->open_assignments)],
+            ['entries', $entry_count],
+            ['states in a convergence knowing nothing of the callers (collapsible)', $collapsible . ' ' . $pct($collapsible, $total)],
+            ['states left if those are merged per (node, made, slot)', $collapsed_total . ' ' . $pct($collapsed_total, $total)],
+            ['states left if also those covered by a state knowing nothing are dropped', $after_both . ' ' . $pct($after_both, $total)],
+            ['outside/conv states whose taints a state knowing nothing covers', $subsumed . ' ' . $pct($subsumed, $total)],
+            ['distinct (node, made, slot)', $same_made . ' ' . $pct($same_made, $total)],
+            ['outside/conv states at nodes no fetch observes anything from', $zero_depth . ' ' . $pct($zero_depth, $total)],
+            ['   left with one per (node, slot)', $zero_depth_distinct],
+        ];
+        $table('Totals', ['what', 'count'], $facts);
+
+        $rows = [];
+        $sum = 0;
+        $i = 0;
+        $marks = [1 => 1, 10 => 1, 100 => 1, 1000 => 1, 10000 => 1, 20000 => 1, 50000 => 1, 100000 => 1];
+        foreach ($counts as $count) {
+            $sum += $count;
+            if (isset($marks[++$i])) {
+                $rows[] = [$i, $pct($i, $node_count), $sum, $pct($sum, $total), $count];
+            }
+        }
+        $table('Concentration', ['top nodes', '% of nodes', 'states', '% of states', 'states of the last'], $rows);
+
+        $histogram = static function (array $counts) use ($pct): array {
+            $limits = [1, 2, 4, 8, 11, 15, 16, 20, 24, 32, 48, 64, 128, 256, 512, 100000000];
+            $nodes = array_fill(0, count($limits), 0);
+            $states = $nodes;
+            foreach ($counts as $count) {
+                $b = 0;
+                while ($count > $limits[$b]) {
+                    $b++;
+                }
+                $nodes[$b]++;
+                $states[$b] += $count;
+            }
+            $rows = [];
+            $sum = array_sum($states);
+            foreach ($limits as $b => $limit) {
+                $rows[] = ['<= ' . $limit, $nodes[$b], $pct($nodes[$b], array_sum($nodes)), $states[$b], $pct($states[$b], $sum)];
+            }
+            return $rows;
+        };
+        $table('Nodes by states', ['states per node', 'nodes', '%', 'states', '%'], $histogram($counts));
+        $table('Nodes by states once merged', ['states per node', 'nodes', '%', 'states', '%'], $histogram($collapsed_counts));
+
+        $rows = [];
+        foreach ($by_kind as $kind => $count) {
+            $roles = $by_role[$outside_kinds[$kind]] ?? [];
+            $rows[] = [$outside_kinds[$kind],
+                $kind === 0 ? '-' : count(array_keys($kind_of, $kind, true)), $count, $pct($count, $total),
+                ...array_map(static fn(string $r): int => $roles[$r] ?? 0, ['root', 'to conv', 'to call', 'walked', 'end'])];
+        }
+        $table('States by context', ['context', 'entries', 'states', '%', 'root', 'handed to conv', 'handed to call', 'walked', 'end'], $rows);
+
+        arsort($signatures);
+        $rows = [];
+        foreach (array_slice($signatures, 0, 45, true) as $signature => $count) {
+            $rows[] = [$signature, $count, $pct($count, $total)];
+        }
+        $table('States by open assignments', ['context', 'closed (array property)', 'made (array property)', 'states', '%'], $rows);
+
+        arsort($path_kinds);
+        $rows = [];
+        foreach (array_slice($path_kinds, 0, 25, true) as $name => $count) {
+            $rows[] = [$name, $count, $pct($count, $total)];
+        }
+        $table('Edge each state was first reached by', ['edge', 'states', '%'], $rows);
+
+        // nodes
+        $rows = [];
+        $i = 0;
+        foreach (array_slice($counts, 0, 120, true) as $id => $count) {
+            [$kind, $label, $location] = $info($id);
+            [$bases, $contexts, $oas, $mades, $roles, $merged] = $per_node[$id];
+            $depths = $this->observable_depths[$id] ?? 0;
+            $edges = $this->walk_edges[$id] ?? [];
+            $rows[] = [++$i, $count, $bases, $contexts, $oas, $mades, $merged, implode('/', $roles), $in[$id] ?? 0,
+                is_string($edges) ? 1 : count($edges), count($this->specializations[$id] ?? []),
+                ($depths & 255) . '/' . ($depths >> 8), $kind,
+                substr($location === '-' ? $id : $label, 0, 110), $location];
+        }
+        $table('Top nodes', ['#', 'states', 'base contexts', 'contexts', 'open assignments', 'made', 'merged',
+            'root/to conv/to call/walked/end', 'in', 'out', 'call sites', 'depths a/p', 'kind', 'node', 'location'], $rows);
+
+        // groups
+        $kinds = [];
+        $files = [];
+        $functions = [];
+        $dirs = [];
+        foreach ($counts as $id => $count) {
+            [$kind, , , $path, $base] = $info($id);
+            $merged = $collapsed_counts[$id];
+            $groups = [[&$kinds, $kind], [&$files, $path]];
+            if (str_contains($base, '\\') && !str_contains($base, '/')) {
+                $groups[] = [&$functions, (string) preg_replace('~[#$ ].*$~', '', $base)];
+            }
+            $groups[] = [&$dirs, implode('/', array_slice(explode('/', $path), 0, 5))];
+            foreach ($groups as &$group) {
+                $group[0][$group[1]] ??= [0, 0, 0, 0];
+                $group[0][$group[1]][0] += $count;
+                $group[0][$group[1]][1]++;
+                $group[0][$group[1]][2] += $merged;
+                $group[0][$group[1]][3] = max($group[0][$group[1]][3], $count);
+            }
+            unset($group, $groups);
+        }
+        foreach (['kind of node' => [$kinds, 40], 'directory' => [$dirs, 40], 'file' => [$files, 60],
+            'function or class of the node' => [$functions, 60]] as $title => [$group, $limit]
+        ) {
+            arsort($group);
+            $rows = [];
+            foreach (array_slice($group, 0, $limit, true) as $name => [$states, $nodes, $merged, $max]) {
+                $rows[] = [$name, $states, $pct($states, $total), $nodes, sprintf('%.1f', $states / $nodes), $max, $merged];
+            }
+            $table('By ' . $title . ' (' . count($group) . ')', [$title, 'states', '%', 'nodes', 'states/node', 'max', 'merged'], $rows);
+        }
+
+        // entries
+        $entry_states = array_fill(0, $entry_count, 0);
+        foreach ($this->state_keys as $key) {
+            if (($key >> 32) !== 0) {
+                $entry_states[($key >> 32) - 1]++;
+            }
+        }
+        $base_states = [];
+        $base_filters = [];
+        $root_nodes = [];
+        foreach ($entry_states as $e => $count) {
+            $base = $this->entry_bases[$e];
+            $base_states[$base] = ($base_states[$base] ?? 0) + $count;
+            $base_filters[$base] = ($base_filters[$base] ?? -1) + 1;
+            if ($this->entry_kinds[$e] === self::ENTRY_CONVERGENCE) {
+                $node = $this->entry_nodes[$e];
+                $root_nodes[$node] ??= [0, 0, 0];
+                $root_nodes[$node][0] += $count;
+                $root_nodes[$node][$base === $e ? 1 : 2]++;
+            }
+        }
+        $conv_sizes = [];
+        $blind = 0;
+        $blind_states = 0;
+        $bases_count = 0;
+        foreach ($base_states as $base => $count) {
+            if ($this->entry_kinds[$base] === self::ENTRY_CONVERGENCE) {
+                $conv_sizes[] = $count;
+                $bases_count++;
+                $closed = $this->open_assignments[$this->state_keys[$this->entry_roots[$base]] & 0xFFFFFFFF][1];
+                if ($closed === [self::FORGOTTEN, self::FORGOTTEN]) {
+                    $blind++;
+                    $blind_states += $count;
+                }
+            }
+        }
+        $table('Convergences', ['what', 'count'], [
+            ['convergences', $bases_count], ['nodes with one', count($root_nodes)],
+            ['whose root knows nothing of its callers', $blind . ' ' . $pct($blind, $bases_count)],
+            ['states of those', $blind_states . ' ' . $pct($blind_states, $total)],
+        ]);
+        $table('Convergences (with their filters) by states', ['states', 'convergences', '%', 'states', '%'], $histogram($conv_sizes));
+        arsort($base_states);
+        $rows = [];
+        $n = 0;
+        $calls = 0;
+        foreach ($base_states as $base => $count) {
+            $is_call = $this->entry_kinds[$base] === self::ENTRY_CALL;
+            if (($is_call ? ++$calls : ++$n) > 40) {
+                continue;
+            }
+            [$kind, $label, $location] = $info($this->entry_nodes[$base]);
+            $rows[] = [$is_call ? 'call' : 'conv', $count, $base_filters[$base],
+                intdiv(strlen($this->entry_caller_states[$base]), 4), $kind,
+                substr($location === '-' ? $this->entry_nodes[$base] : $label, 0, 110), $location];
+        }
+        $table('Top entries', ['entry', 'states', 'filters', 'callers', 'kind', 'node', 'location'], $rows);
+        arsort($root_nodes);
+        $rows = [];
+        foreach (array_slice($root_nodes, 0, 50, true) as $id => [$states, $bases, $filters]) {
+            [$kind, $label, $location] = $info($id);
+            $rows[] = [$states, $bases, $filters, $counts[$id] ?? 0, $kind,
+                substr($location === '-' ? $id : $label, 0, 110), $location];
+        }
+        $table('Nodes by the states of the convergences rooted at them',
+            ['states in them', 'convergences', 'filters', 'states at the node', 'kind', 'node', 'location'], $rows);
+
+        // in and out degree of the nodes by states
+        $degree = [];
+        foreach ($counts as $id => $count) {
+            $b = $count >= 64 ? '64+' : ($count >= 33 ? '33-63' : ($count >= 17 ? '17-32' : ($count >= 12 ? '12-16' : '1-11')));
+            $degree[$b] ??= [0, 0, 0, 0, 0, 0, 0, 0];
+            $degree[$b][0]++;
+            $degree[$b][1] += $count;
+            $degree[$b][2] += $in[$id] ?? 0;
+            $degree[$b][3] += ($in[$id] ?? 0) <= 1 ? 1 : 0;
+            $degree[$b][4] += $per_node[$id][0];
+            $degree[$b][5] += $per_node[$id][3];
+            $degree[$b][6] += $per_node[$id][5];
+            $degree[$b][7] += $per_node[$id][4]['root'];
+        }
+        $rows = [];
+        foreach ($degree as $b => $d) {
+            $rows[] = [$b, $d[0], $d[1], ...array_map(static fn(int $v): string => sprintf('%.2f', $v / $d[0]),
+                [$d[2], $d[3], $d[4], $d[5], $d[6], $d[7]])];
+        }
+        $table('By states per node: averages', ['states', 'nodes', 'states', 'in-degree', 'share with in <= 1',
+            'base contexts', 'made', 'merged', 'roots'], $rows);
+
+        file_put_contents($file, $out);
     }
 }
