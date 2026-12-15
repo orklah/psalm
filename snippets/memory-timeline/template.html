@@ -37,7 +37,7 @@ const peak = (pts, a, b) => { let m = null; for (const p of pts) if (p[0] >= a &
 
 for (const run of RUNS) {
   const box = h('section'), end = Math.max(run.wall, ...run.series.map(s => s.points.at(-1)?.[0] ?? 0));
-  box.append(h('h2', '', `${run.project}, ${run.threads} ${run.threads > 1 ? 'threads' : 'thread'}`));
+  box.append(h('h2', '', `${run.project}, ${run.threads} ${run.threads > 1 ? 'threads' : 'thread'}${run.taint === undefined ? '' : run.taint ? ', avec taint' : ', sans taint'}`));
   box.append(h('p', '', `${sec(run.wall)}, Psalm ${run.label ?? run.psalm_sha.slice(0, 10)}. Pics : ` + run.series.map(s => `${s.name} ${mb(peak(s.points, -1e9, 1e9))}`).join(', ')));
   const legend = h('div', 'legend');
   run.series.forEach((s, i) => { const l = h('span'), k = h('span', 'key'); k.style.background = `var(--s${i})`; l.append(k, s.name); legend.append(l); });
