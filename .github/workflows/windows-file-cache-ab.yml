@@ -30,16 +30,16 @@ jobs:
 
   run:
     needs: corpus
-    name: ${{ matrix.project }} defender=${{ matrix.defender }}
+    name: ${{ matrix.project }} copy ${{ matrix.copy }}
     runs-on: windows-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { project: monolog, defender: false, rounds: 4, first: 10 }
-          - { project: monolog, defender: true, rounds: 4, first: 10 }
-          - { project: laravel, defender: false, rounds: 2, first: 4 }
+          - { project: laravel, defender: false, rounds: 12, first: 0, copy: 1 }
+          - { project: laravel, defender: false, rounds: 12, first: 0, copy: 2 }
+          - { project: laravel, defender: false, rounds: 12, first: 0, copy: 3 }
     steps:
       - name: Set git to use LF
         run: |
@@ -116,6 +116,7 @@ jobs:
             grep -a -A3 '^ERROR\|^INFO' "$log" | sort > "out/$2.issues"
             [ -e out/ref.issues ] || cp "out/$2.issues" out/ref.issues
             echo "RESULT $2 exit=$rc ms=$((end - start)) issues=$(grep -a -c '^ERROR' "$log") $(cmp -s out/ref.issues "out/$2.issues" && echo same || echo DIFFERS)"
+            [ $2 = fill-base ] || grep -a "Checks took" "$log" | sed "s/^/MEM $2 /"
             if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH"; tail -30 "$log"; fi
           }
           for s in base head; do run $s fill-$s; done
