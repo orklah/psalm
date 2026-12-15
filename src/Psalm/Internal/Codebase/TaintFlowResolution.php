@@ -555,7 +555,8 @@ final class TaintFlowResolution
 
     /**
      * The $state_firsts of each PACKED_REACHES states in turn, as signed 64-bit ints, and their $state_path_types, as
-     * signed 32-bit ints: only the traces read them, so the walk keeps just those of its last states in the lists
+     * signed 32-bit ints: the walk reads few of them (see getSinkCallerTaints()), so it only keeps those of its last
+     * states in the lists. The other traces are built after it, from the lists (see unpackFirstReaches()).
      *
      * @var list<string>
      */
@@ -1288,6 +1289,52 @@ final class TaintFlowResolution
 
         $this->unpackFirstReaches();
         $this->reportFlows();
+    }
+
+    /**
+     * The $state_firsts of state $state, packed or not (see $packed_firsts)
+     *
+     * @psalm-mutation-free
+     */
+    private function getFirstReach(int $state): int
+    {
+        if ($this->packed_firsts === []) {
+            return $this->state_firsts[$state];
+        }
+
+        $packed = intdiv($state, self::PACKED_REACHES);
+
+        if (!isset($this->packed_firsts[$packed])) {
+            return $this->state_firsts[$state % self::PACKED_REACHES];
+        }
+
+        /** @var array{1: int} $first */
+        $first = unpack('q', $this->packed_firsts[$packed], ($state % self::PACKED_REACHES) * 8);
+
+        return $first[1];
+    }
+
+    /**
+     * The $state_path_types of state $state, packed or not (see $packed_firsts)
+     *
+     * @psalm-mutation-free
+     */
+    private function getFirstPathType(int $state): int
+    {
+        if ($this->packed_path_types === []) {
+            return $this->state_path_types[$state];
+        }
+
+        $packed = intdiv($state, self::PACKED_REACHES);
+
+        if (!isset($this->packed_path_types[$packed])) {
+            return $this->state_path_types[$state % self::PACKED_REACHES];
+        }
+
+        /** @var array{1: int} $path_type */
+        $path_type = unpack('l', $this->packed_path_types[$packed], ($state % self::PACKED_REACHES) * 4);
+
+        return $path_type[1];
     }
 
     /**
@@ -5417,7 +5464,7 @@ final class TaintFlowResolution
     ): ?int {
         $later_reach_count = $this->countLaterReaches($state);
         $last_sequence = $later_reach_count === 0
-            ? ($this->state_firsts[$state] & 0xFFFFFFFF)
+            ? ($this->getFirstReach($state) & 0xFFFFFFFF)
             : $this->getLaterReachSequence($state, $later_reach_count - 1);
 
         if (($before !== PHP_INT_MAX && $before <= $last_sequence) || $state >= 1 << 25 || $calls >= 1 << 31) {
@@ -5504,7 +5551,7 @@ final class TaintFlowResolution
         if ($state === -1
             || $this->isRoot($state)
             || isset($this->state_links[$state])
-            || $this->state_firsts[$state] >> 32 === 0
+            || $this->getFirstReach($state) >> 32 === 0
         ) {
             return false;
         }
@@ -5531,11 +5578,11 @@ final class TaintFlowResolution
         $added = self::ALL_TAINTS;
 
         while ($this->isChainLink(
-            ($this->state_firsts[$last] >> 32) - 1,
-            $this->state_firsts[$last] & 0xFFFFFFFF,
+            ($this->getFirstReach($last) >> 32) - 1,
+            $this->getFirstReach($last) & 0xFFFFFFFF,
         )) {
             $reached[] = $last;
-            $last = ($this->state_firsts[$last] >> 32) - 1;
+            $last = ($this->getFirstReach($last) >> 32) - 1;
 
             if (isset($this->chain_lasts[$last])) {
                 $added = $this->chain_added[$last] ?? self::ALL_TAINTS;
@@ -5546,13 +5593,13 @@ final class TaintFlowResolution
         }
 
         for ($i = count($reached) - 1; $i >= 0; $i--) {
-            $link = ($this->state_firsts[$reached[$i]] >> 32) - 1;
+            $link = ($this->getFirstReach($reached[$i]) >> 32) - 1;
 
             // an added taint the state the link goes back to didn't add yet was added by the edge (see buildTrace())
-            if ($this->state_path_types[$link] !== -1) {
+            if ($this->getFirstPathType($link) !== -1) {
                 $added &= $this->getAddedBefore(
-                    ($this->state_firsts[$link] >> 32) - 1,
-                    $this->state_firsts[$link] & 0xFFFFFFFF,
+                    ($this->getFirstReach($link) >> 32) - 1,
+                    $this->getFirstReach($link) & 0xFFFFFFFF,
                 );
             }
 
@@ -5573,7 +5620,7 @@ final class TaintFlowResolution
      */
     private function getAddedBefore(int $state, int $before): int
     {
-        if (($this->state_firsts[$state] & 0xFFFFFFFF) >= $before) {
+        if (($this->getFirstReach($state) & 0xFFFFFFFF) >= $before) {
             return 0;
         }
 
@@ -5708,14 +5755,14 @@ final class TaintFlowResolution
             $calls = $this->pushCalls($calls, $link);
 
             // without the steps, the trace skips the links of the chain it goes on through, if any
-            $last = $stable_origin && $sequence === ($this->state_firsts[$state] & 0xFFFFFFFF)
+            $last = $stable_origin && $sequence === ($this->getFirstReach($state) & 0xFFFFFFFF)
                 ? $this->getChainLast($state)
                 : $state;
 
             if ($last !== $state) {
                 $which = $this->getTracedPastChain($state, $taint, $which);
-                $predecessor = ($this->state_firsts[$last] >> 32) - 1;
-                $sequence = $this->state_firsts[$last] & 0xFFFFFFFF;
+                $predecessor = ($this->getFirstReach($last) >> 32) - 1;
+                $sequence = $this->getFirstReach($last) & 0xFFFFFFFF;
             }
 
             $state = $predecessor;
@@ -5815,12 +5862,12 @@ final class TaintFlowResolution
                 $keeps_position = true;
             }
 
-            $last = $sequence === ($this->state_firsts[$state] & 0xFFFFFFFF) ? $this->getChainLast($state) : $state;
+            $last = $sequence === ($this->getFirstReach($state) & 0xFFFFFFFF) ? $this->getChainLast($state) : $state;
 
             if ($last !== $state) {
                 $which = $this->getTracedPastChain($state, $taint, $which);
-                $predecessor = ($this->state_firsts[$last] >> 32) - 1;
-                $sequence = $this->state_firsts[$last] & 0xFFFFFFFF;
+                $predecessor = ($this->getFirstReach($last) >> 32) - 1;
+                $sequence = $this->getFirstReach($last) & 0xFFFFFFFF;
             }
 
             $state = $predecessor;
@@ -5897,7 +5944,7 @@ final class TaintFlowResolution
 
         return ($through_filter ? $this->findTaintCaller($context, $taint, $time) : null)
             ?? $this->findTaintCaller($entry, $taint, $time)
-            ?? ($this->state_firsts[$state] >> 32) - 1;
+            ?? ($this->getFirstReach($state) >> 32) - 1;
     }
 
     /**
@@ -5952,10 +5999,10 @@ final class TaintFlowResolution
     {
         if ($reach < 0) {
             return [
-                ($this->state_firsts[$state] >> 32) - 1,
+                ($this->getFirstReach($state) >> 32) - 1,
                 $this->state_links[$state] ?? 0,
-                $this->state_path_types[$state],
-                $this->state_firsts[$state] & 0xFFFFFFFF,
+                $this->getFirstPathType($state),
+                $this->getFirstReach($state) & 0xFFFFFFFF,
             ];
         }
 
@@ -6129,7 +6176,7 @@ final class TaintFlowResolution
         }
 
         $sequence = $reach === self::FIRST_REACH
-            ? ($this->state_firsts[$state] & 0xFFFFFFFF)
+            ? ($this->getFirstReach($state) & 0xFFFFFFFF)
             : $this->getLaterReachSequence($state, $reach);
 
         if ($sequence < $time) {
@@ -6150,7 +6197,7 @@ final class TaintFlowResolution
     private function findReach(int $state, int $taint, int $which, int $before): int
     {
 
-        if (($this->state_firsts[$state] & 0xFFFFFFFF) >= $before) {
+        if (($this->getFirstReach($state) & 0xFFFFFFFF) >= $before) {
             return self::NO_REACH;
         }
 
