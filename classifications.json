@@ -1242,16 +1242,6 @@
         {
             "side": "new",
             "type": "MissingExtensionRequirement",
-            "project": "wordpress",
-            "file": "src/wp-admin/includes/class-wp-debug-data.php",
-            "message_pattern": "/ is part of the ext-imagick extension/",
-            "verdict": "false-positive",
-            "note": "Guard not recognized: every use is inside `if (... && $imagick instanceof Imagick)` (line 645) and most also inside `defined('imagick::RESOURCETYPE_*') ? ... : ...`; neither instanceof nor defined('Class::CONST') sets the extension pseudo-variable in AssertionFinder (snippet vd-ext-a reproduces both).",
-            "link": "https://github.com/vimeo/psalm/issues/14754"
-        },
-        {
-            "side": "new",
-            "type": "MissingExtensionRequirement",
             "project": "drupal",
             "message_pattern": "/ is part of the ext-(pdo|gd|dom|filter|session|simplexml|tokenizer|zlib|zip) extension/",
             "verdict": "false-positive",
@@ -1281,14 +1271,6 @@
             "message_pattern": "/^mb_(substr|strlen) is part of the ext-mbstring extension/",
             "verdict": "false-positive",
             "note": "Polyfilled in tree: src/wp-includes/compat.php:101/193 define mb_substr() and mb_strlen() under `if (!function_exists(...))`; still reported (snippet vd-ext-a: a project-defined mb_strlen polyfill does not silence it), by the analyzer's polyfill design."
-        },
-        {
-            "side": "new",
-            "type": "MissingExtensionRequirement",
-            "project": "guzzle-promises",
-            "message_pattern": "/^json_encode is part of the ext-json extension/",
-            "verdict": "expected",
-            "note": "New check (f520940c5b \"Report the functions and classes of extensions composer.json doesn't declare\", refined in 5449b1571b/5cc590e884/4cbf04d625): composer.json allows PHP 7.2.5, where ext-json can be disabled (CORE_EXTENSIONS: json only from 8.0, 5449b1571b); correct."
         },
         {
             "side": "new",
@@ -2138,15 +2120,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidPassByReference",
-            "file": "src/wp-admin/includes/file.php",
-            "message": "Parameter 1 of wp_handle_upload_error expects a variable",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-admin/includes/file.php",
             "message": "Cannot access array value on mixed variable $file",
@@ -2521,15 +2494,6 @@
             "type": "MixedArgument",
             "file": "src/wp-admin/network/site-new.php",
             "message": "Argument 2 of implode cannot be mixed, expecting array<array-key, null|object{__tostring()}|scalar>",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "src/wp-admin/network/site-new.php",
-            "message": "Cannot access value on variable $blog using offset value of 'email', expecting int",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -12228,15 +12192,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "PossiblyNullArrayAccess",
             "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
             "message": "Cannot access array value on possibly null variable (expression) of type array<array-key, mixed>|null",
@@ -14554,15 +14509,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/SimplePie/src/Locator.php",
             "message": "Argument 1 of array_unique cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "neutral",
-            "note": "refinement of the printed mixed-containing type (mixed absorbs unions, non-empty/non-falsy markers); same issue"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/atomlib.php",
-            "message": "Argument 1 of array_push cannot be non-empty-list<list{string, mixed, non-falsy-string}>|non-empty-mixed, expecting array<array-key, mixed>",
             "verdict": "neutral",
             "note": "refinement of the printed mixed-containing type (mixed absorbs unions, non-empty/non-falsy markers); same issue"
         },
@@ -19196,14 +19142,6 @@
         },
         {
             "side": "new",
-            "type": "InvalidThrow",
-            "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
             "verdict": "false-positive",
@@ -22306,42 +22244,6 @@
         {
             "side": "new",
             "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Translation/HtmlTranslator.php",
-            "message": "Unable to determine the type that $closing is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Translation/HtmlTranslator.php",
-            "message": "Unable to determine the type that $name is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Translation/HtmlTranslator.php",
-            "message": "Unable to determine the type that $selfClosing is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Translation/HtmlTranslator.php",
-            "message": "Unable to determine the type that $text is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
             "file": "src/Symfony/Component/Validator/Constraints/FileValidator.php",
             "message": "Unable to determine the type that $limitAsString is being assigned to",
             "verdict": "expected",
@@ -24056,15 +23958,6 @@
             "message": "Docblock-defined type Symfony\\Component\\Security\\Http\\Firewall\\LogoutListener can never be null",
             "verdict": "neutral",
             "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Security/Http/ParameterBagUtils.php",
-            "message": "Argument 1 of Symfony\\Component\\PropertyAccess\\PropertyAccessorInterface::getValue cannot be mixed, expecting array<array-key, mixed>|object",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
             "project": "symfony"
         },
         {
@@ -29926,13 +29819,6 @@
         {
             "project": "guzzle-promises",
             "side": "changed",
-            "type": "MixedReturnTypeCoercion",
-            "verdict": "neutral",
-            "note": "Type display change only: callable/Closure purity is now printed as callable[impure]/Closure[pure] (ad71353197, #12042); same issue, same location."
-        },
-        {
-            "project": "guzzle-promises",
-            "side": "changed",
             "type": "PropertyTypeCoercion",
             "verdict": "neutral",
             "note": "Type display change only: callable/Closure purity is now printed as callable[impure]/Closure[pure] (ad71353197, #12042); same issue, same location."
@@ -30474,15 +30360,6 @@
             "message": "Property ftp_sockets::$_error_array does not have a declared type",
             "verdict": "unsure",
             "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-admin/includes/class-ftp.php",
-            "message": "Argument 1 of array_push cannot be mixed|non-empty-list<array{desc: mixed, fctname: mixed, msg: mixed, time: int<1, max>}>, expecting array<array-key, mixed>",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -31093,15 +30970,6 @@
             "type": "MixedArrayOffset",
             "file": "src/wp-admin/includes/media.php",
             "message": "Cannot access value on variable $num_posts using mixed offset",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-admin/includes/misc.php",
-            "message": "Possibly-mixed return value",
             "verdict": "expected",
             "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
@@ -32692,15 +32560,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/wp-includes/block-template-utils.php",
-            "message": "The type 'list{0?: mixed, ...<mixed>}' is more general than the declared return type 'array<array-key, string>' for _get_block_templates_paths",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/block-template-utils.php",
             "message": "Cannot access value on variable $theme_data using mixed offset",
@@ -32778,15 +32637,6 @@
             "message": "Argument 2 of str_replace cannot be null, possibly null value provided",
             "verdict": "expected",
             "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Cannot access array value on mixed variable $block",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -32895,15 +32745,6 @@
             "message": "Cannot access array value on non-array variable $bookmark of type stdClass",
             "verdict": "expected",
             "note": "1de0072c5f (#14237): array access on a non-ArrayAccess object is (Possibly)InvalidArrayAccess/Assignment, 6.x reported UndefinedMethod X::offsetGet/offsetSet at the same location (gone)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/bookmark.php",
-            "message": "Argument 3 of preg_replace expects array<array-key, float|int|string>|string, but possibly different type int|mixed provided",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
         },
         {
             "project": "wordpress",
@@ -34711,15 +34552,6 @@
             "type": "PossiblyFalseArgument",
             "file": "src/wp-includes/formatting.php",
             "message": "Argument 2 of implode cannot be false, possibly false value provided",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/formatting.php",
-            "message": "Argument 5 of preg_replace expects int<0, max>|null, but int<min, max>|null provided",
             "verdict": "unsure",
             "note": "not investigated (long tail of the slice)."
         },
@@ -38112,15 +37944,6 @@
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-includes/script-loader.php",
-            "message": "Argument 1 of array_push cannot be list{'media-models', ...<'media-models'|'media-views'|'postbox'|'wp-dom-ready'>}|mixed, expecting array<array-key, mixed>",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/script-loader.php",
             "message": "Argument 3 of WP_Scripts::add cannot be list{0?: 'editor'|'media-models'|'wp-preferences-persistence', ...<'editor'|'media-models'|'media-views'|'postbox'|'wp-dom-ready'|'wp-preferences-persistence'>}|mixed, expecting array<array-key, string>",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
@@ -39360,13 +39183,6 @@
         {
             "project": "drupal",
             "side": "new",
-            "type": "InvalidArrayAccess",
-            "verdict": "unsure",
-            "note": "MemoryStorage.php:144 `$this->config[$this->collection]` typed void: MemoryStorage extends ArrayObject templates (TValue/key-of<TValue> also changed in the gone entries); looks wrong but not reduced to a snippet."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
             "type": "InvalidArrayOffset",
             "message_pattern": "/^Cannot create offset of type/",
             "verdict": "expected",
@@ -39386,13 +39202,6 @@
             "type": "PossiblyInvalidArrayOffset",
             "verdict": "expected",
             "note": "An int<0,max> offset into a shorter literal list is now PossiblyInvalidArrayOffset (some offsets are valid) where 6.x said InvalidArrayOffset (Random.php:209; snippet $cons[mt_rand(0, $n-1)]: 6.x Invalid, 7.x PossiblyInvalid), and offsets of TranslatableMarkup|string/array<string>|string/callable-object|scalar keys (labels, str_replace() results) are reported for reads (ef96a11e83, #7589 + keys typed by #13751)."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
-            "type": "InvalidPassByReference",
-            "verdict": "unsure",
-            "note": "FormBuilder.php:1324/1343 call_user_func_array($value_callable, [&$element, $input, &$form_state]): reported with an empty function name (\"Parameter 1 of  expects a variable\"); references in arrays are analysed since 45135f22da/6ca1fd47c5, not reduced to a snippet (a plain callable reproduces nothing)."
         },
         {
             "project": "drupal",
@@ -45541,14 +45350,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/DomCrawler/Crawler.php",
-            "verdict": "true-positive",
-            "note": "DOM nullability from the 7.x stubs (parentNode/documentElement nullable, Dom\\* class hierarchy); reached with real types."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/Symfony/Component/Finder/Iterator/VcsIgnoredFilterIterator.php",
             "verdict": "true-positive",
@@ -46808,14 +46609,6 @@
             "file": "src/Symfony/Bundle/SecurityBundle/DependencyInjection/SecurityExtension.php",
             "verdict": "true-positive",
             "note": "str_replace() returns array|string used as offset."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Bundle/TwigBundle/TemplateIterator.php",
-            "verdict": "true-positive",
-            "note": "array_unique(array_merge(...)) of untyped template lists."
         },
         {
             "project": "symfony",
@@ -48509,14 +48302,6 @@
             "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/HttpFoundation/Session/Session.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "InvalidDocblock",
-            "file": "src/Symfony/Component/HttpKernel/Attribute/MapQueryParameter.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -58897,14 +58682,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "message_pattern": "/cannot be identical to \"/",
-            "verdict": "neutral",
-            "note": "d2bc350f72: string literals in types are printed so that they read back as the same string (\"\\000\" instead of '\\000'); same issue."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Translation/Command/TranslationPullCommand.php",
             "verdict": "better",
@@ -60731,14 +60508,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedVariable",
-            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
-            "verdict": "true-positive",
-            "note": "e26ec2cb91 (7.22): a call no longer narrows a variable that is not in scope into it, so $context (assigned in a switch without default) stays possibly undefined after should_update($type, $item, $context) and its second read in do_action() is reported too (snippet vd-wpo6-e: 6.21.4/7.21.0 report the first read only)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/wp-includes/deprecated.php",
             "message_pattern": "/^Argument 1 of array_unique expects array<array-key, mixed>, but possibly different type ArrayAccess\\|array\\{theme: /",
@@ -61510,14 +61279,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "PossiblyNullPropertyFetch",
-            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/DateTimeValueResolver.php",
-            "verdict": "better",
-            "note": "The message names the fetched expression."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyFalseIterator",
             "verdict": "better",
             "note": "Narrower string/class-string inference (non-falsy-string, interface-string); same issue."
@@ -61707,14 +61468,6 @@
             "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
             "verdict": "true-positive",
             "note": "$tag_name comes from the processing loop (WP_HTML_Tag_Processor::get_tag() is ?string); 7.24 keeps the type a loop gives a variable on its ways out (07e7354108), so the sprintf() argument may be null."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "verdict": "better",
-            "note": "Same issue; 7.24 prints mixed|null|string, the loop-assigned $tag_name keeping its type (07e7354108)."
         },
         {
             "project": "wordpress",
@@ -69564,29 +69317,11 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "ArgumentTypeCoercion",
             "file": "src/Symfony/Component/AssetMapper/ImportMap/BatchHttpClient.php",
             "message": "Argument 1 of Symfony\\Contracts\\HttpClient\\HttpClientInterface::stream expects Symfony\\Contracts\\HttpClient\\ResponseInterface|iterable<array-key, Symfony\\Contracts\\HttpClient\\ResponseInterface>, but parent type list{object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, object, ...<object>} provided",
             "verdict": "expected",
             "note": "Same argument as 6.x's InvalidArgument; the items are of a parent type (object / ResponseInterface), so an iterable of them is a coercion (7.38.0, #16462)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/Console/Output/StreamOutput.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
         },
         {
             "project": "symfony",
@@ -69702,15 +69437,6 @@
             "type": "PossiblyInvalidArrayAssignment",
             "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
             "message": "Cannot access array value on non-array variable $bytes[5] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
             "verdict": "true-positive",
             "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
         },
@@ -71310,15 +71036,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/functions.php",
-            "message": "Argument 1 of WP_Locale::get_weekday expects int, but false|numeric-string provided",
-            "verdict": "better",
-            "note": "7.38.0 (#16771) follows an item stored under a key that is itself an array item (`$a[$b['id']]`): the message is more precise."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArrayOffset",
             "file": "src/wp-admin/includes/menu.php",
             "message": "Cannot access value on variable $submenu using mixed offset",
@@ -71459,28 +71176,6 @@
             "message": "Cannot access value on variable $ID3v22_iTunes_BrokenFrames using a false|string offset, expecting 'BUF'|'CNT'|'COM'|'CRA'|'EQU'|'ETC'|'GEO'|'IPL'|'LNK'|'MCI'|'MLL'|'PIC'|'POP'|'REV'|'RVA'|'SLT'|'STC'|'TAL'|'TBP'|'TCM'|'TCO'|'TCP'|'TCR'|'TDA'|'TDY'|'TEN'|'TFT'|'TIM'|'TKE'|'TLA'|'TLE'|'TMT'|'TOA'|'TOF'|'TOL'|'TOR'|'TOT'|'TP1'|'TP2'|'TP3'|'TP4'|'TPA'|'TPB'|'TRC'|'TRD'|'TRK'|'TS2'|'TSA'|'TSC'|'TSI'|'TSP'|'TSS'|'TST'|'TT1'|'TT2'|'TT3'|'TXT'|'TXX'|'TYE'|'UFI'|'ULT'|'WAF'|'WAR'|'WAS'|'WCM'|'WCP'|'WPB'|'WXX'",
             "verdict": "false-positive",
             "note": "`if (isset($map[substr($frame_name, 0, 3)])) return $map[substr($frame_name, 0, 3)];` is safe. Psalm does not carry isset() over to a function-call offset. Was InvalidArrayOffset until 7.38.0."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/post.php",
-            "text": "$matches[1]",
-            "message": "Possibly undefined array key $matches[1] on list{0: non-empty-string, 1?: string}",
-            "verdict": "false-positive",
-            "note": "`(.*?)?` is greedy on an item that matches the empty string, so the group always takes part and $matches[1] is always set; the shape inferred from the pattern (7.39.0, #17085) makes it optional.",
-            "link": "https://github.com/vimeo/psalm/issues/17250"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/post.php",
-            "text": "$more_text",
-            "message": "Argument 3 of preg_replace cannot be null, possibly null value provided",
-            "verdict": "false-positive",
-            "note": "`(.*?)?` is greedy on an item that matches the empty string, so the group always takes part and $matches[1] is always set; the shape inferred from the pattern (7.39.0, #17085) makes it optional.",
-            "link": "https://github.com/vimeo/psalm/issues/17250"
         },
         {
             "project": "doctrine-orm",
@@ -73018,15 +72713,6 @@
             "type": "PossiblyInvalidCast",
             "file": "src/Symfony/Component/HttpClient/Response/CurlResponse.php",
             "message": "object cannot be cast to int",
-            "verdict": "expected",
-            "note": "Part of the type is an object that cannot be cast: 7.39.0 reports Possibly* instead of InvalidCast for a union (#16967). $ch is a CurlHandle on PHP 8, and a resource for the cast to work."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidCast",
-            "file": "src/Symfony/Component/HttpClient/Response/CurlResponse.php",
-            "message": "CurlMultiHandle cannot be cast to int",
             "verdict": "expected",
             "note": "Part of the type is an object that cannot be cast: 7.39.0 reports Possibly* instead of InvalidCast for a union (#16967). $ch is a CurlHandle on PHP 8, and a resource for the cast to work."
         },
@@ -75486,6 +75172,1888 @@
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "better",
             "note": "A cookie or request value can be an array (`name[key]`), so the printed type lists it (7.39.0, #16977)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/QueryBuilder.php",
+            "message": "Cannot access array value on mixed variable $this->dqlParts[$dqlPartName]",
+            "verdict": "true-positive",
+            "note": "$dqlParts is array<string, mixed>, so its items are mixed."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "core/lib/Drupal/Component/Render/FormattableMarkup.php",
+            "message": "Cannot access array value on non-array variable $key of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "core/lib/Drupal/Core/Logger/LogMessageParser.php",
+            "message": "Cannot access array value on non-array variable $key of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "UndefinedPropertyAssignment",
+            "file": "core/modules/editor/src/EditorXssFilter/Standard.php",
+            "message": "Instance property DOMNode::$value is not defined",
+            "verdict": "true-positive",
+            "note": "The XPath node is a DOMNode, which has no $value property (DOMAttr has): the exemption of DOM nodes is removed (7.40.0, #15301)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "core/modules/sqlite/src/Driver/Database/sqlite/Statement.php",
+            "message": "Cannot access array value on non-array variable $placeholder of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "core/modules/views/src/Plugin/views/relationship/GroupwiseMax.php",
+            "message": "Cannot access array value on possibly null variable $temp_view->build_info of type array<array-key, mixed>|mixed|null",
+            "verdict": "true-positive",
+            "note": "Views::getView() may return null, and $temp_view is used without a check."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "core/modules/views/src/Plugin/views/style/StylePluginBase.php",
+            "message": "Cannot access value on variable $set using a scalar offset, expecting array-key",
+            "verdict": "true-positive",
+            "note": "$grouping is a scalar (is_scalar() just above), so it may be a float or a bool, which is not an array-key."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "core/modules/views/src/Plugin/views/style/StylePluginBase.php",
+            "message": "Cannot access value on variable $set[$grouping] using a scalar offset, expecting array-key",
+            "verdict": "true-positive",
+            "note": "$grouping is a scalar (is_scalar() just above), so it may be a float or a bool, which is not an array-key."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidArrayAssignment",
+            "file": "core/modules/node/src/NodeGrantDatabaseStorage.php",
+            "message": "Assigning to the output of a function has no effect",
+            "verdict": "fixed-false-positive",
+            "note": "getTables() returns by reference, so the write has an effect; the report is gone for a mixed result (7.40.0, #16983)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "core/lib/Drupal/Core/DependencyInjection/Compiler/DevelopmentSettingsPass.php",
+            "message": "Cannot access array value on non-array variable $twig_config['debug'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "core/lib/Drupal/Core/DependencyInjection/Compiler/DevelopmentSettingsPass.php",
+            "message": "Cannot access array value on non-array variable $twig_config['cache'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "core/lib/Drupal/Core/Installer/InstallerServiceProvider.php",
+            "message": "Cannot access array value on non-array variable $twig_config['cache'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "core/modules/language/src/Form/ContentLanguageSettingsForm.php",
+            "message": "Cannot access array value on non-array variable $form['settings'][$entity_type_id][$bundle]['settings'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "core/modules/workspaces/src/WorkspacesServiceProvider.php",
+            "message": "Cannot access array value on non-array variable $renderer_config['required_cache_contexts'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Create.php",
+            "message": "The type 'Iterator' is more general than the declared return type 'Iterator<TKey:fn-guzzlehttp\\promise\\create::iterfor as array-key, TValue:fn-guzzlehttp\\promise\\create::iterfor as mixed>' for GuzzleHttp\\Promise\\Create::iterFor",
+            "verdict": "fixed-false-positive",
+            "note": "An iterable<TKey, TValue> that is an Iterator is an Iterator<TKey, TValue> (7.40.0, #17128)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "IntMaskComparison",
+            "file": "src/Illuminate/Console/OutputStyle.php",
+            "message": "An int-mask of bits 511 is ordered against a value other than 0, which does not test its bits: to test some bits B, use ($mask & B) === B (all of B are set) or ($mask & B) !== 0 (any of B is set)",
+            "verdict": "expected",
+            "note": "New check of 7.x on int-mask types: the verbosity is documented as a mask and compared by order on purpose."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php",
+            "message": "Cannot call method on non-empty-string variable (new Collection((new ReflectionClass($instance))->getMethods()))->filter(function ($method) use ($instance) { $returnType = $method->getReturnType(); if ($returnType instanceof ReflectionNamedType && $returnType->getName() === Attribute::class) { if (is_callable($method->invoke($instance)->get)) { return true; } } return false; })->map->name",
+            "verdict": "expected",
+            "note": "HigherOrderCollectionProxy is documented `@mixin TValue`: the method or property is read on the item, so it is a string though the proxy really returns a collection. Psalm follows the docblock, the over-broad mixin is Laravel's."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/Mail/Transport/SesTransport.php",
+            "message": "Cannot call method on string variable (new Collection($message->getEnvelope()->getRecipients()))->map->toString()",
+            "verdict": "expected",
+            "note": "HigherOrderCollectionProxy is documented `@mixin TValue`: the method or property is read on the item, so it is a string though the proxy really returns a collection. Psalm follows the docblock, the over-broad mixin is Laravel's."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/Mail/Transport/SesV2Transport.php",
+            "message": "Cannot call method on string variable (new Collection($message->getEnvelope()->getRecipients()))->map->toString()",
+            "verdict": "expected",
+            "note": "HigherOrderCollectionProxy is documented `@mixin TValue`: the method or property is read on the item, so it is a string though the proxy really returns a collection. Psalm follows the docblock, the over-broad mixin is Laravel's."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidArrayAssignment",
+            "file": "src/Illuminate/Support/Stringable.php",
+            "message": "Cannot unset an offset of a string, string given",
+            "verdict": "true-positive",
+            "note": "unset() of a string offset is a fatal error (\"Cannot unset string offsets\") (7.40.0, #17220)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/View/Compilers/ComponentTagCompiler.php",
+            "message": "Cannot call method on non-empty-string variable (new Collection($constructor->getParameters()))->map->getName()",
+            "verdict": "expected",
+            "note": "HigherOrderCollectionProxy is documented `@mixin TValue`: the method or property is read on the item, so it is a string though the proxy really returns a collection. Psalm follows the docblock, the over-broad mixin is Laravel's."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/View/Component.php",
+            "message": "Cannot call method on non-empty-string variable (new Collection($constructor->getParameters()))->map->getName()",
+            "verdict": "expected",
+            "note": "HigherOrderCollectionProxy is documented `@mixin TValue`: the method or property is read on the item, so it is a string though the proxy really returns a collection. Psalm follows the docblock, the over-broad mixin is Laravel's."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/Illuminate/Cache/DynamoDbStore.php",
+            "message": "Cannot throw Aws\\DynamoDb\\Exception\\DynamoDbException as it does not extend Exception or implement Throwable",
+            "verdict": "fixed-false-positive",
+            "note": "The class does not exist in the analysed code: UndefinedClass is reported, not an invalid throw as well (7.40.0, #17107)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Illuminate/Console/Application.php",
+            "message": "Argument 1 of ReflectionClass::__construct expects class-string|object|trait-string, but parent type Illuminate\\Console\\Command|string provided",
+            "verdict": "fixed-false-positive",
+            "note": "is_subclass_of() leaves an object or a class-string, which ReflectionClass accepts (7.40.0, #15378)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+            "message": "Argument 1 of count expects Countable|array<array-key, mixed>, but iterable<mixed, mixed> provided",
+            "verdict": "expected",
+            "note": "Same finding, now PossiblyInvalidArgument: the iterable may be an array or a Countable (7.40.0, #17242)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedMagicPropertyFetch",
+            "file": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php",
+            "message": "Magic instance property Illuminate\\Support\\HigherOrderCollectionProxy::$name is not defined",
+            "verdict": "expected",
+            "note": "`->map->name` on HigherOrderCollectionProxy is now read on the item through `@mixin TValue`."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Foundation/Exceptions/Renderer/Exception.php",
+            "message": "Argument 2 of preg_replace expects array<array-key, float|int|string>|string, but float provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "message": "Tried to unpack non-iterable never",
+            "verdict": "fixed-false-positive",
+            "note": "$args is an array of arguments, not never."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/Illuminate/Queue/SqsQueue.php",
+            "message": "Cannot throw Aws\\Sqs\\Exception\\SqsException as it does not extend Exception or implement Throwable",
+            "verdict": "fixed-false-positive",
+            "note": "The class does not exist in the analysed code: UndefinedClass is reported, not an invalid throw as well (7.40.0, #17107)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Support/helpers.php",
+            "message": "The declared return type 'TValue:fn-throw_unless as mixed' for throw_unless is incorrect, got 'never'",
+            "verdict": "fixed-false-positive",
+            "note": "A type that may be falsy stays in the else branch of a non-empty-mixed condition (7.40.0, #17255)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/Illuminate/Testing/PendingCommand.php",
+            "message": "Cannot throw Mockery\\Exception\\NoMatchingExpectationException as it does not extend Exception or implement Throwable",
+            "verdict": "fixed-false-positive",
+            "note": "The class does not exist in the analysed code: UndefinedClass is reported, not an invalid throw as well (7.40.0, #17107)."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Monolog/Handler/Slack/SlackRecord.php",
+            "message": "Cannot unset an offset of a string, possibly given non-empty-array<array-key, mixed>|non-empty-string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "InaccessibleProperty",
+            "file": "src/Monolog/Logger.php",
+            "message": "DateInterval::$f is marked readonly",
+            "verdict": "fixed-false-positive",
+            "note": "DateInterval::$f can be written."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "PossiblyNullReference",
+            "file": "src/Framework/MockObject/Runtime/Rule/UnorderedParameterSets.php",
+            "message": "Cannot call method useAssertionCount on possibly null value",
+            "verdict": "fixed-false-positive",
+            "note": "The list is not empty on the first pass, and each other pass follows a write to it in the catch: array_shift() gives an item."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/Framework/MockObject/Runtime/Rule/UnorderedParameterSets.php",
+            "message": "$this->unapplied with declared type 'list<PHPUnit\\Framework\\MockObject\\Rule\\IndexedParameters>' cannot be assigned type 'non-empty-list<PHPUnit\\Framework\\MockObject\\Rule\\IndexedParameters|null>'",
+            "verdict": "fixed-false-positive",
+            "note": "The list is not empty on the first pass, and each other pass follows a write to it in the catch: array_shift() gives an item."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "packages/collection/src/Psl/Collection/MutableVector.php",
+            "message": "The declared return type 'Psl\\Collection\\MutableVector<array{0: T:Psl\\Collection\\MutableVector as mixed, 1: Tu:fn-psl\\collection\\mutablevector::zip as mixed}>' for Psl\\Collection\\MutableVector::zip is incorrect, got 'Psl\\Collection\\MutableVector<list{T:Psl\\Collection\\MutableVector as mixed, Tu:fn-psl\\collection\\mutablevector::zip as mixed}>'",
+            "verdict": "fixed-false-positive",
+            "note": "array{0: T, 1: Tu} and list{T, Tu} are the same shape."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "packages/collection/src/Psl/Collection/MutableVector.php",
+            "message": "The inferred type 'Psl\\Collection\\MutableVector<list{T:Psl\\Collection\\MutableVector as mixed, Tu:fn-psl\\collection\\mutablevector::zip as mixed}>' does not match the declared return type 'Psl\\Collection\\MutableVector<array{0: T:Psl\\Collection\\MutableVector as mixed, 1: Tu:fn-psl\\collection\\mutablevector::zip as mixed}>' for Psl\\Collection\\MutableVector::zip",
+            "verdict": "fixed-false-positive",
+            "note": "array{0: T, 1: Tu} and list{T, Tu} are the same shape."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "packages/collection/src/Psl/Collection/Vector.php",
+            "message": "The declared return type 'Psl\\Collection\\Vector<array{0: T:Psl\\Collection\\Vector as mixed, 1: Tu:fn-psl\\collection\\vector::zip as mixed}>' for Psl\\Collection\\Vector::zip is incorrect, got 'Psl\\Collection\\Vector<list{T:Psl\\Collection\\Vector as mixed, Tu:fn-psl\\collection\\vector::zip as mixed}>'",
+            "verdict": "fixed-false-positive",
+            "note": "array{0: T, 1: Tu} and list{T, Tu} are the same shape."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "packages/collection/src/Psl/Collection/Vector.php",
+            "message": "The inferred type 'Psl\\Collection\\Vector<list{T:Psl\\Collection\\Vector as mixed, Tu:fn-psl\\collection\\vector::zip as mixed}>' does not match the declared return type 'Psl\\Collection\\Vector<array{0: T:Psl\\Collection\\Vector as mixed, 1: Tu:fn-psl\\collection\\vector::zip as mixed}>' for Psl\\Collection\\Vector::zip",
+            "verdict": "fixed-false-positive",
+            "note": "array{0: T, 1: Tu} and list{T, Tu} are the same shape."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "packages/date-time/src/Psl/DateTime/Duration.php",
+            "message": "'0' can never contain non-falsy-string",
+            "verdict": "fixed-false-positive",
+            "note": "A duration of zero second gives '0', so the comparison is useful."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "packages/math/src/Psl/Math/sum_floats.php",
+            "message": "Redundant cast to float given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "array_sum() of an empty list is the int 0, so the cast is useful (7.40.0, #17297)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedStringOffsetAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Right-hand-side of string offset assignment cannot be mixed",
+            "verdict": "expected",
+            "note": "The value may be a string, and the item written is mixed: reported with the string part of the type (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types['date_point'] using offset value of 'date_point', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types['day_point'] using offset value of 'day_point', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types['time_point'] using offset value of 'time_point', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access value on variable $typeDefinition['uuid'] using offset value of 'uuid', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access value on variable $typeDefinition['ulid'] using offset value of 'ulid', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Bridge/PhpUnit/bin/simple-phpunit.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "true-positive",
+            "note": "getenv() may give an empty string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Command/DebugAutoconfigurationCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Console\\Completion\\CompletionSuggestions::suggestValues expects list<Symfony\\Component\\Console\\Completion\\Suggestion|string>, but parent type array<array-key, array-key|mixed> provided",
+            "verdict": "true-positive",
+            "note": "$attributes comes from an untyped array: unpacking it may add string keys, so the result is not a list."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Cannot access array value on non-array variable $pack of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Cannot access array value on non-array variable $pack[4] of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Console/Command/InvokableCommand.php",
+            "message": "$this->interactions expects 'list<Symfony\\Component\\Console\\Interaction\\Interaction>|null',  parent type 'non-empty-array<array-key, Symfony\\Component\\Console\\Interaction\\Interaction>' provided",
+            "verdict": "true-positive",
+            "note": "getPropertyInteractions() is an iterable<Interaction>, whose keys may be strings: unpacking it does not give a list."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Console/Command/InvokableCommand.php",
+            "message": "$this->interactions expects 'list<Symfony\\Component\\Console\\Interaction\\Interaction>|null',  parent type 'array<array-key, Symfony\\Component\\Console\\Interaction\\Interaction>' provided",
+            "verdict": "true-positive",
+            "note": "getPropertyInteractions() is an iterable<Interaction>, whose keys may be strings: unpacking it does not give a list."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Console/Input/ArgvInput.php",
+            "message": "Unable to determine the type that $token is being assigned to",
+            "verdict": "true-positive",
+            "note": "$parsed is an untyped array that parseToken() changes, so its items are mixed after the first pass (7.40.0, #17291 and #15349)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Console/Input/ArgvInput.php",
+            "message": "Argument 1 of Symfony\\Component\\Console\\Input\\ArgvInput::parseToken cannot be mixed, expecting string",
+            "verdict": "true-positive",
+            "note": "$parsed is an untyped array that parseToken() changes, so its items are mixed after the first pass (7.40.0, #17291 and #15349)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Console/Style/SymfonyStyle.php",
+            "message": "Argument 3 of Symfony\\Component\\Console\\Output\\TrimmedBufferOutput::write expects 0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|122|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144|145|146|147|148|149|150|151|152|153|154|155|156|157|158|159|160|161|162|163|164|165|166|167|168|169|170|171|172|173|174|175|176|177|178|179|180|181|182|183|184|185|186|187|188|189|190|191|192|193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208|209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224|225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240|241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256|257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272|273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298|299|300|301|302|303|304|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319|320|321|322|323|324|325|326|327|328|329|330|331|332|333|334|335|336|337|338|339|340|341|342|343|344|345|346|347|348|349|350|351|352|353|354|355|356|357|358|359|360|361|362|363|364|365|366|367|368|369|370|371|372|373|374|375|376|377|378|379|380|381|382|383|384|385|386|387|388|389|390|391|392|393|394|395|396|397|398|399|400|401|402|403|404|405|406|407|408|409|410|411|412|413|414|415|416|417|418|419|420|421|422|423|424|425|426|427|428|429|430|431|432|433|434|435|436|437|438|439|440|441|442|443|444|445|446|447|448|449|450|451|452|453|454|455|456|457|458|459|460|461|462|463|464|465|466|467|468|469|470|471|472|473|474|475|476|477|478|479|480|481|482|483|484|485|486|487|488|489|490|491|492|493|494|495|496|497|498|499|500|501|502|503|504|505|506|507|508|509|510|511, but parent type int provided",
+            "verdict": "true-positive",
+            "note": "$type is any int, and write() takes the int-mask of its constants."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/EnvVarProcessor.php",
+            "message": "Cannot access array value on non-array variable $env of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
+            "message": "Cannot access value on variable $config[$key]['services'] using offset value of 'services', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/DomCrawler/Field/ChoiceFormField.php",
+            "message": "Cannot unset an offset of a string, possibly given array<array-key, mixed>|null|string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/Symfony/Component/HttpKernel/Controller/ArgumentResolver.php",
+            "message": "Coercion from array offset type 'class-string|mixed' to the expected type 'string'",
+            "verdict": "true-positive",
+            "note": "The keys of $argumentValueResolvers are documented mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
+            "message": "Cannot access value on variable $parameters['kernel.bundles'][$name] using a string offset, expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
+            "message": "Cannot access value on variable $parameters['kernel.bundles_metadata'][$name] using a string offset, expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/Ldap/Adapter/ExtLdap/Query.php",
+            "message": "Cannot unset an offset of a string, possibly given array<array-key, mixed>|int|non-falsy-string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Mailer/Bridge/Postmark/Transport/PostmarkTransportFactory.php",
+            "message": "Argument 1 of Symfony\\Component\\Mailer\\Bridge\\Postmark\\Transport\\PostmarkSmtpTransport::setMessageStream cannot be mixed, expecting string",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/Symfony/Component/Messenger/Bridge/AmazonSqs/Transport/Connection.php",
+            "message": "Cannot access array value on non-array variable $name of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ObjectMapper/ObjectMapper.php",
+            "message": "Argument 1 of Symfony\\Component\\ObjectMapper\\ObjectMapper::map cannot be mixed, expecting object",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ObjectMapper/Transform/MapCollection.php",
+            "message": "Argument 1 of Symfony\\Component\\ObjectMapper\\ObjectMapper::map cannot be mixed, expecting object",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Security/Http/ParameterBagUtils.php",
+            "message": "Argument 1 of Symfony\\Component\\PropertyAccess\\PropertyAccessor::getValue cannot be mixed, expecting array<array-key, mixed>|object",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Security/Http/ParameterBagUtils.php",
+            "message": "Argument 1 of Symfony\\Component\\PropertyAccess\\PropertyAccessorInterface::getValue cannot be mixed, expecting array<array-key, mixed>|object",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Serializer/DependencyInjection/NamedSerializerNestedNormalizersPass.php",
+            "message": "Cannot access value on variable $config using offset value of 'named_serializers', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Serializer/DependencyInjection/NamedSerializerNestedNormalizersPass.php",
+            "message": "Cannot access value on variable $config using offset value of 'circular_reference_handler', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Serializer/DependencyInjection/NamedSerializerNestedNormalizersPass.php",
+            "message": "Cannot access value on variable $config using offset value of 'max_depth_handler', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Serializer/Encoder/XmlEncoder.php",
+            "message": "Unable to determine the type of this assignment",
+            "verdict": "true-positive",
+            "note": "$context is an untyped array, so the value assigned is mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
+            "message": "Cannot access value on variable $ret['class'] using offset value of 'class', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Translation/Command/TranslationExtractCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Translation\\Catalogue\\MergeOperation::getNewMessages cannot be mixed, expecting string",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Translation/Command/TranslationLintCommand.php",
+            "message": "Unable to determine the type that $domain is being assigned to",
+            "verdict": "true-positive",
+            "note": "getDomains() returns an untyped array, so $domain is mixed; 7.39 took it for an array."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Translation/Command/TranslationLintCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Translation\\MessageCatalogueInterface::all cannot be mixed, expecting null|string",
+            "verdict": "true-positive",
+            "note": "getDomains() returns an untyped array, so $domain is mixed; 7.39 took it for an array."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/Symfony/Component/Validator/Constraint.php",
+            "message": "Cannot access array value on non-array variable $k of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Workflow/Command/WorkflowDumpCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Workflow\\Dumper\\MermaidDumper::dump cannot be Symfony\\Component\\Workflow\\Definition|mixed, expecting Symfony\\Component\\Workflow\\Definition",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Workflow/Command/WorkflowDumpCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Workflow\\Dumper\\PlantUmlDumper::dump cannot be Symfony\\Component\\Workflow\\Definition|mixed, expecting Symfony\\Component\\Workflow\\Definition",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Workflow/Command/WorkflowDumpCommand.php",
+            "message": "Argument 1 of Symfony\\Component\\Workflow\\Dumper\\StateMachineGraphvizDumper::dump cannot be Symfony\\Component\\Workflow\\Definition|mixed, expecting Symfony\\Component\\Workflow\\Definition",
+            "verdict": "true-positive",
+            "note": "The argument is mixed. Each possible target of the call is now checked from the type before the call, so the second one is reported too (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "NoInterfaceProperties",
+            "file": "src/Symfony/Bridge/Doctrine/Validator/Constraints/UniqueEntityValidator.php",
+            "message": "Interfaces cannot have properties",
+            "verdict": "fixed-false-positive",
+            "note": "property_exists() is checked on the line above (7.40.0, #17159)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Cannot access array value on non-array variable $pack of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAssignment",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Cannot access array value on non-array variable $pack[4] of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/Compiler/RemoveBuildParametersPass.php",
+            "message": "Cannot access array value on non-array variable $name of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/EnvVarProcessor.php",
+            "message": "Cannot access array value on non-array variable $env of type scalar",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/Messenger/Bridge/AmazonSqs/Transport/Connection.php",
+            "message": "Cannot access array value on non-array variable $name of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/Mime/Part/AbstractPart.php",
+            "message": "Cannot access array value on non-array variable $key of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/Symfony/Component/Translation/DataCollectorTranslator.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "$id is ?string before the call: each possible target is now analysed from the type before the call (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/Translation/Formatter/IntlFormatter.php",
+            "message": "Cannot access array value on non-array variable $key of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/Symfony/Component/Translation/LoggingTranslator.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "$id is ?string before the call: each possible target is now analysed from the type before the call (7.40.0, #15375)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/Validator/Constraint.php",
+            "message": "Cannot access array value on non-array variable $k of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/VarDumper/Caster/Caster.php",
+            "message": "Cannot access array value on non-array variable $k of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/VarDumper/Caster/StubCaster.php",
+            "message": "Cannot access array value on non-array variable $k of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/Symfony/Component/VarDumper/Cloner/Data.php",
+            "message": "Cannot access array value on non-array variable $key of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/DoctrineValidationPass.php",
+            "message": "Cannot access array value on non-array variable $files of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access array value on non-array variable $types['date_point'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access array value on non-array variable $types['day_point'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access array value on non-array variable $types['time_point'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access array value on non-array variable $typeDefinition['uuid'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access array value on non-array variable $typeDefinition['ulid'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Argument 2 of unpack expects string, but possibly different type array-key|array{4: string}|null provided",
+            "verdict": "better",
+            "note": "More precise printed type; same finding."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/AbstractKernel.php",
+            "message": "$this->bundles with declared type 'array<string, Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface>' cannot be assigned type 'non-empty-array<string, Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface|class-string<Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface>>'",
+            "verdict": "better",
+            "note": "More precise printed type; same finding."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
+            "message": "Cannot access array value on non-array variable $config[$key]['services'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
+            "message": "Cannot access array value on non-array variable $ret['class'] of type int",
+            "verdict": "better",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "packages/process/src/Testing/ProcessTester.php",
+            "message": "Cannot throw PHPUnit\\Framework\\ExpectationFailedException as it does not extend Exception or implement Throwable",
+            "verdict": "fixed-false-positive",
+            "note": "The class does not exist in the analysed code: UndefinedClass is reported, not an invalid throw as well (7.40.0, #17107)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-admin/admin-header.php",
+            "message": "Argument 3 of str_replace expects array<array-key, float|int|string>|string, but float provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Cannot unset an offset of a string, possibly given array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|non-falsy-string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedVariable",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Possibly undefined variable $option, first seen on line 5568",
+            "verdict": "true-positive",
+            "note": "$option is not set in the default case, and wp_send_json_error() is not documented as never returning."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-ftp.php",
+            "message": "Argument 1 of array_push cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullReference",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method get_name_for_update on possibly null value",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedMethod",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Method Theme_Upgrader::get_name_for_update does not exist",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullReference",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method maintenance_mode on possibly null value",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullReference",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method upgrade on possibly null value",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Core_Upgrader::upgrade cannot be mixed|object, expecting object",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Language_Pack_Upgrader::upgrade cannot be mixed|object, expecting false|string",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Plugin_Upgrader::upgrade cannot be mixed|object, expecting string",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Theme_Upgrader::upgrade cannot be mixed|object, expecting string",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Language_Pack_Upgrader::upgrade expects false|string, but possibly different type mixed|object provided",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Plugin_Upgrader::upgrade expects string, but possibly different type mixed|object provided",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Theme_Upgrader::upgrade expects string, but possibly different type mixed|object provided",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method on possible array<array-key, mixed> variable $upgrade_result",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Automatic_Upgrader_Skin::error expects WP_Error|string, but possibly different type WP_Error|array<array-key, mixed>|string|true provided",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullReference",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method restore_temp_backup on possibly null value",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of WP_Error::merge_from expects WP_Error, but possibly different type WP_Error|bool provided",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullReference",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot call method delete_temp_backup on possibly null value",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "The inferred type 'WP_Error|array<array-key, mixed>|string|true' does not match the declared return type 'WP_Error|null' for WP_Automatic_Updater::update",
+            "verdict": "expected",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-admin/includes/image.php",
+            "message": "Argument 3 of str_replace expects array<array-key, float|int|string>|string, but int|mixed|string provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-admin/includes/media.php",
+            "message": "Cannot access array value on non-array variable $id of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/wp-admin/includes/post.php",
+            "message": "Cannot unset an offset of a string, possibly given mixed|non-empty-array<array-key, array<array-key, mixed>|mixed|string>|string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-admin/includes/update-core.php",
+            "message": "Cannot access array value on non-array variable $file of type int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-admin/network/site-new.php",
+            "message": "Cannot access value on variable $blog using offset value of 'title', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-admin/network/site-new.php",
+            "message": "Cannot access value on variable $blog using offset value of 'email', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedStringOffsetAssignment",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Right-hand-side of string offset assignment cannot be mixed",
+            "verdict": "expected",
+            "note": "The value may be a string, and the item written is mixed: reported with the string part of the type (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
+            "message": "Cannot access array value on mixed variable $info['video']",
+            "verdict": "expected",
+            "note": "The base is mixed, so it may be an ArrayAccess whose offsetGet() gives something else than the value written: the item is mixed again (7.40.0, #17317, snippet temp/vd19-d)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/wp-includes/block-template-utils.php",
+            "message": "The type 'list<mixed>' is more general than the declared return type 'array<array-key, string>' for _get_block_templates_paths",
+            "verdict": "expected",
+            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/bookmark.php",
+            "message": "Argument 3 of preg_replace expects array<array-key, float|int|string>|string, but int|mixed provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/category.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "expected",
+            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "message": "Cannot access value on variable $data using mixed offset",
+            "verdict": "expected",
+            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "message": "Coercion from array offset type 'mixed|non-empty-string' to the expected type 'array-key'",
+            "verdict": "expected",
+            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidNullableReturnType",
+            "file": "src/wp-includes/class-wp-image-editor.php",
+            "message": "The declared return type 'WP_Error|bool' for WP_Image_Editor::maybe_exif_rotate is not nullable, but 'WP_Error|bool|null' contains null",
+            "verdict": "true-positive",
+            "note": "The switch on $orientation has no default, so $result may be unset."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NullableReturnStatement",
+            "file": "src/wp-includes/class-wp-image-editor.php",
+            "message": "The declared return type 'WP_Error|bool' for WP_Image_Editor::maybe_exif_rotate is not nullable, but the function returns 'WP_Error|null|true'",
+            "verdict": "true-positive",
+            "note": "The switch on $orientation has no default, so $result may be unset."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The base is mixed, so it may be an ArrayAccess whose offsetGet() gives something else than the value written: the item is mixed again (7.40.0, #17317, snippet temp/vd19-d)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/wp-includes/class-wp-xmlrpc-server.php",
+            "message": "Cannot unset an offset of a string, possibly given mixed|non-empty-string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/class-wp-xmlrpc-server.php",
+            "message": "Cannot access array value on mixed variable $category",
+            "verdict": "expected",
+            "note": "The base is mixed, so it may be an ArrayAccess whose offsetGet() gives something else than the value written: the item is mixed again (7.40.0, #17317, snippet temp/vd19-d)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/formatting.php",
+            "message": "Argument 3 of preg_replace expects array<array-key, float|int|string>|string, but numeric provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int<1, max> provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Cannot access array value on non-array variable (expression) of type false",
+            "verdict": "true-positive",
+            "note": "end() of a list that may be empty gives false: the count is checked only on the next line."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/link-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int|mixed provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/wp-includes/post-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int<1, max> provided",
+            "verdict": "expected",
+            "note": "An int, float or bool given where the replace functions take a string is now InvalidScalarArgument, as for any other string parameter (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'number', expecting int",
+            "verdict": "expected",
+            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-admin/admin-header.php",
+            "message": "Argument 3 of str_replace expects array<array-key, float|int|string>|string, but float provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrader when calling method get_name_for_update",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrader when calling method maintenance_mode",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrader when calling method upgrade",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrade_result when calling method get_error_code",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrade_result when calling method add",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of Automatic_Upgrader_Skin::error cannot be WP_Error|mixed, expecting WP_Error|string",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrader when calling method restore_temp_backup",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Argument 1 of WP_Error::merge_from cannot be mixed, expecting WP_Error",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Cannot determine the type of $upgrader when calling method delete_temp_backup",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-admin/includes/class-wp-automatic-updater.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "$upgrader is set in a switch without default and is_wp_error() carries no assertion: the types are known now instead of mixed (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/image.php",
+            "message": "Argument 3 of str_replace expects array<array-key, float|int|string>|string, but possibly different type int|mixed|string provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/wp-admin/includes/media.php",
+            "message": "Cannot access array value on non-array variable $id of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-admin/includes/misc.php",
+            "message": "Cannot access array value on non-array variable $last_dir of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "$last_dir is rebound on every path before the write, so $tree_list stays an array (7.40.0, #17301)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-admin/includes/misc.php",
+            "message": "Could not infer a return type",
+            "verdict": "fixed-false-positive",
+            "note": "$last_dir is rebound on every path before the write, so $tree_list stays an array (7.40.0, #17301)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayAccess",
+            "file": "src/wp-admin/includes/update-core.php",
+            "message": "Cannot access array value on non-array variable $file of type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A string offset of an array-key or a scalar is that of the string it may be, so the access is at most Possibly invalid (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-admin/network/site-new.php",
+            "message": "Cannot access value on variable $blog using offset value of 'title', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-admin/network/site-new.php",
+            "message": "Cannot access value on variable $blog using offset value of 'email', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/revision.php",
+            "message": "Argument 1 of echo cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "$h1 and $return_to_post are strings set in the switch: the type of a variable that only some cases define is kept (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/wp-includes/Requests/src/Iri.php",
+            "message": "Cannot throw WpOrg\\Requests\\UnexpectedValueException as it does not extend Exception or implement Throwable",
+            "verdict": "fixed-false-positive",
+            "note": "The class does not exist in the analysed code: UndefinedClass is reported, not an invalid throw as well (7.40.0, #17107)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "message": "Operand of type non-empty-array<array-key, mixed>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "The value an elseif condition assigned from an untyped call is kept after the if (7.40.0, #17170), so the operand is mixed, which the check does not report (snippet temp/vd19-f)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Argument 1 of traverse_and_serialize_block cannot be array<array-key, mixed>|mixed, expecting array<array-key, mixed>",
+            "verdict": "false-negative",
+            "note": "`call_user_func_array($pre_callback, array(&$block, ...))` may change $block, whose type is kept since 7.40.0 (regression of #16974, snippet temp/vd19-b).",
+            "link": "https://github.com/vimeo/psalm/issues/17357"
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/class-wp-image-editor.php",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "Same statement, now NullableReturnStatement with the known type (7.40.0, #15364)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Cannot concatenate with a numeric",
+            "verdict": "expected",
+            "note": "Same operand, now reported as mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/formatting.php",
+            "message": "Argument 3 of preg_replace expects array<array-key, float|int|string>|string, but numeric provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int<1, max> provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Unable to determine the type of this assignment",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 1 of end cannot be list<list{null|string, list<mixed>}>|mixed, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 1 of count cannot be list<list{null|string, list<mixed>}>|mixed, expecting Countable|array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 1 of array_pop cannot be mixed|non-empty-list<list{null|string, list<mixed>}>, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Cannot access array value on mixed variable $tag_stack",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 1 of count cannot be list<mixed>|mixed, expecting Countable|array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 2 of array_intersect cannot be mixed|non-empty-list<mixed>, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 1 of end cannot be mixed|non-empty-list<list{null|string, list<mixed>}>, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/link-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but possibly different type int|mixed provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/post-template.php",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "The group (.*?)? always takes part, so the operand is a string, no longer null|string (7.40.0, #17254)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/post-template.php",
+            "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int<1, max> provided",
+            "verdict": "expected",
+            "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'url', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'items', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'show_summary', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'show_author', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'show_date', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'error', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'number', expecting int",
+            "verdict": "fixed-false-positive",
+            "note": "$args and $blog may be an array: the offset is refused by the string part only, and isset() guards it (7.40.0, #17262)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyUndefinedVariable",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Possibly undefined variable $option, first seen on line 5568",
+            "verdict": "better",
+            "note": "The message names the variable and the line that may define it instead of \"an unknown function or method\"."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/IXR/class-IXR-message.php",
+            "message": "Property IXR_Message::$params does not have a declared type - consider list<IXR_Date|mixed|scalar>|mixed",
+            "verdict": "better",
+            "note": "The suggested type lists the known members of the stack."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/IXR/class-IXR-message.php",
+            "message": "Property IXR_Message::$_arraystructs does not have a declared type - consider array<int<-1, max>, array<array-key, IXR_Date|mixed|scalar>|mixed>|mixed",
+            "verdict": "better",
+            "note": "The suggested type lists the known members of the stack."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/Text/Diff.php",
+            "message": "Cannot access array value on possibly null variable $this->_edits of type non-empty-array<array-key, mixed>|null",
+            "verdict": "better",
+            "note": "More precise printed type; same finding."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/atomlib.php",
+            "message": "Argument 1 of array_push cannot be array<array-key, mixed>|mixed, expecting array<array-key, mixed>",
+            "verdict": "better",
+            "note": "The printed type is the one the variable has before the call (7.40.0, #16825); same finding."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/blocks/comment-template.php",
+            "message": "Argument 1 of block_core_comment_template_render_comments expects array<array-key, WP_Comment>, but int|non-empty-array<array-key, WP_Comment|int> provided",
+            "verdict": "better",
+            "note": "More precise printed type; same finding."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/customize/class-wp-customize-nav-menu-setting.php",
+            "message": "Argument 1 of array_push cannot be array<never, never>|mixed, expecting array<array-key, mixed>",
+            "verdict": "better",
+            "note": "The printed type is the one the variable has before the call (7.40.0, #16825); same finding."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/functions.php",
+            "message": "Argument 1 of WP_Locale::get_weekday expects int, but '0'|'1'|'2'|'3'|'4'|'5'|'6'|false provided",
+            "verdict": "better",
+            "note": "date('w') gives one of the digits 0 to 6 (7.40.0, #17292); same finding."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyUndefinedVariable",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Possibly undefined variable $gen, first seen on line 5168",
+            "verdict": "better",
+            "note": "The message names the variable and the line that may define it instead of \"an unknown function or method\"."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/script-loader.php",
+            "message": "Argument 1 of array_push cannot be array<never, never>|mixed, expecting array<array-key, mixed>",
+            "verdict": "better",
+            "note": "The printed type is the one the variable has before the call (7.40.0, #16825); same finding."
         }
     ]
 }
