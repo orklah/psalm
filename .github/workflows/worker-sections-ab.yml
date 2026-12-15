@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 27b23468667b9b06b89aeacc604bd5ed5ebc87ac
+          ref: a9d5c54399588a2f37f9aaf5481fe44308c5f936
           path: head/psalm
           persist-credentials: false
 
@@ -137,3 +137,23 @@ jobs:
             out
             !out/*.report.json
           retention-days: 30
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: a9d5c54399588a2f37f9aaf5481fe44308c5f936
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+      - run: COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit tests/Internal/Fork
+      - run: vendor/bin/phpunit tests/TaintFlowGraphTest.php
