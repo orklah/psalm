@@ -13,7 +13,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
       - name: Layouts
         run: |
           php -v
-          for huge in 0 1 0 1; do
+          for huge in 0 1; do
             echo "== USE_ZEND_ALLOC_HUGE_PAGES=$huge"
             USE_ZEND_ALLOC_HUGE_PAGES=$huge php snippets/taint-storage/micro.php
           done

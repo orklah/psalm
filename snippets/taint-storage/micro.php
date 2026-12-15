@@ -38,7 +38,7 @@ const NESTED = [
 if ($argc < 2) {
     echo "layout\trecords\tphp_B/rec\tpeak_B/rec\trss_B/rec\tappend_ns\tread_ns\n";
     foreach (STATES as $layout) {
-        foreach ([2097152, 2760000] as $n) {
+        foreach ([2760000] as $n) {
             passthru(PHP_BINARY . ' ' . escapeshellarg(__FILE__) . " $layout $n");
         }
     }
@@ -153,7 +153,7 @@ switch ($layout) {
         for ($i = 0; $i < $n; $i++) {
             $node = $i < 132000 ? $i : ($i * 2654435761 % 132000) * ($i % 7) % 132000 >> ($i % 5);
             if ($flat) {
-                $a[($i & 0xFFFFF) << 40 | ($i >> 3) << 18 | $node] = $i;
+                $a[$i << 18 | ($node ^ ($i & 0x3FFFF))] = $i;
             } else {
                 $a[$nodes[$node]][$i << 10] = $i;
             }
@@ -248,7 +248,7 @@ switch ($layout) {
     case 'ids-flat':
         foreach ($order as $i) {
             $node = $i < 132000 ? $i : ($i * 2654435761 % 132000) * ($i % 7) % 132000 >> ($i % 5);
-            $sum += $i; $sum += $a[($i & 0xFFFFF) << 40 | ($i >> 3) << 18 | $node];
+            $sum += $i; $sum += $a[$i << 18 | ($node ^ ($i & 0x3FFFF))];
         }
         $read = hrtime(true) - $t;
         break;
