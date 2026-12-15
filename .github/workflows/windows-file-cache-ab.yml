@@ -37,9 +37,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: monolog, defender: false, rounds: 20, first: 5 }
-          - { project: monolog, defender: true, rounds: 20, first: 5 }
-          - { project: laravel, defender: false, rounds: 6, first: 2 }
+          - { project: monolog, defender: false, rounds: 4, first: 10 }
+          - { project: monolog, defender: true, rounds: 4, first: 10 }
+          - { project: laravel, defender: false, rounds: 2, first: 4 }
     steps:
       - name: Set git to use LF
         run: |
@@ -120,14 +120,14 @@ jobs:
           }
           for s in base head; do run $s fill-$s; done
           head -20 out/fill-head.log
-          ls cache/*/psalm; for s in base head; do find cache/$s -name '*.bin' | wc -l; du -sm cache/$s/psalm/opcache; du -sm cache/$s; done
+          ls cache/*/psalm; for s in base head; do find cache/$s -name '*.bin' | wc -l; du -sm cache/$s/psalm/*/opcache; du -sm cache/$s; done
           for i in $(seq $ROUNDS); do
             if [ $((i % 2)) = 1 ]; then order=(base head); else order=(head base); fi
             for s in "${order[@]}"; do run $s warm-$s-$i; done
           done
           for i in $(seq $FIRST); do
-            rm -rf cache/head/psalm/opcache
+            rm -rf cache/head/psalm/*/opcache; [ -z "$(find cache/head -name "*.bin")" ] || echo "CRASH not emptied"
             if [ $((i % 2)) = 1 ]; then order=(base head); else order=(head base); fi
             for s in "${order[@]}"; do run $s first-$s-$i; done
           done
-          ls cache/head/psalm/opcache; du -sm cache/head/psalm/opcache; find cache/head/psalm/opcache -name '*.bin' | wc -l
+          ls cache/head/psalm/*/opcache; du -sm cache/head/psalm/*/opcache; find cache/head/psalm/*/opcache -name '*.bin' | wc -l
