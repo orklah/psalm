@@ -2712,7 +2712,9 @@ final class TaintFlowResolution
             && $this->open_assignments[$open_assignments][1] === [self::FORGOTTEN, self::FORGOTTEN]
             && $this->entry_kinds[$context] === self::ENTRY_CONVERGENCE
             && $this->entry_roots[$context] !== count($this->state_nodes)
+            && ($blind = $this->getBlindOpenAssignments($open_assignments)) !== null
         ) {
+            $open_assignments = $blind;
             // the flow knows nothing of those entering the convergence but their taints
             $leaver = pack('V', $predecessor);
 
@@ -5031,6 +5033,29 @@ final class TaintFlowResolution
         if ($taints !== 0) {
             $this->reportFlow($sink_id, $state, -1, $link, $taints);
         }
+    }
+
+    /** @var array<int, ?int> */
+    private array $blind_open_assignments = [];
+
+    /** The open assignments outside of any context of a flow knowing nothing of its callers, null if one is the callers' */
+    private function getBlindOpenAssignments(int $open_assignments): ?int
+    {
+        if (array_key_exists($open_assignments, $this->blind_open_assignments)) {
+            return $this->blind_open_assignments[$open_assignments];
+        }
+
+        [$made] = $this->open_assignments[$open_assignments];
+        $slot = $this->open_assignment_slots[$open_assignments];
+        $blind = min([0, ...$made[0], ...$made[1]]) < 0
+            ? null
+            : $this->internOpenAssignments(
+                $made,
+                [self::FORGOTTEN, self::FORGOTTEN],
+                $slot >= 0 && $this->slots[$slot][1] >= 0 ? $slot : self::NO_SLOT,
+            );
+
+        return $this->blind_open_assignments[$open_assignments] = $blind;
     }
 
     /**
