@@ -16,6 +16,7 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    needs: tests
     env:
       NAME: drupal
     steps:
@@ -37,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: a9d5c54399588a2f37f9aaf5481fe44308c5f936
+          ref: 23a4661be70fa8f2114979f15e15de14aba7bd33
           path: head/psalm
           persist-credentials: false
 
@@ -145,7 +146,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: a9d5c54399588a2f37f9aaf5481fe44308c5f936
+          ref: 23a4661be70fa8f2114979f15e15de14aba7bd33
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -155,5 +156,5 @@ jobs:
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
           ini-values: memory_limit=-1
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
-      - run: vendor/bin/phpunit tests/Internal/Fork
-      - run: vendor/bin/phpunit tests/TaintFlowGraphTest.php
+      - run: timeout 300 vendor/bin/phpunit --testdox tests/Internal/Fork
+      - run: timeout 300 vendor/bin/phpunit --testdox tests/TaintFlowGraphTest.php
