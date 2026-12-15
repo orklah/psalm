@@ -36,6 +36,10 @@ use const PHP_INT_MAX;
  * State a dominates state b of the same node and context if a has the taints of b, and the open assignments of a are
  * those of b with some of the outer ones forgotten (per expression type), as is the element slot.
  *
+ * - mask: what-if, a flow only carries the taints that can be reported past a node (see dgUseful())
+ * - mask-check: the same masks, only counted and checked against the traces of the flows reported
+ * - mask-unsafe: the masks without what the conditions on user input read
+ *
  * @internal
  */
 trait TaintRedundancyDiag
@@ -112,6 +116,9 @@ trait TaintRedundancyDiag
             'prune-top' => 3,
             'prune-any' => 4,
             'prune-loose' => 5,
+            'mask' => 6,
+            'mask-check' => 7,
+            'mask-unsafe' => 8,
             default => 1,
         };
         $this->dg_clock = hrtime(true);
@@ -134,6 +141,8 @@ trait TaintRedundancyDiag
             return;
         }
         $this->dg_out['walks'] = $this->dg_walks;
+        $this->dg_out['edges followed'] = $this->dg_edges;
+        $this->dg_out['counts'] = $this->dg_counts;
         $this->dg_out['pruned_at_reach'] = $this->dg_pruned_reach;
         $this->dg_out['pruned_at_walk'] = $this->dg_pruned_walk;
         file_put_contents($this->dg_file, (string) json_encode($this->dg_out, JSON_PRETTY_PRINT) . "\n");
@@ -392,7 +401,7 @@ trait TaintRedundancyDiag
     {
         $this->dg_walks++;
 
-        if ($this->dg_mode === 1) {
+        if ($this->dg_mode === 1 || $this->dg_mode > 5) {
             return false;
         }
 
@@ -881,5 +890,195 @@ trait TaintRedundancyDiag
             );
         }
         $this->dg_out['counts'] = $this->dg_counts;
+    }
+
+    /** @var array<string, int> node => the taints worth carrying there */
+    private array $dg_useful = [];
+    private int $dg_edges = 0;
+    private int $dg_flagged = 0;
+
+    /**
+     * Backward pass: the taints a sink past each node can report, and those the walk reads on the way there:
+     *
+     * - a taint and its shadows go together: a convergence gives a taint back to the flows having its shadow (see
+     *   revealHiddenTaints()), and walks are told apart by the shadows without taint (see getHiddenShadows());
+     * - where an edge adding user input, or decoding, is reachable, all the kinds of user input, whatever the edges in
+     *   between remove: walkEdges() reads if the flow has one, and getTaintsAddedTo() if the call entering the walk had
+     *   one, which the flow of the walk can have lost since;
+     * - ENCODED_INPUT with any kind of user input (see getTaintsAddedTo()).
+     */
+    private function dgUseful(): void
+    {
+        $input = $this->codebase->getInputTaints();
+        $input |= TaintShadows::of($input) | \Psalm\Type\TaintKind::ENCODED_INPUT;
+        $flag = 1 << 62; // an edge adding user input is reachable
+        $safe = $this->dg_mode !== 8;
+        $closures = [];
+        $reverse = [];
+
+        foreach ($this->forward_edges as $from => $destinations) {
+            foreach ($destinations as $to => $_) {
+                $reverse[$to][] = $from;
+            }
+        }
+
+        $useful = [];
+        $queue = [];
+        $queued = [];
+        $raise = static function (string $id, int $taints) use (&$useful, &$queue, &$queued, &$closures, $input, $flag): void {
+            $old = $useful[$id] ?? 0;
+            if (($taints & ~$old) === 0) {
+                return;
+            }
+            $taints |= $old;
+            if (!isset($closures[$taints])) {
+                $closed = $taints;
+                do {
+                    $previous = $closed;
+                    if (($closed & $flag) !== 0) {
+                        $closed |= $input;
+                    }
+                    if (($closed & $input) !== 0) {
+                        $closed |= \Psalm\Type\TaintKind::ENCODED_INPUT;
+                    }
+                    $closed |= TaintShadows::of($closed) | TaintShadows::restore($closed);
+                } while ($closed !== $previous);
+                $closures[$taints] = $closed;
+            }
+            $useful[$id] = $closures[$taints];
+            if (!isset($queued[$id])) {
+                $queued[$id] = true;
+                $queue[] = $id;
+            }
+        };
+
+        foreach ($this->sink_taints as $id => $taints) {
+            $raise($id, $taints);
+        }
+
+        while ($queue) {
+            $id = array_pop($queue);
+            unset($queued[$id]);
+            $taints = $useful[$id];
+
+            foreach ($reverse[$id] ?? [] as $from) {
+                $path = $this->forward_edges[$from][$id];
+                $left = $taints & ~$path->removed_taints;
+                $needed = ($left & ~$flag) | ($taints & $flag);
+
+                if (($path->added_taints & $left & $input) !== 0
+                    || isset($this->decoded_taints[$this->getPathTypeId($path->type)])
+                ) {
+                    $needed |= $safe ? $flag : $input;
+                }
+
+                for ($shadows = $path->restored_taints & TaintShadows::ALL; $shadows !== 0; $shadows &= $shadows - 1) {
+                    $shadow = $shadows & -$shadows;
+                    if ((TaintShadows::restore($shadow) & $left) !== 0) {
+                        $needed |= $shadow;
+                    }
+                }
+
+                if (($needed & ~($useful[$from] ?? 0)) !== 0) {
+                    $raise($from, $needed);
+                }
+            }
+
+            foreach ((array) ($this->specialization_links[$id] ?? []) as $linked_id) {
+                if (($taints & ~($useful[$linked_id] ?? 0)) !== 0) {
+                    $raise($linked_id, $taints);
+                }
+            }
+        }
+
+        foreach ($useful as $id => $taints) {
+            if (($taints & $flag) !== 0) {
+                $useful[$id] = $taints ^ $flag;
+                $this->dg_flagged += isset($this->forward_edges[$id]) ? 1 : 0;
+            }
+        }
+
+        $this->dg_useful = $useful;
+    }
+
+    private static function dgBits(int $taints): int
+    {
+        for ($count = 0; $taints !== 0; $taints &= $taints - 1) {
+            $count++;
+        }
+
+        return $count;
+    }
+
+    private function dgUsefulStats(): void
+    {
+        $all = 0;
+        foreach ($this->dg_useful as $taints) {
+            $all |= $taints;
+        }
+        $reported = $all & ~TaintShadows::INTERNAL;
+        $bits = [];
+        $masks = [];
+        $smaller = 0;
+        $nodes = 0;
+        foreach ($this->forward_edges as $id => $_) {
+            $taints = $this->dg_useful[$id] ?? 0;
+            $nodes++;
+            $smaller += $taints !== $all ? 1 : 0;
+            $count = self::dgBits($taints & $reported);
+            $bits[$count] = ($bits[$count] ?? 0) + 1;
+            $masks[$taints] = ($masks[$taints] ?? 0) + 1;
+        }
+        \ksort($bits);
+        arsort($masks);
+        $this->dg_out['useful'] = [
+            'nodes with edges reaching a sink' => $nodes,
+            'taints useful somewhere, shadows left out' => self::dgBits($reported),
+            'nodes with a mask smaller than everything' => $smaller,
+            'nodes reaching an edge adding user input or decoding' => $this->dg_flagged,
+            'nodes by number of useful taints' => $bits,
+            'distinct masks' => count($masks),
+            'top masks' => array_slice($masks, 0, 15, true),
+        ];
+    }
+
+    private function dgCountUseful(string $what, string $node_id, int $kept, int $added): void
+    {
+        $useful = $this->dg_useful[$node_id] ?? 0;
+        $this->dgAdd('useful taints: ' . $what, 'total');
+        if ((($kept | $added) & $useful) === 0 && !isset($this->taint_adding_reachable[$node_id])) {
+            $this->dgAdd('useful taints: ' . $what, 'none useful');
+        } elseif ((($kept | $added) & $useful) === 0) {
+            $this->dgAdd('useful taints: ' . $what, 'none useful, but at a node reaching an edge adding taints');
+        } elseif (($added & ~$useful) !== 0) {
+            $this->dgAdd('useful taints: ' . $what, 'some useless');
+        }
+    }
+
+    private function dgCheckUseful(string $id, int $context, int $open, int $kept, int $added, int $useful): void
+    {
+        if (!isset($this->dg_useful[$id]) && ($kept | $added) !== 0) {
+            $this->dgAdd('useful taints: errors', 'node without a mask');
+        }
+    }
+
+    /** The taint of a reported flow must be useful at each state of its trace, up to an edge that added it */
+    private function dgCheckTrace(string $predecessor_id, int $taint): void
+    {
+        $this->dgAdd('useful taints: traces', 'reported flows');
+        $origin = null;
+        foreach ($this->dg_trace ?? [] as $i => $state) {
+            $id = $this->state_nodes[$state];
+            if ((($this->dg_useful[$id] ?? 0) & $taint) !== 0) {
+                continue;
+            }
+            $origin ??= $i;
+        }
+        if ((($this->dg_useful[$predecessor_id] ?? 0) & $taint) === 0) {
+            $this->dgAdd('useful taints: errors', 'reported taint not useful where the flow enters the sink');
+        } elseif ($origin !== null) {
+            $this->dgAdd('useful taints: traces', 'taint not useful somewhere before (added by an edge since, if right)');
+        }
+        $this->dg_trace = null;
     }
 }

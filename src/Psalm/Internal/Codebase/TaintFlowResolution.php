@@ -1181,6 +1181,13 @@ final class TaintFlowResolution
         $sink_reachable = $this->prepareGraph();
         $this->dgMark('prepareGraph');
 
+        if ($this->dg_mode > 5) {
+            $this->dgUseful();
+            $this->dgMark('useful taints');
+            $this->dgUsefulStats();
+            $this->dgMark('diagnostic: useful taints statistics');
+        }
+
         $sources = $this->sources;
         ksort($sources);
 
@@ -1211,7 +1218,7 @@ final class TaintFlowResolution
         $this->contractPassThroughNodes();
         $this->dgMark('sources and contraction');
 
-        if ($this->dg_mode > 1) {
+        if ($this->dg_mode > 1 && $this->dg_mode < 6) {
             $this->dgPrepare();
             $this->dgMark('diagnostic: reachability of overwrites and conversions');
         }
@@ -2663,6 +2670,17 @@ final class TaintFlowResolution
         int $path_type,
         int $caller = -1,
     ): void {
+        if ($this->dg_mode > 5) {
+            $useful = $this->dg_useful[$node_id] ?? 0;
+
+            if ($this->dg_mode === 7) {
+                $this->dgCheckUseful($node_id, $context, $open_assignments, $kept, $added, $useful);
+            } else {
+                $kept &= $useful;
+                $added &= $useful;
+            }
+        }
+
         if ($kept === 0 && $added === 0 && !isset($this->taint_adding_reachable[$node_id])) {
             return;
         }
@@ -2700,6 +2718,7 @@ final class TaintFlowResolution
 
         if (!isset($this->state_ids[$node_id][$key])) {
             if ($this->dg_mode > 2
+                && $this->dg_mode < 6
                 && $copied_position === 0
                 && $predecessor !== -1
                 && ($context === -1 || ($this->entry_roots[$context] ?? null) !== count($this->state_nodes))
@@ -2744,6 +2763,8 @@ final class TaintFlowResolution
 
             if ($this->dg_mode === 2) {
                 $this->dgReached($predecessor, $state, 1);
+            } elseif ($this->dg_mode === 7) {
+                $this->dgCountUseful('new states', $node_id, $kept, $added);
             }
 
             return;
@@ -2772,6 +2793,13 @@ final class TaintFlowResolution
 
         if ($this->dg_mode === 2) {
             $this->dgReached($predecessor, $state, $new_kept === 0 && $new_added === 0 ? 3 : 2);
+        } elseif ($this->dg_mode === 7 && ($new_kept !== 0 || $new_added !== 0)) {
+            $this->dgCountUseful(
+                isset($this->queued[$state]) ? 'more taints, already queued' : 'more taints, queued again',
+                $node_id,
+                $new_kept,
+                $new_added,
+            );
         }
 
         if ($new_kept === 0 && $new_added === 0) {
@@ -2979,6 +3007,8 @@ final class TaintFlowResolution
 
         if ($this->dg_mode === 2) {
             $this->dgWalkEdges($state, $from_id);
+        } elseif ($this->dg_mode > 5) {
+            $this->dg_edges += is_string($this->walk_edges[$from_id]) ? 1 : count($this->walk_edges[$from_id]);
         }
 
         $context = ($this->state_keys[$state] >> 32) - 1;
@@ -3664,6 +3694,10 @@ final class TaintFlowResolution
             0,
             -1,
         );
+
+        if ($this->dg_mode > 5 && $this->entry_roots[$entry] === count($this->state_nodes)) {
+            $this->dgAdd('useful taints: errors', 'entry without a root');
+        }
 
         return $entry;
     }
@@ -5315,10 +5349,12 @@ final class TaintFlowResolution
                 continue;
             }
 
-            $this->dg_trace = $this->dg_mode === 2 ? [] : null;
+            $this->dg_trace = $this->dg_mode === 2 || $this->dg_mode === 7 ? [] : null;
             $trace = $this->buildTrace($state, $link, $taint, false, $time);
 
-            if ($this->dg_mode === 2) {
+            if ($this->dg_mode === 7) {
+                $this->dgCheckTrace($predecessor_id, $taint);
+            } elseif ($this->dg_mode === 2) {
                 $this->dgReported($sink_id, $predecessor_id, $origin, $taint);
             }
 
