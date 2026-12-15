@@ -577,6 +577,14 @@ final class TaintFlowResolution
      */
     private int $sequence = 0;
 
+    /** Prototype: 1 = blind convergences are states outside of any context, 2 = and blind states of the others too */
+    private int $share = 0;
+
+    private int $walks = 0;
+
+    /** @var array<int, string> */
+    private array $entry_blind_leavers = [];
+
     /**
      * For the walks back reportFlows() makes to find the origin of a flow, position in a walk where it just left a
      * body walk or went into one (where the walks from many flows meet), packed in an int (see getTracePosition())
@@ -1174,6 +1182,8 @@ final class TaintFlowResolution
         private readonly ProjectAnalyzer $project_analyzer,
         private readonly Codebase $codebase,
     ) {
+        $this->share = (int) getenv('PSALM_TAINT_SHARE');
+
         // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
@@ -2694,6 +2704,32 @@ final class TaintFlowResolution
             }
         }
 
+        if ($this->share > 1
+            && $context !== -1
+            && $caller === -1
+            && $copied_position === 0
+            && $predecessor !== -1
+            && $this->open_assignments[$open_assignments][1] === [self::FORGOTTEN, self::FORGOTTEN]
+            && $this->entry_kinds[$context] === self::ENTRY_CONVERGENCE
+            && $this->entry_roots[$context] !== count($this->state_nodes)
+        ) {
+            // the flow knows nothing of those entering the convergence but their taints
+            $leaver = pack('V', $predecessor);
+
+            if (substr($this->entry_blind_leavers[$context] ?? '', -4) !== $leaver) {
+                $this->entry_blind_leavers[$context] = ($this->entry_blind_leavers[$context] ?? '') . $leaver;
+            }
+
+            $taints = $this->entry_taints[$context] ?? 0;
+            $added = ($taints & $kept) | $this->getTaintsAddedTo($taints, $added);
+            $kept = 0;
+            $context = -1;
+
+            if ($added === 0 && !isset($this->taint_adding_reachable[$node_id])) {
+                return;
+            }
+        }
+
         $key = (($context + 1) << 32) | $open_assignments;
 
         if (!isset($this->state_ids[$node_id][$key])) {
@@ -2782,6 +2818,7 @@ final class TaintFlowResolution
      */
     private function walk(int $state): void
     {
+        $this->walks++;
         $id = $this->state_nodes[$state];
         $context = (($this->state_keys[$state] >> 32) - 1);
 
@@ -2825,8 +2862,8 @@ final class TaintFlowResolution
                     || count($this->call_entries_reaching[$id] ?? []) > 1
                     || !$this->hasLocation($id))
             ) {
-                if (!$this->revealHiddenTaints($state)) {
-                    $this->enterConvergence($state, $id);
+                if (!$this->revealHiddenTaints($state) && !$this->enterConvergence($state, $id)) {
+                    $this->walkEdges($state, $id);
                 }
             } else {
                 $this->walkEdges($state, $id);
@@ -2891,11 +2928,9 @@ final class TaintFlowResolution
         ) {
             // like any node many flows reach (see enterConvergence()): else each would leave through all its call
             // sites, a function-like's return reached from many convergences through a property its class sets
-            if (!$this->revealHiddenTaints($state)) {
-                $this->enterConvergence($state, $id);
+            if ($this->revealHiddenTaints($state) || $this->enterConvergence($state, $id)) {
+                return;
             }
-
-            return;
         }
 
         $has_specialized_calls = false;
@@ -3344,8 +3379,36 @@ final class TaintFlowResolution
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function enterConvergence(int $caller, string $id): void
+    private function enterConvergence(int $caller, string $id): bool
     {
+        if ($this->share > 0 && count($this->state_ids[$id]) >= self::WIDENING_STATES) {
+            $known = $this->getConvergenceOpenAssignments($caller, $id);
+
+            if (!isset($this->entry_ids[($known << 32) | ($this->node_numbers[$id] ??= count($this->node_numbers))])) {
+                // the root of the convergence would be widened: it would know nothing of the flows entering it
+                $widened = $this->widenOpenAssignments($known);
+                $slot = $this->open_assignment_slots[$widened];
+                $shared = $this->internOpenAssignments(
+                    $this->open_assignments[$widened][0],
+                    [self::FORGOTTEN, self::FORGOTTEN],
+                    $slot >= 0 ? $slot : self::NO_SLOT,
+                );
+                $context = ($this->state_keys[$caller] >> 32) - 1;
+
+                if ($context === -1 && ($this->state_keys[$caller] & 0xFFFFFFFF) === $shared) {
+                    return false;
+                }
+
+                if ($context !== -1) {
+                    $this->entry_leaving_states[$context][$caller] = [$id, $shared, self::LEAVE_OUTSIDE];
+                }
+
+                $this->reach($id, -1, $shared, 0, $this->getUnionTaints($caller), $caller, 0, -1);
+
+                return true;
+            }
+        }
+
         $this->addEntryCaller(
             $this->getEntry(
                 $id,
@@ -3358,6 +3421,8 @@ final class TaintFlowResolution
             null,
             isset($this->copy_positions[$caller]),
         );
+
+        return true;
     }
 
     /**
@@ -5067,6 +5132,15 @@ final class TaintFlowResolution
             }
         }
 
+        if (isset($this->entry_blind_leavers[$convergence])) {
+            foreach (unpack('V*', $this->entry_blind_leavers[$convergence]) as $state) {
+                if (!isset($this->queued[$state])) {
+                    $this->queue[] = $state;
+                    $this->queued[$state] = true;
+                }
+            }
+        }
+
         // the sinks of a specialized call entry are reported through each call (see addEntrySink())
         $sinks = $this->entry_kinds[$convergence] === self::ENTRY_CALL ? [] : $this->entry_sinks[$convergence];
 
@@ -6390,7 +6464,7 @@ final class TaintFlowResolution
         arsort($counts);
 
         $facts = [
-            ['states', $total], ['nodes with states', $node_count],
+            ['states', $total], ['walks', $this->walks], ['nodes with states', $node_count],
             ['walked edges from-nodes', count($this->walk_edges)],
             ['open assignments', count($this->open_assignments)],
             ['entries', $entry_count],
