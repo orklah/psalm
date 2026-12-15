@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Codebase;
 
+use Generator;
 use Override;
 use Psalm\CodeLocation;
 use Psalm\Codebase;
@@ -55,6 +56,7 @@ use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 
 use function abs;
+use function array_chunk;
 use function array_column;
 use function array_diff_key;
 use function array_fill_keys;
@@ -70,15 +72,19 @@ use function array_unshift;
 use function array_values;
 use function count;
 use function ctype_digit;
+use function current;
 use function end;
 use function explode;
 use function gc_mem_caches;
 use function get_object_vars;
 use function implode;
 use function in_array;
+use function is_int;
 use function is_string;
+use function key;
 use function ksort;
 use function min;
+use function next;
 use function pack;
 use function preg_match;
 use function spl_object_id;
@@ -164,6 +170,18 @@ final class TaintFlowGraph extends DataFlowGraph
      * paths through shared functions otherwise multiply the stacks without bound.
      */
     private const GENERATOR_SEND_STACKS = 16;
+
+    /** How many nodes, or integers of paths, a part of the graph holds (see takeParts()) */
+    private const NODES_PER_PART = 1_024;
+    private const INTS_PER_PART = 16_384;
+
+    /** The properties takeParts() sends as integers: id => id => a value of this type */
+    private const MAPS_OF_IDS = [
+        'stack_trace_arguments' => 'int',
+        'non_object_arguments' => 'bool',
+        'non_object_returns' => 'bool',
+        'specializations' => 'id',
+    ];
 
     /**
      * The nodes, sources and sinks are kept as rows of $table (see NodeTable)
@@ -2173,6 +2191,288 @@ final class TaintFlowGraph extends DataFlowGraph
         foreach ($data as $property => $value) {
             $this->$property = $value;
         }
+    }
+
+    /**
+     * The graph in parts for fromParts(), each small and to be serialized on its own. The graph is emptied meanwhile:
+     * what a part holds is freed once the next one is asked for. Like __serialize(), each id is written once, in the
+     * part that first uses it, with the row of its node, and then goes as the index of it among all of them. The paths
+     * go first, as they free much more than they take once serialized.
+     *
+     * @return Generator<int, array{string, list<string>, list<string|DataFlowNode|null>, mixed}>
+     *                  the property, the new ids, the rows of their nodes, if any, and what is in the property
+     */
+    public function takeParts(): Generator
+    {
+        $data = get_object_vars($this);
+        $strings = $this->table->strings;
+        $files = [$this->table->file_paths, $this->table->file_names];
+        /** @var array<string, int|string|DataFlowNode> $indexes a node has its row here until it is sent */
+        $indexes = $this->nodes;
+
+        $rows = [];
+        foreach (['sources', 'sinks', 'stack_trace_sinks'] as $property) {
+            $rows[$property] = [];
+            foreach ($data[$property] as $id => $row) {
+                $rows[$property][$id] = ($indexes[$id] ?? null) === $row ? null : $row;
+            }
+        }
+
+        $maps = [];
+        foreach (self::MAPS_OF_IDS as $property => $_) {
+            $maps[$property] = $data[$property];
+            $this->$property = [];
+        }
+
+        $edges = $this->forward_edges;
+        $this->table = new NodeTable();
+        $this->nodes = $this->sources = $this->sinks = $this->stack_trace_sinks = $this->forward_edges = [];
+        unset(
+            $data['table'],
+            $data['nodes'],
+            $data['forward_edges'],
+            $data['call_specialized_dispatches'],
+            $data['memory_streams'],
+            $data['keep_edges'],
+            $data['replaced_paths'],
+            $data['object_parameters'],
+        );
+        $data = array_diff_key($data, $rows, $maps);
+
+        yield ['data', [], [], $data];
+        unset($data);
+        yield ['files', [], [], $files];
+        unset($files);
+
+        $chunks = array_chunk($strings, self::NODES_PER_PART);
+        unset($strings);
+        foreach (array_keys($chunks) as $i) {
+            yield ['strings', [], [], $chunks[$i]];
+            unset($chunks[$i]);
+        }
+
+        $count = 0;
+        $ids = [];
+        $id_rows = [];
+        $ints = [];
+        $new_paths = [];
+        // the paths are kept, as their object ids identify them
+        $paths = [];
+        $path_indexes = [];
+
+        // neither a copy of the array nor references in it
+        while (($from_id = key($edges)) !== null) {
+            /** @var array<string, Path> $destinations */
+            $destinations = current($edges);
+            next($edges);
+            unset($edges[$from_id]);
+
+            $index = $indexes[$from_id] ?? null;
+            $ints[] = is_int($index) ? $index : self::addIndex($indexes, $count, $ids, $id_rows, $from_id);
+            $ints[] = count($destinations);
+
+            foreach ($destinations as $to_id => $path) {
+                $index = $indexes[$to_id] ?? null;
+                $ints[] = is_int($index) ? $index : self::addIndex($indexes, $count, $ids, $id_rows, $to_id);
+
+                $path_index = $path_indexes[spl_object_id($path)] ?? null;
+
+                if ($path_index === null) {
+                    $path_index = count($paths);
+                    $path_indexes[spl_object_id($path)] = $path_index;
+                    $paths[] = $path;
+                    $new_paths[] = [
+                        $path->type,
+                        $path->length,
+                        $path->added_taints,
+                        $path->removed_taints,
+                        $path->restored_taints,
+                    ];
+                }
+
+                $ints[] = $path_index;
+            }
+
+            if (count($ints) >= self::INTS_PER_PART) {
+                yield ['forward_edges', $ids, $id_rows, [$new_paths, pack('V*', ...$ints)]];
+                $ids = [];
+                $id_rows = [];
+                $ints = [];
+                $new_paths = [];
+            }
+        }
+
+        yield ['forward_edges', $ids, $id_rows, [$new_paths, pack('V*', ...$ints)]];
+        unset($edges, $destinations, $paths, $path_indexes, $path);
+
+        $ids = [];
+        $id_rows = [];
+        // what is left has no path
+        while (($id = key($indexes)) !== null) {
+            $row = current($indexes);
+            next($indexes);
+
+            if (!is_int($row)) {
+                self::addIndex($indexes, $count, $ids, $id_rows, $id);
+
+                if (count($ids) === self::NODES_PER_PART) {
+                    yield ['nodes', $ids, $id_rows, null];
+                    $ids = [];
+                    $id_rows = [];
+                }
+            }
+        }
+
+        yield ['nodes', $ids, $id_rows, null];
+
+        foreach (array_keys($rows) as $property) {
+            $ids = [];
+            $id_rows = [];
+            $ints = [];
+            foreach ($rows[$property] as $id => $_) {
+                $ints[] = $indexes[$id] ?? self::addIndex($indexes, $count, $ids, $id_rows, $id);
+            }
+
+            yield [$property, $ids, $id_rows, [pack('V*', ...$ints), array_values($rows[$property])]];
+            unset($rows[$property]);
+        }
+
+        foreach (array_keys($maps) as $property) {
+            $ids = [];
+            $id_rows = [];
+            $ints = [];
+            $with_ids = self::MAPS_OF_IDS[$property] === 'id';
+
+            foreach ($maps[$property] as $id => $map) {
+                $ints[] = $indexes[$id] ?? self::addIndex($indexes, $count, $ids, $id_rows, $id);
+                $ints[] = count($map);
+
+                foreach ($map as $key => $value) {
+                    $key = (string) $key;
+                    $ints[] = $indexes[$key] ?? self::addIndex($indexes, $count, $ids, $id_rows, $key);
+                    $ints[] = $with_ids
+                        ? $indexes[$value] ?? self::addIndex($indexes, $count, $ids, $id_rows, $value)
+                        : (int) $value;
+                }
+            }
+
+            unset($maps[$property], $map);
+
+            yield [$property, $ids, $id_rows, pack('V*', ...$ints)];
+        }
+    }
+
+    /**
+     * Gives an id its index, in place of the row of its node
+     *
+     * @param array<string, int|string|DataFlowNode> $indexes
+     * @param list<string> $new_ids
+     * @param list<string|DataFlowNode|null> $new_rows
+     * @psalm-capabilities write-refs
+     */
+    private static function addIndex(
+        array &$indexes,
+        int &$count,
+        array &$new_ids,
+        array &$new_rows,
+        string $id,
+    ): int {
+        $new_ids[] = $id;
+        $new_rows[] = $indexes[$id] ?? null;
+
+        return $indexes[$id] = $count++;
+    }
+
+    /**
+     * @param iterable<array{string, list<string>, list<string|DataFlowNode|null>, mixed}> $parts see takeParts()
+     */
+    public static function fromParts(iterable $parts): self
+    {
+        $graph = new self();
+        $ids = [];
+        $nodes = [];
+        $strings = [];
+        $files = [[], []];
+        $paths = [];
+        $forward_edges = [];
+
+        foreach ($parts as [$property, $new_ids, $new_rows, $value]) {
+            foreach ($new_ids as $i => $id) {
+                $ids[] = $id;
+                $row = $new_rows[$i];
+
+                if ($row !== null) {
+                    $nodes[$id] = $row;
+                }
+            }
+
+            if ($property === 'nodes') {
+                continue;
+            }
+
+            if ($property === 'forward_edges') {
+                [$new_paths, $edges] = $value;
+                foreach ($new_paths as [$type, $length, $added_taints, $removed_taints, $restored_taints]) {
+                    $paths[] = $graph->getPath($type, $length, $added_taints, $removed_taints, $restored_taints);
+                }
+
+                $ints = $edges === '' ? [] : unpack('V*', $edges);
+                $count = count($ints);
+
+                for ($i = 1; $i <= $count;) {
+                    $from_id = $ids[$ints[$i]];
+                    $end = $i + 2 + 2 * $ints[$i + 1];
+                    $destinations = [];
+
+                    for ($i += 2; $i < $end; $i += 2) {
+                        $destinations[$ids[$ints[$i]]] = $paths[$ints[$i + 1]];
+                    }
+
+                    $forward_edges[$from_id] = $destinations;
+                }
+            } elseif ($property === 'strings') {
+                foreach ($value as $string) {
+                    $strings[] = $string;
+                }
+            } elseif ($property === 'files') {
+                $files = $value;
+            } elseif ($property === 'data') {
+                foreach ($value as $name => $data) {
+                    $graph->$name = $data;
+                }
+            } elseif (isset(self::MAPS_OF_IDS[$property])) {
+                $type = self::MAPS_OF_IDS[$property];
+                $ints = $value === '' ? [] : unpack('V*', $value);
+                $count = count($ints);
+                $maps = [];
+
+                for ($i = 1; $i <= $count;) {
+                    $id = $ids[$ints[$i]];
+                    $end = $i + 2 + 2 * $ints[$i + 1];
+                    $map = [];
+
+                    for ($i += 2; $i < $end; $i += 2) {
+                        $map[$ids[$ints[$i]]] = match ($type) {
+                            'id' => $ids[$ints[$i + 1]],
+                            'bool' => $ints[$i + 1] === 1,
+                            'int' => $ints[$i + 1],
+                        };
+                    }
+
+                    $maps[$id] = $map;
+                }
+
+                $graph->$property = $maps;
+            } else {
+                $graph->$property = self::unserializeRows($value, $ids, $nodes);
+            }
+        }
+
+        $graph->table = NodeTable::fromLists($strings, $files[0], $files[1]);
+        $graph->nodes = $nodes;
+        $graph->forward_edges = $forward_edges;
+
+        return $graph;
     }
 
     /**
