@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mémoire de Psalm au fil du temps</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--dim:light-dark(#666,#9c9c9c);
+--grid:light-dark(#e6e6e6,#333);--band:light-dark(#f5f5f5,#212121);--box:light-dark(#e4e4e4,#353535);
+--s0:light-dark(#257de0,#338ced);--s1:light-dark(#f47230,#e76624);--s2:light-dark(#00b894,#00a888);--s3:light-dark(#f2a600,#d28e05)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1400px;padding:24px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:36px 0 4px}p{margin:4px 0 12px;color:var(--dim)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin:8px 0}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+button{font:inherit;padding:4px 12px;border:1px solid var(--dim);border-radius:6px;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.plot{position:relative}svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair;user-select:none}
+text{fill:var(--dim);font-size:12px}.lab{fill:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:8px 10px;font-size:13px;white-space:nowrap}
+.tip b{display:inline-block;min-width:68px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:4px 14px 4px 0;text-align:right;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:500}summary{cursor:pointer;margin-top:10px}
+</style></head><body>
+<h1>Mémoire de Psalm au fil du temps</h1>
+<p>Glisse horizontalement sur un graphe pour zoomer, double-clic pour revenir. Les deux rangées du haut sont les étapes, puis les sous-étapes.</p>
+<main></main>
+<script>{
+const RUNS = /*DATA*/[];
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const mb = v => v == null ? '–' : Math.round(v).toLocaleString('fr') + ' Mo';
+const sec = v => v.toLocaleString('fr', { maximumFractionDigits: v < 10 ? 2 : 1 }) + ' s';
+const nearest = (pts, t) => { let a = 0, b = pts.length - 1; while (a < b) { const m = (a + b) >> 1; if (pts[m][0] < t) a = m + 1; else b = m; } return a && t - pts[a - 1][0] < pts[a][0] - t ? pts[a - 1] : pts[a]; };
+const at = (spans, t) => spans.findLast(s => t >= s[1] && t < s[1] + s[2]);
+const step = (range, n) => { const raw = range / n, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map(k => k * p).find(k => k >= raw); };
+const peak = (pts, a, b) => { let m = null; for (const p of pts) if (p[0] >= a && p[0] <= b && (m === null || p[1] > m)) m = p[1]; return m; };
+
+for (const run of RUNS) {
+  const box = h('section'), end = Math.max(run.wall, ...run.series.map(s => s.points.at(-1)?.[0] ?? 0));
+  box.append(h('h2', '', `${run.project}, ${run.threads} ${run.threads > 1 ? 'threads' : 'thread'}`));
+  box.append(h('p', '', `${sec(run.wall)}, Psalm ${run.psalm_sha.slice(0, 10)}. Pics : ` + run.series.map(s => `${s.name} ${mb(peak(s.points, -1e9, 1e9))}`).join(', ')));
+  const legend = h('div', 'legend');
+  run.series.forEach((s, i) => { const l = h('span'), k = h('span', 'key'); k.style.background = `var(--s${i})`; l.append(k, s.name); legend.append(l); });
+  const reset = h('button', '', 'Vue entière'); legend.append(reset);
+  const plot = h('div', 'plot'), svg = el('svg', { height: 460 }), tip = h('div', 'tip'); tip.hidden = true;
+  plot.append(svg, tip); box.append(legend, plot);
+
+  let from = 0, to = end, drag = null;
+  const L = 64, R = 12, T = 60, B = 430;
+  const width = () => svg.clientWidth, X = t => L + (t - from) / (to - from) * (width() - L - R);
+  const inv = x => from + (Math.min(Math.max(x, L), width() - R) - L) / (width() - L - R) * (to - from);
+  let cross, sel;
+  const draw = () => {
+    svg.replaceChildren(); reset.disabled = from === 0 && to === end;
+    const max = Math.max(1, ...run.series.map(s => peak(s.points, from, to) ?? 0)) * 1.05, Y = v => B - v / max * (B - T);
+    [[run.stages, 0], [run.steps, 24]].forEach(([spans, y]) => spans.forEach((s, i) => {
+      const a = Math.max(s[1], from), b = Math.min(s[1] + s[2], to); if (b <= a) return;
+      const x = X(a), w = X(b) - x;
+      if (y === 0) {
+        if (i % 2) svg.append(el('rect', { x, y: T, width: w, height: B - T, fill: 'var(--band)' }));
+        if (w > 3) svg.append(el('line', { x1: x, x2: x, y1: T, y2: B, stroke: 'var(--grid)' }));
+      }
+      svg.append(el('rect', { x, y, width: Math.max(w - 1, .5), height: 21, fill: 'var(--box)', rx: w > 8 ? 3 : 0 }));
+      if (s[0].length * 6.8 + 8 < w) svg.append(el('text', { x: x + 5, y: y + 15, class: 'lab' }, s[0]));
+    }));
+    const dy = step(max, 6), dx = step(to - from, Math.max(3, width() / 110));
+    for (let v = 0; v <= max; v += dy) svg.append(el('line', { x1: L, x2: width() - R, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' }), el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, mb(v)));
+    for (let t = Math.ceil(from / dx) * dx; t <= to; t += dx) svg.append(el('text', { x: X(t), y: B + 20, 'text-anchor': 'middle' }, sec(+t.toFixed(3))));
+    run.series.forEach((s, i) => {
+      const pts = s.points, a = Math.max(0, pts.findIndex(p => p[0] >= from) - 1); let d = '';
+      for (let k = a; k < pts.length; k++) { d += (d ? 'L' : 'M') + X(Math.max(from, Math.min(to, pts[k][0]))).toFixed(1) + ' ' + Y(pts[k][1]).toFixed(1); if (pts[k][0] > to) break; }
+      svg.append(el('path', { d, fill: 'none', stroke: `var(--s${i})`, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    });
+    cross = el('line', { y1: 0, y2: B, stroke: 'var(--dim)', visibility: 'hidden' });
+    sel = el('rect', { y: T, height: B - T, fill: 'var(--dim)', opacity: .25, visibility: 'hidden' }); svg.append(cross, sel);
+  };
+  const pos = e => e.clientX - svg.getBoundingClientRect().left;
+  svg.onpointerdown = e => { drag = pos(e); svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = e => {
+    const x = Math.min(Math.max(pos(e), L), width() - R), t = inv(x);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    if (drag !== null) { const a = Math.max(L, Math.min(drag, x)); sel.setAttribute('x', a); sel.setAttribute('width', Math.max(0, Math.max(drag, x) - a)); sel.setAttribute('visibility', 'visible'); }
+    const st = at(run.stages, t), sp = at(run.steps, t);
+    tip.replaceChildren(h('div', '', sec(t) + ' · ' + (st ? st[0] : 'fin du process')));
+    if (sp) tip.append(h('div', '', `${sp[0]} (${sec(sp[2])})`));
+    run.series.forEach((s, i) => { if (!s.points.length) return; const p = nearest(s.points, t), r = h('div'), k = h('span', 'key'); k.style.background = `var(--s${i})`; r.append(k, h('b', '', Math.abs(p[0] - t) > 2 ? '–' : mb(p[1])), s.name); tip.append(r); });
+    tip.hidden = false; tip.style.top = T + 10 + 'px';
+    tip.style.left = (x + 14 + tip.offsetWidth > width() ? x - 14 - tip.offsetWidth : x + 14) + 'px';
+  };
+  svg.onpointerup = e => { const a = drag, b = pos(e); drag = null; if (a !== null && Math.abs(a - b) > 6) { const u = inv(Math.min(a, b)), v = inv(Math.max(a, b)); if (v - u > .05) { from = u; to = v; } } draw(); };
+  svg.onpointerleave = () => { if (drag === null) { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); } };
+  svg.ondblclick = reset.onclick = () => { from = 0; to = end; draw(); };
+
+  const det = h('details'), wrap = h('div', 'scroll'), table = h('table'), head = h('tr');
+  det.append(h('summary', '', 'Pic par étape'));
+  ['Étape', 'Début', 'Durée', ...run.series.map(s => s.name)].forEach(t => head.append(h('th', '', t)));
+  table.append(head);
+  for (const s of run.stages) { const tr = h('tr'); [s[0], sec(s[1]), sec(s[2]), ...run.series.map(q => mb(peak(q.points, s[1], s[1] + s[2])))].forEach(t => tr.append(h('td', '', t))); table.append(tr); }
+  wrap.append(table); det.append(wrap); box.append(det);
+  document.querySelector('main').append(box);
+  new ResizeObserver(draw).observe(svg);
+}
+}</script></body></html>
