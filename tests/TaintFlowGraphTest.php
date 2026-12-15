@@ -1206,16 +1206,25 @@ final class TaintFlowGraphTest extends TestCase
         for($p=0;$p<$np;$p++) $c.="  /** @var array<string, mixed> */\n public array \$p$p = [];\n";
         $c.=" public function set(string \$k, string \$v): void { \$this->p0[\$k] = \$v; }\n public function get(string \$k): mixed { return \$this->p0[\$k]; }\n";
         $c.=" public static function pass(array \$a): array { return \$a; }\n /** @psalm-taint-specialize */\n public static function spec(array \$a): array { return \$a; }\n}\n";
+        $c=substr($c,0,-2)." public static function id(mixed \$m): mixed { return \$m; }
+}
+";
         $c.="function late(B \$b): void { \$x0 = secret();";
-        for($i=1;$i<=$steps;$i++) $c.=" \$x$i = \$x".($i-1)." . '';";
+        for($i=1;$i<=$steps;$i++) $c.=" \$x$i = rand(0,1) ? \$x".($i-1)." : '-' . \$x".($i-1).";";
         $c.=" \$b->p".mt_rand(0,$np-1)."[".$key()."] = \$x$steps; }\n";
         for($i=0;$i<$nf;$i++){
             $c.="function f$i(B \$b): void {";
             $n=mt_rand(1,4);
             $c.=" \$v = (string) \$_GET['a'];";
+            if(mt_rand(0,3)===0){ $m=mt_rand(3,25); for($j=0;$j<$m;$j++) $c.=" \$v = rand(0,1) ? \$v : '-' . \$v;"; }
             for($j=0;$j<$n;$j++){
                 $p=mt_rand(0,$np-1);$q=mt_rand(0,$np-1);
-                $c.=match(mt_rand(0,9)){
+                $c.=match(mt_rand(0,14)){
+                  10=>" \$i$j = B::id(\$v); \$v = \$i$j;",
+                  11=>" \$i$j = B::id([".$key()." => \$v]); \$v = \$i{$j}[".$key()."] ?? '';",
+                  12=>" if (rand(0,1)) { \$v = \$b->p{$p}[".$key()."]; } \$v = rand(0,1) ? \$v : '-' . (string) \$v; \$v = rand(0,1) ? \$v : '+' . (string) \$v;",
+                  13=>" \$i$j = B::id(\$b->p$p); if (is_array(\$i$j)) { \$b->p$q = \$i$j; }",
+                  14=>" foreach (\$b->p$p as \$kk$j => \$w$j) { \$b->p{$q}[\$kk$j] = \$w$j; \$v = \$kk$j; }",
                   0,1=>" \$b->p{$p}[".$key()."] = \$v;",
                   2=>" \$v = \$b->p{$p}[".$key()."];",
                   3=>" foreach (\$b->p$p as \$w$j) { \$v = \$w$j; }",
@@ -1233,7 +1242,8 @@ final class TaintFlowGraphTest extends TestCase
         $o=[];$n=0;
         foreach($this->getTaintIssues($c) as $i){ $o[$i->line_from.$i->type]=1; $n++; }
         ksort($o);
-        file_put_contents(getenv('OUT'), "$seed ".count($o)." $n ".implode(',',array_keys($o))."\n", FILE_APPEND);
+        file_put_contents(getenv('OUT')."-states", "$seed ".(getenv('STATES')?:0)."
+", FILE_APPEND); file_put_contents(getenv('OUT'), "$seed ".count($o)." $n ".implode(',',array_keys($o))."\n", FILE_APPEND);
         if(getenv('DUMP')) file_put_contents(getenv('DUMP'),$c);
         $this->assertTrue(true);
     }

@@ -1257,6 +1257,7 @@ final class TaintFlowResolution
             }
         }
 
+        putenv("STATES=".count($this->state_nodes));
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->walk_edges = [];
