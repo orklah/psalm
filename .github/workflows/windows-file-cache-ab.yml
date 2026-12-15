@@ -1,0 +1,120 @@
+name: Windows opcache file cache A/B
+
+on:
+  push:
+    paths:
+      - .github/workflows/windows-file-cache-ab.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_SHA: 
+  HEAD_SHA: 
+
+jobs:
+  run:
+    name: ${{ matrix.project }} defender=${{ matrix.defender }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: monolog, defender: false, rounds: 20, first: 5 }
+          - { project: monolog, defender: true, rounds: 20, first: 5 }
+          - { project: laravel, defender: false, rounds: 6, first: 2 }
+    steps:
+      - name: Set git to use LF
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: "${{ env.BASE_SHA }}", path: psalm-base, persist-credentials: false }
+
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: "${{ env.HEAD_SHA }}", path: psalm-head, persist-credentials: false }
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, mbstring, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for s in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$s --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json | tr -d '\r'; }
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          tag=$(get tag)
+          cd project
+          jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+          COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress
+          php ../psalm-base/bin/perf/perf.php config --corpus ../corpus.json --project "$NAME" --no-library-plugins > psalm-perf.xml
+          cat psalm-perf.xml
+
+      - name: Turn Defender on
+        if: ${{ matrix.defender }}
+        shell: powershell
+        run: |
+          $p = Get-MpPreference
+          foreach ($e in @($p.ExclusionPath)) { if ($e) { Remove-MpPreference -ExclusionPath $e } }
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableScriptScanning $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false
+          Start-Sleep 20
+
+      - name: Defender status
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Get-MpComputerStatus | Select-Object AMRunningMode,RealTimeProtectionEnabled,OnAccessProtectionEnabled,BehaviorMonitorEnabled | Format-List
+          (Get-MpPreference).ExclusionPath
+
+      - name: A/B
+        env:
+          ROUNDS: ${{ matrix.rounds }}
+          FIRST: ${{ matrix.first }}
+        run: |
+          set +eo pipefail
+          mkdir -p out cache/base cache/head
+          top=$(pwd -W)
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=12G --threads=1 --no-taint-analysis)
+          run() { # side, name
+            local start end rc log="out/$2.log"
+            start=$(date +%s%3N)
+            (cd project && XDG_CACHE_HOME="$top/cache/$1" php ../psalm-$1/psalm --root="$top/project" -c psalm-perf.xml "${flags[@]}") > "$log" 2>&1 < /dev/null
+            rc=$?
+            end=$(date +%s%3N)
+            grep -a -A3 '^ERROR\|^INFO' "$log" | sort > "out/$2.issues"
+            [ -e out/ref.issues ] || cp "out/$2.issues" out/ref.issues
+            echo "RESULT $2 exit=$rc ms=$((end - start)) issues=$(grep -a -c '^ERROR' "$log") $(cmp -s out/ref.issues "out/$2.issues" && echo same || echo DIFFERS)"
+            if [ $rc != 0 ] && [ $rc != 2 ]; then echo "CRASH"; tail -30 "$log"; fi
+          }
+          for s in base head; do run $s fill-$s; done
+          head -20 out/fill-head.log
+          ls cache/*/psalm; for s in base head; do find cache/$s -name '*.bin' | wc -l; du -sm cache/$s/psalm/opcache; du -sm cache/$s; done
+          for i in $(seq $ROUNDS); do
+            if [ $((i % 2)) = 1 ]; then order=(base head); else order=(head base); fi
+            for s in "${order[@]}"; do run $s warm-$s-$i; done
+          done
+          for i in $(seq $FIRST); do
+            rm -rf cache/head/psalm/opcache
+            if [ $((i % 2)) = 1 ]; then order=(base head); else order=(head base); fi
+            for s in "${order[@]}"; do run $s first-$s-$i; done
+          done
+          ls cache/head/psalm/opcache; du -sm cache/head/psalm/opcache; find cache/head/psalm/opcache -name '*.bin' | wc -l
