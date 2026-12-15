@@ -1,0 +1,124 @@
+name: Redundant part of the taint walk (orklah/psalm taint-redundancy-diag)
+
+# Master, then the diagnostic branch: times only, counts (no change to the walk), and what-if runs where the dominated
+# states are pruned. Issues are compared with those of master.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-redundancy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony]
+    env:
+      NAME: ${{ matrix.project }}
+      BASE: f777a0519b6b9095cefa4058cda39fbdcee1bae9
+      DIAG: b8cc4f588ded26bbdd50a48e70b53072c11e5320
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.DIAG }}
+          fetch-depth: 20
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Smoke test
+        run: |
+          mkdir -p smoke/src
+          echo '<?xml version="1.0"?><psalm errorLevel="8" runTaintAnalysis="true" findUnusedCode="false"><projectFiles><directory name="src"/></projectFiles></psalm>' > smoke/psalm.xml
+          cat > smoke/src/a.php <<'PHP'
+          <?php
+          class A { public array $d = []; }
+          function f(A $a, string $k): void {
+              $x = ['a' => $_GET['q'], 'b' => 'ok', $k => $_POST['z']];
+              for ($i = 0; $i < 3; $i++) { $x = $i ? $x : ['n' => $x]; $a->d = $x; }
+              foreach ($a->d as $v) { echo $v; }
+              echo $x['a'] . implode(',', $a->d);
+          }
+          PHP
+          for mode in count prune-top prune-any prune-loose; do
+            (cd smoke && PSALM_TAINT_DIAG="$PWD/../smoke-$mode.json" PSALM_TAINT_DIAG_MODE=$mode \
+              php ../psalm/psalm --no-cache --threads=1 --no-progress --monochrome) > smoke.log 2>&1 || true
+            grep -c Tainted smoke.log || { cat smoke.log; exit 1; }
+            jq -e '.states > 0' "smoke-$mode.json" || { cat smoke.log; exit 1; }
+          done
+
+      - name: Analyse
+        run: |
+          mkdir out
+          export PSALM_ALLOW_XDEBUG=1 # no restart
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          n=0
+          for mode in base time count prune-top prune-any prune-loose prune-loose prune-any prune-top time; do
+            n=$((n + 1)); o="$PWD/out/$n-$mode"
+            git -C psalm -c advice.detachedHead=false checkout -q "$([ $mode = base ] && echo $BASE || echo $DIAG)"
+            [ $mode = base ] && unset PSALM_TAINT_DIAG || export PSALM_TAINT_DIAG="$o.json"
+            rc=0
+            (cd project && PSALM_TAINT_DIAG_MODE=$mode /usr/bin/time -v -o "$o.time" \
+              php "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline \
+              --threads=1 --output-format=console --monochrome --memory-limit=14G \
+              --debug-performance="$o.profile.json") > "$o.log" 2>&1 < /dev/null || rc=$?
+            grep -a -oE '^(ERROR|SECURITY): \w+ - [^ ]+' "$o.log" | sort > "$o.issues" || true
+            grep -a Tainted "$o.issues" | sort -u > "$o.taint" || true
+            echo "RESULT $NAME $n-$mode exit=$rc rss=$(awk -F': ' '/Maximum resident/ {printf "%d", $2 / 1024}' "$o.time")MB" \
+              "issues=$(wc -l < "$o.issues") taint=$(grep -a -c Tainted "$o.issues" || true) distinct=$(wc -l < "$o.taint")" \
+              "vs-base=-$(comm -23 out/1-base.taint "$o.taint" | wc -l)+$(comm -13 out/1-base.taint "$o.taint" | wc -l)" \
+              "same-issues=$(cmp -s out/1-base.issues "$o.issues" && echo yes || echo no)" \
+              "log-diff-lines=$(diff -a out/1-base.log "$o.log" | grep -a -c '^[<>]' || true)"
+            [ $mode = base ] || jq -c '{seconds, states, walks, pruned_at_reach, pruned_at_walk, entries}' "$o.json" || true
+          done
+          jq . out/3-count.json
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-redundancy-${{ matrix.project }}
+          path: out
+          retention-days: 30
