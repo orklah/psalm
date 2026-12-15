@@ -821,19 +821,12 @@ final class TaintFlowResolution
     private array $call_entries_reaching = [];
 
     /**
-     * Number of a node (see $node_numbers) => how many open assignments its convergences start with (see
-     * getConvergenceOpenAssignments()), but those of $class_convergences. They are the keys of $entry_ids.
+     * Node id => the open assignments the convergences of that node start with (see
+     * getConvergenceOpenAssignments()) => true
      *
-     * @var array<int, int>
+     * @var array<string, array<int, true>>
      */
-    private array $convergence_counts = [];
-
-    /**
-     * Key in $entry_ids of a convergence only getConvergenceOpenAssignmentClass() gave the open assignments of => true
-     *
-     * @var array<int, true>
-     */
-    private array $class_convergences = [];
+    private array $convergence_open_assignments = [];
 
     /**
      * Entry => the root state of its walk, whose context it is (see getEntry()), or null for a filter
@@ -1277,8 +1270,7 @@ final class TaintFlowResolution
         $this->open_assignment_lists = [];
         $this->open_assignment_made_pairs = [];
         $this->open_assignment_closed_pairs = [];
-        $this->convergence_counts = [];
-        $this->class_convergences = [];
+        $this->convergence_open_assignments = [];
         $this->call_entries_reaching = [];
         $this->reported_pointers = [];
 
@@ -3395,26 +3387,14 @@ final class TaintFlowResolution
             $id,
         );
 
-        $number = $this->node_numbers[$id] ??= count($this->node_numbers);
-        $entry_key = ($open_assignments << 32) | $number;
-
-        if (!isset($this->entry_ids[$entry_key]) || isset($this->class_convergences[$entry_key])) {
-            $count = $this->convergence_counts[$number] ?? 0;
-
-            if ($count >= self::MAX_CONVERGENCE_KEYS) {
+        if (!isset($this->convergence_open_assignments[$id][$open_assignments])) {
+            if (count($this->convergence_open_assignments[$id] ?? []) >= self::MAX_CONVERGENCE_KEYS) {
                 Perf\Collector::cap('taint.convergence_keys');
 
-                $open_assignments = $this->getConvergenceOpenAssignmentClass($known, $id);
-                $entry_key = ($open_assignments << 32) | $number;
-
-                if (!isset($this->entry_ids[$entry_key])) {
-                    $this->class_convergences[$entry_key] = true;
-                }
-
-                return $open_assignments;
+                return $this->getConvergenceOpenAssignmentClass($known, $id);
             }
 
-            $this->convergence_counts[$number] = $count + 1;
+            $this->convergence_open_assignments[$id][$open_assignments] = true;
         }
 
         return $open_assignments;
