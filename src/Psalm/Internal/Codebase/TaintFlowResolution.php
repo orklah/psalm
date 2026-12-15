@@ -1239,6 +1239,8 @@ final class TaintFlowResolution
             }
         }
 
+        $this->storageCensus();
+
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->walk_edges = [];
@@ -6179,5 +6181,79 @@ final class TaintFlowResolution
     private function getLaterReachSequence(int $state, int $index): int
     {
         return $this->later_reaches[$state][$index * self::LATER_REACH_SIZE + 3];
+    }
+
+    /** Prints what each array of the resolution holds at the end of the walk, and what freeing it gives back. */
+    private function storageCensus(): void
+    {
+        $mb = static fn(int $bytes): string => \sprintf('%.1f', $bytes / 1_048_576);
+        $out = 'CENSUS usage ' . $mb(\memory_get_usage()) . ' peak ' . $mb(\memory_get_peak_usage()) . ' sequence ' . $this->sequence
+            . "\n";
+        $defaults = [];
+
+        foreach (\get_object_vars($this) as $name => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+
+            $default = 0;
+            $inner = 0;
+            $sizes = [];
+
+            foreach ($value as $item) {
+                if ($item === [] || $item === '' || $item === null || $item === 0) {
+                    $default++;
+                }
+
+                if (is_array($item)) {
+                    $inner += count($item);
+                    $bucket = count($item) === 0 ? 0 : 1 << (int) \ceil(\log(count($item), 2));
+                    $sizes[$bucket] = ($sizes[$bucket] ?? 0) + 1;
+                } elseif (is_string($item)) {
+                    $inner += strlen($item);
+                }
+            }
+
+            ksort($sizes);
+            $defaults[$name] = [count($value), $default, $inner, $sizes === [] ? '' : (string) \json_encode($sizes)];
+        }
+
+        $max_key = 0;
+        $max_open = 0;
+
+        foreach ($this->state_keys as $key) {
+            $max_key = max($max_key, $key >> 32);
+            $max_open = max($max_open, $key & 0xFFFFFFFF);
+        }
+
+        $pairs = [];
+
+        foreach ($this->state_kept as $state => $kept) {
+            $pairs[$kept . ' ' . $this->state_added[$state]] = true;
+        }
+
+        $out .= 'CENSUS max context ' . $max_key . ' max open assignments ' . $max_open . ' kept/added pairs '
+            . count($pairs) . ' max path type ' . max($this->state_path_types ?: [0]) . "\n";
+        unset($pairs, $value, $item);
+
+        foreach ($defaults as $name => [$count, $default, $inner, $sizes]) {
+            if ($count < 1000) {
+                continue;
+            }
+
+            try {
+                $before = \memory_get_usage();
+                $this->{$name} = [];
+                $freed = $before - \memory_get_usage();
+            } catch (\Error) {
+                continue; // readonly
+            }
+
+            $out .= "CENSUS\t$name\tcount $count\tdefault $default\tinner $inner\tfreed " . $mb($freed) . "\t$sizes\n";
+        }
+
+        \fwrite(\STDERR, $out);
+        \file_put_contents((string) \getenv('PSALM_STORAGE_CENSUS'), $out);
+        exit(0);
     }
 }
