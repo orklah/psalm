@@ -1,0 +1,99 @@
+name: Taint resolution PRs A/B (base, vimeo/psalm#17374, and the one on top of it)
+
+# Sides: base, one (convergences that know nothing walked once), two (and no state for covered flows)
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-pr-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+        threads: [1]
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 5a7a3d2480250454736824421a6f4dfa9494bbbd
+          path: psalm
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          git -C psalm fetch -q https://github.com/vimeo/psalm.git f777a0519b6b9095cefa4058cda39fbdcee1bae9
+          for x in base:f777a0519b6b9095cefa4058cda39fbdcee1bae9 one:0b48d289087f34d8ec5bc1e3c3f61993117dcc47 two:5a7a3d2480250454736824421a6f4dfa9494bbbd; do cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}; done
+          n=0
+          for side in base one two two one base; do
+            n=$((n + 1)); rc=0
+            (cd project && /usr/bin/time -v -o "../out/$side-$n.time" php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1 \
+              --debug-performance="../out/$side-$n.profile.json") > "out/$side-$n.log" 2>&1 < /dev/null || rc=$?
+            rss="$(awk -F": " "/Maximum resident set size/ {printf \"%d\", \$2 / 1024}" "out/$side-$n.time")"
+            grep -a -oE "^(ERROR|SECURITY|INFO): \w+ - [^ ]+" "out/$side-$n.log" | sort > "out/$side-$n.issues"
+            grep -a Tainted "out/$side-$n.issues" | sort -u > "out/$side-$n.taint" || true
+            jq -r --arg n "$NAME $side $n exit $rc rss=$rss" "\"RESULT \" + \$n + \" wall=\\(.totals.wall_us / 1e4 | round / 100) taint=\\([.stages[] | select(.name | test(\"taint\")) | .wall_us] | add // 0 | . / 1e4 | round / 100) peak=\\(.totals.php_peak_bytes / 1048576 | round) states=\\(.taint.states // 0)\"" "out/$side-$n.profile.json" || echo "RESULT $NAME $side $n exit $rc missing"
+            echo "RESULT $NAME $side $n lines=$(grep -a -c Tainted "out/$side-$n.issues" || true) distinct=$(wc -l < "out/$side-$n.taint") other=$(grep -a -v Tainted "out/$side-$n.issues" | md5sum | cut -c1-8)"
+          done
+          diff out/base-1.taint out/one-2.taint | grep "^[<>]" | sed "s/^/DELTA $NAME one /" || true
+          diff out/base-1.taint out/two-3.taint | grep "^[<>]" | sed "s/^/DELTA $NAME two /" || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-pr-ab-${{ matrix.project }}
+          path: out
+          retention-days: 14
+

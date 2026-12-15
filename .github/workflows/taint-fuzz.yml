@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 7c712da700517cc4429b01586c229e961c12dc1f
+          ref: 4f554a3411c85e2336b1c88965fcf1aa7a859aa8
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -37,7 +37,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress -q
-          export TEMP="$PWD/fuzzout" S0=$((1000 + SHARD * 50)) S1=$((1050 + SHARD * 50))
+          export TEMP="$PWD/fuzzout" S0=$((5000 + SHARD * 50)) S1=$((5050 + SHARD * 50))
           mkdir -p "$TEMP/fz"
           FZ="$TEMP/fz" vendor/bin/phpunit tests/TaintFlowGraphTest.php --filter testFuzz 2>&1 | tail -2
           for m in base one ref pred leave; do
