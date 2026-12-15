@@ -20,10 +20,10 @@ env:
   SIDES: "base ids sealed sparse all pairs"
   SHA_base: c68d5c621839c6658f9202ff794cae67f207aa28
   SHA_ids: cedefd59e4a646cc25c89b24822f87ab0c6e943c
-  SHA_sealed: e39fa6b6713d2e771f9c96594b99218557cfd4a5
+  SHA_sealed: 6b8eb18862c692c8a74d01779f74f57f104187d4
   SHA_sparse: 5889873693fa672d2e2eaa85c387c9893e77bc53
-  SHA_all: 272f70157ac177c38e8ed09cccce472399251f40
-  SHA_pairs: 2ee923a8aec6fb3b85be3603e256ebbd86c3fb13
+  SHA_all: 7f157ff82fed8ad7fdea75a89fd611896cd0f316
+  SHA_pairs: a4eb09ba3a4a48afc005557aa6f574fbe5c53fed
 
 jobs:
   run:
@@ -90,11 +90,12 @@ jobs:
               jq -r --arg n "$NAME $side $i $rc" --arg rss "$rss" '
                 ([.stages[] | select(.name | test("taint"))]) as $t
                 | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100) taint=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)"
-                  + " php_peak=\(.totals.php_peak_bytes / 1048576 | round) rss=\($rss)"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side $i $rc missing"
+                  + " php_peak=\(.totals.php_peak_bytes / 1048576 | round) rss=\($rss)"' "out/$side-$i.profile.json" || { echo "RESULT $NAME $side $i $rc missing"; tail -15 "out/$side-$i.log"; }
+              sed -i "s#psalm-$side/#psalm/#g" "out/$side-$i.log"
               grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
               if [ "$side-$i" != base-1 ]; then
                 cmp -s out/base-1.issues "out/$side-$i.issues" && echo "SAME $NAME $side-$i issues ($(grep -a -c '^ERROR' out/$side-$i.log))" || { echo "SAME $NAME $side-$i issues DIFFER"; diff out/base-1.issues "out/$side-$i.issues" | head -20; }
-                php cmp.php out/base-1.log "out/$side-$i.log" | sed "s/^/SAME $NAME $side-$i traces: /"
+                php cmp.php out/base-1.log "out/$side-$i.log" | sed "s/^/SAME $NAME $side-$i traces: /" | head -30 || true
               fi
             done
             order=("${order[@]:2}" "${order[@]:0:2}")
