@@ -1223,13 +1223,24 @@ final class TaintFlowResolution
         // open assignment and fetched key or class (see getFilter() and dependOnClass()), and finitely many
         // open assignments a flow knows (see MAX_OPEN_ASSIGNMENT_DEPTH). Taints only grow. So the resolution
         // reaches a fixed point.
+        $diag_round = 0;
+        $diag_causes = [];
+        $diag_sizes = [];
+        $diag_last = [];
         while ($this->queue) {
             $queue = $this->queue;
             $this->queue = [];
+            $diag_sizes[$diag_round] = count($queue);
+            $diag_last = $queue;
+            $diag_round++;
 
             foreach ($queue as $state) {
                 unset($this->queued[$state]);
+                $diag_before = count($this->queue);
                 $this->walk($state);
+                for ($i = $diag_before, $n = count($this->queue); $i < $n; $i++) {
+                    $diag_causes[$diag_round][$this->queue[$i]] = $state;
+                }
             }
 
             $progress->taskDone(0);
@@ -1238,6 +1249,33 @@ final class TaintFlowResolution
                 Perf\Collector::taintRound();
             }
         }
+
+        $diag = "=== resolution: " . count($this->sources) . " sources, " . count($this->sinks) . " sinks, "
+            . $diag_round . " rounds, " . count($this->state_nodes) . " states\nstates per round: "
+            . implode(" ", $diag_sizes) . "\n";
+        $diag_state = $diag_last[0] ?? null;
+        $seen = [];
+        for ($r = $diag_round - 1; $r >= 0 && $diag_state !== null; $r--) {
+            $diag_key = $this->state_keys[$diag_state];
+            $diag_context = ($diag_key >> 32) - 1;
+            $diag_open = $this->open_assignments[$diag_key & 0xFFFFFFFF];
+            $diag_made = [];
+            foreach ($diag_open[0] as $family) {
+                foreach ($family as $path_type) {
+                    $diag_made[] = $path_type >= 0 ? $this->path_types[$path_type] : (string) $path_type;
+                }
+            }
+            $diag .= $r . "\t" . $this->state_nodes[$diag_state]
+                . "\tctx=" . ($diag_context === -1 ? "-" : $diag_context . ":" . $this->entry_nodes[$diag_context]
+                    . ($this->entry_kinds[$diag_context] === self::ENTRY_CONVERGENCE ? " (convergence)" : ""))
+                . "\topen=[" . implode(", ", $diag_made) . "] closed=" . implode("/", $diag_open[1])
+                . "\tkept=" . $this->state_kept[$diag_state] . " added=" . $this->state_added[$diag_state]
+                . "\tstate=" . $diag_state . (isset($seen[$diag_state]) ? " AGAIN" : "") . "\n";
+            $seen[$diag_state] = true;
+            $diag_state = $diag_causes[$r][$diag_state] ?? null;
+        }
+        file_put_contents((string) getenv("PSALM_ROUNDS_DIAG"), $diag, FILE_APPEND);
+        unset($diag_causes);
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
