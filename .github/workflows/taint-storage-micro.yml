@@ -1,0 +1,33 @@
+name: Bytes per record of PHP storage layouts (taint states)
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-storage-micro.yml
+      - snippets/taint-storage/micro.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+          extensions: opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Layouts
+        run: |
+          php -v
+          for huge in 0 1 0 1; do
+            echo "== USE_ZEND_ALLOC_HUGE_PAGES=$huge"
+            USE_ZEND_ALLOC_HUGE_PAGES=$huge php snippets/taint-storage/micro.php
+          done
