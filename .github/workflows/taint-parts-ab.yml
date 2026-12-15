@@ -1,0 +1,140 @@
+name: A/B taint graph of the workers kept in serialized parts, drupal, 4 threads
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-parts-ab.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NAME: drupal
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ff74233062362f26a8efb19658d3df29e067b2c9
+          path: base/psalm
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 5d76a074745667d0806fdd80f2fdbe4f4a5cc1ca
+          path: head/psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for d in base head; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d/psalm --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json head/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)" != false ]; then
+            # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php head/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Flows between files, one part per file
+        run: |
+          mkdir -p small/src
+          cat > small/psalm.xml <<'XML'
+          <?xml version="1.0"?>
+          <psalm errorLevel="8" runTaintAnalysis="true" findUnusedCode="false"><projectFiles><directory name="src"/></projectFiles></psalm>
+          XML
+          for i in 1 2 3 4 5 6 7 8; do
+            n=$((i % 8 + 1))
+            cat > small/src/C$i.php <<PHP
+          <?php
+          class B$i { public function get(string \$s): string { return ''; } }
+          class C$i extends B$i {
+              public static string \$p = '';
+              public function get(string \$s): string { return \$s . C$n::\$p; }
+              public function in(): void { C$i::\$p = (string) \$_GET['a$i']; }
+          }
+          class U$i {
+              public function out(B$n \$b): void { echo \$b->get((string) \$_GET['b$i']); }
+              public function sql(PDO \$d, C$n \$c): void { \$d->query(\$c->get('x')); }
+          }
+          PHP
+          done
+          run() { PSALM_ALLOW_XDEBUG=1 PSALM_TAINT_PART=$2 php $1/psalm/psalm --root="$PWD/small" -c "$PWD/small/psalm.xml" --no-cache --no-progress --threads=$3 --output-format=compact --monochrome 2>&1 | grep -E 'Tainted|rror|xception' | sort || true; }
+          run base 1 1 > small/base1.txt
+          run base 1 2 > small/base2.txt
+          run head 1 2 > small/head2.txt
+          wc -l small/*.txt; head -n 5 small/base1.txt
+          echo "base 1 thread vs base 2 threads"; diff small/base1.txt small/base2.txt && echo SAME
+          echo "base 2 threads vs head 2 threads"; diff small/base2.txt small/head2.txt && echo SAME
+
+      - name: Analyse
+        run: |
+          mkdir out
+          export PSALM_ALLOW_XDEBUG=1
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          run() {
+            local name=$1 side=$2 rc=0
+            rm -f stop
+            php tools/snippets/memory-timeline/sampler.php "out/$name.rss.txt" "$PWD/stop" &
+            (cd project && PSALM_TAINT_PART=$3 php "${flags[@]}" "../$side/psalm/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=console --monochrome \
+              --memory-limit=12G --report="$PWD/../out/$name.report.json" \
+              --debug-performance="$PWD/../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            touch stop
+            wait
+            echo "$name: exit $rc"
+          }
+          for i in 1 2 3; do
+            run base-$i base 0
+            run p20k-$i head 20000
+            run p5k-$i head 5000
+          done
+          names=(); for i in 1 2 3; do names+=(base-$i p20k-$i p5k-$i); done
+          php -d memory_limit=-1 tools/snippets/memory-timeline/ab-summary.php out "${names[@]}" | tee out/summary.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-parts-ab
+          path: |
+            out
+            !out/*.report.json
+          retention-days: 30
