@@ -582,6 +582,8 @@ final class TaintFlowResolution
 
     private int $walks = 0;
 
+    private int $knows_nothing = -1;
+
     /** @var array<int, string> */
     private array $entry_blind_leavers = [];
 
@@ -1187,6 +1189,8 @@ final class TaintFlowResolution
         // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
+
+        $this->knows_nothing = $this->internOpenAssignments([[], []], [self::FORGOTTEN, self::FORGOTTEN]);
 
         // a shadow isn't a taint a sink takes (see TaintShadows)
         foreach ($sinks as $id => $row) {
@@ -2733,6 +2737,17 @@ final class TaintFlowResolution
         }
 
         $key = (($context + 1) << 32) | $open_assignments;
+
+        if ($this->share > 2
+            && $context === -1
+            && $open_assignments !== $this->knows_nothing
+            && $predecessor !== -1
+            && isset($this->state_ids[$node_id][$this->knows_nothing])
+            && ($added & ~$this->state_added[$this->state_ids[$node_id][$this->knows_nothing]]) === 0
+        ) {
+            // the flows knowing no open assignment go everywhere these go, with their taints
+            return;
+        }
 
         if (!isset($this->state_ids[$node_id][$key])) {
             if ($copied_position !== 0) {
