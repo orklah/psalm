@@ -25,6 +25,7 @@ use function array_diff;
 use function array_keys;
 use function array_map;
 use function array_reverse;
+use function count;
 use function hrtime;
 use function implode;
 use function in_array;
@@ -486,6 +487,89 @@ final class TaintFlowGraphTest extends TestCase
         $actual->addGraph($unserialized);
 
         $this->assertEquals($expected, $actual);
+    }
+
+    /**
+     * An analysis worker sends its graph in parts, each serialized on its own (see TaintFlowGraph::takeParts()): the
+     * graph made of them is the one serialized whole, and nothing is left of the one sent.
+     */
+    public function testGraphSentInPartsIsTheSame(): void
+    {
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $location = new Raw(str_repeat('$a = 1;', 10), $file_path, 'somefile.php', 0, 4);
+
+        $graph = new TaintFlowGraph();
+        $previous = null;
+        foreach (range(1, 20_000) as $i) {
+            $node = DataFlowNode::getForAssignment('$var' . $i, $location);
+            // an edge may go to a node that another graph has
+            if ($i % 100 !== 0) {
+                $graph->addNode($node);
+            }
+            if ($previous !== null) {
+                $graph->addPath($previous, $node, '=' . $i % 7);
+            }
+            $previous = $node;
+        }
+        $graph->addSink(DataFlowNode::getForAssignment('$sink', $location));
+        $graph->addSource(DataFlowNode::getForAssignment('$source', $location));
+
+        $param = DataFlowNode::getForAssignment('$param', $location);
+        $argument = DataFlowNode::getForAssignment('$argument', $location);
+        $graph->addStackTraceSink(DataFlowNode::getForAssignment('$printed', $location), [$argument, $param]);
+        $graph->addArgument($argument, $param, false);
+        $graph->addArgument($previous, $param, true);
+        $graph->addReturnedValue($argument, $param, false);
+
+        foreach (['stack_trace_arguments', 'non_object_arguments', 'non_object_returns'] as $property) {
+            $this->assertNotSame([], (new ReflectionProperty($graph, $property))->getValue($graph), $property);
+        }
+
+        $this->assertSentInParts($graph, 8);
+
+        $file = self::$src_dir_path . 'sections.php';
+        $this->analyzeWithMergeOrder(['sections.php' => '<?php
+            /** @param mixed $o */
+            function show($o, string $password): mixed {
+                if (is_object($o)) { echo $o; }
+                if ($password === $_GET["p"]) { throw new Exception($password); }
+                return $o;
+            }
+            /** @psalm-pure */
+            function id(string $s): string { return $s; }
+            echo id((string) $_GET["a"]);
+            echo id("b");
+            echo show($_GET["c"], (string) getenv("SECRET"));
+            show(new ArrayObject(), "x");'], false);
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->taint_flow_graph = $graph = new TaintFlowGraph();
+        (new FileAnalyzer($this->project_analyzer, $file, 'sections.php'))->analyze(new Context());
+
+        $this->assertNotSame([], (new ReflectionProperty($graph, 'specializations'))->getValue($graph));
+
+        $this->assertSentInParts($graph, 8);
+    }
+
+    private function assertSentInParts(TaintFlowGraph $graph, int $least_parts): void
+    {
+        /** @var TaintFlowGraph $expected */
+        $expected = unserialize(serialize($graph));
+        $parts = [];
+        foreach ($graph->takeParts() as $part) {
+            $parts[] = serialize($part);
+        }
+
+        $this->assertGreaterThan($least_parts, count($parts));
+        /** @var list<array{string, list<string>, mixed}> $unserialized */
+        $unserialized = array_map(unserialize(...), $parts);
+        $sent = TaintFlowGraph::fromParts($unserialized);
+        $this->assertEquals($expected, $sent);
+        // in the same order
+        $this->assertSame(serialize($expected), serialize($sent));
+
+        foreach (['nodes', 'sources', 'sinks', 'forward_edges', 'specializations'] as $property) {
+            $this->assertSame([], (new ReflectionProperty($graph, $property))->getValue($graph), $property);
+        }
     }
 
     /**

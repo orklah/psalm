@@ -37,6 +37,7 @@ use Throwable;
 use function Amp\Future\await;
 use function Amp\async;
 use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
@@ -229,14 +230,14 @@ final class Pool
                         return;
                     }
 
-                    $serialized = self::receive($worker->submit(new ChunkedResultTask($final_task)));
+                    $sections = self::receive($worker->submit(new ChunkedResultTask($final_task)));
                     // its whole analysis state goes before the parent unpacks the result
                     $worker->kill();
 
                     Perf\Collector::collectStart();
                     /** @var TFinal $result */
-                    $result = self::unserialize($serialized);
-                    unset($serialized);
+                    $result = self::join($final_task, $sections);
+                    unset($sections);
                     $consume($result);
                 } catch (Throwable $e) {
                     // no worker starts another task
@@ -413,7 +414,7 @@ final class Pool
          * A generator, as Future::iterate() keeps the futures of an array, results included, until it ends
          *
          * @param list<Worker> $workers
-         * @return Generator<int, Future<string>, mixed, void>
+         * @return Generator<int, Future<list<string>>, mixed, void>
          */
         $submit = static function (array $workers) use ($task): Generator {
             foreach ($workers as $worker) {
@@ -427,12 +428,12 @@ final class Pool
 
         try {
             foreach (Future::iterate($submit($this->getAllWorkers())) as $future) {
-                $serialized = $future->await();
+                $sections = $future->await();
                 unset($future);
 
                 /** @var T */
-                $result = self::unserialize($serialized);
-                unset($serialized);
+                $result = self::join($task, $sections);
+                unset($sections);
                 yield $result;
             }
         } finally {
@@ -442,31 +443,64 @@ final class Pool
     }
 
     /**
-     * The result a ChunkedResultTask sends
+     * The serialized sections a ChunkedResultTask sends
      *
-     * @param Execution<int, void, string> $execution
+     * @param Execution<int, void, array{string, bool}> $execution
+     * @return list<string>
      */
-    private static function receive(Execution $execution): string
+    private static function receive(Execution $execution): array
     {
         $channel = $execution->getChannel();
+        $sections = [];
+        $length = 0;
         // joined once at the end: appending each chunk to a string of tens of MB copies it again and again
         $chunks = [];
         try {
             while (true) {
-                $chunks[] = $channel->receive();
+                [$chunk, $is_last] = $channel->receive();
+                $length += strlen($chunk);
+
+                if ($is_last && $chunks === []) {
+                    $sections[] = $chunk;
+
+                    continue;
+                }
+
+                $chunks[] = $chunk;
+
+                if ($is_last) {
+                    $sections[] = implode('', $chunks);
+                    $chunks = [];
+                }
             }
         } catch (ChannelException) {
             // the task has ended, and its failure is thrown below
         }
 
-        $serialized = implode('', $chunks);
-        unset($chunks);
-
-        if ($execution->await() !== strlen($serialized)) {
+        if ($execution->await() !== $length || $chunks !== []) {
             throw new RuntimeException('The result of a worker was cut short');
         }
 
-        return $serialized;
+        return $sections;
+    }
+
+    /**
+     * Unpacks the result of a task, freeing each section once it is unpacked
+     *
+     * @param list<string> $sections
+     */
+    private static function join(Task $task, array &$sections): mixed
+    {
+        $unserialized = (static function () use (&$sections): Generator {
+            foreach (array_keys($sections) as $i) {
+                $section = self::unserialize($sections[$i]);
+                $sections[$i] = '';
+
+                yield $section;
+            }
+        })();
+
+        return $task instanceof SectionedTask ? $task->join($unserialized) : $unserialized->current();
     }
 
     private static function unserialize(string $serialized): mixed
