@@ -502,7 +502,8 @@ final class TaintFlowResolution
      */
 
     /**
-     * Node id => (context + 1) << 32 | open assignments => state
+     * Node id => key of the state in $state_keys ^ (context + 1) => state. An int key is hashed by its low bits: the open
+     * assignments alone, few at the nodes most contexts reach, would leave their states in a few long chains.
      *
      * @var array<string, array<int, int>>
      */
@@ -512,7 +513,7 @@ final class TaintFlowResolution
     private array $state_nodes = [];
 
     /**
-     * The key of the state in $state_ids: (the entry whose body the flow is in, or -1 outside of any, + 1) << 32 |
+     * The key of the state (see $state_ids): (the entry whose body the flow is in, or -1 outside of any, + 1) << 32 |
      * its open assignments
      *
      * @var list<int>
@@ -2775,8 +2776,9 @@ final class TaintFlowResolution
         }
 
         $key = (($context + 1) << 32) | $open_assignments;
+        $id_key = $key ^ ($context + 1);
 
-        if (!isset($this->state_ids[$node_id][$key])) {
+        if (!isset($this->state_ids[$node_id][$id_key])) {
             if ($copied_position !== 0) {
                 $this->copy_positions[count($this->state_nodes)] = $copied_position;
                 $this->state_copies[$predecessor][count($this->state_nodes)] = true;
@@ -2790,7 +2792,7 @@ final class TaintFlowResolution
             }
 
             $state = count($this->state_nodes);
-            $this->state_ids[$node_id][$key] = $state;
+            $this->state_ids[$node_id][$id_key] = $state;
             $this->state_nodes[] = $node_id;
             $this->state_keys[] = $key;
             $this->state_kept[] = $kept;
@@ -2819,7 +2821,7 @@ final class TaintFlowResolution
             return;
         }
 
-        $state = $this->state_ids[$node_id][$key];
+        $state = $this->state_ids[$node_id][$id_key];
         $new_kept = $kept & ~$this->state_kept[$state];
         $new_added = $added & ~$this->state_added[$state];
 
