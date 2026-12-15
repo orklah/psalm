@@ -1,7 +1,7 @@
 name: Taint states without blind convergences, A/B (orklah/psalm taint-state-hotspots-diag)
 
 # PSALM_TAINT_SHARE: 0 = master, 1 = convergences knowing nothing of their callers walked outside of any context,
-# 2 = and the states of the other convergences knowing nothing of them. Time, memory, taint issues, states.
+# 2 = and the states of the other convergences knowing nothing of them, 3 = and no state another one covers. Time, memory, taint issues, states.
 
 on:
   push:
@@ -19,7 +19,7 @@ defaults:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 5b996fed596dca1b8e5d7564a9971eeed0ae7332
+          ref: bcb9f5f6f7fcadef11b68a285afa75847b8c244f
           path: psalm
           persist-credentials: false
 
@@ -74,7 +74,7 @@ jobs:
           mkdir -p out
           flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1)
           n=0
-          for side in 0 1 2 2 1 0; do
+          for side in 0 1 2 3 3 2 1 0; do
             n=$((n + 1))
             rc=0
             (cd project && PSALM_TAINT_SHARE=$side /usr/bin/time -v -o "../out/$side-$n.time" \
@@ -88,14 +88,15 @@ jobs:
                 + " php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB rss=\($rss)MB"' "out/$side-$n.profile.json" || echo "RESULT $NAME $side-$n exit $rc missing")
             grep -a -oE '^(ERROR|SECURITY): \w+ - [^ ]+' "out/$side-$n.log" | sort > "out/$side-$n.issues"
             grep -a Tainted "out/$side-$n.issues" | sort -u > "out/$side-$n.taint" || true
-            echo "$line issues=$(wc -l < "out/$side-$n.issues") taint_lines=$(grep -a -c Tainted "out/$side-$n.issues") taint_distinct=$(wc -l < "out/$side-$n.taint")"
+            echo "$line issues=$(wc -l < "out/$side-$n.issues") taint_lines=$(grep -a -c Tainted "out/$side-$n.issues" || true) taint_distinct=$(wc -l < "out/$side-$n.taint")"
           done
           for f in out/*.taint; do
             echo "RESULT distinct taint issues $f vs 0-1: -$(comm -23 out/0-1.taint "$f" | wc -l) +$(comm -13 out/0-1.taint "$f" | wc -l)"
           done
           echo "== 0 vs 1"; diff out/0-1.taint out/1-2.taint | head -60 || true
           echo "== 0 vs 2"; diff out/0-1.taint out/2-3.taint | head -60 || true
-          for side in 1 2; do
+          echo "== 0 vs 3"; diff out/0-1.taint out/3-4.taint | head -60 || true
+          for side in 1 2 3; do
             (cd project && PSALM_TAINT_SHARE=$side PSALM_TAINT_HOTSPOTS="$PWD/../out/hotspots-$side.txt" \
               php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${flags[@]}") > /dev/null 2>&1 < /dev/null || true
             echo "== states with share=$side"
@@ -112,17 +113,17 @@ jobs:
 
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        share: [0, 1, 2]
+        share: [0, 1, 2, 3]
     steps:
       - name: Checkout Psalm
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 5b996fed596dca1b8e5d7564a9971eeed0ae7332
+          ref: bcb9f5f6f7fcadef11b68a285afa75847b8c244f
           persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
