@@ -1,0 +1,112 @@
+name: A/B of the storage of the taint resolution (6 sides, 3 rotated passes, t1 nocache)
+
+# base: master; ids: state_ids keys spread; sealed: first reaches packed in strings during the walk; sparse: default
+# values not stored per entry; all: the three; pairs: all + interned (kept, added) taints.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-storage-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SIDES: "base ids sealed sparse all pairs"
+  SHA_base: c68d5c621839c6658f9202ff794cae67f207aa28
+  SHA_ids: cedefd59e4a646cc25c89b24822f87ab0c6e943c
+  SHA_sealed: e39fa6b6713d2e771f9c96594b99218557cfd4a5
+  SHA_sparse: 5889873693fa672d2e2eaa85c387c9893e77bc53
+  SHA_all: 272f70157ac177c38e8ed09cccce472399251f40
+  SHA_pairs: 2ee923a8aec6fb3b85be3603e256ebbd86c3fb13
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel]
+    steps:
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in $SIDES; do
+            v="SHA_$side"
+            git init -q "psalm-$side"
+            git -C "psalm-$side" fetch -q --depth 1 https://github.com/orklah/psalm.git "${!v}" || git -C "psalm-$side" fetch -q --depth 1 https://github.com/vimeo/psalm.git "${!v}"
+            git -C "psalm-$side" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="psalm-$side" --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress -q)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          curl -sL https://raw.githubusercontent.com/orklah/psalm/phpstan-profile/snippets/taint-output-cmp.php -o cmp.php
+          order=($SIDES)
+          for i in 1 2 3; do
+            for side in "${order[@]}"; do
+              rc=0
+              (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+                php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --no-cache --threads=1 \
+                --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G \
+                --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+              rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+              jq -r --arg n "$NAME $side $i $rc" --arg rss "$rss" '
+                ([.stages[] | select(.name | test("taint"))]) as $t
+                | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100) taint=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)"
+                  + " php_peak=\(.totals.php_peak_bytes / 1048576 | round) rss=\($rss)"' "out/$side-$i.profile.json" || echo "RESULT $NAME $side $i $rc missing"
+              grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+              if [ "$side-$i" != base-1 ]; then
+                cmp -s out/base-1.issues "out/$side-$i.issues" && echo "SAME $NAME $side-$i issues ($(grep -a -c '^ERROR' out/$side-$i.log))" || { echo "SAME $NAME $side-$i issues DIFFER"; diff out/base-1.issues "out/$side-$i.issues" | head -20; }
+                php cmp.php out/base-1.log "out/$side-$i.log" | sed "s/^/SAME $NAME $side-$i traces: /"
+              fi
+            done
+            order=("${order[@]:2}" "${order[@]:0:2}")
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-storage-ab-${{ matrix.project }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/base-1.log
+          retention-days: 14
