@@ -7,15 +7,22 @@ namespace Psalm\Tests\Internal\Fork;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 use function dirname;
 use function extension_loaded;
 use function file_get_contents;
+use function file_put_contents;
+use function glob;
 use function is_readable;
 use function json_encode;
+use function mkdir;
 use function rmdir;
+use function substr;
 use function sys_get_temp_dir;
+use function time;
+use function touch;
 use function trim;
 use function uniqid;
 use function var_export;
@@ -160,11 +167,7 @@ final class PsalmRestarterTest extends TestCase
 
     public function testTheRestartedProcessKeepsItsCompiledCodeInTheFileCacheDirectory(): void
     {
-        if (PHP_OS_FAMILY === 'Windows') {
-            $this->markTestSkipped('Restarted processes use no file cache on Windows');
-        }
-
-        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('psalm-opcache-', true);
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('psalm (opcache); ', true);
 
         $this->assertSame(
             json_encode([$directory, '1']),
@@ -176,13 +179,9 @@ final class PsalmRestarterTest extends TestCase
 
     public function testTheRestartedProcessRevalidatesTheFileCacheOfTheUser(): void
     {
-        if (PHP_OS_FAMILY === 'Windows') {
-            $this->markTestSkipped('Restarted processes use no file cache on Windows');
-        }
-
         $this->assertSame(
             json_encode([sys_get_temp_dir(), '1']),
-            self::getFileCacheSettingsAfterRestart(null, ['file_cache' => sys_get_temp_dir()]),
+            self::getFileCacheSettingsAfterRestart(null, ['file_cache' => '"' . sys_get_temp_dir() . '"']),
         );
     }
 
@@ -194,6 +193,95 @@ final class PsalmRestarterTest extends TestCase
     public function testTheRestartedProcessUsesNoFileCacheInADirectoryItCantCreate(): void
     {
         $this->assertSame(json_encode(['', '0']), self::getFileCacheSettingsAfterRestart(__FILE__ . '/opcache', []));
+    }
+
+    public function testTheRestartedProcessRunsTheCompiledCodeOfAnEarlierRunUntilTheFileChanges(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('psalm-opcache-', true);
+        mkdir($directory);
+        $script = $directory . DIRECTORY_SEPARATOR . 'script.php';
+        $file_cache = $directory . DIRECTORY_SEPARATOR . 'cache';
+
+        try {
+            $run = static function (string $code, int $modified) use ($script, $file_cache): string {
+                file_put_contents($script, "<?php echo '$code';");
+                touch($script, $modified);
+
+                return self::runAfterRestart(
+                    $file_cache,
+                    [],
+                    'require ' . var_export($script, true) . ';',
+                );
+            };
+            $long_ago = time() - 3600;
+
+            $this->assertSame('first', $run('first', $long_ago));
+            // opcache only knows a change by its time
+            $this->assertSame('first', $run('second', $long_ago));
+            $this->assertCount(1, (array) glob($file_cache . '/*'));
+            $this->assertSame('older', $run('older', $long_ago - 3600));
+            $now = time();
+            $this->assertSame('now', $run('now', $now));
+            $this->assertSame('changed within the same second', $run('changed within the same second', $now));
+        } finally {
+            (new Filesystem())->remove($directory);
+        }
+    }
+
+    public function testTheRestartedProcessOnWindowsOnlyUsesTheFileCache(): void
+    {
+        $this->skipUnlessOnWindows();
+
+        $this->assertSame(
+            json_encode([sys_get_temp_dir(), '1', 'psalm']),
+            self::getWindowsSettingsAfterRestart(sys_get_temp_dir(), []),
+        );
+        $this->assertSame(
+            json_encode([sys_get_temp_dir(), '1', 'psalm']),
+            self::getWindowsSettingsAfterRestart(
+                null,
+                ['file_cache' => '"' . sys_get_temp_dir() . '"', 'cache_id' => 'user', 'file_cache_only' => '0'],
+            ),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{?string, array<string, string>, bool}>
+     */
+    public static function provideRestartsWithoutFileCacheOnWindows(): iterable
+    {
+        yield 'no directory' => [null, [], false];
+        yield 'a directory Psalm can\'t create' => [__FILE__ . '\\opcache', [], false];
+        yield 'JIT' => [sys_get_temp_dir(), [], true];
+        yield 'JIT and a file cache of the user' => [null, ['file_cache' => '"' . sys_get_temp_dir() . '"'], true];
+        yield 'a missing directory of the user' => [
+            null,
+            ['file_cache' => '"' . __DIR__ . '\\missing"'],
+            false,
+        ];
+        yield 'a relative directory of the user' => [null, ['file_cache' => 'src'], false];
+        yield 'a directory of the user without its drive' => [
+            null,
+            ['file_cache' => '"' . substr(__DIR__, 2) . '"'],
+            false,
+        ];
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    #[DataProvider('provideRestartsWithoutFileCacheOnWindows')]
+    public function testTheRestartedProcessOnWindowsHasItsOwnOpcacheWithoutAFileCache(
+        ?string $directory,
+        array $settings,
+        bool $jit,
+    ): void {
+        $this->skipUnlessOnWindows();
+
+        $first = self::getWindowsSettingsAfterRestart($directory, $settings, $jit);
+
+        $this->assertStringStartsWith('["","0","psalm-', $first);
+        $this->assertNotSame($first, self::getWindowsSettingsAfterRestart($directory, $settings, $jit));
     }
 
     /**
@@ -265,15 +353,57 @@ final class PsalmRestarterTest extends TestCase
      */
     private static function getFileCacheSettingsAfterRestart(?string $directory, array $settings): string
     {
-        $command = '[PHP_BINARY, \'-r\', \'echo json_encode([ini_get("opcache.file_cache"),'
-            . ' ini_get("opcache.validate_timestamps")]);\']';
-
-        return self::runWithOpcacheSettings(
+        return self::runAfterRestart(
+            $directory,
             $settings,
+            'echo json_encode([ini_get("opcache.file_cache"), ini_get("opcache.validate_timestamps")]);',
+        );
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    private static function getWindowsSettingsAfterRestart(
+        ?string $directory,
+        array $settings,
+        bool $jit = false,
+    ): string {
+        return self::runAfterRestart(
+            $directory,
+            $settings,
+            'echo json_encode([ini_get("opcache.file_cache"), ini_get("opcache.file_cache_only"),'
+                . ' ini_get("opcache.cache_id")]);',
+            $jit,
+        );
+    }
+
+    /**
+     * Runs code in a process the restarter starts with the given file cache directory
+     *
+     * @param array<string, string> $settings
+     */
+    private static function runAfterRestart(
+        ?string $directory,
+        array $settings,
+        string $code,
+        bool $jit = false,
+    ): string {
+        // With opcache on, the process that restarts would run the restarter as an earlier test run cached it in the
+        // file cache of the user, or stop with an error if it can't use that directory
+        return self::runWithOpcacheSettings(
+            $settings + ['enable_cli' => '0'],
             '(function (): void { $this->file_cache_directory = ' . var_export($directory, true) . ';'
-                . " \$this->restart($command); })"
+                . ' $this->enableJit = ' . var_export($jit, true) . ';'
+                . ' $this->restart([PHP_BINARY, \'-r\', ' . var_export($code, true) . ']); })'
                 . '->call(new \Psalm\Internal\Fork\PsalmRestarter(\'PSALM\'))',
         );
+    }
+
+    private function skipUnlessOnWindows(): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $this->markTestSkipped('Only Windows processes share one opcache');
+        }
     }
 
     /**

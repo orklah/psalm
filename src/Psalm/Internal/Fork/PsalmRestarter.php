@@ -25,6 +25,7 @@ use function is_int;
 use function is_writable;
 use function max;
 use function mkdir;
+use function preg_match;
 use function preg_quote;
 use function preg_replace;
 use function putenv;
@@ -237,21 +238,30 @@ final class PsalmRestarter extends XdebugHandler
         $additional_options = $opcache_loaded ? [] : ['-dzend_extension=opcache'];
         $settings = $opcache_loaded ? $this->getOpcacheSettingsToPass() : $this->getEffectiveOpcacheSettings();
 
-        // On Windows, the file cache is turned off below
-        if (PHP_OS_FAMILY !== 'Windows') {
-            $file_cache = self::getOpcacheSetting('file_cache');
+        $file_cache = $this->getFileCache();
 
-            if ($file_cache === '' && $this->file_cache_directory !== null
-                && self::isUsableDirectory($this->file_cache_directory)
-            ) {
-                $file_cache = $this->file_cache_directory;
-            }
+        // XdebugHandler only keeps a file cache set in a php.ini file. Without validate_timestamps, a file cache
+        // would keep running the code of Psalm, a plugin or an autoloader as it was before an update. It only compares
+        // seconds: file_update_protection leaves out a file that may still change within the second it was changed in
+        if ($file_cache !== '') {
+            // quoted, as an ini value can't contain characters like ( or ; otherwise
+            $settings['file_cache'] = '"' . addcslashes($file_cache, '\\"') . '"';
+            $settings['validate_timestamps'] = 1;
+            $settings['file_update_protection'] = 2;
+        }
 
-            // XdebugHandler only keeps a file cache set in a php.ini file. Without validate_timestamps, a file cache
-            // would keep running the code of Psalm, a plugin or an autoloader as it was before an update
-            if ($file_cache !== '') {
-                $settings['file_cache'] = $file_cache;
-                $settings['validate_timestamps'] = 1;
+        // On Windows, the PHP processes of one user share one opcache unless their opcache.cache_id differs. With
+        // validate_timestamps=0, Psalm would then run a plugin as another process cached it before it changed.
+        // The file cache directory depends on the cache id, so a file cache needs the same one each run: Psalm then
+        // turns off the shared memory instead
+        if (PHP_OS_FAMILY === 'Windows') {
+            if ($file_cache === '') {
+                $settings['cache_id'] = uniqid('psalm-', true);
+                $settings['file_cache'] = '';
+                $settings['file_cache_only'] = 0;
+            } else {
+                $settings['cache_id'] = 'psalm';
+                $settings['file_cache_only'] = 1;
             }
         }
 
@@ -263,15 +273,6 @@ final class PsalmRestarter extends XdebugHandler
 
         if ((int)ini_get('opcache.memory_consumption') < $requiredMemoryConsumption) {
             $additional_options []= "-dopcache.memory_consumption={$requiredMemoryConsumption}";
-        }
-
-        // On Windows, the PHP processes of one user share one opcache unless their opcache.cache_id differs. With
-        // validate_timestamps=0, Psalm would then run a plugin as another process cached it before it changed.
-        // The file cache directory depends on the cache id, so a file cache would leave a new one behind each run
-        if (PHP_OS_FAMILY === 'Windows') {
-            $additional_options []= '-dopcache.cache_id=' . uniqid('psalm-', true);
-            $additional_options []= '-dopcache.file_cache=';
-            $additional_options []= '-dopcache.file_cache_only=0';
         }
 
         array_splice(
@@ -304,6 +305,33 @@ final class PsalmRestarter extends XdebugHandler
     private static function canUseHugePages(string $os_family, ?string $pool_size, ?string $pool_overcommit): bool
     {
         return $os_family === 'Linux' && $pool_size === '0' && $pool_overcommit === '0';
+    }
+
+    /**
+     * The directory the restarted process keeps compiled code in (opcache.file_cache), empty for none
+     */
+    private function getFileCache(): string
+    {
+        // On Windows, a file cache replaces the shared memory, which JIT needs
+        if (PHP_OS_FAMILY === 'Windows' && $this->enableJit) {
+            return '';
+        }
+
+        $file_cache = self::getOpcacheSetting('file_cache');
+
+        if ($file_cache !== '') {
+            // with file_cache_only, PHP stops with an error if it can't use the directory
+            return PHP_OS_FAMILY !== 'Windows'
+                || (preg_match('~^(?:[a-z]:|[/\\\\])[/\\\\]~i', $file_cache) === 1
+                    && is_dir($file_cache)
+                    && is_writable($file_cache))
+                ? $file_cache
+                : '';
+        }
+
+        return $this->file_cache_directory !== null && self::isUsableDirectory($this->file_cache_directory)
+            ? $this->file_cache_directory
+            : '';
     }
 
     private static function isUsableDirectory(string $path): bool
