@@ -1,0 +1,52 @@
+name: Taint tests without blind convergences (orklah/psalm taint-state-hotspots-diag)
+
+# PSALM_TAINT_SHARE: 0 = master, 1 = convergences knowing nothing of their callers walked outside of any context,
+# 2 = and the states of the other convergences knowing nothing of them, 3 = and no state another one covers. Time, memory, taint issues, states.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-state-share-tests.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2, 3]
+    steps:
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: bcb9f5f6f7fcadef11b68a285afa75847b8c244f
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          ini-values: opcache.enable_cli=1, memory_limit=-1
+      - name: Taint tests
+        env:
+          PSALM_TAINT_SHARE: ${{ matrix.share }}
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress -q
+          for t in tests/Taint tests/TaintTest.php tests/TaintFlowGraphTest.php tests/TaintDeterminismTest.php; do
+            [ -e "$t" ] || continue
+            echo "== $t"
+            vendor/bin/phpunit --colors=never "$t" > log.txt 2>&1 || true
+            grep -aE '^[0-9]+\) |^Tests:|^OK|^Failed|^-|^\+' log.txt | cut -c1-220 | head -300 || true
+            tail -3 log.txt
+          done
