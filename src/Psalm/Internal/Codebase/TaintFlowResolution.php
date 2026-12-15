@@ -170,11 +170,12 @@ final class TaintFlowResolution
     private const LEAVE_TO_CALLERS = 2;
 
     /**
-     * The open assignments of a flow outside of any context without any, and of the flow starting the body
-     * walk of an entry (see internOpenAssignments())
+     * The open assignments of a flow outside of any context without any, of the flow starting the body walk of an
+     * entry, and of a flow outside of any context that knows none of its own (see internOpenAssignments())
      */
     private const NO_OPEN_ASSIGNMENTS = 0;
     private const CALL_OPEN_ASSIGNMENTS = 1;
+    private const UNKNOWN_OPEN_ASSIGNMENTS = 2;
 
     /**
      * The element slots of a flow (see $open_assignment_slots) that aren't ids of $slots: none; in the body
@@ -493,6 +494,14 @@ final class TaintFlowResolution
      * @var array<int, int>
      */
     private array $open_assignment_forgettings = [];
+
+    /**
+     * Open assignments key => those of the flows of the walk of a convergence outside of any context, or null if they
+     * still know some of those of the flows entering it (see getUninformedOpenAssignments())
+     *
+     * @var array<int, ?int>
+     */
+    private array $uninformed_open_assignments = [];
 
     /*
      * The states, as parallel lists indexed by state id
@@ -911,6 +920,14 @@ final class TaintFlowResolution
     private array $entry_leaving_states = [];
 
     /**
+     * Convergence => the states its walk reached others from that know nothing of the flows entering it but their
+     * taints, made outside of any context instead (see reach())
+     *
+     * @var array<int, array<int, true>>
+     */
+    private array $entry_uninformed_predecessors = [];
+
+    /**
      * Entry => the contexts flows leaving the calls entering it go on in (see getLeavingContext()) => the first of
      * those calls made in it, which traces go back through, or -1 outside of any call
      *
@@ -1163,9 +1180,10 @@ final class TaintFlowResolution
         private readonly ProjectAnalyzer $project_analyzer,
         private readonly Codebase $codebase,
     ) {
-        // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
+        // NO_OPEN_ASSIGNMENTS, CALL_OPEN_ASSIGNMENTS and UNKNOWN_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
+        $this->internOpenAssignments([[], []], [self::FORGOTTEN, self::FORGOTTEN]);
 
         // a shadow isn't a taint a sink takes (see TaintShadows)
         foreach ($sinks as $id => $row) {
@@ -1262,6 +1280,7 @@ final class TaintFlowResolution
         $this->entry_class_dependents = [];
         $this->entry_site_taints = [];
         $this->entry_leaving_states = [];
+        $this->entry_uninformed_predecessors = [];
         $this->entry_caller_contexts = [];
         $this->link_ids = [];
         $this->open_assignments = [];
@@ -1269,6 +1288,7 @@ final class TaintFlowResolution
         $this->open_assignment_made_pairs = [];
         $this->open_assignment_closed_pairs = [];
         $this->convergence_open_assignments = [];
+        $this->uninformed_open_assignments = [];
         $this->call_entries_reaching = [];
         $this->reported_pointers = [];
 
@@ -2561,6 +2581,35 @@ final class TaintFlowResolution
     }
 
     /**
+     * The open assignments $open_assignments of a flow of the walk of a convergence, outside of any context: those it
+     * made, and those of the flows entering the convergence stay unknown. Null if it still knows some of these, which
+     * tells the walk apart from that of another convergence.
+     *
+     * @psalm-external-mutation-free
+     */
+    private function getUninformedOpenAssignments(int $open_assignments): ?int
+    {
+        if (array_key_exists($open_assignments, $this->uninformed_open_assignments)) {
+            return $this->uninformed_open_assignments[$open_assignments];
+        }
+
+        [$made, $closed] = $this->open_assignments[$open_assignments];
+        $uninformed = null;
+
+        // a negative one is one of the flows entering the convergence put back
+        if ($closed === [self::FORGOTTEN, self::FORGOTTEN] && min([0, ...$made[0], ...$made[1]]) === 0) {
+            $slot = $this->open_assignment_slots[$open_assignments];
+            $uninformed = $this->internOpenAssignments(
+                $made,
+                $closed,
+                $slot >= 0 && $this->slots[$slot][1] >= 0 ? $slot : self::NO_SLOT,
+            );
+        }
+
+        return $this->uninformed_open_assignments[$open_assignments] = $uninformed;
+    }
+
+    /**
      * The open assignment at depth $depth of the open assignments of a call, made $call_made and with $call_closed
      * of those of its own call closed (see $open_assignments): as a path type id, minus its depth in those of its
      * own call, or the unkeyed array value assignment if the call doesn't know it.
@@ -2633,6 +2682,11 @@ final class TaintFlowResolution
      * the call of state $caller if any and those of $link: makes that state, or gives it the taints it didn't
      * have, and queues it to be walked if so.
      *
+     * In the walk of a convergence, flows that know nothing of those entering it anymore go where they would go in the
+     * walk of any other convergence: they reach the node outside of any context, with the taints of all the flows
+     * entering the convergence, in one state instead of one per convergence. $predecessor is walked again when the
+     * convergence gets taints (see addEntryTaints()).
+     *
      * @psalm-external-mutation-free
      */
     private function reach(
@@ -2677,6 +2731,36 @@ final class TaintFlowResolution
             if (count($this->state_ids[$node_id]) >= self::FORGETTING_STATES) {
                 $open_assignments = $this->forgetOpenAssignments($open_assignments);
             }
+        }
+
+        if (getenv('M')!=='base' && $context !== -1
+            && $predecessor !== -1
+            && $caller === -1
+            && $copied_position === 0
+            && $this->entry_kinds[$context] === self::ENTRY_CONVERGENCE
+            && $this->entry_roots[$context] !== count($this->state_nodes)
+            && ($uninformed = $this->getUninformedOpenAssignments($open_assignments)) !== null
+        ) {
+            if(getenv("M")!=="pred") $this->entry_uninformed_predecessors[$context][$predecessor] = true;
+            $taints = $this->entry_taints[$context] ?? 0;
+            $added = ($taints & $kept) | $this->getTaintsAddedTo($taints, $added);
+            $kept = 0;
+            $context = -1;
+            $open_assignments = $uninformed;
+
+            if ($added === 0 && !isset($this->taint_adding_reachable[$node_id])) {
+                return;
+            }
+        }
+
+        // a fetch only ignores an open assignment the flow knows: the flows knowing none go everywhere this one would
+        if (!in_array(getenv('M'), ['base', 'one'], true) && $context === -1
+            && $predecessor !== -1
+            && $open_assignments !== self::UNKNOWN_OPEN_ASSIGNMENTS
+            && isset($this->state_ids[$node_id][self::UNKNOWN_OPEN_ASSIGNMENTS])
+            && ($added & ~$this->state_added[$this->state_ids[$node_id][self::UNKNOWN_OPEN_ASSIGNMENTS]]) === 0
+        ) {
+            return;
         }
 
         $key = (($context + 1) << 32) | $open_assignments;
@@ -2810,8 +2894,8 @@ final class TaintFlowResolution
                     || count($this->call_entries_reaching[$id] ?? []) > 1
                     || !$this->hasLocation($id))
             ) {
-                if (!$this->revealHiddenTaints($state)) {
-                    $this->enterConvergence($state, $id);
+                if (!$this->revealHiddenTaints($state) && !$this->enterConvergence($state, $id)) {
+                    $this->walkEdges($state, $id);
                 }
             } else {
                 $this->walkEdges($state, $id);
@@ -2876,11 +2960,9 @@ final class TaintFlowResolution
         ) {
             // like any node many flows reach (see enterConvergence()): else each would leave through all its call
             // sites, a function-like's return reached from many convergences through a property its class sets
-            if (!$this->revealHiddenTaints($state)) {
-                $this->enterConvergence($state, $id);
+            if ($this->revealHiddenTaints($state) || $this->enterConvergence($state, $id)) {
+                return;
             }
-
-            return;
         }
 
         $has_specialized_calls = false;
@@ -3327,22 +3409,54 @@ final class TaintFlowResolution
      * all reach the nodes of its body, but each call has its own: a flow entered through one call leaves through
      * that call only.
      *
+     * At a node with WIDENING_STATES states, the walk of a new convergence would know nothing of the flows entering it
+     * from its start (see widenOpenAssignments()), like that of any other one made there or further on. Such flows go
+     * on outside of any context instead, in states they share (see reach()).
+     *
+     * @return bool false if state $caller is the one these flows share: it is to be walked itself
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function enterConvergence(int $caller, string $id): void
+    private function enterConvergence(int $caller, string $id): bool
     {
+        $open_assignments = $this->getConvergenceOpenAssignments($caller, $id);
+
+        if (getenv("M")!=="base" && count($this->state_ids[$id]) >= self::WIDENING_STATES
+            && !isset($this->entry_ids[$this->getConvergenceKey($id, $open_assignments)])
+            && ($uninformed = $this->getUninformedOpenAssignments(
+                $this->widenOpenAssignments($open_assignments),
+            )) !== null
+        ) {
+            $context = ($this->state_keys[$caller] >> 32) - 1;
+
+            if ($context !== -1) {
+                if(getenv("M")!=="leave") $this->entry_leaving_states[$context][$caller] = [$id, $uninformed, self::LEAVE_OUTSIDE];
+            } elseif (($this->state_keys[$caller] & 0xFFFFFFFF) === $uninformed) {
+                return false;
+            }
+
+            $this->reach($id, -1, $uninformed, 0, $this->getUnionTaints($caller), $caller, 0, -1);
+
+            return true;
+        }
+
         $this->addEntryCaller(
-            $this->getEntry(
-                $id,
-                self::ENTRY_CONVERGENCE,
-                $caller,
-                $this->getConvergenceOpenAssignments($caller, $id),
-                0,
-            ),
+            $this->getEntry($id, self::ENTRY_CONVERGENCE, $caller, $open_assignments, 0),
             $caller,
             null,
             isset($this->copy_positions[$caller]),
         );
+
+        return true;
+    }
+
+    /**
+     * The key in $entry_ids of the convergence of node $id whose walk starts with open assignments $open_assignments
+     *
+     * @psalm-external-mutation-free
+     */
+    private function getConvergenceKey(string $id, int $open_assignments): int
+    {
+        return ($open_assignments << 32) | ($this->node_numbers[$id] ??= count($this->node_numbers));
     }
 
     /**
@@ -3589,7 +3703,7 @@ final class TaintFlowResolution
     ): int {
         // a convergence hides no shadows
         $entry_key = $kind === self::ENTRY_CONVERGENCE
-            ? ($open_assignments << 32) | ($this->node_numbers[$id] ??= count($this->node_numbers))
+            ? $this->getConvergenceKey($id, $open_assignments)
             : $id . ' ' . $open_assignments . ' ' . $hidden;
 
         if (isset($this->entry_ids[$entry_key])) {
@@ -5049,6 +5163,14 @@ final class TaintFlowResolution
                 }
             } else {
                 $this->reach($id, -1, $open_assignments, 0, $this->getUnionTaints($state), $state, 0, -1);
+            }
+        }
+
+        // and those that went on outside of any context (see reach())
+        foreach ($this->entry_uninformed_predecessors[$convergence] ?? [] as $state => $_) {
+            if (!isset($this->queued[$state])) {
+                $this->queue[] = $state;
+                $this->queued[$state] = true;
             }
         }
 

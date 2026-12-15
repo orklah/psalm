@@ -1074,4 +1074,167 @@ final class TaintFlowGraphTest extends TestCase
         $this->assertSame(2 * 21, $taint_issues);
         $this->assertLessThan(2_000_000_000, $nanoseconds);
     }
+
+    /**
+     * Flows with many keys converge at the property of a class many functions set and read. Past the states a node
+     * widens the flows at, what such a convergence knew of the flows entering it is forgotten: it mustn't tell its
+     * flows apart from those of the others, or each place they all reach reports every source once per convergence.
+     */
+    public function testFlowsOfManyConvergencesAreReportedOnce(): void
+    {
+        $functions = 30;
+
+        $code = "<?php\n"
+            . "class Bag {\n"
+            . "    /** @var array<string, mixed> */\n"
+            . "    public array \$data = [];\n"
+            . "    public function set(string \$key, string \$value): void { \$this->data[\$key] = \$value; }\n"
+            . "    public function get(string \$key): string { return (string) \$this->data[\$key]; }\n"
+            . "    public static function pass(array \$a): array { return \$a; }\n"
+            . "}\n";
+
+        for ($i = 0; $i < $functions; $i++) {
+            $code .= "function f$i(Bag \$bag): void {"
+                . " \$in = Bag::pass(['k$i' => (string) \$_GET['a$i'], 'other' => '']);"
+                . " \$bag->set('q$i', (string) \$in['k$i']);"
+                . " foreach (Bag::pass(['w$i' => \$bag->get('r')]) as \$value) { echo (string) \$value; }"
+                . " }\n";
+        }
+
+        $lines = [];
+
+        foreach ($this->getTaintIssues($code) as $issue) {
+            if ($issue->type === 'TaintedHtml') {
+                $lines[] = $issue->line_from;
+            }
+        }
+
+        sort($lines);
+        $this->assertSame(range(9, 8 + $functions), $lines);
+    }
+
+    /**
+     * The flows such a convergence no longer tells apart go on outside of it, and get the taints of those entering it
+     * later, as that of a source further away.
+     */
+    public function testFlowsLeavingAConvergenceGetTheTaintsEnteringItLater(): void
+    {
+        $functions = 30;
+        $steps = 40;
+
+        $code = "<?php\n"
+            . "/** @psalm-taint-source user_secret */\n"
+            . "function secret(): string { return ''; }\n"
+            . "class Bag {\n"
+            . "    /** @var array<string, mixed> */\n"
+            . "    public array \$data = [];\n"
+            . "    public function set(string \$key, string \$value): void { \$this->data[\$key] = \$value; }\n"
+            . "    public function get(string \$key): string { return (string) \$this->data[\$key]; }\n"
+            . "    public static function pass(array \$a): array { return \$a; }\n"
+            . "}\n"
+            . "function late(Bag \$bag): void { \$x0 = secret();";
+
+        for ($i = 1; $i <= $steps; $i++) {
+            $code .= " \$x$i = \$x" . ($i - 1) . " . '';";
+        }
+
+        $code .= " \$bag->set('late', \$x$steps); }\n";
+
+        for ($i = 0; $i < $functions; $i++) {
+            $code .= "function f$i(Bag \$bag): void {"
+                . " \$in = Bag::pass(['k$i' => (string) \$_GET['a$i'], 'other' => '']);"
+                . " \$bag->set('q$i', (string) \$in['k$i']);"
+                . " foreach (Bag::pass(['w$i' => \$bag->get('r')]) as \$value) { echo (string) \$value; }"
+                . " }\n";
+        }
+
+        $lines = [];
+
+        foreach ($this->getTaintIssues($code) as $issue) {
+            if ($issue->type === 'TaintedUserSecret') {
+                $lines[] = $issue->line_from;
+            }
+        }
+
+        $lines = array_values(array_unique($lines));
+        sort($lines);
+        $this->assertSame(range(12, 11 + $functions), $lines);
+    }
+
+    /**
+     * @return list<\Psalm\Internal\Analyzer\IssueData>
+     */
+    private function getTaintIssues(string $code): array
+    {
+        IssueBuffer::clear();
+        $this->project_analyzer->trackTaintedInputs();
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->config->throw_exception = false;
+
+        $path = self::$src_dir_path . 'somefile.php';
+        $this->file_provider->registerFile($path, $code);
+        $codebase->addFilesToAnalyze([$path => $path]);
+        $codebase->scanFiles();
+        $this->project_analyzer->getConfig()->visitStubFiles($codebase);
+
+        $graph = new TaintFlowGraph();
+        $codebase->taint_flow_graph = $graph;
+        (new FileAnalyzer($this->project_analyzer, $path, $codebase->config->shortenFileName($path)))
+            ->analyze(new Context());
+        $graph->connectSinksAndSources($codebase->progress);
+
+        $issues = [];
+
+        foreach (IssueBuffer::getIssuesData() as $file_issues) {
+            foreach ($file_issues as $issue) {
+                if (str_starts_with($issue->type, 'Tainted')) {
+                    $issues[] = $issue;
+                }
+            }
+        }
+
+        return $issues;
+    }
+    public static function seeds(): iterable { for($i=(int)getenv('S0');$i<(int)getenv('S1');$i++) yield "s$i"=>[$i]; }
+    #[\PHPUnit\Framework\Attributes\DataProvider('seeds')]
+    public function testFuzz(int $seed): void
+    {
+        mt_srand($seed);
+        $np=mt_rand(1,3); $nk=mt_rand(2,25); $nf=mt_rand(14,32); $steps=mt_rand(3,40);
+        $key=fn()=>"'k".mt_rand(0,$nk-1)."'";
+        $c="<?php\n/** @psalm-taint-source user_secret */\nfunction secret(): string { return ''; }\nclass B {\n";
+        for($p=0;$p<$np;$p++) $c.="  /** @var array<string, mixed> */\n public array \$p$p = [];\n";
+        $c.=" public function set(string \$k, string \$v): void { \$this->p0[\$k] = \$v; }\n public function get(string \$k): mixed { return \$this->p0[\$k]; }\n";
+        $c.=" public static function pass(array \$a): array { return \$a; }\n /** @psalm-taint-specialize */\n public static function spec(array \$a): array { return \$a; }\n}\n";
+        $c.="function late(B \$b): void { \$x0 = secret();";
+        for($i=1;$i<=$steps;$i++) $c.=" \$x$i = \$x".($i-1)." . '';";
+        $c.=" \$b->p".mt_rand(0,$np-1)."[".$key()."] = \$x$steps; }\n";
+        for($i=0;$i<$nf;$i++){
+            $c.="function f$i(B \$b): void {";
+            $n=mt_rand(1,4);
+            $c.=" \$v = (string) \$_GET['a'];";
+            for($j=0;$j<$n;$j++){
+                $p=mt_rand(0,$np-1);$q=mt_rand(0,$np-1);
+                $c.=match(mt_rand(0,9)){
+                  0,1=>" \$b->p{$p}[".$key()."] = \$v;",
+                  2=>" \$v = \$b->p{$p}[".$key()."];",
+                  3=>" foreach (\$b->p$p as \$w$j) { \$v = \$w$j; }",
+                  4=>" \$a$j = B::pass([".$key()." => \$v]); \$v = \$a{$j}[".$key()."] ?? '';",
+                  5=>" \$a$j = B::pass([".$key()." => \$v]); foreach (\$a$j as \$w$j) { \$v = \$w$j; }",
+                  6=>" \$a$j = B::spec([".$key()." => [".$key()." => \$v]]); foreach (\$a$j as \$w$j) { \$b->p$p = \$w$j; }",
+                  7=>" \$b->p$p = \$b->p$q;",
+                  8=>" \$b->p$p = [".$key()." => \$b->p$q];",
+                  9=>" \$b->set(".$key().", (string) \$v); \$v = \$b->get(".$key().");",
+                };
+            }
+            $c.="\n echo (string) \$v; }\n";
+        }
+        if(getenv("FZ")) { file_put_contents(getenv("FZ")."/$seed.php",$c); $this->assertTrue(true); return; }
+        $o=[];$n=0;
+        foreach($this->getTaintIssues($c) as $i){ $o[$i->line_from.$i->type]=1; $n++; }
+        ksort($o);
+        file_put_contents(getenv('OUT'), "$seed ".count($o)." $n ".implode(',',array_keys($o))."\n", FILE_APPEND);
+        if(getenv('DUMP')) file_put_contents(getenv('DUMP'),$c);
+        $this->assertTrue(true);
+    }
 }
