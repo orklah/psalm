@@ -1,7 +1,8 @@
 name: Memory timeline of released versions of Psalm, drupal
 
 # Like memory-timeline.yml, for versions without --debug-performance=PATH: the stages come from the call stacks
-# (see prepend.php). 6.x runs with the taint analysis on, as 7.x does by default, and off, its own default.
+# (see prepend.php). Set the versions and taint of the matrix: 6.x has
+# the taint analysis off by default, 7.x on.
 # 7.40.0 writes its own stages too, to compare them with those of the call stacks.
 
 on:
@@ -25,11 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         threads: [1, 4]
-        version: [7.0.0, 6.21.5, 7.40.0]
-        taint: ["true"]
-        include:
-          - { threads: 1, version: 6.21.5, taint: "false" }
-          - { threads: 4, version: 6.21.5, taint: "false" }
+        version: [7.0.0, 7.40.0]
+        taint: ["false"]
     env:
       NAME: drupal
       VERSION: ${{ matrix.version }}
