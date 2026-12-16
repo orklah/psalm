@@ -1,0 +1,64 @@
+name: Profile of src/Psalm/Type/Reconciler.php in the self-analysis
+
+# Psalm's own config on that single file, single-threaded, with and without taint analysis: excimer stacks,
+# --debug-performance (functions, statements, passes).
+
+on:
+  push:
+    paths:
+      - .github/workflows/self-reconciler-profile.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: master
+  COMPOSER_ROOT_VERSION: dev-master
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        taint: ["true", "false"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: "${{ env.PSALM_REF }}", path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-interaction --no-progress
+          sed 's/runTaintAnalysis="true"/runTaintAnalysis="${{ matrix.taint }}"/' psalm/psalm.xml.dist > psalm/psalm.xml
+          grep runTaint psalm/psalm.xml; git -C psalm rev-parse HEAD
+          mkdir out
+      - name: Plain
+        run: |
+          cd psalm
+          /usr/bin/time -v ./psalm --no-cache --no-progress --threads=1 --output-format=compact \
+            --debug-performance=../out/profile.json src/Psalm/Type/Reconciler.php > ../out/plain.log 2>&1 || true
+          tail -n 40 ../out/plain.log
+      - name: Excimer
+        env: {PSALM_ALLOW_XDEBUG: "1"}
+        run: |
+          cd psalm
+          EXCIMER_OUT="$GITHUB_WORKSPACE/out/full.collapsed" php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+            ./psalm --no-cache --no-progress --threads=1 --output-format=compact src/Psalm/Type/Reconciler.php > ../out/excimer.log 2>&1 || true
+          php ../harness/snippets/top.php ../out/full.collapsed | head -130
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "self-reconciler-${{ matrix.taint }}", path: out, retention-days: 14}
