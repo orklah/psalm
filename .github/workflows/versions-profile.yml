@@ -1,0 +1,104 @@
+name: CPU profile of some 7.x releases of Psalm, drupal
+
+# Stacks sampled every 5 ms of CPU time (snippets/versions-profile), 1 thread, taint analysis on, no cache.
+
+on:
+  push:
+    paths:
+      - .github/workflows/versions-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NAME: drupal
+  THREADS: 1
+  MASTER: 35fbd67ccfa9dcc634493673b0c24a5d684c57fe
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      VERSIONS: 7.0.0 7.10.0 7.12.0 7.23.0 7.37.0 7.40.0
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in $VERSIONS master; do
+            ref=refs/tags/$side; version=$side
+            if [ "$side" = master ]; then ref=$MASTER; version=dev-master; fi
+            mkdir -p "$side/psalm"
+            git -C "$side/psalm" init -q
+            git -C "$side/psalm" fetch -q --depth 1 https://github.com/vimeo/psalm "$ref"
+            git -C "$side/psalm" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=$version composer install --working-dir="$side/psalm" --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json master/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project out
+          git -C project init -q
+          git -C project fetch -q --depth 1 "$(get repo)" "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php master/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's/findUnusedCode=/runTaintAnalysis="true" findUnusedCode=/' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -m
+
+      - name: Analyse
+        run: |
+          export PSALM_ALLOW_XDEBUG=1 # no restart
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          one() { # <side> <round>
+            local rc=0
+            (cd project && PROFILE_STACKS="$PWD/../out/$1-$2.stacks" /usr/bin/time -f '%e %U %S %M' -o "../out/$1-$2.time" php "${flags[@]}" \
+              -d auto_prepend_file="$PWD/../tools/snippets/versions-profile/prepend.php" "../$1/psalm/psalm" \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$THREADS" \
+              --output-format=console --monochrome --memory-limit=14G) > "out/$1-$2.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT threads=$THREADS $1 round=$2 exit=$rc $(tail -n 1 "out/$1-$2.time" \
+              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log")"
+            if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then tail -n 30 "out/$1-$2.log"; fi # 2: issues found
+          }
+          # the first run of a machine reads the files from the disk: not counted
+          one 7.0.0 0
+          rm out/7.0.0-0.stacks
+          for side in $VERSIONS; do one "$side" 1; done
+          for side in $(printf '%s\n' $VERSIONS | tac); do one "$side" 2; done
+          ls -la out/*.stacks
+          php -d memory_limit=-1 tools/snippets/versions-profile/aggregate.php out/*.stacks > out/profile.json
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: versions-profile
+          path: out/profile.json
+          retention-days: 30
