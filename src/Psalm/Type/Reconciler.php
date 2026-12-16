@@ -937,7 +937,9 @@ class Reconciler
     }
 
     /**
-     * @param non-empty-list<Assertion> $new_type_part_parts
+     * Narrows the type of a key by one clause: an assertion, or several of which at least one holds
+     *
+     * @param array<int, Assertion> $new_type_part_parts
      * @param array<string, Union> $existing_types
      * @param array<string, Union> $types_before_reconciling
      * @param array<string, string> $existing_references
@@ -947,7 +949,6 @@ class Reconciler
      * @param list<string> $array_key_parts
      * @param self::RECONCILIATION_* $failed_reconciliation
      * @param array<string> $suppressed_issues
-     * @psalm-suppress ComplexMethod
      */
     private static function reconcileClause(
         array $new_type_part_parts,
