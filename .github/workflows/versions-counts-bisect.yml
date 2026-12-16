@@ -1,0 +1,107 @@
+name: Work done by commits between two 7.x releases of Psalm, drupal
+
+# Counts, not durations: how many expressions, function bodies, loops... each release analyses
+# (snippets/versions-counts), 1 thread, no cache. TAINT: the taint analysis is on or off.
+
+on:
+  push:
+    paths:
+      - .github/workflows/versions-counts-bisect.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NAME: drupal
+  THREADS: 1
+  MASTER: 35fbd67ccfa9dcc634493673b0c24a5d684c57fe
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["a269933bc8bcd14d304a23c7ecb4a32efe8989c5", "57b980e3d9fa2266bc0848db1c6543a13a1c8b0c", "3d82fcd1d8d7215312129b7b1af2341bc526bd24", "81829f7049ab321739be6f30d5537a0a2d0fd16b", "d131f535a8fa3549dc35874e74927a811d5e755f", "2453f7b13d9349f809ff8b27b8023ea18909e17d", "8b7558278b9e39adc71697bbcbbaf4e1f1ba6812", "051dfe351098bfb2f8cf72a4e573bf0be7ba9ac8", "c614210265e92f8dba7c3baf03d2ee7a651636db", "990579631cd6db6d44719d070b6b5b94075699bd", "9de62aff2532ec5a2123c16853a1386014e5b8ac", "0582aa47516903e738666458ed71373227887734", "9fb43745fe43c874e4d37829f1e1339caaf617ad", "3c0eb7f36cb72ea4a86b621e3554a59ba518c2ce", "3ff130587344a9e95c20805f54b949c77bdba40a", "b2675e110eb19858eeb8b10c18d46c1567a40070", "dbd57e361e7f93a6d18321e441b37f69993b8214", "c23caa4bec7443840f772cf3169e759b21b55103", "332ebb799a1d24916dda0aa7e49286748abd827c", "39cd7ff8e54cb33eca84f81d073ebf0598bc2a7b"]
+        taint: ["true"]
+    env:
+      VERSIONS: ${{ matrix.version }}
+      TAINT: ${{ matrix.taint }}
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in $VERSIONS master; do
+            ref=refs/tags/$side; version=$side
+            if [ "$side" = master ]; then ref=$MASTER; version=dev-master; else ref=$side; version=dev-master; fi
+            mkdir -p "$side/psalm"
+            git -C "$side/psalm" init -q
+            git -C "$side/psalm" fetch -q --depth 1 https://github.com/vimeo/psalm "$ref"
+            git -C "$side/psalm" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=$version composer install --working-dir="$side/psalm" --no-dev --no-scripts --no-interaction --no-progress
+          done
+          php tools/snippets/versions-counts/patch.php "$VERSIONS/psalm"
+          yq -o=json master/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project out
+          git -C project init -q
+          git -C project fetch -q --depth 1 "$(get repo)" "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php master/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's/findUnusedCode=/runTaintAnalysis="'"$TAINT"'" findUnusedCode=/' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -m
+
+      - name: Analyse
+        run: |
+          export PSALM_ALLOW_XDEBUG=1 # no restart
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          one() { # <side> <round>
+            local rc=0
+            (cd project && COUNTS_OUT="$PWD/../out/counts.json" /usr/bin/time -f '%e %U %S %M' -o "../out/$1-$2.time" php "${flags[@]}" \
+              -d auto_prepend_file="$PWD/../tools/snippets/versions-counts/prepend.php" "../$1/psalm/psalm" \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$THREADS" \
+              --output-format=console --monochrome --memory-limit=14G) > "out/$1-$2.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT threads=$THREADS $1 round=$2 exit=$rc $(tail -n 1 "out/$1-$2.time" \
+              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log")"
+            if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then tail -n 30 "out/$1-$2.log"; fi # 2: issues found
+          }
+          one "$VERSIONS" 1
+          echo "COUNTS $VERSIONS taint=$TAINT $(jq -c .totals out/counts.json)"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: versions-counts-${{ strategy.job-index }}-${{ matrix.version }}-taint-${{ matrix.taint }}
+          path: out/counts.json
+          retention-days: 30
