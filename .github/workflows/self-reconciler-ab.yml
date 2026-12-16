@@ -1,0 +1,90 @@
+name: A/B Reconciler.php in the self-analysis, and drupal
+
+# base: master, cnf: simplifyCNF() skips the clauses nothing can oppose, split: reconcileKeyedTypes() split in two.
+# self: Psalm's config (taint on) on src/Psalm/Type/Reconciler.php, each side analysing its own copy.
+# drupal: perf corpus entry, base and cnf. Single-threaded, no cache, alternating order.
+
+on:
+  push:
+    paths:
+      - .github/workflows/self-reconciler-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE: d9266bea2d9838a1f6c30b736ff0eb285af5096a
+  CNF: e8c6defdef0970be7bd184f2d38916920fc679e5
+  SPLIT: 693ff1ed04a0e6a30909eb22108e92b5621538e9
+  COMPOSER_ROOT_VERSION: dev-master
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  self:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps: &setup
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: "${{ env.BASE }}", path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: "${{ env.CNF }}", path: cnf, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: "${{ env.SPLIT }}", path: split, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - run: |
+          for s in base cnf split; do composer install --working-dir=$s --no-interaction --no-progress -q; done
+          mkdir out
+      - name: Self
+        if: github.job == 'self'
+        run: |
+          for r in 1 2 3 4 5 6; do
+            order="base cnf split"; [ $((r % 2)) = 0 ] && order="split cnf base"
+            for s in $order; do
+              (cd $s && /usr/bin/time -f "$s $r %U %S %e %M" -a -o ../out/times.txt ./psalm --no-cache --no-progress --threads=1 \
+                --output-format=compact --debug-performance=../out/$s-$r.json src/Psalm/Type/Reconciler.php > ../out/$s-$r.log 2>&1) || true
+              echo "$s $r $(jq '[.files[] | select(.op == "analysis") | .cpu_us] | add / 1000 | round' out/$s-$r.json)" | tee -a out/analysis.txt
+            done
+          done
+          awk '{c[$1]+=$3; n[$1]++} END {for (s in c) printf "%s analysis mean %.0f ms\n", s, c[s]/n[s]}' out/analysis.txt
+          awk '{c[$1]+=$3+$4; n[$1]++} END {for (s in c) printf "%s whole run mean %.2f s CPU\n", s, c[s]/n[s]}' out/times.txt
+          for s in base cnf split; do echo "== $s"; grep -v 'Checks took' out/$s-1.log | tail -n 25; done
+      - name: Drupal
+        if: github.job == 'drupal'
+        run: |
+          yq -o=json base/bin/perf/corpus.yml > corpus.json
+          repo="$(jq -r '.projects.drupal.repo' corpus.json)" ref="$(jq -r '.projects.drupal.ref' corpus.json)" tag="$(jq -r '.projects.drupal.tag' corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q)
+          php base/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins > project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          mapfile -t flags < php-flags.txt
+          i=0
+          for s in base cnf cnf base base cnf cnf base; do
+            i=$((i + 1))
+            (cd project && /usr/bin/time -f "$s $i %U %S %e %M" -a -o ../out/times.txt php -d memory_limit=-1 "${flags[@]}" ../$s/psalm --root="$PWD" \
+              -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --report=../out/$s-$i.report.json \
+              --memory-limit=12G > ../out/$s-$i.log 2>&1 < /dev/null) || true
+            tail -n 1 out/times.txt
+          done
+          awk '{c[$1]+=$3+$4; m[$1]+=$6; n[$1]++} END {for (s in c) printf "%s mean %.2f s CPU, %.0f MB RSS\n", s, c[s]/n[s], m[s]/n[s]/1024}' out/times.txt
+          norm() { jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' "$1"; }
+          jq length out/base-1.report.json
+          cmp <(norm out/base-1.report.json) <(norm out/cnf-2.report.json) && echo "same issues"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "reconciler-ab-${{ github.job }}", path: out, retention-days: 14}
+  drupal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps: *setup
