@@ -1,0 +1,123 @@
+name: Duration of every 7.x release of Psalm, drupal
+
+# Each job runs 7.0.0 and 5 consecutive releases in turn on the same machine, 1 thread, taint analysis on, no cache. The
+# last release of a job is the first one of the next. prepend.php gives the stages.
+
+on:
+  push:
+    paths:
+      - .github/workflows/versions-steps.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NAME: drupal
+  THREADS: 1
+  MASTER: 35fbd67ccfa9dcc634493673b0c24a5d684c57fe
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        versions:
+          - "7.0.5 7.1.0 7.2.1 7.3.0 7.3.1"
+          - "7.3.1 7.4.0 7.5.0 7.6.0 7.7.0"
+          - "7.7.0 7.9.0 7.10.0 7.11.0 7.12.0"
+          - "7.12.0 7.14.0 7.16.0 7.17.0 7.18.0"
+          - "7.18.0 7.19.0 7.20.0 7.22.0 7.23.0"
+          - "7.23.0 7.25.0 7.26.0 7.28.0 7.29.0"
+          - "7.29.0 7.30.0 7.31.0 7.32.0 7.34.0"
+          - "7.34.0 7.37.0 7.38.0 7.39.0 7.40.0"
+    env:
+      VERSIONS: 7.0.0 ${{ matrix.versions }}
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in $VERSIONS master; do
+            ref=refs/tags/$side; version=$side
+            if [ "$side" = master ]; then ref=$MASTER; version=dev-master; fi
+            mkdir -p "$side/psalm"
+            git -C "$side/psalm" init -q
+            git -C "$side/psalm" fetch -q --depth 1 https://github.com/vimeo/psalm "$ref"
+            git -C "$side/psalm" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=$version composer install --working-dir="$side/psalm" --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json master/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project out
+          git -C project init -q
+          git -C project fetch -q --depth 1 "$(get repo)" "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php master/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's/findUnusedCode=/runTaintAnalysis="true" findUnusedCode=/' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -m
+
+      - name: Analyse
+        run: |
+          export PSALM_ALLOW_XDEBUG=1 # no restart
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          one() { # <side> <round>
+            local rc=0
+            (cd project && TIMELINE_HEAP="$PWD/../out/$1-$2.heap" /usr/bin/time -f '%e %U %S %M' -o "../out/$1-$2.time" php "${flags[@]}" \
+              -d auto_prepend_file="$PWD/../tools/snippets/memory-timeline/prepend.php" "../$1/psalm/psalm" \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$THREADS" \
+              --output-format=console --monochrome --memory-limit=14G) > "out/$1-$2.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT threads=$THREADS $1 round=$2 exit=$rc $(tail -n 1 "out/$1-$2.time" \
+              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log")"
+            if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then tail -n 30 "out/$1-$2.log"; fi # 2: issues found
+            # time between the first samples of successive stages
+            awk -v v="$1" -v r="$2" '$1 == "#" { p = $2; s = "bootstrap"; next }
+              { t[s] += $1 - p; p = $1; s = $4 }
+              END { printf "STAGES %s round=%s", v, r; for (k in t) printf " %s=%.1f", k, t[k]; print "" }' "out/$1-$2.heap"
+          }
+          # the first run of a machine reads the files from the disk: not counted
+          one 7.0.0 0
+          read -r -a order <<< "$VERSIONS"
+          for round in 1 2 3 4; do
+            for side in "${order[@]}"; do one "$side" "$round"; done
+            # next round: start two versions later
+            order=("${order[@]:2}" "${order[@]:0:2}")
+            if [ "$round" = 2 ]; then order=("${order[5]}" "${order[4]}" "${order[3]}" "${order[2]}" "${order[1]}" "${order[0]}"); fi
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: versions-steps-${{ strategy.job-index }}
+          path: out/*.heap
+          retention-days: 30
