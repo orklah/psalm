@@ -2849,7 +2849,6 @@ final class TaintFlowResolution
             && $predecessor !== -1
             && $new_added !== $added
             && $this->open_assignments[$open_assignments][1][self::ARRAY_FAMILY] === self::FORGOTTEN
-            && !isset($this->merging_states[$state])
         ) {
             if ($caller !== -1) {
                 $link = $this->getLink($caller, $link);
@@ -5556,6 +5555,7 @@ final class TaintFlowResolution
         }
 
         $origins = [$origin => []];
+        $merged_predecessors = [];
         // [the states and the taint followed at each, the reaches to them]
         $queue = [[$shared, []]];
 
@@ -5565,6 +5565,7 @@ final class TaintFlowResolution
             foreach ($queue as [$states, $reaches]) {
                 foreach ($states as [$shared_state, $shared_taint]) {
                     $count = count($this->shared_reaches[$shared_state]);
+                    $is_merged = isset($this->merging_states[$shared_state]);
 
                     for ($i = 0; $i < $count; $i += self::SHARED_REACH_SIZE) {
                         if (($this->shared_reaches[$shared_state][$i + 4] & $shared_taint) === 0) {
@@ -5572,6 +5573,14 @@ final class TaintFlowResolution
                         }
 
                         [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($shared_state, $i);
+
+                        if ($is_merged) {
+                            if (isset($merged_predecessors[$predecessor][$link])) {
+                                continue;
+                            }
+
+                            $merged_predecessors[$predecessor][$link] = true;
+                        }
 
                         [$origin, $shared] = $this->findSharedStates(
                             $predecessor,
@@ -5588,6 +5597,7 @@ final class TaintFlowResolution
                             ),
                             $sequence,
                             $seen,
+                            $is_merged,
                         );
 
                         $next_reaches = $reaches + [$shared_state => $i];
@@ -5614,21 +5624,27 @@ final class TaintFlowResolution
      * $shared_reaches on the way with the taint followed there, and whether the flow shares states. Stops, without
      * origin, at one of the states of $seen, where those on the way are added.
      *
-     * Past the start of a convergence, the flows entering it go on as one.
+     * Past the start of a convergence (and from $state on, with $is_merged), the flows entering it go on as one.
      *
      * @param array<int, true> $seen
      * @param-out array<int, true> $seen
      * @return array{?string, list<array{int, int}>, bool}
      * @psalm-external-mutation-free
      */
-    private function findSharedStates(int $state, int $link, int $taint, int $which, int $before, array &$seen): array
-    {
+    private function findSharedStates(
+        int $state,
+        int $link,
+        int $taint,
+        int $which,
+        int $before,
+        array &$seen,
+        bool $is_merged = false,
+    ): array {
         $calls = $this->pushCalls(0, $link);
         $context = ($this->state_keys[$state] >> 32) - 1;
         $jumped = [];
         $shared = [];
         $is_shared = false;
-        $is_merged = false;
 
         while (true) {
             $state_context = ($this->state_keys[$state] >> 32) - 1;
@@ -5643,9 +5659,9 @@ final class TaintFlowResolution
                     return [null, $shared, true];
                 }
 
-                if (isset($this->merging_states[$state]) || $which !== self::TRACE_ADDED) {
-                    $is_merged = true;
-                } elseif (isset($this->shared_reaches[$state])) {
+                $is_merged = isset($this->merging_states[$state]) || $which !== self::TRACE_ADDED;
+
+                if (isset($this->shared_reaches[$state]) && $which === self::TRACE_ADDED) {
                     $seen[$state] = true;
                     $shared[] = [$state, $taint];
                 }
