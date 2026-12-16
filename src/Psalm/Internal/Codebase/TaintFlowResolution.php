@@ -586,6 +586,13 @@ final class TaintFlowResolution
     private array $shared_reaches = [];
 
     /**
+     * State outside of any context => what findSharedState() finds from it for the taint reportSharedFlows() follows
+     *
+     * @var array<int, int|string|null>
+     */
+    private array $found_shared_states = [];
+
+    /**
      * The clock of the resolution: it ticks whenever a state is reached, and whenever an entry gets its first caller
      * or a caller giving it a taint first, which is all a trace's walk back reads that changes during the walk. A
      * flow is reported once the walk is done, as it was when it reached its sink (see reportFlows()).
@@ -5495,31 +5502,41 @@ final class TaintFlowResolution
             return;
         }
 
-        // taint => state of $shared_reaches => the flows whose walk back gets there first
-        $starts = [];
+        $taints = 0;
 
-        foreach ($this->flows as $flow => [, $state, $link, $taints]) {
-            for ($taint = 1; $taints !== 0; $taint <<= 1) {
-                if (($taints & $taint) === 0) {
+        foreach ($this->flows as [, , , $flow_taints]) {
+            $taints |= $flow_taints;
+        }
+
+        // flow => origin => taint => the reaches of $shared_reaches the trace goes through
+        $shared_flows = [];
+
+        for ($taint = 1; $taints !== 0; $taint <<= 1) {
+            if (($taints & $taint) === 0) {
+                continue;
+            }
+
+            $taints &= ~$taint;
+            $this->found_shared_states = [];
+
+            // state of $shared_reaches => the flows whose walk back gets there first
+            $flows = [];
+
+            foreach ($this->flows as $flow => [, $state, $link, $flow_taints]) {
+                if (($flow_taints & $taint) === 0) {
                     continue;
                 }
 
-                $taints &= ~$taint;
                 $which = $this->findReach($state, $taint, self::TRACE_ADDED, PHP_INT_MAX) !== self::NO_REACH
                     ? self::TRACE_ADDED
                     : self::TRACE_KEPT;
                 $shared_state = $this->findSharedState($state, $link, $taint, $which, PHP_INT_MAX, true);
 
                 if (is_int($shared_state)) {
-                    $starts[$taint][$shared_state][] = $flow;
+                    $flows[$shared_state][] = $flow;
                 }
             }
-        }
 
-        // flow => origin => taint => the reaches of $shared_reaches the trace goes through
-        $shared_flows = [];
-
-        foreach ($starts as $taint => $flows) {
             [$origins, $next_states] = $this->buildSharedGraph(array_keys($flows), $taint);
 
             foreach ($origins as $origin => $queue) {
@@ -5569,6 +5586,7 @@ final class TaintFlowResolution
             }
         }
 
+        $this->found_shared_states = [];
         ksort($shared_flows);
 
         foreach ($shared_flows as $flow => $origins) {
@@ -5672,10 +5690,25 @@ final class TaintFlowResolution
         $context = ($this->state_keys[$state] >> 32) - 1;
         $followed_taint = $taint;
         $jumped = [];
+        $walked = [];
 
         while (true) {
             if ($from_state && isset($this->shared_reaches[$state]) && $which === self::TRACE_ADDED) {
-                return $followed_taint === $taint ? $state : null;
+                return $this->keepSharedState($walked, $followed_taint === $taint ? $state : null);
+            }
+
+            if ($from_state
+                && $calls === 0
+                && $which === self::TRACE_ADDED
+                && $followed_taint === $taint
+                && $this->state_keys[$state] >> 32 === 0
+            ) {
+                // nothing the walk did before counts from here on: the state adds each taint through one reach
+                if (array_key_exists($state, $this->found_shared_states)) {
+                    return $this->keepSharedState($walked, $this->found_shared_states[$state]);
+                }
+
+                $walked[] = $state;
             }
 
             $from_state = true;
@@ -5692,7 +5725,7 @@ final class TaintFlowResolution
                 $before = PHP_INT_MAX;
 
                 if (isset($jumped[$state])) {
-                    return null;
+                    return $this->keepSharedState($walked, null);
                 }
 
                 $jumped[$state] = true;
@@ -5710,7 +5743,7 @@ final class TaintFlowResolution
             );
 
             if ($predecessor === -1) {
-                return $this->state_nodes[$state];
+                return $this->keepSharedState($walked, $this->state_nodes[$state]);
             }
 
             $which = $this->getTracedAfterStep(
@@ -5726,6 +5759,21 @@ final class TaintFlowResolution
             $state = $predecessor;
             $before = $sequence;
         }
+    }
+
+    /**
+     * Keeps what findSharedState() found for the states $walked it went through
+     *
+     * @param list<int> $walked
+     * @psalm-external-mutation-free
+     */
+    private function keepSharedState(array $walked, int|string|null $found): int|string|null
+    {
+        foreach ($walked as $state) {
+            $this->found_shared_states[$state] = $found;
+        }
+
+        return $found;
     }
 
     /**
