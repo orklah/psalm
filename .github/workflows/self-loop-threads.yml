@@ -1,0 +1,70 @@
+name: Self-analysis, loop passes and thread counts
+
+on:
+  push:
+    paths:
+      - .github/workflows/self-loop-threads.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: master
+  COMPOSER_ROOT_VERSION: dev-master
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [loops, threads]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: "${{ env.PSALM_REF }}", path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+          ini-values: opcache.enable_cli=1, opcache.jit=off, memory_limit=-1
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-interaction --no-progress
+          git -C psalm rev-parse HEAD; lscpu | grep -E "^CPU\(s\)|Model name|Thread|Core"; free -g
+          mkdir out
+      - name: Loop passes
+        if: matrix.kind == 'loops'
+        run: |
+          php harness/snippets/self-loop-probe-patch.php psalm
+          cd psalm
+          R=src/Psalm/Type/Reconciler.php
+          LOOP_PROBE_OUT=../out/passes-file.tsv ./psalm --no-cache --no-progress --threads=1 --output-format=compact $R > ../out/probe.log 2>&1 || true
+          for i in 1 2 3; do for v in df nodf; do
+            [ $v = nodf ] && export LOOP_NO_DF=1 || unset LOOP_NO_DF
+            ./psalm --no-cache --no-progress --threads=1 --output-format=compact --debug-performance=../out/file-$v-$i.json $R > ../out/file-$v-$i.log 2>&1 || true
+          done; done
+          for i in 1 2; do for v in df nodf; do
+            [ $v = nodf ] && export LOOP_NO_DF=1 || unset LOOP_NO_DF
+            /usr/bin/time -f "$v $i wall=%e user=%U sys=%S" -a -o ../out/full.txt ./psalm --no-cache --output-format=compact --report=../out/full-$v-$i.json > ../out/full-$v-$i.log 2>&1 || true
+          done; done
+          cat ../out/full.txt; grep -h "took" ../out/full-*.log
+      - name: Threads
+        if: matrix.kind == 'threads'
+        run: |
+          cd psalm
+          for i in 1 2; do for t in 2 3 4 6 8; do
+            /usr/bin/time -f "threads=$t round=$i wall=%e user=%U sys=%S" -a -o ../out/threads.txt ./psalm --no-cache --output-format=compact --threads=$t > ../out/threads-$t-$i.log 2>&1 || true
+            echo "threads=$t round=$i"; grep -aE "took|taking over|Checks" ../out/threads-$t-$i.log | sed 's/░//g'
+          done; done
+          cat ../out/threads.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "self-${{ matrix.kind }}", path: out, retention-days: 14}
