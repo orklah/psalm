@@ -476,261 +476,39 @@ class Reconciler
                 && !array_intersect(self::breakUpPathIntoParts($key), ['->', '::$']);
 
             foreach (self::orderExclusionOfEmptyStringFirst($new_type_parts) as $offset => $new_type_part_parts) {
-                $orred_type = null;
-                $may_stay_unset = false;
                 $report_location = $code_location
                     && isset($referenced_var_ids[$key])
                     && isset($active_new_types[$key][$offset])
                     && !Context::isSymbolCheckVarId($key)
                     ? $code_location
                     : null;
-                // of several alternatives, one that cannot be the value is only a problem when none can
-                $record_alternatives = $report_location !== null && count($new_type_part_parts) > 1;
-                $recorded_issues = [];
-                $any_alternative_possible = false;
-                // the alternatives of the clause are ORed: it can't hold only when none of them can
-                $all_alternatives_empty = true;
-                $any_alternative_failed = false;
-
-                // of several alternatives, the nested assertions each one holds are joined, not applied in turn
-                $types_before_alternatives = $existing_types;
-                $nested_alternatives = [];
-                $has_unnested_alternative = false;
-
-                foreach ($new_type_part_parts as $new_type_part_part) {
-                    if ($new_type_part_part instanceof NestedAssertions
-                        || $new_type_part_part instanceof NotNestedAssertions
-                    ) {
-                        $data = $new_type_part_part->assertions;
-
-                        // the polarity is in the assertion (a negated formula holds NotNestedAssertions for the
-                        // NestedAssertions of the condition); $negated only words the issues
-                        $nested_negated = $new_type_part_part instanceof NotNestedAssertions;
-
-                        if ($nested_negated) {
-                            $data = self::negateNestedAssertions($data);
-                        }
-
-                        if ($code_location) {
-                            // they are checked against the types before the condition, which the other assertions,
-                            // reconciled first, may have narrowed from a later operand
-                            $ignored_changed_var_ids = $changed_var_ids;
-
-                            self::reconcileKeyedTypes(
-                                $data,
-                                $data,
-                                $types_before_reconciling,
-                                $existing_references,
-                                $ignored_changed_var_ids,
-                                $referenced_var_ids,
-                                $statements_analyzer,
-                                $template_type_map,
-                                $inside_loop,
-                                $code_location,
-                                $negated,
-                            );
-                        }
-
-                        [$nested_types, $_] = self::reconcileKeyedTypes(
-                            $data,
-                            $data,
-                            $types_before_alternatives,
-                            $existing_references,
-                            $changed_var_ids,
-                            $referenced_var_ids,
-                            $statements_analyzer,
-                            $template_type_map,
-                            $inside_loop,
-                            null,
-                            $negated,
-                        );
-
-                        if (count($new_type_part_parts) === 1) {
-                            $existing_types = $nested_types;
-                        } else {
-                            $nested_alternatives[] = $nested_types;
-                        }
-
-                        $new_type_part_part = $nested_negated ? new Falsy() : new Truthy();
-                    } else {
-                        $has_unnested_alternative = true;
-                    }
-
-                    // the isset of an offset that the keyed array has, and that isn't null, is always true (and its
-                    // negation never is)
-                    if ($offsets_are_set
-                        && $report_location
-                        && ($new_type_part_part instanceof IsIsset
-                            || ($new_type_part_part instanceof IsNotIsset && !$negated))
-                        && $result_type
-                        && !$is_equality
-                        && !$inside_loop
-                        && !$result_type->possibly_undefined
-                        && !$result_type->isNullable()
-                        && !$result_type->hasMixed()
-                    ) {
-                        self::triggerIssueForImpossible(
-                            $result_type,
-                            $result_type->getId(),
-                            $key,
-                            $new_type_part_part,
-                            $new_type_part_part instanceof IsIsset,
-                            $negated,
-                            $report_location,
-                            $suppressed_issues,
-                        );
-                    }
-
-                    $asserts_absent_offset = $array_without_offset !== null
-                        && count($new_type_part_parts) === 1
-                        && $new_type_part_part instanceof ArrayKeyExists;
-                    $offset_cannot_exist = $offset_cannot_exist || $asserts_absent_offset;
-
-                    // what array_key_exists() refers to is the array
-                    if ($array_without_offset !== null
-                        && $code_location
-                        && isset($referenced_var_ids[implode('', $array_key_parts)])
-                        && isset($active_new_types[$key][$offset])
-                        && count($new_type_part_parts) === 1
-                        && ($asserts_absent_offset
-                            || ($new_type_part_part instanceof ArrayKeyDoesNotExist && !$negated))
-                    ) {
-                        self::triggerIssueForAbsentOffset(
-                            $array_without_offset,
-                            implode('', $array_key_parts),
-                            $key,
-                            $new_type_part_part instanceof ArrayKeyDoesNotExist,
-                            $negated,
-                            $code_location,
-                            $suppressed_issues,
-                        );
-                    }
-
-                    if ($record_alternatives) {
-                        IssueBuffer::startRecording();
-                    }
-
-                    $failed_alternative = self::RECONCILIATION_OK;
-
-                    $result_type_candidate = ($not_set_reads_through_magic_getter
-                            && $result_type
-                            && $new_type_part_part instanceof IsNotIsset)
-                        || ($keeps_loop_placeholder
-                            && $result_type
-                            && !$new_type_part_part->isNegation()
-                            && $new_type_part_part->getAtomicType() !== null
-                            && $result_type->isSingleAtomic()
-                            && ($placeholder = $result_type->getSingleAtomic()) instanceof TMixed
-                            && $placeholder->from_loop_isset)
-                        ? $result_type
-                        : AssertionReconciler::reconcile(
-                            $new_type_part_part,
-                            $result_type,
-                            $key,
-                            $statements_analyzer,
-                            $inside_loop,
-                            $template_type_map,
-                            $report_location,
-                            $suppressed_issues,
-                            $failed_alternative,
-                            $negated,
-                        );
-
-                    $all_alternatives_empty = $all_alternatives_empty
-                        && $failed_alternative === self::RECONCILIATION_EMPTY;
-                    $any_alternative_failed = $any_alternative_failed
-                        || $failed_alternative !== self::RECONCILIATION_OK;
-
-                    if ($record_alternatives) {
-                        $alternative_issues = IssueBuffer::clearRecordingLevel();
-                        IssueBuffer::stopRecording();
-
-                        $recorded_issues[] = $alternative_issues;
-
-                        $is_impossible = false;
-
-                        foreach ($alternative_issues as $alternative_issue) {
-                            if ($alternative_issue instanceof TypeDoesNotContainType
-                                || $alternative_issue instanceof TypeDoesNotContainNull
-                                || $alternative_issue instanceof DocblockTypeContradiction
-                            ) {
-                                $is_impossible = true;
-                            }
-                        }
-
-                        $any_alternative_possible = $any_alternative_possible || !$is_impossible;
-                    }
-
-                    if ($result_type_candidate->isUnionEmpty()) {
-                        $result_type_candidate = $result_type_candidate->getBuilder()->addType(new TNever)->freeze();
-                    }
-
-                    // one of several alternatives is the property not being set: it has no value there, and the
-                    // other alternatives don't make it set
-                    if ($new_type_part_part instanceof IsNotIsset
-                        && count($new_type_part_parts) > 1
-                        && $result_type?->possibly_undefined
-                        && $result_type_candidate->isNever()
-                        && str_contains($key, '->')
-                    ) {
-                        $may_stay_unset = true;
-                    }
-
-                    $orred_type = Type::combineUnionTypes(
-                        $result_type_candidate,
-                        $orred_type,
-                        $codebase,
-                    );
-                }
-
-                $clause_reconciliation = $all_alternatives_empty
-                    ? self::RECONCILIATION_EMPTY
-                    : ($any_alternative_failed ? self::RECONCILIATION_REDUNDANT : self::RECONCILIATION_OK);
-
-                if ($nested_alternatives && !$has_unnested_alternative) {
-                    $existing_types = self::joinNestedAlternatives(
-                        $nested_alternatives,
-                        $types_before_alternatives,
-                        $existing_types,
-                        $key,
-                        $codebase,
-                    );
-                }
-
-                if ($record_alternatives) {
-                    // when one alternative can be the value, what the others say about being impossible is dropped
-                    $reported_alternatives = $any_alternative_possible
-                        ? $recorded_issues
-                        : array_slice($recorded_issues, 0, 1);
-
-                    foreach ($reported_alternatives as $alternative_issues) {
-                        foreach ($alternative_issues as $alternative_issue) {
-                            if ($any_alternative_possible
-                                && ($alternative_issue instanceof TypeDoesNotContainType
-                                    || $alternative_issue instanceof TypeDoesNotContainNull
-                                    || $alternative_issue instanceof DocblockTypeContradiction)
-                            ) {
-                                continue;
-                            }
-
-                            IssueBuffer::bubbleUp($alternative_issue);
-                        }
-                    }
-
-                    if ($any_alternative_possible) {
-                        $clause_reconciliation = self::RECONCILIATION_OK;
-                    }
-                }
-
-                // the clauses of the key are ANDed: one that can't hold makes the type impossible whatever the others
-                // say, and one that is redundant is only overridden by one that can't hold
-                if ($clause_reconciliation === self::RECONCILIATION_EMPTY
-                    || $failed_reconciliation === self::RECONCILIATION_OK
-                ) {
-                    $failed_reconciliation = $clause_reconciliation;
-                }
-
-                $result_type = $may_stay_unset && $orred_type ? $orred_type->setPossiblyUndefined(true) : $orred_type;
+                $result_type = self::reconcileClause(
+                    $new_type_part_parts,
+                    $result_type,
+                    $key,
+                    $existing_types,
+                    $types_before_reconciling,
+                    $existing_references,
+                    $changed_var_ids,
+                    $referenced_var_ids,
+                    $statements_analyzer,
+                    $template_type_map,
+                    $inside_loop,
+                    $code_location,
+                    $report_location,
+                    $negated,
+                    isset($active_new_types[$key][$offset]),
+                    $offsets_are_set,
+                    $is_equality,
+                    $not_set_reads_through_magic_getter,
+                    $keeps_loop_placeholder,
+                    $array_without_offset,
+                    $array_key_parts,
+                    $offset_cannot_exist,
+                    $failed_reconciliation,
+                    $suppressed_issues,
+                    $codebase,
+                );
             }
 
             if (!$result_type) {
@@ -1156,6 +934,297 @@ class Reconciler
         }
 
         return [$existing_types, $existing_references];
+    }
+
+    /**
+     * @param non-empty-list<Assertion> $new_type_part_parts
+     * @param array<string, Union> $existing_types
+     * @param array<string, Union> $types_before_reconciling
+     * @param array<string, string> $existing_references
+     * @param array<string, bool> $changed_var_ids
+     * @param array<string, bool> $referenced_var_ids
+     * @param array<string, array<string, Union>> $template_type_map
+     * @param list<string> $array_key_parts
+     * @param self::RECONCILIATION_* $failed_reconciliation
+     * @param array<string> $suppressed_issues
+     * @psalm-suppress ComplexMethod
+     */
+    private static function reconcileClause(
+        array $new_type_part_parts,
+        ?Union $result_type,
+        string $key,
+        array &$existing_types,
+        array $types_before_reconciling,
+        array $existing_references,
+        array &$changed_var_ids,
+        array $referenced_var_ids,
+        StatementsAnalyzer $statements_analyzer,
+        array $template_type_map,
+        bool $inside_loop,
+        ?CodeLocation $code_location,
+        ?CodeLocation $report_location,
+        bool $negated,
+        bool $is_active,
+        bool $offsets_are_set,
+        bool $is_equality,
+        bool $not_set_reads_through_magic_getter,
+        bool $keeps_loop_placeholder,
+        ?Union $array_without_offset,
+        array $array_key_parts,
+        bool &$offset_cannot_exist,
+        int &$failed_reconciliation,
+        array $suppressed_issues,
+        Codebase $codebase,
+    ): ?Union {
+        $orred_type = null;
+        $may_stay_unset = false;
+        // of several alternatives, one that cannot be the value is only a problem when none can
+        $record_alternatives = $report_location !== null && count($new_type_part_parts) > 1;
+        $recorded_issues = [];
+        $any_alternative_possible = false;
+        // the alternatives of the clause are ORed: it can't hold only when none of them can
+        $all_alternatives_empty = true;
+        $any_alternative_failed = false;
+
+        // of several alternatives, the nested assertions each one holds are joined, not applied in turn
+        $types_before_alternatives = $existing_types;
+        $nested_alternatives = [];
+        $has_unnested_alternative = false;
+
+        foreach ($new_type_part_parts as $new_type_part_part) {
+            if ($new_type_part_part instanceof NestedAssertions
+                || $new_type_part_part instanceof NotNestedAssertions
+            ) {
+                $data = $new_type_part_part->assertions;
+
+                // the polarity is in the assertion (a negated formula holds NotNestedAssertions for the
+                // NestedAssertions of the condition); $negated only words the issues
+                $nested_negated = $new_type_part_part instanceof NotNestedAssertions;
+
+                if ($nested_negated) {
+                    $data = self::negateNestedAssertions($data);
+                }
+
+                if ($code_location) {
+                    // they are checked against the types before the condition, which the other assertions,
+                    // reconciled first, may have narrowed from a later operand
+                    $ignored_changed_var_ids = $changed_var_ids;
+
+                    self::reconcileKeyedTypes(
+                        $data,
+                        $data,
+                        $types_before_reconciling,
+                        $existing_references,
+                        $ignored_changed_var_ids,
+                        $referenced_var_ids,
+                        $statements_analyzer,
+                        $template_type_map,
+                        $inside_loop,
+                        $code_location,
+                        $negated,
+                    );
+                }
+
+                [$nested_types, $_] = self::reconcileKeyedTypes(
+                    $data,
+                    $data,
+                    $types_before_alternatives,
+                    $existing_references,
+                    $changed_var_ids,
+                    $referenced_var_ids,
+                    $statements_analyzer,
+                    $template_type_map,
+                    $inside_loop,
+                    null,
+                    $negated,
+                );
+
+                if (count($new_type_part_parts) === 1) {
+                    $existing_types = $nested_types;
+                } else {
+                    $nested_alternatives[] = $nested_types;
+                }
+
+                $new_type_part_part = $nested_negated ? new Falsy() : new Truthy();
+            } else {
+                $has_unnested_alternative = true;
+            }
+
+            // the isset of an offset that the keyed array has, and that isn't null, is always true (and its
+            // negation never is)
+            if ($offsets_are_set
+                && $report_location
+                && ($new_type_part_part instanceof IsIsset
+                    || ($new_type_part_part instanceof IsNotIsset && !$negated))
+                && $result_type
+                && !$is_equality
+                && !$inside_loop
+                && !$result_type->possibly_undefined
+                && !$result_type->isNullable()
+                && !$result_type->hasMixed()
+            ) {
+                self::triggerIssueForImpossible(
+                    $result_type,
+                    $result_type->getId(),
+                    $key,
+                    $new_type_part_part,
+                    $new_type_part_part instanceof IsIsset,
+                    $negated,
+                    $report_location,
+                    $suppressed_issues,
+                );
+            }
+
+            $asserts_absent_offset = $array_without_offset !== null
+                && count($new_type_part_parts) === 1
+                && $new_type_part_part instanceof ArrayKeyExists;
+            $offset_cannot_exist = $offset_cannot_exist || $asserts_absent_offset;
+
+            // what array_key_exists() refers to is the array
+            if ($array_without_offset !== null
+                && $code_location
+                && isset($referenced_var_ids[implode('', $array_key_parts)])
+                && $is_active
+                && count($new_type_part_parts) === 1
+                && ($asserts_absent_offset
+                    || ($new_type_part_part instanceof ArrayKeyDoesNotExist && !$negated))
+            ) {
+                self::triggerIssueForAbsentOffset(
+                    $array_without_offset,
+                    implode('', $array_key_parts),
+                    $key,
+                    $new_type_part_part instanceof ArrayKeyDoesNotExist,
+                    $negated,
+                    $code_location,
+                    $suppressed_issues,
+                );
+            }
+
+            if ($record_alternatives) {
+                IssueBuffer::startRecording();
+            }
+
+            $failed_alternative = self::RECONCILIATION_OK;
+
+            $result_type_candidate = ($not_set_reads_through_magic_getter
+                    && $result_type
+                    && $new_type_part_part instanceof IsNotIsset)
+                || ($keeps_loop_placeholder
+                    && $result_type
+                    && !$new_type_part_part->isNegation()
+                    && $new_type_part_part->getAtomicType() !== null
+                    && $result_type->isSingleAtomic()
+                    && ($placeholder = $result_type->getSingleAtomic()) instanceof TMixed
+                    && $placeholder->from_loop_isset)
+                ? $result_type
+                : AssertionReconciler::reconcile(
+                    $new_type_part_part,
+                    $result_type,
+                    $key,
+                    $statements_analyzer,
+                    $inside_loop,
+                    $template_type_map,
+                    $report_location,
+                    $suppressed_issues,
+                    $failed_alternative,
+                    $negated,
+                );
+
+            $all_alternatives_empty = $all_alternatives_empty
+                && $failed_alternative === self::RECONCILIATION_EMPTY;
+            $any_alternative_failed = $any_alternative_failed
+                || $failed_alternative !== self::RECONCILIATION_OK;
+
+            if ($record_alternatives) {
+                $alternative_issues = IssueBuffer::clearRecordingLevel();
+                IssueBuffer::stopRecording();
+
+                $recorded_issues[] = $alternative_issues;
+
+                $is_impossible = false;
+
+                foreach ($alternative_issues as $alternative_issue) {
+                    if ($alternative_issue instanceof TypeDoesNotContainType
+                        || $alternative_issue instanceof TypeDoesNotContainNull
+                        || $alternative_issue instanceof DocblockTypeContradiction
+                    ) {
+                        $is_impossible = true;
+                    }
+                }
+
+                $any_alternative_possible = $any_alternative_possible || !$is_impossible;
+            }
+
+            if ($result_type_candidate->isUnionEmpty()) {
+                $result_type_candidate = $result_type_candidate->getBuilder()->addType(new TNever)->freeze();
+            }
+
+            // one of several alternatives is the property not being set: it has no value there, and the
+            // other alternatives don't make it set
+            if ($new_type_part_part instanceof IsNotIsset
+                && count($new_type_part_parts) > 1
+                && $result_type?->possibly_undefined
+                && $result_type_candidate->isNever()
+                && str_contains($key, '->')
+            ) {
+                $may_stay_unset = true;
+            }
+
+            $orred_type = Type::combineUnionTypes(
+                $result_type_candidate,
+                $orred_type,
+                $codebase,
+            );
+        }
+
+        $clause_reconciliation = $all_alternatives_empty
+            ? self::RECONCILIATION_EMPTY
+            : ($any_alternative_failed ? self::RECONCILIATION_REDUNDANT : self::RECONCILIATION_OK);
+
+        if ($nested_alternatives && !$has_unnested_alternative) {
+            $existing_types = self::joinNestedAlternatives(
+                $nested_alternatives,
+                $types_before_alternatives,
+                $existing_types,
+                $key,
+                $codebase,
+            );
+        }
+
+        if ($record_alternatives) {
+            // when one alternative can be the value, what the others say about being impossible is dropped
+            $reported_alternatives = $any_alternative_possible
+                ? $recorded_issues
+                : array_slice($recorded_issues, 0, 1);
+
+            foreach ($reported_alternatives as $alternative_issues) {
+                foreach ($alternative_issues as $alternative_issue) {
+                    if ($any_alternative_possible
+                        && ($alternative_issue instanceof TypeDoesNotContainType
+                            || $alternative_issue instanceof TypeDoesNotContainNull
+                            || $alternative_issue instanceof DocblockTypeContradiction)
+                    ) {
+                        continue;
+                    }
+
+                    IssueBuffer::bubbleUp($alternative_issue);
+                }
+            }
+
+            if ($any_alternative_possible) {
+                $clause_reconciliation = self::RECONCILIATION_OK;
+            }
+        }
+
+        // the clauses of the key are ANDed: one that can't hold makes the type impossible whatever the others
+        // say, and one that is redundant is only overridden by one that can't hold
+        if ($clause_reconciliation === self::RECONCILIATION_EMPTY
+            || $failed_reconciliation === self::RECONCILIATION_OK
+        ) {
+            $failed_reconciliation = $clause_reconciliation;
+        }
+
+        return $may_stay_unset && $orred_type ? $orred_type->setPossiblyUndefined(true) : $orred_type;
     }
 
     /**
