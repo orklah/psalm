@@ -1,0 +1,103 @@
+name: A/B of memoizing the walks of the overrides, drupal
+
+# Branch perf/memoize-override-walks (head) and its base in turn on the same machine, taint analysis on, no cache. The
+# outputs must be the same.
+
+on:
+  push:
+    paths:
+      - .github/workflows/memo-overrides-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NAME: drupal
+  BASE: 3689955e1f8761d0b3a4758db51393ecb50ea743
+  HEAD: 1cdc1420d9e735571f09afe7c4cd2de14caa1098
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [1, 4]
+    env:
+      THREADS: ${{ matrix.threads }}
+    steps:
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          for side in base head; do
+            ref=$BASE; version=dev-master
+            if [ "$side" = head ]; then ref=$HEAD; fi
+            mkdir -p "$side/psalm"
+            git -C "$side/psalm" init -q
+            git -C "$side/psalm" fetch -q --depth 1 https://github.com/orklah/psalm "$ref"
+            git -C "$side/psalm" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=$version composer install --working-dir="$side/psalm" --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json base/psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project out
+          git -C project init -q
+          git -C project fetch -q --depth 1 "$(get repo)" "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php base/psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's/findUnusedCode=/runTaintAnalysis="true" findUnusedCode=/' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -m
+
+      - name: Analyse
+        run: |
+          export PSALM_ALLOW_XDEBUG=1 # no restart
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          one() { # <side> <round>
+            local rc=0
+            (cd project && /usr/bin/time -f '%e %U %S %M' -o "../out/$1-$2.time" php "${flags[@]}" "../$1/psalm/psalm" \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$THREADS" \
+              --output-format=console --monochrome --memory-limit=14G) > "out/$1-$2.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT threads=$THREADS $1 round=$2 exit=$rc $(tail -n 1 "out/$1-$2.time" \
+              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log")"
+            if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then tail -n 30 "out/$1-$2.log"; exit "$rc"; fi # 2: issues found
+          }
+          # the first run of a machine reads the files from the disk: not counted
+          one base 0
+          for round in 1 2 3 4 5 6 7 8 9 10; do
+            if [ $((round % 2)) = 1 ]; then order="base head"; else order="head base"; fi
+            for side in $order; do one "$side" "$round"; done
+          done
+          for side in base head; do grep -vE "^(Checks took|Psalm was able)" "out/$side-1.log" | sed "s#/$side/psalm/#/psalm/#g" > "out/$side.txt"; done
+          if cmp out/base.txt out/head.txt; then echo "OUTPUT same"; else echo "OUTPUT differs"; diff out/base.txt out/head.txt | head -60; fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-overrides-ab-${{ matrix.threads }}
+          path: out/*.time
+          retention-days: 30
