@@ -16,7 +16,9 @@ use Psalm\Type\TaintKind;
 
 use function array_combine;
 use function array_diff_key;
+use function array_fill_keys;
 use function array_filter;
+use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
@@ -25,6 +27,7 @@ use function array_merge;
 use function array_pop;
 use function array_reverse;
 use function array_slice;
+use function array_sum;
 use function array_values;
 use function count;
 use function explode;
@@ -32,6 +35,7 @@ use function implode;
 use function in_array;
 use function intdiv;
 use function is_array;
+use function is_int;
 use function is_string;
 use function ksort;
 use function max;
@@ -574,25 +578,11 @@ final class TaintFlowResolution
      * State outside of any context, of flows that know nothing of those entering the convergence they left (see
      * reach()) => how the flows giving it taints it already had reached it, SHARED_REACH_SIZE ints each: predecessor,
      * caller link, path type, sequence number and taints. Each convergence would report its own source at a sink:
-     * those of the flows sharing the state are found through these (see reportSharedFlow()).
+     * those of the flows sharing the state are found through these (see reportSharedFlows()).
      *
      * @var array<int, non-empty-list<int>>
      */
     private array $shared_reaches = [];
-
-    /**
-     * The states of $shared_reaches flows are walked from like from a convergence: as one flow, with one source
-     *
-     * @var array<int, true>
-     */
-    private array $merging_states = [];
-
-    /**
-     * Open assignments key => true, for those of the flows of $shared_reaches
-     *
-     * @var array<int, true>
-     */
-    private array $shared_open_assignments = [];
 
     /**
      * The clock of the resolution: it ticks whenever a state is reached, and whenever an entry gets its first caller
@@ -1308,13 +1298,6 @@ final class TaintFlowResolution
         $this->entry_uninformed_predecessors = [];
         $this->entry_caller_contexts = [];
         $this->link_ids = [];
-
-        foreach ($this->open_assignments as $open_assignments => [, $closed]) {
-            if ($closed[self::ARRAY_FAMILY] === self::FORGOTTEN) {
-                $this->shared_open_assignments[$open_assignments] = true;
-            }
-        }
-
         $this->open_assignments = [];
         $this->open_assignment_lists = [];
         $this->open_assignment_made_pairs = [];
@@ -2849,7 +2832,6 @@ final class TaintFlowResolution
             && $predecessor !== -1
             && $new_added !== $added
             && $this->open_assignments[$open_assignments][1][self::ARRAY_FAMILY] === self::FORGOTTEN
-            && !isset($this->merging_states[$state])
         ) {
             if ($caller !== -1) {
                 $link = $this->getLink($caller, $link);
@@ -3472,16 +3454,10 @@ final class TaintFlowResolution
             if ($context !== -1) {
                 $this->entry_leaving_states[$context][$caller] = [$id, $uninformed, self::LEAVE_OUTSIDE];
             } elseif (($this->state_keys[$caller] & 0xFFFFFFFF) === $uninformed) {
-                $this->merging_states[$caller] = true;
-
                 return false;
             }
 
             $this->reach($id, -1, $uninformed, 0, $this->getUnionTaints($caller), $caller, 0, -1);
-
-            if (isset($this->state_ids[$id][$uninformed])) {
-                $this->merging_states[$this->state_ids[$id][$uninformed]] = true;
-            }
 
             return true;
         }
@@ -5375,15 +5351,9 @@ final class TaintFlowResolution
             $this->reportRecordedFlow($sink_id, $state, $link, $taints, $time);
         }
 
-        if ($this->shared_reaches) {
-            foreach ($this->flows as [$sink_id, $state, $link, $taints]) {
-                $this->reportSharedFlow($sink_id, $state, $link, $taints);
-            }
-        }
+        $this->reportSharedFlows();
 
         $this->shared_reaches = [];
-        $this->merging_states = [];
-        $this->shared_open_assignments = [];
         $this->flows = [];
         $this->trace_origins = [];
         $this->trace_origin_jumps = [];
@@ -5399,7 +5369,7 @@ final class TaintFlowResolution
 
     /**
      * Reports a flow reportFlow() recorded (see there for the parameters), as of time $time; or, with $shared_origin,
-     * the one from that origin, through the reaches $shared_reaches: taint => reaches (see getSharedOrigins())
+     * the one from that origin, through the reaches $shared_reaches: taint => reaches (see buildTrace())
      *
      * @param array<int, array<int, int>> $shared_reaches
      */
@@ -5501,162 +5471,207 @@ final class TaintFlowResolution
     }
 
     /**
-     * Reports the flows into sink $sink_id from the other sources of the states it shares with the flow of state
-     * $state, as seen through the calls of $link (see $shared_reaches), that aren't reported yet.
-     */
-    private function reportSharedFlow(string $sink_id, int $state, int $link, int $taints): void
-    {
-        $taints_by_origin = [];
-        $reaches_by_origin = [];
-
-        for ($taint = 1; $taints !== 0; $taint <<= 1) {
-            if (($taints & $taint) === 0) {
-                continue;
-            }
-
-            $taints &= ~$taint;
-            $which = $this->findReach($state, $taint, self::TRACE_ADDED, PHP_INT_MAX) !== self::NO_REACH
-                ? self::TRACE_ADDED
-                : self::TRACE_KEPT;
-
-            foreach ($this->getSharedOrigins($state, $link, $taint, $which) as $origin => $shared_reaches) {
-                $taints_by_origin[$origin] = ($taints_by_origin[$origin] ?? 0) | $taint;
-                $reaches_by_origin[$origin][$taint] = $shared_reaches;
-            }
-        }
-
-        foreach ($taints_by_origin as $origin => $origin_taints) {
-            $this->reportRecordedFlow(
-                $sink_id,
-                $state,
-                $link,
-                $origin_taints,
-                PHP_INT_MAX,
-                (string) $origin,
-                $reaches_by_origin[$origin],
-            );
-        }
-    }
-
-    /**
-     * The origins of the flows of taint $taint (one of the taints $which) sharing states with that of state $state,
-     * as seen through the calls of $link: origin => the reaches of $shared_reaches the trace to it goes through (see
-     * buildTrace()). None if it shares none.
+     * Reports the flows of $flows from the other sources of the states they share (see $shared_reaches).
      *
-     * @return array<array-key, array<int, int>>
-     * @psalm-external-mutation-free
+     * For each taint, the states of $shared_reaches form a graph: from each, a walk back by any of its reaches ends at
+     * an origin or at the next of these states. Searched once from each origin, it tells which flows come from there.
      */
-    private function getSharedOrigins(int $state, int $link, int $taint, int $which): array
+    private function reportSharedFlows(): void
     {
-        $seen = [];
-        [$origin, $shared, $is_shared] = $this->findSharedStates($state, $link, $taint, $which, PHP_INT_MAX, $seen);
-
-        if (!$is_shared || $origin === null) {
-            return [];
+        if (!$this->shared_reaches) {
+            return;
         }
 
-        $origins = [$origin => []];
-        // [the states and the taint followed at each, the reaches to them]
-        $queue = [[$shared, []]];
+        // taint => state of $shared_reaches => the flows whose walk back gets there first
+        $starts = [];
 
-        while ($queue) {
-            $next_queue = [];
+        foreach ($this->flows as $flow => [, $state, $link, $taints]) {
+            for ($taint = 1; $taints !== 0; $taint <<= 1) {
+                if (($taints & $taint) === 0) {
+                    continue;
+                }
 
-            foreach ($queue as [$states, $reaches]) {
-                foreach ($states as [$shared_state, $shared_taint]) {
-                    $count = count($this->shared_reaches[$shared_state]);
+                $taints &= ~$taint;
+                $which = $this->findReach($state, $taint, self::TRACE_ADDED, PHP_INT_MAX) !== self::NO_REACH
+                    ? self::TRACE_ADDED
+                    : self::TRACE_KEPT;
+                $shared_state = $this->findSharedState($state, $link, $taint, $which, PHP_INT_MAX, true);
 
-                    for ($i = 0; $i < $count; $i += self::SHARED_REACH_SIZE) {
-                        if (($this->shared_reaches[$shared_state][$i + 4] & $shared_taint) === 0) {
-                            continue;
-                        }
+                if (is_int($shared_state)) {
+                    $starts[$taint][$shared_state][] = $flow;
+                }
+            }
+        }
 
-                        [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($shared_state, $i);
+        // flow => origin => taint => the reaches of $shared_reaches the trace goes through
+        $shared_flows = [];
 
-                        [$origin, $shared] = $this->findSharedStates(
-                            $predecessor,
-                            $link,
-                            $shared_taint,
-                            $this->getTracedAfterStep(
-                                $predecessor,
-                                $link,
-                                $path_type,
-                                $sequence,
-                                $shared_taint,
-                                self::TRACE_ADDED,
-                                PHP_INT_MAX,
-                            ),
-                            $sequence,
-                            $seen,
-                        );
+        foreach ($starts as $taint => $flows) {
+            [$origins, $next_states] = $this->buildSharedGraph(array_keys($flows), $taint);
 
-                        $next_reaches = $reaches + [$shared_state => $i];
+            foreach ($origins as $origin => $queue) {
+                // state => [the state after it on the way to the origin (-1 for none), the reach to it]
+                $ways = [];
 
-                        if ($origin !== null) {
-                            $origins[$origin] ??= $next_reaches;
-                        }
+                foreach ($queue as [$state, $reach]) {
+                    $ways[$state] ??= [-1, $reach];
+                }
 
-                        if ($shared) {
-                            $next_queue[] = [$shared, $next_reaches];
+                $queue = array_keys($ways);
+
+                for ($i = 0; isset($queue[$i]); $i++) {
+                    foreach ($next_states[$queue[$i]] ?? [] as [$state, $reach]) {
+                        if (!isset($ways[$state])) {
+                            $ways[$state] = [$queue[$i], $reach];
+                            $queue[] = $state;
                         }
                     }
                 }
-            }
 
-            $queue = $next_queue;
+                foreach (array_intersect_key($flows, $ways) as $start => $start_flows) {
+                    $reaches = null;
+
+                    foreach ($start_flows as $flow) {
+                        [$sink_id, $state] = $this->flows[$flow];
+
+                        if ((($this->reported_flows[$sink_id][$this->state_nodes[$state]][$origin] ?? 0) & $taint)
+                            !== 0
+                        ) {
+                            continue;
+                        }
+
+                        if ($reaches === null) {
+                            $reaches = [];
+
+                            for ($state = $start; $state !== -1; [$state] = $ways[$state]) {
+                                if ($ways[$state][1] !== -1) {
+                                    $reaches[$state] = $ways[$state][1];
+                                }
+                            }
+                        }
+
+                        $shared_flows[$flow][$origin][$taint] = $reaches;
+                    }
+                }
+            }
         }
 
-        return $origins;
+        ksort($shared_flows);
+
+        foreach ($shared_flows as $flow => $origins) {
+            [$sink_id, $state, $link] = $this->flows[$flow];
+
+            foreach ($origins as $origin => $reaches) {
+                $this->reportRecordedFlow(
+                    $sink_id,
+                    $state,
+                    $link,
+                    array_sum(array_keys($reaches)),
+                    PHP_INT_MAX,
+                    (string) $origin,
+                    $reaches,
+                );
+            }
+        }
     }
 
     /**
-     * Walks back like findOrigin() from state $state, before sequence number $before: the origin, the states of
-     * $shared_reaches on the way with the taint followed there, and whether the flow shares states. Stops, without
-     * origin, at one of the states of $seen, where those on the way are added.
+     * The walks back of taint $taint from the states of $shared_reaches found from the states $states on: for each
+     * origin, and for each of these states, the states a walk back goes to it from, with the offset in
+     * $shared_reaches of the reach it takes there (-1 for the one that gave the state the taint).
      *
-     * Past the start of a convergence, the flows entering it go on as one.
-     *
-     * @param array<int, true> $seen
-     * @param-out array<int, true> $seen
-     * @return array{?string, list<array{int, int}>, bool}
+     * @param list<int> $states
+     * @return array{array<array-key, list<array{int, int}>>, array<int, list<array{int, int}>>}
      * @psalm-external-mutation-free
      */
-    private function findSharedStates(int $state, int $link, int $taint, int $which, int $before, array &$seen): array
+    private function buildSharedGraph(array $states, int $taint): array
     {
-        $calls = $this->pushCalls(0, $link);
-        $context = ($this->state_keys[$state] >> 32) - 1;
-        $jumped = [];
-        $shared = [];
-        $is_shared = false;
-        $is_merged = false;
+        $origins = [];
+        $next_states = [];
+        $seen = array_fill_keys($states, true);
 
-        while (true) {
-            $state_context = ($this->state_keys[$state] >> 32) - 1;
+        for ($i = 0; isset($states[$i]); $i++) {
+            $state = $states[$i];
+            $reaches = $this->shared_reaches[$state];
+            $count = count($reaches);
+            $predecessors = [];
 
-            if (!$is_merged
-                && $state_context === -1
-                && isset($this->shared_open_assignments[$this->state_keys[$state] & 0xFFFFFFFF])
-            ) {
-                $is_shared = true;
-
-                if (isset($seen[$state])) {
-                    return [null, $shared, true];
+            for ($reach = -1; $reach < $count; $reach += $reach === -1 ? 1 : self::SHARED_REACH_SIZE) {
+                if ($reach === -1) {
+                    $found = $this->findSharedState($state, 0, $taint, self::TRACE_ADDED, PHP_INT_MAX, false);
+                } elseif (($reaches[$reach + 4] & $taint) !== 0
+                    && !isset($predecessors[$reaches[$reach]][$reaches[$reach + 1]])
+                ) {
+                    [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($state, $reach);
+                    $predecessors[$predecessor][$link] = true;
+                    $found = $this->findSharedState(
+                        $predecessor,
+                        $link,
+                        $taint,
+                        $this->getTracedAfterStep(
+                            $predecessor,
+                            $link,
+                            $path_type,
+                            $sequence,
+                            $taint,
+                            self::TRACE_ADDED,
+                            PHP_INT_MAX,
+                        ),
+                        $sequence,
+                        true,
+                    );
+                } else {
+                    continue;
                 }
 
-                if (isset($this->merging_states[$state]) || $which !== self::TRACE_ADDED) {
-                    $is_merged = true;
-                } elseif (isset($this->shared_reaches[$state])) {
-                    $seen[$state] = true;
-                    $shared[] = [$state, $taint];
+                if (is_string($found)) {
+                    $origins[$found][] = [$state, $reach];
+                } elseif ($found !== null) {
+                    $next_states[$found][] = [$state, $reach];
+
+                    if (!isset($seen[$found])) {
+                        $seen[$found] = true;
+                        $states[] = $found;
+                    }
                 }
             }
+        }
 
-            if ($this->isTraceRoot($state, $taint, $which, $before, PHP_INT_MAX)) {
-                $is_merged = $is_merged || $this->entry_kinds[$state_context] === self::ENTRY_CONVERGENCE;
-                $left = $this->leaveRoot($state, $calls, $context, $taint, PHP_INT_MAX, false);
+        return [$origins, $next_states];
+    }
+
+    /**
+     * Walks back like findOrigin() from state $state, before sequence number $before, to the first state of
+     * $shared_reaches, or else to the origin. $state itself only counts with $from_state. Null if the walk loops, or if
+     * it follows another taint at that state, which it takes for $taint (see getPassedFrom()).
+     *
+     * @psalm-external-mutation-free
+     */
+    private function findSharedState(
+        int $state,
+        int $link,
+        int $taint,
+        int $which,
+        int $before,
+        bool $from_state,
+    ): int|string|null {
+        $calls = $this->pushCalls(0, $link);
+        $context = ($this->state_keys[$state] >> 32) - 1;
+        $followed_taint = $taint;
+        $jumped = [];
+
+        while (true) {
+            if ($from_state && isset($this->shared_reaches[$state]) && $which === self::TRACE_ADDED) {
+                return $followed_taint === $taint ? $state : null;
+            }
+
+            $from_state = true;
+
+            if ($this->isTraceRoot($state, $followed_taint, $which, $before, PHP_INT_MAX)) {
+                $left = $this->leaveRoot($state, $calls, $context, $followed_taint, PHP_INT_MAX, false);
 
                 if ($left !== null) {
-                    $taint = $this->getPassedFrom($state_context, $taint);
+                    $followed_taint = $this->getPassedFrom(($this->state_keys[$state] >> 32) - 1, $followed_taint);
                     [$state, $calls] = $left;
                 }
 
@@ -5664,13 +5679,13 @@ final class TaintFlowResolution
                 $before = PHP_INT_MAX;
 
                 if (isset($jumped[$state])) {
-                    return [$this->state_nodes[$state], $shared, $is_shared];
+                    return null;
                 }
 
                 $jumped[$state] = true;
 
                 if ($which !== self::TRACE_ANY) {
-                    $which = $this->getTraced($state, $taint, $before, PHP_INT_MAX);
+                    $which = $this->getTraced($state, $followed_taint, $before, PHP_INT_MAX);
                 }
 
                 continue;
@@ -5678,14 +5693,22 @@ final class TaintFlowResolution
 
             [$predecessor, $link, $path_type, $sequence] = $this->getReach(
                 $state,
-                $this->findReachAt($state, $taint, $which, $before, PHP_INT_MAX),
+                $this->findReachAt($state, $followed_taint, $which, $before, PHP_INT_MAX),
             );
 
             if ($predecessor === -1) {
-                return [$this->state_nodes[$state], $shared, $is_shared];
+                return $this->state_nodes[$state];
             }
 
-            $which = $this->getTracedAfterStep($predecessor, $link, $path_type, $sequence, $taint, $which, PHP_INT_MAX);
+            $which = $this->getTracedAfterStep(
+                $predecessor,
+                $link,
+                $path_type,
+                $sequence,
+                $followed_taint,
+                $which,
+                PHP_INT_MAX,
+            );
             $calls = $this->pushCalls($calls, $link);
             $state = $predecessor;
             $before = $sequence;
@@ -5992,7 +6015,7 @@ final class TaintFlowResolution
                 return [];
             }
 
-            // nor can a flow with the sources of others (see reportSharedFlow())
+            // nor can a flow with the sources of others (see reportSharedFlows())
             if ($stable_origin && isset($this->shared_reaches[$state])) {
                 return [];
             }

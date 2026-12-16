@@ -1135,9 +1135,8 @@ final class TaintFlowGraphTest extends TestCase
         $this->assertSame(range($first_line, $first_line + $functions - 1), array_keys($sources));
 
         foreach ($sources as $source_lines) {
-            // a source for each convergence (see TaintFlowResolution::MAX_CONVERGENCE_KEYS), and for the others
-            $this->assertCount(9, $source_lines);
-            $this->assertCount(9, array_unique($source_lines));
+            sort($source_lines);
+            $this->assertSame(range($first_line, $first_line + $functions - 1), $source_lines);
         }
 
         $this->assertNotNull($result);
