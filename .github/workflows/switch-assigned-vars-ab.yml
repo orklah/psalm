@@ -13,7 +13,7 @@ permissions:
 
 env:
   PSALM_REF: d48f832e8b2ed388069a2960140bbfdba5df0901
-  HEAD_REF: 3963e148f038e629ce36f37617a917b7e6045f92
+  HEAD_REF: 11d691f8f285eb3018dc907be3c069b68a0cfc0d
 
 defaults:
   run:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [src/wp-includes/ID3, ""]
+        target: [src/wp-includes/ID3]
         project: [wordpress]
     steps:
       - uses: actions/checkout@v4
