@@ -6,13 +6,14 @@ name: Combined types of the getID3 files
 on:
   push:
     paths:
-      - .github/workflows/switch-combine-probe.yml
+      - .github/workflows/switch-assigned-vars-ab.yml
 
 permissions:
   contents: read
 
 env:
-  PSALM_REF: master
+  PSALM_REF: d48f832e8b2ed388069a2960140bbfdba5df0901
+  HEAD_REF: 3963e148f038e629ce36f37617a917b7e6045f92
 
 defaults:
   run:
@@ -25,10 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {project: wordpress, target: src/wp-includes/ID3}
-          - {project: wordpress, target: ""}
-          - {project: symfony, target: ""}
+        target: [src/wp-includes/ID3, ""]
+        project: [wordpress]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,40 +72,40 @@ jobs:
           jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
           echo "Psalm $(git -C psalm rev-parse HEAD), $p $ref"
 
-      - name: Analyse
+      - name: Head
+        run: |
+          cp -R psalm psalm-head
+          git -C psalm-head fetch -q --depth 1 https://github.com/orklah/psalm.git "$HEAD_REF"
+          git -C psalm-head checkout -q --force FETCH_HEAD
+          git -C psalm-head log -1 --oneline
+
+      - name: Timed rounds and profiles
         env:
           PSALM_ALLOW_XDEBUG: "1"
         run: |
           mkdir -p out
           mapfile -t flags < php-flags.txt
-          rc=0
-          (cd project && EXCIMER_OUT="$GITHUB_WORKSPACE/out/id3.collapsed" /usr/bin/time -v -o ../out/time.txt \
-            php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
-            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
-            --output-format=compact --memory-limit=12G \
-            --debug-performance=../out/profile.json ${{ matrix.target }}) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
-          echo "exit code $rc"
-          tail -n 5 out/psalm.stderr
-          grep -a 'Checks took' out/psalm.log || tail -n 5 out/psalm.log
-          php harness/snippets/top.php out/id3.collapsed | sed "s/Psalm.Internal.//g" | head -60
-
-      - name: Probe
-        if: always()
-        env:
-          PSALM_ALLOW_XDEBUG: "1"
-        run: |
-          php harness/snippets/combine-probe-apply.php psalm
-          mapfile -t flags < php-flags.txt
-          (cd project && PROBE_OUT="$GITHUB_WORKSPACE/out/combine.txt" php -d memory_limit=-1 "${flags[@]}" \
-            -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/combine-probe.php" \
-            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
-            --output-format=compact --memory-limit=14G ${{ matrix.target }}) > out/probe.log 2>&1 < /dev/null || true
-          cat out/combine.txt || tail -n 20 out/probe.log
+          run() { # side name prepend
+            (cd project && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$2.collapsed" /usr/bin/time -a -o ../out/times.txt -f "$2 %U %S %e %M" \
+              php -d memory_limit=-1 "${flags[@]}" $3 "../$1/psalm" --root="$PWD" -c psalm-perf.xml --no-cache \
+              --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G \
+              ${{ matrix.target }}) > "out/$2.log" 2>&1 < /dev/null || true
+          }
+          run psalm base-1; run psalm-head head-1; run psalm-head head-2; run psalm base-2
+          run psalm base-3; run psalm-head head-3; run psalm-head head-4; run psalm base-4
+          p="-d auto_prepend_file=$GITHUB_WORKSPACE/harness/snippets/prepend.php"
+          run psalm base-x "$p"; run psalm-head head-x "$p"
+          grep -v Command out/times.txt
+          for s in base head; do grep -av "Checks took" out/$s-1.log | sort > $s.txt; wc -l $s.txt; done
+          diff base.txt head.txt > out/issues.diff && echo "same output" || head -50 out/issues.diff
+          for s in base head; do
+            php -d memory_limit=-1 harness/snippets/frames.php out/$s-x.collapsed "SwitchAnalyzer::addPossiblyRedefined" "AsAWhole" "NodeFinder::find" || true
+          done
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: combine-${{ matrix.project }}-${{ matrix.target == '' && 'all' || 'id3' }}
+          name: ab-${{ matrix.project }}-${{ matrix.target == '' && 'all' || 'id3' }}
           path: out
           retention-days: 14
