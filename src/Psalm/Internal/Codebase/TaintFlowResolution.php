@@ -16,7 +16,9 @@ use Psalm\Type\TaintKind;
 
 use function array_combine;
 use function array_diff_key;
+use function array_fill_keys;
 use function array_filter;
+use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
@@ -25,6 +27,7 @@ use function array_merge;
 use function array_pop;
 use function array_reverse;
 use function array_slice;
+use function array_sum;
 use function array_values;
 use function count;
 use function explode;
@@ -32,6 +35,7 @@ use function implode;
 use function in_array;
 use function intdiv;
 use function is_array;
+use function is_int;
 use function is_string;
 use function ksort;
 use function max;
@@ -297,6 +301,9 @@ final class TaintFlowResolution
 
     /** The ints of a later reach of a state (see $later_reaches) */
     private const LATER_REACH_SIZE = 6;
+
+    /** The ints of a reach of $shared_reaches */
+    private const SHARED_REACH_SIZE = 5;
 
     /**
      * Node id => the nodes linked to it by a specialization, either way. Most nodes are linked to a single
@@ -567,6 +574,16 @@ final class TaintFlowResolution
      * @var array<int, non-empty-list<int>>
      */
     private array $later_reaches = [];
+
+    /**
+     * State outside of any context, of flows that know nothing of those entering the convergence they left (see
+     * reach()) => how the flows giving it taints it already had reached it, SHARED_REACH_SIZE ints each: predecessor,
+     * caller link, path type, sequence number and taints. Each convergence would report its own source at a sink:
+     * those of the flows sharing the state are found through these (see reportSharedFlows()).
+     *
+     * @var array<int, non-empty-list<int>>
+     */
+    private array $shared_reaches = [];
 
     /**
      * The clock of the resolution: it ticks whenever a state is reached, and whenever an entry gets its first caller
@@ -2685,7 +2702,8 @@ final class TaintFlowResolution
      * In the walk of a convergence, flows that know nothing of those entering it anymore go where they would go in the
      * walk of any other convergence: they reach the node outside of any context, with the taints of all the flows
      * entering the convergence, in one state instead of one per convergence. $predecessor is walked again when the
-     * convergence gets taints (see addEntryTaints()).
+     * convergence gets taints (see addEntryTaints()). Where that state already has the taints, the flow is only kept
+     * for its source to be reported (see $shared_reaches).
      *
      * @psalm-external-mutation-free
      */
@@ -2820,6 +2838,23 @@ final class TaintFlowResolution
                 $this->queue[] = $state;
                 $this->queued[$state] = true;
             }
+        }
+
+        if ($context === -1
+            && $predecessor !== -1
+            && $new_added !== $added
+            && $this->open_assignments[$open_assignments][1][self::ARRAY_FAMILY] === self::FORGOTTEN
+        ) {
+            if ($caller !== -1) {
+                $link = $this->getLink($caller, $link);
+                $caller = -1;
+            }
+
+            $this->shared_reaches[$state][] = $predecessor;
+            $this->shared_reaches[$state][] = $link;
+            $this->shared_reaches[$state][] = $path_type;
+            $this->shared_reaches[$state][] = $this->sequence;
+            $this->shared_reaches[$state][] = $added & ~$new_added;
         }
 
         if ($new_kept === 0 && $new_added === 0) {
@@ -5328,6 +5363,9 @@ final class TaintFlowResolution
             $this->reportRecordedFlow($sink_id, $state, $link, $taints, $time);
         }
 
+        $this->reportSharedFlows();
+
+        $this->shared_reaches = [];
         $this->flows = [];
         $this->trace_origins = [];
         $this->trace_origin_jumps = [];
@@ -5341,8 +5379,21 @@ final class TaintFlowResolution
         $this->chain_added = [];
     }
 
-    private function reportRecordedFlow(string $sink_id, int $state, int $link, int $taints, int $time): void
-    {
+    /**
+     * Reports a flow reportFlow() recorded (see there for the parameters), as of time $time; or, with $shared_origin,
+     * the one from that origin, through the reaches $shared_reaches: taint => reaches (see buildTrace())
+     *
+     * @param array<int, array<int, int>> $shared_reaches
+     */
+    private function reportRecordedFlow(
+        string $sink_id,
+        int $state,
+        int $link,
+        int $taints,
+        int $time,
+        ?string $shared_origin = null,
+        array $shared_reaches = [],
+    ): void {
         // a value choosing the server of a URL can also inject any URL syntax in it, such as the `..` segments of
         // its path: each is reported as the most general issue alone
         if (($taints & (TaintKind::INPUT_SSRF | TaintKind::INPUT_REDIRECT)) !== 0) {
@@ -5381,14 +5432,21 @@ final class TaintFlowResolution
             $taints &= ~$taint;
 
             // most flows are ones already reported: find their origin without building the whole trace
-            $origin = $this->findOrigin($state, $link, $taint, $time);
+            $origin = $shared_origin ?? $this->findOrigin($state, $link, $taint, $time);
             $reported = $this->reported_flows[$sink_id][$predecessor_id][$origin] ?? 0;
 
             if (($reported & $taint) !== 0) {
                 continue;
             }
 
-            $trace = $this->buildTrace($state, $link, $taint, false, $time);
+            $trace = $this->buildTrace(
+                $state,
+                $link,
+                $taint,
+                false,
+                $time,
+                $shared_reaches[$taint] ?? [],
+            );
 
             $this->reported_flows[$sink_id][$predecessor_id][$origin] = $reported | $taint | match ($taint) {
                 TaintKind::INPUT_SSRF,
@@ -5422,6 +5480,265 @@ final class TaintFlowResolution
                 $this->graph->reportTaintedFlow($predecessor, $sink, $taint, $this->config, $this->codebase);
             }
         }
+    }
+
+    /**
+     * Reports the flows of $flows from the other sources of the states they share (see $shared_reaches).
+     *
+     * For each taint, the states of $shared_reaches form a graph: from each, a walk back by any of its reaches ends at
+     * an origin or at the next of these states. Searched once from each origin, it tells which flows come from there.
+     */
+    private function reportSharedFlows(): void
+    {
+        if (!$this->shared_reaches) {
+            return;
+        }
+
+        // taint => state of $shared_reaches => the flows whose walk back gets there first
+        $starts = [];
+
+        foreach ($this->flows as $flow => [, $state, $link, $taints]) {
+            for ($taint = 1; $taints !== 0; $taint <<= 1) {
+                if (($taints & $taint) === 0) {
+                    continue;
+                }
+
+                $taints &= ~$taint;
+                $which = $this->findReach($state, $taint, self::TRACE_ADDED, PHP_INT_MAX) !== self::NO_REACH
+                    ? self::TRACE_ADDED
+                    : self::TRACE_KEPT;
+                $shared_state = $this->findSharedState($state, $link, $taint, $which, PHP_INT_MAX, true);
+
+                if (is_int($shared_state)) {
+                    $starts[$taint][$shared_state][] = $flow;
+                }
+            }
+        }
+
+        // flow => origin => taint => the reaches of $shared_reaches the trace goes through
+        $shared_flows = [];
+
+        foreach ($starts as $taint => $flows) {
+            [$origins, $next_states] = $this->buildSharedGraph(array_keys($flows), $taint);
+
+            foreach ($origins as $origin => $queue) {
+                // state => [the state after it on the way to the origin (-1 for none), the reach to it]
+                $ways = [];
+
+                foreach ($queue as [$state, $reach]) {
+                    $ways[$state] ??= [-1, $reach];
+                }
+
+                $queue = array_keys($ways);
+
+                for ($i = 0; isset($queue[$i]); $i++) {
+                    foreach ($next_states[$queue[$i]] ?? [] as [$state, $reach]) {
+                        if (!isset($ways[$state])) {
+                            $ways[$state] = [$queue[$i], $reach];
+                            $queue[] = $state;
+                        }
+                    }
+                }
+
+                foreach (array_intersect_key($flows, $ways) as $start => $start_flows) {
+                    $reaches = null;
+
+                    foreach ($start_flows as $flow) {
+                        [$sink_id, $state] = $this->flows[$flow];
+
+                        if ((($this->reported_flows[$sink_id][$this->state_nodes[$state]][$origin] ?? 0) & $taint)
+                            !== 0
+                        ) {
+                            continue;
+                        }
+
+                        if ($reaches === null) {
+                            $reaches = [];
+
+                            for ($state = $start; $state !== -1; [$state] = $ways[$state]) {
+                                if ($ways[$state][1] !== -1) {
+                                    $reaches[$state] = $ways[$state][1];
+                                }
+                            }
+                        }
+
+                        $shared_flows[$flow][$origin][$taint] = $reaches;
+                    }
+                }
+            }
+        }
+
+        ksort($shared_flows);
+
+        foreach ($shared_flows as $flow => $origins) {
+            [$sink_id, $state, $link] = $this->flows[$flow];
+
+            foreach ($origins as $origin => $reaches) {
+                $this->reportRecordedFlow(
+                    $sink_id,
+                    $state,
+                    $link,
+                    array_sum(array_keys($reaches)),
+                    PHP_INT_MAX,
+                    (string) $origin,
+                    $reaches,
+                );
+            }
+        }
+    }
+
+    /**
+     * The walks back of taint $taint from the states of $shared_reaches found from the states $states on: for each
+     * origin, and for each of these states, the states a walk back goes to it from, with the offset in
+     * $shared_reaches of the reach it takes there (-1 for the one that gave the state the taint).
+     *
+     * @param list<int> $states
+     * @return array{array<array-key, list<array{int, int}>>, array<int, list<array{int, int}>>}
+     * @psalm-external-mutation-free
+     */
+    private function buildSharedGraph(array $states, int $taint): array
+    {
+        $origins = [];
+        $next_states = [];
+        $seen = array_fill_keys($states, true);
+
+        for ($i = 0; isset($states[$i]); $i++) {
+            $state = $states[$i];
+            $reaches = $this->shared_reaches[$state];
+            $count = count($reaches);
+            $predecessors = [];
+
+            for ($reach = -1; $reach < $count; $reach += $reach === -1 ? 1 : self::SHARED_REACH_SIZE) {
+                if ($reach === -1) {
+                    $found = $this->findSharedState($state, 0, $taint, self::TRACE_ADDED, PHP_INT_MAX, false);
+                } elseif (($reaches[$reach + 4] & $taint) !== 0
+                    && !isset($predecessors[$reaches[$reach]][$reaches[$reach + 1]])
+                ) {
+                    [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($state, $reach);
+                    $predecessors[$predecessor][$link] = true;
+                    $found = $this->findSharedState(
+                        $predecessor,
+                        $link,
+                        $taint,
+                        $this->getTracedAfterStep(
+                            $predecessor,
+                            $link,
+                            $path_type,
+                            $sequence,
+                            $taint,
+                            self::TRACE_ADDED,
+                            PHP_INT_MAX,
+                        ),
+                        $sequence,
+                        true,
+                    );
+                } else {
+                    continue;
+                }
+
+                if (is_string($found)) {
+                    $origins[$found][] = [$state, $reach];
+                } elseif ($found !== null) {
+                    $next_states[$found][] = [$state, $reach];
+
+                    if (!isset($seen[$found])) {
+                        $seen[$found] = true;
+                        $states[] = $found;
+                    }
+                }
+            }
+        }
+
+        return [$origins, $next_states];
+    }
+
+    /**
+     * Walks back like findOrigin() from state $state, before sequence number $before, to the first state of
+     * $shared_reaches, or else to the origin. $state itself only counts with $from_state. Null if the walk loops, or if
+     * it follows another taint at that state, which it takes for $taint (see getPassedFrom()).
+     *
+     * @psalm-external-mutation-free
+     */
+    private function findSharedState(
+        int $state,
+        int $link,
+        int $taint,
+        int $which,
+        int $before,
+        bool $from_state,
+    ): int|string|null {
+        $calls = $this->pushCalls(0, $link);
+        $context = ($this->state_keys[$state] >> 32) - 1;
+        $followed_taint = $taint;
+        $jumped = [];
+
+        while (true) {
+            if ($from_state && isset($this->shared_reaches[$state]) && $which === self::TRACE_ADDED) {
+                return $followed_taint === $taint ? $state : null;
+            }
+
+            $from_state = true;
+
+            if ($this->isTraceRoot($state, $followed_taint, $which, $before, PHP_INT_MAX)) {
+                $left = $this->leaveRoot($state, $calls, $context, $followed_taint, PHP_INT_MAX, false);
+
+                if ($left !== null) {
+                    $followed_taint = $this->getPassedFrom(($this->state_keys[$state] >> 32) - 1, $followed_taint);
+                    [$state, $calls] = $left;
+                }
+
+                $context = ($this->state_keys[$state] >> 32) - 1;
+                $before = PHP_INT_MAX;
+
+                if (isset($jumped[$state])) {
+                    return null;
+                }
+
+                $jumped[$state] = true;
+
+                if ($which !== self::TRACE_ANY) {
+                    $which = $this->getTraced($state, $followed_taint, $before, PHP_INT_MAX);
+                }
+
+                continue;
+            }
+
+            [$predecessor, $link, $path_type, $sequence] = $this->getReach(
+                $state,
+                $this->findReachAt($state, $followed_taint, $which, $before, PHP_INT_MAX),
+            );
+
+            if ($predecessor === -1) {
+                return $this->state_nodes[$state];
+            }
+
+            $which = $this->getTracedAfterStep(
+                $predecessor,
+                $link,
+                $path_type,
+                $sequence,
+                $followed_taint,
+                $which,
+                PHP_INT_MAX,
+            );
+            $calls = $this->pushCalls($calls, $link);
+            $state = $predecessor;
+            $before = $sequence;
+        }
+    }
+
+    /**
+     * The state, caller link, type of edge and sequence number of the reach of $shared_reaches of state $state at
+     * offset $offset
+     *
+     * @return array{int, int, int, int}
+     * @psalm-mutation-free
+     */
+    private function getSharedReach(int $state, int $offset): array
+    {
+        $reaches = $this->shared_reaches[$state];
+
+        return [$reaches[$offset], $reaches[$offset + 1], $reaches[$offset + 2], $reaches[$offset + 3]];
     }
 
     /**
@@ -5672,9 +5989,12 @@ final class TaintFlowResolution
      * entered by. That's the innermost call it left (a flow reported through the calls entering a body walk,
      * or that left it through them) if any, else the first call to enter it.
      *
+     * The trace goes back through the reaches $shared_reaches of $shared_reaches: state => offset, each once.
+     *
      * With $stable_origin, returns no trace if later taints could change its origin, and else its first step
      * alone: it skips the links of chains (see getChainLast()).
      *
+     * @param array<int, int> $shared_reaches
      * @return list<array{string, int}>
      * @psalm-external-mutation-free
      */
@@ -5684,6 +6004,7 @@ final class TaintFlowResolution
         int $taint,
         bool $stable_origin = false,
         int $time = PHP_INT_MAX,
+        array $shared_reaches = [],
     ): array {
         // the stack of calls the trace is in (see $call_stacks)
         $calls = $this->pushCalls(0, $link);
@@ -5703,6 +6024,11 @@ final class TaintFlowResolution
             // An added edge can trace an arbitrary incoming taint. Its origin may change when a call gets more
             // taints, so it can't identify interchangeable callers (see getSinkCallerTaints()).
             if ($stable_origin && $which === self::TRACE_ANY) {
+                return [];
+            }
+
+            // nor can a flow with the sources of others (see reportSharedFlows())
+            if ($stable_origin && isset($this->shared_reaches[$state])) {
                 return [];
             }
 
@@ -5735,10 +6061,20 @@ final class TaintFlowResolution
                 continue;
             }
 
-            [$predecessor, $link, $path_type, $sequence] = $this->getReach(
-                $state,
-                $this->findReachAt($state, $taint, $which, $before, $time),
-            );
+            if (isset($shared_reaches[$state])) {
+                [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach(
+                    $state,
+                    $shared_reaches[$state],
+                );
+                unset($shared_reaches[$state]);
+                $calls = 0;
+                $context = ($this->state_keys[$predecessor] >> 32) - 1;
+            } else {
+                [$predecessor, $link, $path_type, $sequence] = $this->getReach(
+                    $state,
+                    $this->findReachAt($state, $taint, $which, $before, $time),
+                );
+            }
 
             if ($predecessor === -1) {
                 $steps[] = [$this->state_nodes[$state], -1];
