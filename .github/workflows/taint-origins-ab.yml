@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: orklah/psalm
-          ref: 0d312664ea4a4f921eab6d9c66cda028206216c0
+          ref: aa6a7f21c05d2c228a164f398a80b5d14b3a5515
           path: psalm
           fetch-depth: 0
           persist-credentials: false
@@ -72,8 +72,8 @@ jobs:
           NAME: ${{ matrix.project }}
         run: |
           mkdir -p out
-          git -C psalm fetch -q https://github.com/vimeo/psalm.git f777a0519b6b9095cefa4058cda39fbdcee1bae9; git -C psalm fetch -q origin 582477e0ea453001f363f28d236cbbaeacee14cb d5b891fc7df3fdf5db6e9b0239f9655e2563863e 0d312664ea4a4f921eab6d9c66cda028206216c0
-          for x in base:f777a0519b6b9095cefa4058cda39fbdcee1bae9 one:582477e0ea453001f363f28d236cbbaeacee14cb two:d5b891fc7df3fdf5db6e9b0239f9655e2563863e three:0d312664ea4a4f921eab6d9c66cda028206216c0; do cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}; done
+          git -C psalm fetch -q https://github.com/vimeo/psalm.git f777a0519b6b9095cefa4058cda39fbdcee1bae9; git -C psalm fetch -q origin 4c56899c48be081c507e21bb5a82ebb0f5f0694d 5c89db68824d9c20765eb658d32c4c80063d939c aa6a7f21c05d2c228a164f398a80b5d14b3a5515
+          for x in base:f777a0519b6b9095cefa4058cda39fbdcee1bae9 one:4c56899c48be081c507e21bb5a82ebb0f5f0694d two:5c89db68824d9c20765eb658d32c4c80063d939c three:aa6a7f21c05d2c228a164f398a80b5d14b3a5515; do cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}; done
           n=0
           for side in base one two three three two one base; do
             n=$((n + 1)); rc=0
