@@ -52,7 +52,8 @@ jobs:
             git -C "$side/psalm" -c advice.detachedHead=false checkout -q FETCH_HEAD
             COMPOSER_ROOT_VERSION=$version composer install --working-dir="$side/psalm" --no-dev --no-scripts --no-interaction --no-progress
           done
-          yq -o=json base/psalm/bin/perf/corpus.yml > corpus.json
+          # drupal 11.4.14 has a security advisory
+          yq -o=json base/psalm/bin/perf/corpus.yml | jq '.projects.drupal += {ref: "6edef97e83576d6f2288d4e399cd6a59ebd1882d", tag: "11.4.15"}' > corpus.json
           get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
           tag=$(get tag); before=$(get before_install); after=$(get after_install)
           mkdir project out
