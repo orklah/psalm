@@ -1,0 +1,69 @@
+name: Self-analysis, rules to skip the data flow pass of loops
+
+on:
+  push:
+    paths:
+      - .github/workflows/self-loop-rules.yml
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: dev-master
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [time, tests]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: master, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+          ini-values: opcache.enable_cli=1, opcache.jit=off, memory_limit=-1
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-interaction --no-progress
+          git -C psalm rev-parse HEAD
+          php harness/snippets/self-loop-rule-patch.php psalm
+          mkdir out
+      - name: Time
+        if: matrix.kind == 'time'
+        run: |
+          cd psalm
+          R=src/Psalm/Type/Reconciler.php
+          for i in 1 2 3; do for v in master off used linked both; do
+            [ $v = master ] && export LOOP_DF_RULE= || export LOOP_DF_RULE=$v
+            ./psalm --no-cache --no-progress --threads=1 --output-format=compact --debug-performance=../out/file-$v-$i.json $R > ../out/file-$v-$i.log 2>&1 || true
+          done; done
+          for i in 1 2 3 4; do for v in master off used linked both; do
+            [ $v = master ] && export LOOP_DF_RULE= || export LOOP_DF_RULE=$v
+            /usr/bin/time -f "$v $i wall=%e user=%U sys=%S" -a -o ../out/full.txt ./psalm --no-cache --output-format=compact --report=../out/full-$v-$i.json > ../out/full-$v-$i.log 2>&1 || true
+          done; done
+          grep wall ../out/full.txt
+      - name: Tests
+        if: matrix.kind == 'tests'
+        run: |
+          cd psalm
+          for v in master off used linked both; do
+            [ $v = master ] && export LOOP_DF_RULE= || export LOOP_DF_RULE=$v
+            vendor/bin/phpunit tests/UnusedVariableTest.php > ../out/tests-$v.log 2>&1 || true
+            vendor/bin/phpunit tests/Loop > ../out/loop-$v.log 2>&1 || true
+            echo "== $v"; tail -n 3 ../out/tests-$v.log ../out/loop-$v.log; grep -hE "^[0-9]+\) " ../out/tests-$v.log ../out/loop-$v.log | head -40
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "rules-${{ matrix.kind }}", path: out, retention-days: 14}
