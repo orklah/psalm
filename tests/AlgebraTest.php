@@ -872,6 +872,15 @@ final class AlgebraTest extends TestCase
             ['$a is int', '$b is isset'],
         ];
 
+        yield 'possibility left alone by another clause is opposed to its negation' => [
+            [
+                ['$a' => [new Truthy()]],
+                ['$a' => [new Falsy(), new IsType(new TInt())], '$b' => [new IsIsset()]],
+                ['$a' => [new IsNotType(new TInt())], '$b' => [new IsIsset()]],
+            ],
+            ['$a', '$b is isset'],
+        ];
+
         yield 'identical removes its negation' => [
             [
                 ['$a' => [new IsIdentical(new TLiteralInt(1))]],

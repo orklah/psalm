@@ -177,11 +177,17 @@ final class Algebra
 
         // the loop below only removes possibilities: one that no clause has now is never found
         $present_possibilities = [];
+        // two clauses oppose each other on a variable only if each has a single possibility for it, and not the same
+        $single_possibilities = [];
 
         foreach ($cloned_clauses as $clause) {
             foreach ($clause->possibilities as $var_id => $var_possibilities) {
                 foreach ($var_possibilities as $possibility_key => $_) {
                     $present_possibilities[$var_id][$possibility_key] = true;
+                }
+
+                if (count($var_possibilities) === 1) {
+                    $single_possibilities[$var_id][$possibility_key] = true;
                 }
             }
         }
@@ -195,6 +201,19 @@ final class Algebra
             $clause_var = array_key_first($clause_a->possibilities);
 
             if ($clause_var === null || $clause_a_count !== 1 || count($clause_a->possibilities[$clause_var]) !== 1) {
+                $may_be_opposed = false;
+
+                foreach ($clause_a->possibilities as $var_id => $var_possibilities) {
+                    if (count($var_possibilities) === 1 && count($single_possibilities[$var_id] ?? []) > 1) {
+                        $may_be_opposed = true;
+                        break;
+                    }
+                }
+
+                if (!$may_be_opposed) {
+                    continue;
+                }
+
                 $clause_a_keys = array_keys($clause_a->possibilities);
 
                 foreach ($cloned_clauses as $clause_b) {
@@ -404,6 +423,18 @@ final class Algebra
                     continue;
                 }
 
+                $opposable_possibilities = [];
+
+                foreach ($clause_a->possibilities as $var_id => $var_possibilities) {
+                    if (count($var_possibilities) === 1 && count($single_possibilities[$var_id] ?? []) > 1) {
+                        $opposable_possibilities[$var_id] = $var_possibilities[array_key_first($var_possibilities)];
+                    }
+                }
+
+                if (!$opposable_possibilities) {
+                    continue;
+                }
+
                 $other_indexes = count($clause_a->possibilities) > 1 ? $all_indexes : $several_variables_indexes;
 
                 foreach ($other_indexes as $k) {
@@ -420,17 +451,12 @@ final class Algebra
 
                     $common_negated_keys = [];
 
-                    foreach ($clause_a->possibilities as $common_key => $a_possibilities) {
-                        if (!isset($clause_b->possibilities[$common_key]) || count($a_possibilities) !== 1) {
-                            continue;
-                        }
+                    foreach ($opposable_possibilities as $common_key => $a_possibility) {
+                        $b_possibilities = $clause_b->possibilities[$common_key] ?? null;
 
-                        $b_possibilities = $clause_b->possibilities[$common_key];
-
-                        if (count($b_possibilities) === 1
-                            && $a_possibilities[array_key_first($a_possibilities)]->isNegationOf(
-                                $b_possibilities[array_key_first($b_possibilities)],
-                            )
+                        if ($b_possibilities !== null
+                            && count($b_possibilities) === 1
+                            && $a_possibility->isNegationOf($b_possibilities[array_key_first($b_possibilities)])
                         ) {
                             $common_negated_keys[] = $common_key;
                         }
