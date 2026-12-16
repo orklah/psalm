@@ -44241,14 +44241,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/Symfony/Component/Process/Process.php",
-            "verdict": "true-positive",
-            "note": "$env is documented EnvArray (array<string, string|Stringable|false>); the runtime guards `is_scalar($v ?? '')`/(string) $k are redundant given that docblock. 6.x had $v mixed (MixedAssignment gone)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/Symfony/Component/Process/Process.php",
             "verdict": "true-positive",
@@ -62701,16 +62693,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyUndefinedMethod",
-            "file": "src/Symfony/Bridge/PhpUnit/bin/simple-phpunit.php",
-            "message": "Method DOMNode::query does not exist",
-            "verdict": "false-positive",
-            "note": "`$var = new DOMXPath(...); foreach ($var->query(...) as $var) { return ...; } foreach ($var->query(...) ...)`: the first loop body always returns, so $var is still the DOMXPath after it, but Psalm merges the loop value into the post-loop type. Pre-existing imprecision: 6.21.4 reports `PossiblyUndefinedMethod: Method XB::query does not exist` with plain classes (snippet vd8-s16/src/b.php); it surfaces here because the dom stub (ff1411aad2, 7.25.0) types the DOMNodeList items where 6.x iterated mixed.",
-            "link": "https://github.com/vimeo/psalm/issues/15787"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/AssetMapper/ImportMap/ImportMapUpdateChecker.php",
             "message": "Argument 1 of DateTimeImmutable::__construct cannot be mixed, expecting string",
@@ -76508,15 +76490,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "true-positive",
-            "note": "end() of a list that may be empty gives false: the count is checked only on the next line."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "InvalidScalarArgument",
             "file": "src/wp-includes/link-template.php",
             "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int|mixed provided",
@@ -76742,16 +76715,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Argument 1 of traverse_and_serialize_block cannot be array<array-key, mixed>|mixed, expecting array<array-key, mixed>",
-            "verdict": "false-negative",
-            "note": "`call_user_func_array($pre_callback, array(&$block, ...))` may change $block, whose type is kept since 7.40.0 (regression of #16974, snippet temp/vd19-b).",
-            "link": "https://github.com/vimeo/psalm/issues/17357"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "MixedReturnStatement",
             "file": "src/wp-includes/class-wp-image-editor.php",
             "message": "Could not infer a return type",
@@ -76793,87 +76756,6 @@
             "message": "Argument 2 of str_replace expects array<array-key, float|int|string>|string, but int provided",
             "verdict": "expected",
             "note": "Same finding, now InvalidScalarArgument (7.40.0, #17217)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Unable to determine the type of this assignment",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 1 of end cannot be list<list{null|string, list<mixed>}>|mixed, expecting array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 1 of count cannot be list<list{null|string, list<mixed>}>|mixed, expecting Countable|array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 1 of array_pop cannot be mixed|non-empty-list<list{null|string, list<mixed>}>, expecting array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArrayAssignment",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Cannot access array value on mixed variable $tag_stack",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 1 of count cannot be list<mixed>|mixed, expecting Countable|array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 2 of array_intersect cannot be mixed|non-empty-list<mixed>, expecting array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 1 of end cannot be mixed|non-empty-list<list{null|string, list<mixed>}>, expecting array<array-key, mixed>",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
-            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "fixed-false-positive",
-            "note": "$tag_stack and $directives_prefixes are lists written in the loop: they keep their type instead of mixed."
         },
         {
             "project": "wordpress",
@@ -77054,6 +76936,227 @@
             "message": "Argument 1 of array_push cannot be array<never, never>|mixed, expecting array<array-key, mixed>",
             "verdict": "better",
             "note": "The printed type is the one the variable has before the call (7.40.0, #16825); same finding."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Mapping/DefaultTypedFieldMapper.php",
+            "message": "The declared return type 'array{enumType?: class-string<BackedEnum>, fieldName: string, type?: string}' for Doctrine\\ORM\\Mapping\\DefaultTypedFieldMapper::validateAndComplete is more specific than the inferred return type 'array{enumType?: class-string, fieldName: string, type?: string}'",
+            "verdict": "fixed-false-positive",
+            "note": "`assert(is_a($type->getName(), BackedEnum::class, true))` is just above, so enumType is a class-string<BackedEnum>."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Mapping/DefaultTypedFieldMapper.php",
+            "message": "The type 'array{enumType?: class-string, fieldName: string, type: string}' is more general than the declared return type 'array{enumType?: class-string<BackedEnum>, fieldName: string, type?: string}' for Doctrine\\ORM\\Mapping\\DefaultTypedFieldMapper::validateAndComplete",
+            "verdict": "fixed-false-positive",
+            "note": "`assert(is_a($type->getName(), BackedEnum::class, true))` is just above, so enumType is a class-string<BackedEnum>."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Mapping/DefaultTypedFieldMapper.php",
+            "message": "The type 'array{enumType?: class-string, fieldName: string, type?: string}' is more general than the declared return type 'array{enumType?: class-string<BackedEnum>, fieldName: string, type?: string}' for Doctrine\\ORM\\Mapping\\DefaultTypedFieldMapper::validateAndComplete",
+            "verdict": "fixed-false-positive",
+            "note": "`assert(is_a($type->getName(), BackedEnum::class, true))` is just above, so enumType is a class-string<BackedEnum>."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/views_ui/src/Form/Ajax/ViewsFormBase.php",
+            "message": "Cannot fetch property on mixed var $view",
+            "verdict": "better",
+            "note": "The message names the variable instead of a generated one."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Database/Concerns/BuildsQueries.php",
+            "message": "Argument 1 expects TValue:Illuminate\\Database\\Concerns\\BuildsQueries as mixed, but stdClass provided",
+            "verdict": "fixed-false-positive",
+            "note": "The template of the trait is bound to the class that uses it, where the builder gives stdClass (7.41.0, #16410)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Database/Eloquent/Factories/Factory.php",
+            "message": "The declared return type 'Illuminate\\Database\\Eloquent\\Factories\\Factory<TClass:fn-illuminate\\database\\eloquent\\factories\\factory::factoryformodel as Illuminate\\Database\\Eloquent\\Model>' for Illuminate\\Database\\Eloquent\\Factories\\Factory::factoryForModel is incorrect, got 'Illuminate\\Database\\Eloquent\\Factories\\Factory&static'",
+            "verdict": "fixed-false-positive",
+            "note": "new() called on a class-string<Factory<TClass>> gives a Factory<TClass>."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Database/Eloquent/Factories/Factory.php",
+            "message": "The inferred type 'Illuminate\\Database\\Eloquent\\Factories\\Factory&static' does not match the declared return type 'Illuminate\\Database\\Eloquent\\Factories\\Factory<TClass:fn-illuminate\\database\\eloquent\\factories\\factory::factoryformodel as Illuminate\\Database\\Eloquent\\Model>' for Illuminate\\Database\\Eloquent\\Factories\\Factory::factoryForModel",
+            "verdict": "fixed-false-positive",
+            "note": "new() called on a class-string<Factory<TClass>> gives a Factory<TClass>."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidScalarArgument",
+            "file": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+            "message": "Argument 1 of Illuminate\\Routing\\Exceptions\\MissingRateLimiterException::forLimiter expects string, but int|mixed|null|string provided",
+            "verdict": "fixed-false-positive",
+            "note": "is_numeric() is checked just above: the int part is gone, the rest is reported as MixedArgument."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidScalarArgument",
+            "file": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+            "message": "Argument 1 of Illuminate\\Routing\\Exceptions\\MissingRateLimiterException::forLimiterAndUser expects string, but int|mixed|null|string provided",
+            "verdict": "fixed-false-positive",
+            "note": "is_numeric() is checked just above: the int part is gone, the rest is reported as MixedArgument."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "psl",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "packages/mime/src/Psl/MIME/Sniff/Internal/match_signatures.php",
+            "message": "Cannot access value on variable $magic using a int<0, 15> offset, expecting -4|-3|-2|-1|0|1|2|3",
+            "verdict": "better",
+            "note": "strlen() of a literal string is its length, so the bound of the offset is known (7.41.0, #16743); same finding."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ArgumentResolver.php",
+            "message": "Coercion from array offset type 'class-string|mixed' to the expected type 'string'",
+            "verdict": "true-positive",
+            "note": "The keys of the resolvers come from an untyped iterable, so $name is mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Symfony/Component/HttpFoundation/IpUtils.php",
+            "message": "Left operand cannot be falsable, got false|string",
+            "verdict": "true-positive",
+            "note": "inet_pton() may return false, which `&` would turn into 0 (7.41.0, #16128)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Symfony/Component/HttpFoundation/IpUtils.php",
+            "message": "Right operand cannot be falsable, got false|string",
+            "verdict": "true-positive",
+            "note": "inet_pton() may return false, which `&` would turn into 0 (7.41.0, #16128)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/ExpressionLanguage/Resources/bin/generate_operator_regex.php",
+            "message": "Cannot access value on variable $operator using a int<0, 10> offset, expecting -3|-2|-1|0|1|2",
+            "verdict": "better",
+            "note": "strlen() of a literal string is its length, so the bound of the offset is known (7.41.0, #16743); same finding."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DynamicPropertyAssignment",
+            "verdict": "expected",
+            "note": "New check of 7.41.0 (#17368), an error at level 1 only: the property is named by any string, so the value cannot be checked against its type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Cannot access array value on mixed variable $block",
+            "verdict": "true-positive",
+            "note": "`call_user_func_array($pre_callback, array(&$inner_block, &$block, $prev))` may change $block, so it is mixed (7.41.0, #17363)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/functions.php",
+            "message": "Left operand cannot be falsable, got false|string",
+            "verdict": "true-positive",
+            "note": "inet_pton() may return false, which `&` would turn into 0 (7.41.0, #16128)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/functions.php",
+            "message": "Right operand cannot be falsable, got false|string",
+            "verdict": "true-positive",
+            "note": "inet_pton() may return false, which `&` would turn into 0 (7.41.0, #16128)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "message": "Could not infer a return type",
+            "verdict": "false-negative",
+            "note": "`$fn = 'md5'` joined with a callable-string: the call keeps the return type of md5() only, so the mixed result of the other callable is lost (snippet temp/vd20-b).",
+            "link": "https://github.com/vimeo/psalm/issues/17398"
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
+            "message": "Argument 3 of sprintf cannot be mixed|null|string, expecting float|int|object{__tostring()}|string",
+            "verdict": "better",
+            "note": "The printed type lists the known part; the tag stack is mixed since a directive processor may change it through the reference."
         }
     ]
 }
