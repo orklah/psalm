@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vimeo/psalm
-          ref: d9266bea2d98
+          ref: d9266bea2d9838a1f6c30b736ff0eb285af5096a
           path: psalm
           fetch-depth: 0
           persist-credentials: false
@@ -83,7 +83,7 @@ jobs:
           SITES: ${{ matrix.sites }}
         run: |
           mkdir -p out
-          for x in master:d9266bea2d98 head:fa6172db0950c7be2800fb6f2c525514649d20ed; do
+          for x in master:d9266bea2d9838a1f6c30b736ff0eb285af5096a head:fa6172db0950c7be2800fb6f2c525514649d20ed; do
             cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}
           done
           for side in master head; do
