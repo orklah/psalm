@@ -299,7 +299,7 @@ final class TaintFlowResolution
     private const LATER_REACH_SIZE = 6;
 
     /** The ints of a reach of $shared_reaches */
-    private const SHARED_REACH_SIZE = 6;
+    private const SHARED_REACH_SIZE = 5;
 
     /**
      * Node id => the nodes linked to it by a specialization, either way. Most nodes are linked to a single
@@ -574,7 +574,7 @@ final class TaintFlowResolution
     /**
      * State outside of any context, of flows that know nothing of those entering the convergence they left (see
      * reach()) => how the flows giving it taints it already had reached it, SHARED_REACH_SIZE ints each: predecessor,
-     * caller link, path type, sequence number, taints, and open assignments the flows know. Each convergence would report its own source at a sink:
+     * caller link, path type, sequence number and taints. Each convergence would report its own source at a sink:
      * those of the flows sharing the state are found through these (see reportSharedFlow()).
      *
      * @var array<int, non-empty-list<int>>
@@ -2788,8 +2788,6 @@ final class TaintFlowResolution
             }
         }
 
-        $known_open_assignments = $open_assignments;
-
         // a fetch only ignores an open assignment the flow knows: the flows knowing none go everywhere this one would
         if ($context === -1
             && $predecessor !== -1
@@ -2863,7 +2861,6 @@ final class TaintFlowResolution
             && $predecessor !== -1
             && $new_added !== $added
             && $this->open_assignments[$open_assignments][1][self::ARRAY_FAMILY] === self::FORGOTTEN
-            && ($known_open_assignments !== $open_assignments || !isset($this->merging_states[$state]))
         ) {
             if ($caller !== -1) {
                 $link = $this->getLink($caller, $link);
@@ -2875,7 +2872,6 @@ final class TaintFlowResolution
             $this->shared_reaches[$state][] = $path_type;
             $this->shared_reaches[$state][] = $this->sequence;
             $this->shared_reaches[$state][] = $added & ~$new_added;
-            $this->shared_reaches[$state][] = $known_open_assignments;
         }
 
         if ($new_kept === 0 && $new_added === 0) {
@@ -5571,6 +5567,7 @@ final class TaintFlowResolution
         }
 
         $origins = [$origin => []];
+        $merged_predecessors = [];
         // [the states and the taint followed at each, the reaches to them]
         $queue = [[$shared, []]];
 
@@ -5581,25 +5578,21 @@ final class TaintFlowResolution
                 foreach ($states as [$shared_state, $shared_taint]) {
                     $count = count($this->shared_reaches[$shared_state]);
                     $is_merged = isset($this->merging_states[$shared_state]);
-                    // a convergence for each innermost open assignment (see enterConvergence())
-                    $merged = [$this->state_keys[$shared_state] & 0xFFFFFFFF => true];
 
                     for ($i = 0; $i < $count; $i += self::SHARED_REACH_SIZE) {
                         if (($this->shared_reaches[$shared_state][$i + 4] & $shared_taint) === 0) {
                             continue;
                         }
 
-                        if ($is_merged) {
-                            $known_open_assignments = $this->shared_reaches[$shared_state][$i + 5];
+                        [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($shared_state, $i);
 
-                            if (isset($merged[$known_open_assignments])) {
+                        if ($is_merged) {
+                            if (isset($merged_predecessors[$predecessor][$link])) {
                                 continue;
                             }
 
-                            $merged[$known_open_assignments] = true;
+                            $merged_predecessors[$predecessor][$link] = true;
                         }
-
-                        [$predecessor, $link, $path_type, $sequence] = $this->getSharedReach($shared_state, $i);
 
                         [$origin, $shared] = $this->findSharedStates(
                             $predecessor,
