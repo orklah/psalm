@@ -2777,8 +2777,9 @@ final class TaintFlowResolution
             && $open_assignments !== self::UNKNOWN_OPEN_ASSIGNMENTS
             && isset($this->state_ids[$node_id][self::UNKNOWN_OPEN_ASSIGNMENTS])
             && ($added & ~$this->state_added[$this->state_ids[$node_id][self::UNKNOWN_OPEN_ASSIGNMENTS]]) === 0
+            && $this->open_assignments[$open_assignments][0][self::PROPERTY_FAMILY] === []
         ) {
-            return;
+            $open_assignments = self::UNKNOWN_OPEN_ASSIGNMENTS;
         }
 
         $key = (($context + 1) << 32) | $open_assignments;
