@@ -2866,7 +2866,7 @@ final class TaintFlowResolution
             && $predecessor !== -1
             && $new_added !== $added
             && $this->open_assignments[$open_assignments][1][self::ARRAY_FAMILY] === self::FORGOTTEN
-            && ($known_open_assignments !== $open_assignments || !isset($this->merging_states[$state]))
+            
         ) {
             if ($caller !== -1) {
                 $link = $this->getLink($caller, $link);
@@ -5583,7 +5583,7 @@ final class TaintFlowResolution
             foreach ($queue as [$states, $reaches]) {
                 foreach ($states as [$shared_state, $shared_taint]) {
                     $count = count($this->shared_reaches[$shared_state]);
-                    $is_merged = isset($this->merging_states[$shared_state]);
+                    $is_merged = false;
                     // a convergence for each innermost open assignment (see enterConvergence())
                     $merged = [$this->state_keys[$shared_state] & 0xFFFFFFFF => true];
 
@@ -5681,7 +5681,7 @@ final class TaintFlowResolution
                     return [null, $shared, true];
                 }
 
-                $is_merged = isset($this->merging_states[$state]) || $which !== self::TRACE_ADDED;
+                $is_merged = $which !== self::TRACE_ADDED;
 
                 if (isset($this->shared_reaches[$state]) && $which === self::TRACE_ADDED) {
                     $seen[$state] = true;
@@ -5690,7 +5690,7 @@ final class TaintFlowResolution
             }
 
             if ($this->isTraceRoot($state, $taint, $which, $before, PHP_INT_MAX)) {
-                $is_merged = $is_merged || $this->entry_kinds[$state_context] === self::ENTRY_CONVERGENCE;
+                
                 $left = $this->leaveRoot($state, $calls, $context, $taint, PHP_INT_MAX, false);
 
                 if ($left !== null) {
