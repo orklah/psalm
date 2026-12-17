@@ -12,7 +12,7 @@ permissions:
 
 env:
   BASE_REF: 8d066eee82b553987a020890210b50643ae88ea7
-  HEAD_REF: d51e2bca005d46e2b56404eb92b82d961c958e60
+  HEAD_REF: 9c0dbe1ad6d3ffe696f8631664c1772c471a7640
 
 defaults:
   run:
