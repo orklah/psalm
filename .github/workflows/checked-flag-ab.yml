@@ -1,0 +1,98 @@
+name: A/B of checking types naming a class at each place
+
+# vimeo/psalm#17478: base and head alternate on drupal, one thread, no taint; CPU time and issue differences.
+
+on:
+  push:
+    paths:
+      - .github/workflows/checked-flag-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 8d066eee82b553987a020890210b50643ae88ea7
+  HEAD_REF: d51e2bca005d46e2b56404eb92b82d961c958e60
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo="$(jq -r '.projects.drupal.repo' corpus.json)" ref="$(jq -r '.projects.drupal.ref' corpus.json)"
+          tag="$(jq -r '.projects.drupal.tag' corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins \
+            > project/psalm-perf.xml
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          run() {
+            local side=$1 name=$2 rc=0
+            (cd project && /usr/bin/time -f '%e wall %U user %M KB' -o "../out/$name.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=1 --no-taint-analysis --output-format=console \
+              --report="../out/$name.report.json" --memory-limit=12G) > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc, $(tail -n 1 "out/$name.time")"
+          }
+          run base warmup
+          for i in 1 2 3 4; do
+            if [ $((i % 2)) = 1 ]; then run base base-$i; run head head-$i; else run head head-$i; run base base-$i; fi
+          done
+
+      - name: Compare issues
+        if: always()
+        run: |
+          norm() { jq -r '.[] | "\(.type) \(.file_path):\(.line_from):\(.column_from) \(.message)"' "$1" | sort > "$2"; }
+          norm out/base-1.report.json base.txt
+          norm out/head-1.report.json head.txt
+          wc -l base.txt head.txt
+          diff base.txt head.txt > issues.diff || true
+          head -n 100 issues.diff
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checked-flag-ab
+          path: |
+            out/*.time
+            out/*.log
+            issues.diff
+          retention-days: 14
