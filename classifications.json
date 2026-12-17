@@ -3,6 +3,45 @@
         {
             "project": "laravel",
             "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Cache/RedisTaggedCache.php",
+            "message": "Too many arguments for Redis::eval - expecting 3 but saw 4",
+            "verdict": "false-positive",
+            "note": "$connection is known since 7.43.0 (#17423: PhpRedisConnection|PredisConnection after the match (true)), and eval() on PredisConnection is checked against the parent's `@mixin \\Redis` instead of its own `@mixin \\Predis\\Client`. Predis is a dev dependency, missing from this corpus, so the fix of the issue may not be enough here (snippet temp/vd21-c).",
+            "link": "https://github.com/vimeo/psalm/issues/17424"
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Cache/RedisTaggedCache.php",
+            "message": "Argument 2 of Redis::eval expects array<array-key, mixed>, but int<0, max> provided",
+            "verdict": "false-positive",
+            "note": "$connection is known since 7.43.0 (#17423: PhpRedisConnection|PredisConnection after the match (true)), and eval() on PredisConnection is checked against the parent's `@mixin \\Redis` instead of its own `@mixin \\Predis\\Client`. Predis is a dev dependency, missing from this corpus, so the fix of the issue may not be enough here (snippet temp/vd21-c).",
+            "link": "https://github.com/vimeo/psalm/issues/17424"
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "file": "src/Illuminate/Cache/RedisTaggedCache.php",
+            "message": "Argument 3 of Redis::eval expects int, but string provided",
+            "verdict": "false-positive",
+            "note": "$connection is known since 7.43.0 (#17423: PhpRedisConnection|PredisConnection after the match (true)), and eval() on PredisConnection is checked against the parent's `@mixin \\Redis` instead of its own `@mixin \\Predis\\Client`. Predis is a dev dependency, missing from this corpus, so the fix of the issue may not be enough here (snippet temp/vd21-c).",
+            "link": "https://github.com/vimeo/psalm/issues/17424"
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "core/modules/jsonapi/src/Access/TemporaryQueryGuard.php",
+            "message": "Argument 1 of Drupal\\Core\\Entity\\EntityTypeManagerInterface::getDefinition cannot be mixed|string, expecting string",
+            "verdict": "true-positive",
+            "note": "$entity_type_id is set to the mixed result of getSetting() later in the loop, so the next iteration passes mixed."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Illuminate/Console/Scheduling/CronExpressionTimezoneConverter.php",
             "text": "$matches[2]",
@@ -12651,42 +12690,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Default value type for callable[impure] argument 3 of method apply_block_hooks_to_content can only be null, 'insert_hooked_blocks' specified",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Default value type for callable[impure] argument 3 of method apply_block_hooks_to_content_from_post_object can only be null, 'insert_hooked_blocks' specified",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Default value type for callable[impure] argument 3 of method make_before_block_visitor can only be null, 'insert_hooked_blocks' specified",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Default value type for callable[impure] argument 3 of method make_after_block_visitor can only be null, 'insert_hooked_blocks' specified",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Argument 2 of usort expects callable[impure](mixed, mixed):int, but parent type Closure[pure](mixed, mixed):mixed provided",
@@ -20921,15 +20924,6 @@
         {
             "side": "new",
             "type": "MixedAssignment",
-            "file": "src/Symfony/Component/DependencyInjection/Compiler/PriorityTaggedServiceTrait.php",
-            "message": "Unable to determine the type that $class is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
             "file": "src/Symfony/Component/DependencyInjection/Compiler/ResolveBindingsPass.php",
             "message": "Unable to determine the type that $bindingId is being assigned to",
             "verdict": "expected",
@@ -24160,15 +24154,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Translation/Catalogue/AbstractOperation.php",
-            "message": "Argument 1 of Symfony\\Component\\Translation\\MessageCatalogueInterface::all cannot be mixed, expecting null|string",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "InvalidFalsableReturnType",
             "file": "src/Symfony/Component/Translation/Dumper/JsonFileDumper.php",
             "message": "The declared return type 'string' for Symfony\\Component\\Translation\\Dumper\\JsonFileDumper::formatCatalogue does not allow false, but 'false|non-empty-string' contains false",
@@ -25348,16 +25333,6 @@
             "message_pattern": "/^Cannot access array value on non-array variable .* of type Illuminate\\\\(Contracts\\\\Foundation\\\\Application|Contracts\\\\Container\\\\Container|Support\\\\Carbon)$/",
             "verdict": "expected",
             "note": "1de0072c5f: write through $this->app[...] on a non-ArrayAccess contract was UndefinedInterfaceMethod offsetSet in 6.x (AuthManager.php:223)."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "InvalidReturnStatement",
-            "text": "empty($models) ? $this->middleware(['can:'.$ability]) : $this->middleware(['can:'.$ability.','.implode(',', Arr::wrap($models))])",
-            "message_pattern": "/requires returning \\$this/",
-            "verdict": "false-positive",
-            "note": "New $this-return check (79b4a542d8 / 9afd814afc, #12263) only recognises a bare $this / $this->fluent() as returning $this: `$v ? $this->ping($u) : $this`, `$c ? $this : throw ...`, `$c ? $this->a() : $this->b()` with both @return $this, and tap($this, ...) are flagged though every branch returns $this. Repro: /** @return $this */ function pingIf(bool $v){ return $v ? $this->ping(\"\") : $this; } with ping() @return $this -> 7.17.0 InvalidReturnStatement, 6.21.3 clean (Console/Scheduling/Event.php:512).",
-            "link": "https://github.com/vimeo/psalm/issues/14760"
         },
         {
             "project": "laravel",
@@ -30220,38 +30195,11 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/class-custom-background.php",
-            "message": "Default value type for callable[impure] argument 1 of method Custom_Background::__construct can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/class-custom-background.php",
-            "message": "Default value type for callable[impure] argument 2 of method Custom_Background::__construct can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-admin/includes/class-custom-background.php",
             "message": "Operand of type callable[impure] is always truthy",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806, PR #14322: a callable is never falsy, so '' is not a callable): empty()/truthiness checks on callable-typed (docblock) values are redundant/contradictory, and '' given for callable is invalid; WordPress documents these as callable but uses '' as \"none\"."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/class-custom-image-header.php",
-            "message": "Default value type for callable[impure] argument 2 of method Custom_Image_Header::__construct can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
         },
         {
             "project": "wordpress",
@@ -30760,42 +30708,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 3 of method add_option_update_handler can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 3 of method remove_option_update_handler can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_object_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_utility_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyNullIterator",
             "file": "src/wp-admin/includes/export.php",
             "message": "Cannot iterate over nullable var array<array-key, mixed>|null|object",
@@ -31030,15 +30942,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_menu_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-admin/includes/plugin.php",
             "message": "Docblock-defined type callable[impure] for $callback is never falsy",
@@ -31053,114 +30956,6 @@
             "message": "Operand of type true is always truthy",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806, PR #14322: a callable is never falsy, so '' is not a callable): empty()/truthiness checks on callable-typed (docblock) values are redundant/contradictory, and '' given for callable is invalid; WordPress documents these as callable but uses '' as \"none\"."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 6 of method add_submenu_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_management_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_options_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_theme_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_plugins_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_users_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_dashboard_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_posts_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_media_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_links_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_pages_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-admin/includes/plugin.php",
-            "message": "Default value type for callable[impure] argument 5 of method add_comments_page can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
         },
         {
             "project": "wordpress",
@@ -34369,47 +34164,11 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 3 of method add_custom_image_header can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-includes/deprecated.php",
             "message": "Operand of type callable[impure] is always truthy",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806, PR #14322: a callable is never falsy, so '' is not a callable): empty()/truthiness checks on callable-typed (docblock) values are redundant/contradictory, and '' given for callable is invalid; WordPress documents these as callable but uses '' as \"none\"."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 1 of method add_custom_background can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 2 of method add_custom_background can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/deprecated.php",
-            "message": "Default value type for callable[impure] argument 3 of method add_custom_background can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
         },
         {
             "project": "wordpress",
@@ -35148,15 +34907,6 @@
             "message": "Cannot access array value on mixed variable $args",
             "verdict": "expected",
             "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/option.php",
-            "message": "Default value type for callable[impure] argument 3 of method unregister_setting can only be null, '' specified",
-            "verdict": "expected",
-            "note": "4da8e9b3b0 (#13806: a callable is never falsy, '' is not callable): a `@param callable $cb` with default '' now also fails the general default check, so 7.x reports this \"can only be null\" message next to the \"does not match\" one (6.x printed this message alone, now paired as changed with the other)."
         },
         {
             "project": "wordpress",
@@ -45118,14 +44868,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/DependencyInjection/Compiler/PriorityTaggedServiceTrait.php",
-            "verdict": "true-positive",
-            "note": "$attribute is ReflectionAttribute<AsTaggedItem>|array{...} and $class/$index come from untyped tag attributes: real unions (6.x fabricated shapes from narrowed mixed: 3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidScalarArgument",
             "file": "src/Symfony/Component/DependencyInjection/Compiler/PriorityTaggedServiceTrait.php",
             "verdict": "true-positive",
@@ -45474,22 +45216,6 @@
             "file": "src/Symfony/Component/Process/Pipes/WindowsPipes.php",
             "verdict": "false-positive",
             "note": "flock()/fclose() on $this->lockHandles[$type] typed closed-resource|mixed: 7.x writes fclose's @param-out closed-resource into the property item (same mechanism as Store.php InvalidPropertyAssignmentValue); the handles are reopened before reuse."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/Symfony/Component/Tui/Ansi/AnsiUtils.php",
-            "verdict": "true-positive",
-            "note": "Untyped grapheme arrays and splitGraphemes() returning Generator|array while declaring iterable<string>."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Component/Tui/Ansi/AnsiUtils.php",
-            "verdict": "true-positive",
-            "note": "Untyped grapheme arrays and splitGraphemes() returning Generator|array while declaring iterable<string>."
         },
         {
             "project": "symfony",
@@ -47191,14 +46917,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/Security/Http/Authenticator/Oidc/OidcJwks.php",
-            "verdict": "true-positive",
-            "note": "Value comes from an untyped array/config/decoded payload and is really mixed or a wide union; 7.x keeps it (mixed stays mixed, no fabricated shapes: 3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/Symfony/Component/Serializer/Encoder/CsvEncoder.php",
             "verdict": "true-positive",
@@ -48416,14 +48134,6 @@
             "side": "changed",
             "type": "MixedReturnTypeCoercion",
             "file": "src/Symfony/Component/JsonStreamer/JsonStreamWriter.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Mailer/Bridge/Postmark/RemoteEvent/PostmarkPayloadConverter.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -49658,14 +49368,6 @@
             "side": "changed",
             "type": "MixedReturnTypeCoercion",
             "file": "src/Symfony/Component/Cache/Adapter/TagAwareAdapter.php",
-            "verdict": "neutral",
-            "note": "Same issue; the type is printed with explicit template params (Generator<mixed, mixed, mixed, mixed>, Traversable<mixed, mixed>, closure signatures) or a broader but equivalent union."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/Symfony/Component/DependencyInjection/Compiler/PriorityTaggedServiceTrait.php",
             "verdict": "neutral",
             "note": "Same issue; the type is printed with explicit template params (Generator<mixed, mixed, mixed, mixed>, Traversable<mixed, mixed>, closure signatures) or a broader but equivalent union."
         },
@@ -59485,14 +59187,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-global-styles-controller.php",
-            "verdict": "expected",
-            "note": "$raw_config = json_decode(..., true) is mixed; `$is_global = isset( $raw_config['x'] ) && true === $raw_config['x']; if ( $is_global ) new WP_Theme_JSON( $raw_config )`: 8d2139aeb5 (PR #14824) forgets offset clauses of a mixed variable stored in a bool variable, so $raw_config stays mixed instead of the fabricated ArrayAccess|array{...} union 6.x/7.18 reported as PossiblyInvalidArgument (gone at the same line)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/blocks/block.php",
             "verdict": "expected",
@@ -59795,14 +59489,6 @@
             "file": "src/wp-includes/taxonomy.php",
             "verdict": "fixed-false-positive",
             "note": "$term_items[$id][$obj] = ... in a loop makes each $term_items[$id] non-empty; 7.21.0 infers non-empty-array (96234cc49f, #14404/#14250), so `!empty($term_items[$term_id])` on non-empty-array|null is no longer risky. Snippet C:/IA/Psalm/temp/vd-wpo5-4: 6.21.4 array<int, 1>|null + RiskyTruthyFalsyComparison, 7.21.0 non-empty-array<int, 1>|null, none."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-global-styles-controller.php",
-            "verdict": "fixed-false-positive",
-            "note": "`$is = isset($raw['k']) && true === $raw['k']; if ($is) new WP_Theme_JSON($raw)` with mixed $raw (json_decode): 6.x/7.18.0 fabricated ArrayAccess|array{isGlobalStylesUserThemeJSON: true, ...}; 7.21.0 forgets offset clauses of a mixed variable stored in a bool (8d2139aeb5, #14824) and reports MixedArgument."
         },
         {
             "project": "wordpress",
@@ -77141,22 +76827,493 @@
         },
         {
             "project": "wordpress",
-            "side": "gone",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/SimplePie/src/Item.php",
-            "message": "Could not infer a return type",
-            "verdict": "false-negative",
-            "note": "`$fn = 'md5'` joined with a callable-string: the call keeps the return type of md5() only, so the mixed result of the other callable is lost (snippet temp/vd20-b).",
-            "link": "https://github.com/vimeo/psalm/issues/17398"
-        },
-        {
-            "project": "wordpress",
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
             "message": "Argument 3 of sprintf cannot be mixed|null|string, expecting float|int|object{__tostring()}|string",
             "verdict": "better",
             "note": "The printed type lists the known part; the tag stack is mixed since a directive processor may change it through the reference."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/generation/src/Php/PhpFile.php",
+            "text": "?Stmt\\Namespace_",
+            "message": "The declared return type 'PhpParser\\Node\\Stmt\\Namespace_|null' for Tempest\\Generation\\Php\\PhpFile::findNamespace is more specific than the inferred return type 'PhpParser\\Node\\Stmt|null'",
+            "verdict": "false-positive",
+            "note": "array_find() ignores the `instanceof` of its callback, where array_filter() narrows the items; 6.x returned mixed. Snippet temp/vd21-d.",
+            "link": "https://github.com/vimeo/psalm/issues/17431"
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/generation/src/Php/PhpFile.php",
+            "text": "array_find($this->stmts, static fn (Stmt $stmt) => $stmt instanceof Stmt\\Namespace_)",
+            "message": "The type 'PhpParser\\Node\\Stmt|null' is more general than the declared return type 'PhpParser\\Node\\Stmt\\Namespace_|null' for Tempest\\Generation\\Php\\PhpFile::findNamespace",
+            "verdict": "false-positive",
+            "note": "array_find() ignores the `instanceof` of its callback, where array_filter() narrows the items; 6.x returned mixed. Snippet temp/vd21-d.",
+            "link": "https://github.com/vimeo/psalm/issues/17431"
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/includes/install.core.inc",
+            "message": "Cannot fetch property on mixed var $install_state['profiles'][$profile]",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "core/lib/Drupal/Core/Theme/ComponentPluginManager.php",
+            "message": "Docblock-defined type Drupal\\Core\\Extension\\Theme for $this->themeHandler->getTheme($definition['provider']) is never null",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "core/modules/node/src/Form/NodeForm.php",
+            "message": "Docblock-defined type Drupal\\user\\UserInterface for $node->getOwner() is never null",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/package_manager/src/EventSubscriber/ChangeLogger.php",
+            "message": "Cannot fetch property on mixed var $installed_at_start[$name]",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "psl",
+            "side": "changed",
+            "type": "RedundantFunctionCall",
+            "file": "packages/dns/src/Psl/DNS/System/Internal/IpconfigParser.php",
+            "message": "The call to array_values is unnecessary, list{0: string, 1?: non-falsy-string, ...<non-falsy-string>} is already a list",
+            "verdict": "better",
+            "note": "A value containing a dot or a colon is never empty or zero, so str_contains() makes it non-falsy (#16123); same finding."
+        },
+        {
+            "project": "psl",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "packages/udp/src/Psl/UDP/Socket.php",
+            "message": "Argument 1 of str_contains cannot be mixed|non-falsy-string, expecting string",
+            "verdict": "better",
+            "note": "A value containing a dot or a colon is never empty or zero, so str_contains() makes it non-falsy (#16123); same finding."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Cache/Adapter/ProxyAdapter.php",
+            "message": "Argument 1 cannot be mixed, expecting Symfony\\Contracts\\Cache\\ItemInterface",
+            "verdict": "true-positive",
+            "note": "$item is the result of an untyped closure, so it is mixed; 6.x reported the same argument as ArgumentTypeCoercion."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Mailer/Bridge/Postmark/RemoteEvent/PostmarkPayloadConverter.php",
+            "message": "Type 'SpamComplaint' for $payload['RecordType'] is always 'SpamComplaint', so its negation can never be true",
+            "verdict": "true-positive",
+            "note": "The if/else above leaves only the six listed values (the first match throws on any other), so the default arm is dead code; known since a match narrows a mixed subject (7.43.0, #17423). Snippet temp/vd21-b."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Symfony/Component/Mailer/Bridge/Postmark/RemoteEvent/PostmarkPayloadConverter.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "true-positive",
+            "note": "The if/else above leaves only the six listed values (the first match throws on any other), so the default arm is dead code; known since a match narrows a mixed subject (7.43.0, #17423). Snippet temp/vd21-b."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "NullArgument",
+            "file": "src/Symfony/Component/VarDumper/Caster/PgSqlCaster.php",
+            "message": "Argument 2 of pg_field_is_null cannot be null, null value provided to parameter with type int|string",
+            "verdict": "fixed-false-positive",
+            "note": "The row of pg_field_is_null() and pg_field_prtlen() is nullable since PHP 8.3 (#16989)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "NullArgument",
+            "file": "src/Symfony/Component/VarDumper/Caster/PgSqlCaster.php",
+            "message": "Argument 2 of pg_field_prtlen cannot be null, null value provided to parameter with type int|string",
+            "verdict": "fixed-false-positive",
+            "note": "The row of pg_field_is_null() and pg_field_prtlen() is nullable since PHP 8.3 (#16989)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getTotalSteps",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getSteps",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getCurrentStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getStepIndex",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getNextStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getPreviousStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getFirstStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method getLastStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method isFirstStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method isLastStep",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method canMoveBack",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bridge/Twig/Extension/FormExtension.php",
+            "message": "Cannot determine the type of ($view->vars['cursor'] ?? null) when calling method canMoveNext",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Bundle/WebProfilerBundle/Controller/ProfilerController.php",
+            "message": "Cannot determine the type of ($variables['profile'] ?? null) when calling method hasCollector",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/HttpKernel/Profiler/ProfilerStateChecker.php",
+            "message": "Cannot determine the type of $this->container->get('profiler') when calling method isEnabled",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Security/Http/Authenticator/AccessTokenAuthenticator.php",
+            "message": "Cannot determine the type of $request->attributes->get(SecurityRequestAttributes::UNSUPPORTED_REASONS) when calling method add",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Security/Http/Authenticator/HttpBasicAuthenticator.php",
+            "message": "Cannot determine the type of $request->attributes->get(SecurityRequestAttributes::UNSUPPORTED_REASONS) when calling method add",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Security/Http/Authenticator/OidcLoginAuthenticator.php",
+            "message": "Cannot determine the type of $request->attributes->get(SecurityRequestAttributes::UNSUPPORTED_REASONS) when calling method add",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Serializer/Encoder/JsonDecode.php",
+            "message": "Cannot determine the type of (new JsonParser())->lint($data) when calling method getMessage",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Serializer/Normalizer/AbstractObjectNormalizer.php",
+            "message": "Cannot determine the type of ($attributesMetadata[$attribute] ?? null) when calling method getSerializedPath",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "src/Symfony/Component/VarExporter/ProxyHelper.php",
+            "message": "Cannot fetch property on mixed var ($class->getParentClass() ?: null)",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "packages/generation/src/Php/Imports.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "true-positive",
+            "note": "An array-key may be a string, refused in an arithmetic operation; only a part of the type is invalid, so InvalidOperand became PossiblyInvalidOperand (7.39.0, #16804)."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "MixedReturnTypeCoercion",
+            "file": "packages/generation/src/Php/PhpClass.php",
+            "message": "The declared return type 'int|null' for Tempest\\Generation\\Php\\PhpClass::findMethodIndex is more specific than the inferred return type 'array-key|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The statements of a class are a list<Stmt> in PHP-Parser 5.10, so array_find_key() gives an int."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "MixedReturnTypeCoercion",
+            "file": "packages/generation/src/Php/PhpClass.php",
+            "message": "The type 'array-key|null' is more general than the declared return type 'int|null' for Tempest\\Generation\\Php\\PhpClass::findMethodIndex",
+            "verdict": "fixed-false-positive",
+            "note": "The statements of a class are a list<Stmt> in PHP-Parser 5.10, so array_find_key() gives an int."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "UnsupportedReferenceUsage",
+            "file": "packages/generation/src/Php/PhpFile.php",
+            "message": "This reference cannot be analyzed by Psalm",
+            "verdict": "fixed-false-positive",
+            "note": "7.x analyses a reference to the result of a method returning by reference."
+        },
+        {
+            "project": "tempest",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "packages/generation/src/Php/PhpFile.php",
+            "message": "Cannot determine the type of $method->getAttribute(MethodBody::ATTRIBUTE) when calling method comments",
+            "verdict": "better",
+            "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "expected",
+            "note": "The call of `$fn`, 'md5' or an unknown callable, is possibly mixed again (#17398 fixed by #17400); 6.x reports the same line as \"Could not infer a return type\"."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/update.php",
+            "message": "Argument 1 of array_keys cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "is_array() is checked just before on the same path of a mixed value, so the argument is an array (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
+            "message": "Argument 1 of count cannot be mixed, expecting Countable|array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "is_array() is checked just before on the same path of a mixed value, so the argument is an array (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidParamDefault",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Default value type for callable argument 3 of method apply_block_hooks_to_content can only be null, 'insert_hooked_blocks' specified",
+            "verdict": "fixed-false-positive",
+            "note": "The callable type is only in the docblock, so PHP accepts a function name as the default (#17105)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidParamDefault",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Default value type for callable argument 3 of method apply_block_hooks_to_content_from_post_object can only be null, 'insert_hooked_blocks' specified",
+            "verdict": "fixed-false-positive",
+            "note": "The callable type is only in the docblock, so PHP accepts a function name as the default (#17105)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidParamDefault",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Default value type for callable argument 3 of method make_before_block_visitor can only be null, 'insert_hooked_blocks' specified",
+            "verdict": "fixed-false-positive",
+            "note": "The callable type is only in the docblock, so PHP accepts a function name as the default (#17105)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidParamDefault",
+            "file": "src/wp-includes/blocks.php",
+            "message": "Default value type for callable argument 3 of method make_after_block_visitor can only be null, 'insert_hooked_blocks' specified",
+            "verdict": "fixed-false-positive",
+            "note": "The callable type is only in the docblock, so PHP accepts a function name as the default (#17105)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/post.php",
+            "message": "Argument 1 of count cannot be array<array-key, mixed>|mixed, expecting Countable|array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "is_array() is checked just before on the same path of a mixed value, so the argument is an array (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-attachments-controller.php",
+            "message": "Cannot access array value on possibly null variable $request['caption'] of type mixed|null",
+            "verdict": "fixed-false-positive",
+            "note": "`isset($request[...]['raw'])` is checked just before, so the value read is not null (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-attachments-controller.php",
+            "message": "Cannot access array value on possibly null variable $request['description'] of type mixed|null",
+            "verdict": "fixed-false-positive",
+            "note": "`isset($request[...]['raw'])` is checked just before, so the value read is not null (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-posts-controller.php",
+            "message": "Cannot access array value on possibly null variable $request['content'] of type mixed|null",
+            "verdict": "fixed-false-positive",
+            "note": "`isset($request[...]['raw'])` is checked just before, so the value read is not null (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-posts-controller.php",
+            "message": "Cannot access array value on possibly null variable $request['excerpt'] of type mixed|null",
+            "verdict": "fixed-false-positive",
+            "note": "`isset($request[...]['raw'])` is checked just before, so the value read is not null (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-templates-controller.php",
+            "message": "Cannot access array value on possibly null variable $request['content'] of type mixed|null",
+            "verdict": "fixed-false-positive",
+            "note": "`isset($request[...]['raw'])` is checked just before, so the value read is not null (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-terms-controller.php",
+            "message": "Argument 2 of array_merge cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "fixed-false-positive",
+            "note": "is_array() is checked just before on the same path of a mixed value, so the argument is an array (snippet temp/vd21-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "Coercion from array offset type 'non-empty-mixed|string' to the expected type 'array-key'",
+            "verdict": "neutral",
+            "note": "`$feature_selectors['root']` is checked to be truthy, so the printed type is non-empty-mixed; same finding."
         }
     ]
 }
