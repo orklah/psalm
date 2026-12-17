@@ -1,0 +1,136 @@
+name: A/B phar without the parameter types of Psalm's code, on drupal
+
+# Builds three phars of the same master with bin/ci/build-phar.sh: base, narrow and wide (snippets/phar-types/strip.php
+# removes parameter types from src/ before box compile), tests them like ci.yml, then runs them on drupal (perf corpus
+# entry), each runner doing base narrow wide wide narrow base. CPU = user + sys of the whole run.
+
+on:
+  push:
+    paths:
+      - .github/workflows/phar-types-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 8d066eee82b553987a020890210b50643ae88ea7
+  COMPOSER_ROOT_VERSION: dev-master
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, narrow, wide]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer:v2
+          coverage: none
+      - run: composer install -o --no-interaction --no-progress --working-dir=psalm
+      - name: Strip
+        if: matrix.variant != 'base'
+        run: |
+          php harness/snippets/phar-types/strip.php psalm ${{ matrix.variant }}
+          git -C psalm diff --stat | tail -n 1
+          git -C psalm diff -U0 | grep '^[-+]' | head -n 60
+      - name: Load every class
+        run: php harness/snippets/phar-types/load.php psalm
+      - name: Build
+        working-directory: psalm
+        run: bin/ci/build-phar.sh && ls -l build/psalm.phar
+      - name: Test
+        working-directory: psalm
+        run: bin/ci/test-phar.sh build/psalm.phar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phar-${{ matrix.variant }}
+          path: psalm/build/psalm.phar
+          retention-days: 3
+
+  ab:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [1, 4]
+        replica: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_REF }}
+          path: psalm
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: phars
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo="$(jq -r '.projects.drupal.repo' corpus.json)" ref="$(jq -r '.projects.drupal.ref' corpus.json)"
+          tag="$(jq -r '.projects.drupal.tag' corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins > project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          lscpu | grep 'Model name'
+      - name: Analyse
+        env:
+          THREADS: ${{ matrix.threads }}
+          REPLICA: ${{ matrix.replica }}
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          i=0
+          for v in base narrow wide wide narrow base; do
+            i=$((i + 1)); name="$i-$v"; rc=0
+            (cd project && /usr/bin/time -f '%e %U %S %M' -o "../out/$name.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../phars/phar-$v/psalm.phar" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads="$THREADS" --output-format=console \
+              --report="../out/$name.report.json" --memory-limit=14G) > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            tail -n 1 "out/$name.time" | awk -v n="$v" -v t="$THREADS" -v r="$REPLICA" -v i="$i" -v rc="$rc" \
+              '{printf "RESULT t=%s r=%s i=%s %s exit=%s wall=%s cpu=%.2f rss=%d\n", t, r, i, n, rc, $1, $2 + $3, $4 / 1024}'
+            jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' \
+              "out/$name.report.json" > "out/$name.sorted" || tail -n 20 "out/$name.log"
+            echo "RESULT t=$THREADS r=$REPLICA i=$i $v issues=$(jq length "out/$name.sorted") hash=$(sha256sum < "out/$name.sorted" | cut -c1-12)"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ab-t${{ matrix.threads }}-r${{ matrix.replica }}
+          path: |
+            out/*.time
+            out/*.log
+          retention-days: 7
