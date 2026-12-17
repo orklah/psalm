@@ -1,6 +1,15 @@
 {
     "entries": [
         {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
+            "message_pattern": "/^Type never for /",
+            "verdict": "expected",
+            "note": "Second report of a case that the subject 'mp4a' never matches: 7.x keeps only \"'alac' does not contain 'mp4a'\" on the line (7.44.0, #17382)."
+        },
+        {
             "project": "laravel",
             "side": "new",
             "type": "TooManyArguments",
@@ -5530,15 +5539,6 @@
             "side": "new",
             "type": "DocblockTypeContradiction",
             "file": "src/wp-admin/includes/class-wp-upgrader.php",
-            "message": "Operand of type false is always falsy",
-            "verdict": "expected",
-            "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-admin/includes/class-wp-upgrader.php",
             "message": "Docblock-defined type WP_Filesystem_Base for $wp_filesystem is never falsy",
             "verdict": "expected",
             "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
@@ -5558,15 +5558,6 @@
             "type": "DocblockTypeContradiction",
             "file": "src/wp-admin/includes/file.php",
             "message": "Docblock-defined type WP_Filesystem_Base for $wp_filesystem is never falsy",
-            "verdict": "expected",
-            "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-admin/includes/file.php",
-            "message": "Operand of type false is always falsy",
             "verdict": "expected",
             "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
         },
@@ -5702,15 +5693,6 @@
             "type": "DocblockTypeContradiction",
             "file": "src/wp-admin/includes/screen.php",
             "message": "Cannot resolve types for $current_screen - docblock-defined type WP_Screen does not contain null",
-            "verdict": "expected",
-            "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-admin/includes/template.php",
-            "message": "Operand of type false is always falsy",
             "verdict": "expected",
             "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
         },
@@ -6350,15 +6332,6 @@
             "type": "DocblockTypeContradiction",
             "file": "src/wp-includes/l10n.php",
             "message": "Docblock-defined type WP_Locale for $wp_locale is always WP_Locale",
-            "verdict": "expected",
-            "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-includes/l10n.php",
-            "message": "Operand of type false is always falsy",
             "verdict": "expected",
             "note": "@global docblock types are now docblock-provided, so checks on such globals use the *GivenDocblockType/DocblockTypeContradiction variants (snippet with `@global string $x` + isset($x)/(array) cast: 6.x RedundantCondition/TypeDoesNotContainNull/RedundantCast, 7.x RedundantConditionGivenDocblockType/DocblockTypeContradiction/RedundantCastGivenDocblockType); @global handling reworked in cfeae2cdc1/78248bf856 (#9182, #9532)"
         },
@@ -12929,15 +12902,6 @@
             "message": "Docblock-defined type callable[impure] for $output_callback is always callable[impure]",
             "verdict": "neutral",
             "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/wp-admin/includes/class-pclzip.php",
-            "message": "Type false for $v_sort_flag is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "reworded negated type message (\"is always !T\" -> \"is always T, so its negation can never be true\")"
         },
         {
             "project": "wordpress",
@@ -23641,24 +23605,6 @@
         },
         {
             "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Messenger/Worker.php",
-            "message": "Type false for $this->shouldStop is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Messenger/Worker.php",
-            "message": "Type false for $deferredMessage->acked is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "PossiblyNullArrayAccess",
             "file": "src/Symfony/Component/Mime/Part/TextPart.php",
             "message": "Cannot access array value on possibly null variable (expression) of type array{file: string, line: int, message: string, type: int}|null",
@@ -23754,15 +23700,6 @@
             "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
             "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/OptionsResolver/OptionsResolver.php",
-            "message": "Type false for $resolver->prototype is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
             "project": "symfony"
         },
         {
@@ -24015,15 +23952,6 @@
             "message": "Too many arguments for callable(mixed, mixed) - expecting 2 but saw 3",
             "verdict": "better",
             "note": "TooManyArguments now names the callable type (\"for callable() - expecting 0\") where 6.x printed an empty name.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Serializer/Serializer.php",
-            "message": "Type array<never, never> for $extraAttributesExceptions is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
             "project": "symfony"
         },
         {
@@ -24402,15 +24330,6 @@
             "message": "Symfony\\Component\\VarDumper\\Cloner\\Data has missing template params when extending IteratorAggregate, expecting at least 2",
             "verdict": "better",
             "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/VarDumper/Cloner/Data.php",
-            "message": "Type 0 for $cursor->refIndex is always falsy, so its negation can never be true",
-            "verdict": "neutral",
-            "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
             "project": "symfony"
         },
         {
@@ -26479,13 +26398,6 @@
             "type": "NoInterfaceProperties",
             "verdict": "fixed-false-positive",
             "note": "Hooked interface properties (PHP 8.4) are now found on intersections and through isset/??: 8f27cfe141/1fdeee177e (#13448), 59d553e37f; e.g. GenericConsole.php:202 `$component instanceof HasStaticComponent` with `StaticConsoleComponent $staticComponent { get; }`."
-        },
-        {
-            "project": "tempest",
-            "side": "new",
-            "type": "NoInterfaceProperties",
-            "verdict": "true-positive",
-            "note": "TailLogsCommand.php:28 $appendLogChannel = array_find(...instanceof AppendLogChannel) is typed LogChannel|null (interface without $path) now that array_find is typed (6.x: mixed); Psalm cannot narrow through the callback, an @var would fix it."
         },
         {
             "project": "tempest",
@@ -29086,24 +28998,9 @@
         {
             "project": "monolog",
             "side": "gone",
-            "type": "MixedArrayAccess",
-            "message_pattern": "/\\$node/",
-            "verdict": "fixed-false-positive",
-            "note": "SlackRecord::removeExcludedFields walks $recordData through $node = &$node[$key]; 7.x tracks the by-reference variable type instead of mixed."
-        },
-        {
-            "project": "monolog",
-            "side": "gone",
             "type": "MixedReturnStatement",
             "verdict": "fixed-false-positive",
             "note": "SlackRecord:379 returns $recordData (array from toArray()); 6.x turned it mixed through the by-ref $node walk."
-        },
-        {
-            "project": "monolog",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "verdict": "true-positive",
-            "note": "SlackRecord.php:368 isset($node[$key]) where $node can be the DateTimeImmutable of toArray()['datetime'] when an excludeFields entry goes through \"datetime.x\": isset on a non-ArrayAccess object throws. Edge case but real; 6.x had mixed here."
         },
         {
             "project": "monolog",
@@ -33255,15 +33152,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Operand of type true is always truthy",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MissingClosureReturnType",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Closure does not have a return type, expecting mixed",
@@ -35420,15 +35308,6 @@
             "message": "Argument 1 of WP_REST_URL_Details_Controller::get_document_head expects string, but possibly different type WP_Error|non-empty-mixed|non-falsy-string provided",
             "verdict": "unsure",
             "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "TypeDoesNotContainType",
-            "file": "src/wp-includes/rss.php",
-            "message": "Type 1 for MAGPIE_CACHE_ON is never falsy",
-            "verdict": "expected",
-            "note": "consequence of 2593074387 (#5292): after `if (!defined('MAGPIE_CACHE_ON')) define('MAGPIE_CACHE_ON', 1)` 7.x knows the literal value."
         },
         {
             "project": "wordpress",
@@ -44200,14 +44079,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyNullReference",
-            "file": "src/Symfony/Component/HttpClient/Response/AsyncResponse.php",
-            "verdict": "expected",
-            "note": "7.x analyses `$thisInfo = &$this->info` and other property references (45135f22da; UnsupportedPropertyReferenceUsage gone) and types SplObjectStorage maps instead of never (InvalidArgument gone), so the stream/info reads are typed now: ?-typed properties, info shape keys optional."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "TypeDoesNotContainType",
             "file": "src/Symfony/Component/HttpClient/Response/AsyncResponse.php",
             "verdict": "expected",
             "note": "7.x analyses `$thisInfo = &$this->info` and other property references (45135f22da; UnsupportedPropertyReferenceUsage gone) and types SplObjectStorage maps instead of never (InvalidArgument gone), so the stream/info reads are typed now: ?-typed properties, info shape keys optional."
@@ -62945,15 +62816,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "message_pattern": "/ is never '[^']*'$/",
-            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-            "verdict": "better",
-            "note": "c01400f3af (#15272, 7.28.0): literal assertions are printed as PHP literals ('alac') instead of the internal =string(alac); same issue."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "RedundantCondition",
             "message_pattern": "/^Type '[^']*' for \\$\\w+ is always '[^']*'$/",
             "verdict": "better",
@@ -64536,15 +64398,6 @@
             "message": "The declared return type 'string' for wp_hash does not allow false, but the function returns 'false|non-empty-string'",
             "verdict": "better",
             "note": "hash_hmac() is now typed non-empty-string|false before PHP 8.0 (3d3427f225, 7.29.0); same issue, more precise string type."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/pomo/plural-forms.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "neutral",
-            "note": "`$v1 % $v2` with both operands array_pop() results of the same bool|int|mixed|null type: Psalm reports one MixedOperand per expression; 6.x named the right operand, 7.29.0 the left one. Same issue."
         },
         {
             "project": "doctrine-orm",
@@ -72828,15 +72681,6 @@
         {
             "project": "symfony",
             "side": "gone",
-            "type": "PossiblyInvalidOperand",
-            "file": "src/Symfony/Component/Routing/Matcher/Dumper/CompiledUrlMatcherTrait.php",
-            "message": "Cannot perform a numeric operation with a non-numeric type array-key",
-            "verdict": "expected",
-            "note": "Same finding, now InvalidOperand with the string type of $m."
-        },
-        {
-            "project": "symfony",
-            "side": "gone",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Serializer/Normalizer/BackedEnumNormalizer.php",
             "message": "Method ReflectionType::getName does not exist",
@@ -75122,15 +74966,6 @@
         },
         {
             "project": "monolog",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Monolog/Handler/Slack/SlackRecord.php",
-            "message": "Cannot unset an offset of a string, possibly given non-empty-array<array-key, mixed>|non-empty-string",
-            "verdict": "true-positive",
-            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
-        },
-        {
-            "project": "monolog",
             "side": "gone",
             "type": "InaccessibleProperty",
             "file": "src/Monolog/Logger.php",
@@ -76041,15 +75876,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedStringOffsetAssignment",
-            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
-            "message": "Right-hand-side of string offset assignment cannot be mixed",
-            "verdict": "expected",
-            "note": "The value may be a string, and the item written is mixed: reported with the string part of the type (7.40.0, #17262)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
             "message": "Cannot access array value on mixed variable $info['video']",
@@ -76835,28 +76661,6 @@
             "note": "The printed type lists the known part; the tag stack is mixed since a directive processor may change it through the reference."
         },
         {
-            "project": "tempest",
-            "side": "new",
-            "type": "MoreSpecificReturnType",
-            "file": "packages/generation/src/Php/PhpFile.php",
-            "text": "?Stmt\\Namespace_",
-            "message": "The declared return type 'PhpParser\\Node\\Stmt\\Namespace_|null' for Tempest\\Generation\\Php\\PhpFile::findNamespace is more specific than the inferred return type 'PhpParser\\Node\\Stmt|null'",
-            "verdict": "false-positive",
-            "note": "array_find() ignores the `instanceof` of its callback, where array_filter() narrows the items; 6.x returned mixed. Snippet temp/vd21-d.",
-            "link": "https://github.com/vimeo/psalm/issues/17431"
-        },
-        {
-            "project": "tempest",
-            "side": "new",
-            "type": "LessSpecificReturnStatement",
-            "file": "packages/generation/src/Php/PhpFile.php",
-            "text": "array_find($this->stmts, static fn (Stmt $stmt) => $stmt instanceof Stmt\\Namespace_)",
-            "message": "The type 'PhpParser\\Node\\Stmt|null' is more general than the declared return type 'PhpParser\\Node\\Stmt\\Namespace_|null' for Tempest\\Generation\\Php\\PhpFile::findNamespace",
-            "verdict": "false-positive",
-            "note": "array_find() ignores the `instanceof` of its callback, where array_filter() narrows the items; 6.x returned mixed. Snippet temp/vd21-d.",
-            "link": "https://github.com/vimeo/psalm/issues/17431"
-        },
-        {
             "project": "drupal",
             "side": "changed",
             "type": "MixedPropertyFetch",
@@ -77314,6 +77118,516 @@
             "message": "Coercion from array offset type 'non-empty-mixed|string' to the expected type 'array-key'",
             "verdict": "neutral",
             "note": "`$feature_selectors['root']` is checked to be truthy, so the printed type is non-empty-mixed; same finding."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Mapping/Driver/AttributeDriver.php",
+            "message": "Operand of type false is always falsy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "NonVariableReferenceReturn",
+            "file": "src/UnitOfWork.php",
+            "message": "Only variable references should be returned by reference",
+            "verdict": "fixed-false-positive",
+            "note": "An array item, or a call of a method returning by reference, can be returned by reference (7.44.0, #17106)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "core/lib/Drupal/Core/File/MimeType/MimeTypeMap.php",
+            "message": "$this->mapping['extensions'] expects 'list{string, int}',  parent type 'array{0?: string, 1?: int}' provided",
+            "verdict": "true-positive",
+            "note": "unset() of an item may leave a hole, which the list or shape declared on the property does not allow (7.44.0, #17489)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "core/lib/Drupal/Core/File/MimeType/MimeTypeMap.php",
+            "message": "$this->mapping['mimetypes'] expects 'list{int, string}',  parent type 'array{0?: int, 1?: string}' provided",
+            "verdict": "true-positive",
+            "note": "unset() of an item may leave a hole, which the list or shape declared on the property does not allow (7.44.0, #17489)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "NonVariableReferenceReturn",
+            "file": "core/lib/Drupal/Core/Database/Query/SelectExtender.php",
+            "message": "Only variable references should be returned by reference",
+            "verdict": "fixed-false-positive",
+            "note": "An array item, or a call of a method returning by reference, can be returned by reference (7.44.0, #17106)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "NonVariableReferenceReturn",
+            "file": "core/lib/Drupal/Core/TypedData/DataDefinition.php",
+            "message": "Only variable references should be returned by reference",
+            "verdict": "fixed-false-positive",
+            "note": "An array item, or a call of a method returning by reference, can be returned by reference (7.44.0, #17106)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "NonVariableReferenceReturn",
+            "file": "core/modules/user/src/Entity/User.php",
+            "message": "Only variable references should be returned by reference",
+            "verdict": "fixed-false-positive",
+            "note": "An array item, or a call of a method returning by reference, can be returned by reference (7.44.0, #17106)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "RedundantCondition",
+            "file": "core/modules/migrate_drupal/src/NodeMigrateType.php",
+            "message": "Type false for $node_complete_has_rows is always falsy",
+            "verdict": "better",
+            "note": "The message names the variable; the negated condition is reported once (7.44.0, #17501)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedFunction",
+            "file": "src/Illuminate/Foundation/Console/DevCommand.php",
+            "message": "Function Illuminate\\Foundation\\Console\\sapi_windows_set_ctrl_handler does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases",
+            "verdict": "fixed-false-positive",
+            "note": "The PHP_WINDOWS_* constants and the sapi_windows ctrl-handler functions exist on Windows and are known since 7.44.0 (#17133)."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "php-parser",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "phpunit",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "packages/mime/src/Psl/MIME/DKIM/Signer.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "array_pop() of an array item updates the array, which may be empty on the next iteration, so null is possible (7.44.0, #17135)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "packages/tcp/src/Psl/TCP/SocketPool.php",
+            "message": "Type false for $this->closed is always !falsy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/DateTimeValueResolver.php",
+            "message": "The declared return type 'DateTimeInterface' for Symfony\\Component\\Console\\ArgumentResolver\\ValueResolver\\DateTimeValueResolver::fillFromClock does not allow false, but 'DateTimeInterface|false' contains false",
+            "verdict": "true-positive",
+            "note": "fillFromClock() returns the result of createFromFormat(), which may be false; FalsableReturnStatement is reported on the return too."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "true-positive",
+            "note": "Only a part of the type is invalid in the arithmetic operation, next to an int range, so InvalidOperand became PossiblyInvalidOperand (7.44.0, #17119)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Ldap/Adapter/ExtLdap/Collection.php",
+            "message": "$this->entries expects 'list<Symfony\\Component\\Ldap\\Entry>',  parent type 'array{0?: Symfony\\Component\\Ldap\\Entry, ...<int<0, max>, Symfony\\Component\\Ldap\\Entry>}' provided",
+            "verdict": "true-positive",
+            "note": "unset() of an item may leave a hole, which the list or shape declared on the property does not allow (7.44.0, #17489)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Symfony/Component/RateLimiter/RateLimiterFactory.php",
+            "message": "Docblock-defined type DateTimeImmutable&static for $nowPlusInterval is never falsy",
+            "verdict": "true-positive",
+            "note": "DateTimeImmutable::modify() throws since PHP 8.3 instead of returning false, so the check is dead code (7.44.0, #17495)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Validator/ConstraintViolationList.php",
+            "message": "$this->violations expects 'list<Symfony\\Component\\Validator\\ConstraintViolationInterface>',  parent type 'array{0?: Symfony\\Component\\Validator\\ConstraintViolationInterface, ...<int<0, max>, Symfony\\Component\\Validator\\ConstraintViolationInterface>}' provided",
+            "verdict": "true-positive",
+            "note": "unset() of an item may leave a hole, which the list or shape declared on the property does not allow (7.44.0, #17489)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/MarkdownDescriptor.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand since only a part of the type is invalid (7.44.0, #17119)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/Symfony/Component/Clock/DatePoint.php",
+            "message": "The declared return type 'Symfony\\Component\\Clock\\DatePoint' for Symfony\\Component\\Clock\\DatePoint::modify does not allow false, but 'Symfony\\Component\\Clock\\DatePoint|false' contains false",
+            "verdict": "fixed-false-positive",
+            "note": "DateTimeImmutable::modify() throws since PHP 8.3 instead of returning false (7.44.0, #17495)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/Clock/DatePoint.php",
+            "message": "The declared return type 'Symfony\\Component\\Clock\\DatePoint' for Symfony\\Component\\Clock\\DatePoint::modify does not allow false, but the function returns 'Symfony\\Component\\Clock\\DatePoint|false'",
+            "verdict": "fixed-false-positive",
+            "note": "DateTimeImmutable::modify() throws since PHP 8.3 instead of returning false (7.44.0, #17495)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type string",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand since only a part of the type is invalid (7.44.0, #17119)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedConstant",
+            "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
+            "message": "Const PHP_WINDOWS_VERSION_MAJOR is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases",
+            "verdict": "fixed-false-positive",
+            "note": "The PHP_WINDOWS_* constants and the sapi_windows ctrl-handler functions exist on Windows and are known since 7.44.0 (#17133)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedConstant",
+            "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
+            "message": "Const PHP_WINDOWS_VERSION_MINOR is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases",
+            "verdict": "fixed-false-positive",
+            "note": "The PHP_WINDOWS_* constants and the sapi_windows ctrl-handler functions exist on Windows and are known since 7.44.0 (#17133)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedConstant",
+            "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
+            "message": "Const PHP_WINDOWS_VERSION_BUILD is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases",
+            "verdict": "fixed-false-positive",
+            "note": "The PHP_WINDOWS_* constants and the sapi_windows ctrl-handler functions exist on Windows and are known since 7.44.0 (#17133)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
+            "message": "Coercion from array offset type 'mixed|string' to the expected type 'array-key'",
+            "verdict": "neutral",
+            "note": "Same mixed offset; the expected type is printed as array-key."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedOperand",
+            "file": "src/Symfony/Component/Uid/BinaryUtil.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "neutral",
+            "note": "Same mixed values of the loop; the message names the other operand."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "TooManyTemplateParams",
+            "file": "packages/reflection/src/EnumReflector.php",
+            "message": "ReflectionEnum<TEnumName:Tempest\\Reflection\\EnumReflector as UnitEnum> has too many template params, expecting 0",
+            "verdict": "fixed-false-positive",
+            "note": "ReflectionEnum is generic like ReflectionClass (7.44.0, #17126)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "LooseEqualityComparison",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17465), an error at level 1 only: the code compares with == or !=."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MissingStrictParameter",
+            "verdict": "expected",
+            "note": "New check of 7.44.0 (#17449): in_array(), array_search() or array_keys() without $strict compares with ==."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/ID3/getid3.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type bool",
+            "verdict": "true-positive",
+            "note": "Only a part of the type is invalid in the arithmetic operation, next to an int range, so InvalidOperand became PossiblyInvalidOperand (7.44.0, #17119)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.ogg.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type bool",
+            "verdict": "true-positive",
+            "note": "Only a part of the type is invalid in the arithmetic operation, next to an int range, so InvalidOperand became PossiblyInvalidOperand (7.44.0, #17119)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/option.php",
+            "message": "'on' does not contain null",
+            "verdict": "true-positive",
+            "note": "is_bool() returned just above, so only null is left of the documented bool|null and the case never matches; 6.x reported it as TypeDoesNotContainType."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/option.php",
+            "message": "'off' does not contain null",
+            "verdict": "true-positive",
+            "note": "is_bool() returned just above, so only null is left of the documented bool|null and the case never matches; 6.x reported it as TypeDoesNotContainType."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-admin/includes/class-pclzip.php",
+            "message": "Type false for $v_sort_flag is always !falsy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/nav-menus.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/getid3.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type bool",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand since only a part of the type is invalid (7.44.0, #17119)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Argument 2 of getid3_matroska::getEBMLelement expects int, but possibly different type array<array-key, array<array-key, false|float|int|mixed>|false|float|int|mixed>|mixed|scalar provided",
+            "verdict": "expected",
+            "note": "The argument is mixed after the loop is analysed again, and is reported as MixedArgument."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.ogg.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type bool",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand since only a part of the type is invalid (7.44.0, #17119)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-block-templates-registry.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-http-curl.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/class-wp-http-ixr-client.php",
+            "message": "Operand of type false is always falsy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-http-streams.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "expected",
+            "note": "Second report of the same condition: 7.x reports the negation of a variable once (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/option.php",
+            "message": "Type never for $autoload is never ~string(on)",
+            "verdict": "expected",
+            "note": "Same finding, reported as DocblockTypeContradiction since the type comes from the docblock."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/option.php",
+            "message": "Type never for $autoload is never ~string(off)",
+            "verdict": "expected",
+            "note": "Same finding, reported as DocblockTypeContradiction since the type comes from the docblock."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Argument 1 of getid3_handler::saveAttachment cannot be false|float|int|mixed, expecting string",
+            "verdict": "neutral",
+            "note": "Same finding on the same argument; only the printed type differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Argument 1 of getid3_handler::saveAttachment expects string, but possibly different type false|float|int|mixed provided",
+            "verdict": "neutral",
+            "note": "Same finding on the same argument; only the printed type differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Docblock-defined type Avifinfo\\binary for $data is never falsy",
+            "verdict": "better",
+            "note": "The message names the variable or constant and its type instead of \"Operand of type false\" (7.44.0, #17501)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-includes/rss.php",
+            "message": "Type 1 for MAGPIE_CACHE_ON is never falsy",
+            "verdict": "better",
+            "note": "The message names the variable or constant and its type instead of \"Operand of type false\" (7.44.0, #17501)."
         }
     ]
 }
