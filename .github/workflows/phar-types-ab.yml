@@ -51,7 +51,6 @@ jobs:
         run: |
           php harness/snippets/phar-types/strip.php psalm ${{ matrix.variant }}
           git -C psalm diff --stat | tail -n 1
-          git -C psalm diff -U0 | grep '^[-+]' | head -n 60
       - name: Load every class
         run: php harness/snippets/phar-types/load.php psalm
       - name: Build
