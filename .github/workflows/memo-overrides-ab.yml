@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        threads: [1, 4]
+        threads: [4]
     env:
       THREADS: ${{ matrix.threads }}
     steps:
@@ -83,12 +83,12 @@ jobs:
               --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$THREADS" \
               --output-format=console --monochrome --memory-limit=14G) > "out/$1-$2.log" 2>&1 < /dev/null || rc=$?
             echo "RESULT threads=$THREADS $1 round=$2 exit=$rc $(tail -n 1 "out/$1-$2.time" \
-              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log")"
+              | awk '{printf "wall=%.1f cpu=%.1f rss=%d", $1, $2 + $3, $4 / 1024}') issues=$(grep -c '^ERROR: ' "out/$1-$2.log") fixable=$(grep -oE 'automatically fix [0-9]+' "out/$1-$2.log" | grep -oE '[0-9]+') errors=$(grep -vE '^(Checks took|Psalm was able|Psalm can automatically|--alter)' "out/$1-$2.log" | sed "s#/$1/psalm/#/psalm/#g" | md5sum | cut -c1-12)"
             if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then tail -n 30 "out/$1-$2.log"; exit "$rc"; fi # 2: issues found
           }
           # the first run of a machine reads the files from the disk: not counted
           one base 0
-          for round in 1 2 3 4 5 6 7 8 9 10; do
+          for round in 1 2 3 4 5; do
             if [ $((round % 2)) = 1 ]; then order="base head"; else order="head base"; fi
             for side in $order; do one "$side" "$round"; done
           done
