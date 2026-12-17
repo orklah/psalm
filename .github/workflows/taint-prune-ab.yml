@@ -1,0 +1,115 @@
+name: Taint resolution, nodes between a source and a sink A/B
+
+# base = master 8d066eee82 + steps, closure = base + preparation of the nodes between a source and a sink only,
+# both = closure + decoded nodes of the traces reused. Taint on, --no-cache --threads=1, 4 rounds, rotating order.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-prune-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, mediawiki]
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: 2504f34380395d2f393e4936c54a03d66ea1a377, path: psalm-base, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: 775c04ccb2ecfebc3baca8c4e777031fd9c8e561, path: psalm-closure, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: 8421dd032589dfebff293582b7e4c6e888c0eab3, path: psalm-both, persist-credentials: false }
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          for side in base closure both; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml | jq '.projects.mediawiki = {
+            repo: "https://github.com/wikimedia/mediawiki", ref: "refs/tags/1.43.0", tag: "1.43.0", timeout: 600,
+            exercises: "taint", psalm: {dirs: ["includes"]}}' > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          composer=$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$composer" != false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress -q)
+          fi
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          curl -sL https://raw.githubusercontent.com/orklah/psalm/phpstan-profile/snippets/taint-output-cmp.php -o cmp.php
+          order=(base closure both)
+          for i in 1 2 3 4; do
+            for side in "${order[@]}"; do
+              rc=0
+              (cd project && /usr/bin/time -v -o "../out/$side-$i.time" \
+                php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --no-cache --threads=1 \
+                --no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G \
+                --debug-performance="../out/$side-$i.profile.json") > "out/$side-$i.log" 2>&1 < /dev/null || rc=$?
+              rss="$(awk -F': ' '/Maximum resident set size/ {printf "%d", $2 / 1024}' "out/$side-$i.time")"
+              [ "$i" = 1 ] && { grep -a '^DIAG' "out/$side-$i.log" | sed "s/^/RESULT $NAME $side /"; jq -c '.stages[0], (.steps // [])[0]' "out/$side-$i.profile.json"; }
+              jq -r --arg n "$NAME $side $i $rc" --arg rss "$rss" '
+                ([.stages[] | select(.name | test("taint"))]) as $t
+                | ([.. | objects | select((.name? | type) == "string" and (.name | startswith("diag.")) and has("wall_us"))]
+                    | group_by(.name) | map("\(.[0].name)=\(map(.wall_us) | add / 1e4 | round / 100)") | join(" ")) as $d
+                | "RESULT \($n) wall=\(.totals.wall_us / 1e6 * 100 | round / 100) taint=\($t | map(.wall_us) | add // 0 | . / 1e4 | round / 100)"
+                  + " php_peak=\(.totals.php_peak_bytes / 1048576 | round) rss=\($rss) \($d)"' "out/$side-$i.profile.json" || { echo "RESULT $NAME $side $i $rc missing"; tail -15 "out/$side-$i.log"; }
+              sed -i "s#psalm-$side/#psalm/#g" "out/$side-$i.log"
+              grep -a -A3 '^ERROR\|^INFO' "out/$side-$i.log" | sort > "out/$side-$i.issues"
+              if [ "$side-$i" != base-1 ]; then
+                cmp -s out/base-1.issues "out/$side-$i.issues" && echo "SAME $NAME $side-$i issues ($(grep -a -c '^ERROR' out/$side-$i.log))" || { echo "SAME $NAME $side-$i issues DIFFER"; diff out/base-1.issues "out/$side-$i.issues" | head -20 || true; }
+                php cmp.php out/base-1.log "out/$side-$i.log" | sed "s/^/SAME $NAME $side-$i traces: /" | head -30 || true
+              fi
+            done
+            order=("${order[@]:1}" "${order[@]:0:1}")
+          done
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-prune-ab-${{ matrix.project }}
+          path: |
+            out/*.profile.json
+            out/*.time
+            out/*-1.log
+          retention-days: 14
