@@ -264,6 +264,14 @@ final class TypeCombinationTest extends TestCase
         $this->assertTrue($combined->properties['k']->ignore_nullable_issues);
     }
 
+    public function testTheSameTypesOfAUnionThatWasNotCombinedAreCombined(): void
+    {
+        $union = static fn(): Union => new Union([new TLiteralString(''), new TString()]);
+
+        $this->assertSame("''|string", $union()->getId());
+        $this->assertSame('string', Type::combineUnionTypes($union(), $union())->getId());
+    }
+
     public function testTheSameLiteralsAreWidenedWhenTheyReachTheLimit(): void
     {
         $literals = static fn(): Union => new Union([new TLiteralString('a'), new TLiteralString('b')]);

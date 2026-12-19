@@ -961,7 +961,9 @@ abstract class Type
      */
     private static function haveSameTypes(Union $type_1, Union $type_2, int $literal_limit): bool
     {
-        return $type_1->hasSameTypesAs($type_2)
+        // other unions cost little to combine, which merges those made without the combiner (`''|string`)
+        return ($type_1->hasArray() || $type_1->isSingleAtomic())
+            && $type_1->hasSameTypesAs($type_2)
             // the combiner widens the literals that reach the limit
             && count($type_1->getAtomicTypes()) < $literal_limit
             && !$type_1->isFromTypeVariable();
