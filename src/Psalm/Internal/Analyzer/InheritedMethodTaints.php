@@ -38,11 +38,28 @@ final class InheritedMethodTaints
     /** The graph the bodies analyzed are in */
     private static ?int $graph_id = null;
 
+    private static ?\Psalm\Internal\Codebase\TaintFlowGraph $root = null;
+
+    /** @var list<array{string, list<MethodIdentifier>}> */
+    private static array $requests = [];
+
+    public static function getBodySuffix(
+        StatementsAnalyzer $statements_analyzer,
+        string $class,
+        MethodIdentifier $declaring_method_id,
+    ): ?string {
+        $last = count(self::$requests) - 1;
+        if ($last >= 0 && strtolower(self::$requests[$last][0]) === strtolower($class)) {
+            self::$requests[$last][1][(string) $declaring_method_id] = $declaring_method_id;
+        }
+        return self::doGetBodySuffix($statements_analyzer, $class, $declaring_method_id);
+    }
+
     /**
      * The suffix of the nodes of the body of $declaring_method_id analyzed for objects of $class, if it is
      * (analyzing it now if needed), or null: calls go to the method itself.
      */
-    public static function getBodySuffix(
+    private static function doGetBodySuffix(
         StatementsAnalyzer $statements_analyzer,
         string $class,
         MethodIdentifier $declaring_method_id,
@@ -59,8 +76,9 @@ final class InheritedMethodTaints
             return null;
         }
 
-        if (self::$graph_id !== spl_object_id($codebase->taint_flow_graph)) {
-            self::$graph_id = spl_object_id($codebase->taint_flow_graph);
+        if (self::$graph_id !== spl_object_id(self::$root ?? $codebase->taint_flow_graph)) {
+            InheritedBodyReplays::clear();
+            self::$graph_id = spl_object_id(self::$root ?? $codebase->taint_flow_graph);
             self::$bodies = [];
         }
 
@@ -109,6 +127,26 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
+        $separate = getenv("IB_REPLAY") !== false && InheritedBodyReplays::mayShare($codebase, $class);
+        $outer_graph = $codebase->taint_flow_graph;
+        if ($separate) {
+            $replay_key = InheritedBodyReplays::getKey($codebase, $class, $declaring_method_id);
+            if ($replay_key !== null && InheritedBodyReplays::has($replay_key)) {
+                $requests = InheritedBodyReplays::replay($replay_key, $class, self::$root ?? $outer_graph);
+                foreach ($requests as $request) {
+                    self::getBodySuffix($statements_analyzer, $class, $request);
+                }
+                return $suffix;
+            }
+        }
+        $old_root = self::$root;
+        $graph = $outer_graph;
+        if ($separate) {
+            self::$root ??= $outer_graph;
+            $codebase->taint_flow_graph = $graph = new \Psalm\Internal\Codebase\TaintFlowGraph();
+        }
+        self::$requests[] = [$class, []];
+
         ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
             $declaring_class,
             $statements_analyzer->getRootFilePath(),
@@ -119,9 +157,28 @@ final class InheritedMethodTaints
                 $declaring_method_id,
                 $suffix,
             ): void {
+                foreach ($file_analyzer->getClassAnalyzer(strtolower($declaring_class))?->getClassStmts() ?? [] as $s) {
+                    if ($s instanceof \PhpParser\Node\Stmt\ClassMethod
+                        && strtolower($s->name->name) === strtolower($declaring_method_id->method_name)
+                    ) {
+                        InheritedBodyReplays::setUses($declaring_method_id, $s);
+                    }
+                }
                 self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
             },
         );
+
+        [, $requests] = array_pop(self::$requests);
+        if ($separate) {
+            $root = self::$root;
+            self::$root = $old_root;
+            $codebase->taint_flow_graph = $outer_graph;
+            $replay_key = InheritedBodyReplays::getKey($codebase, $class, $declaring_method_id);
+            if ($replay_key !== null) {
+                InheritedBodyReplays::record($replay_key, $class, $graph, array_values($requests));
+            }
+            $root->addGraph($graph);
+        }
 
         return $suffix;
     }

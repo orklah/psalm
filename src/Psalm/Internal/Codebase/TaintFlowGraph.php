@@ -2393,9 +2393,15 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->comparison_operands[$operand] ??= $import($row);
         }
 
-        $this->compared_operands += $other->compared_operands;
-        $this->constant_time_operands += $other->constant_time_operands;
-        $this->equality_operands += $other->equality_operands;
+        foreach ($other->compared_operands as $key => $value) {
+            $this->compared_operands[$key] ??= $value;
+        }
+        foreach ($other->constant_time_operands as $key => $value) {
+            $this->constant_time_operands[$key] ??= $value;
+        }
+        foreach ($other->equality_operands as $key => $value) {
+            $this->equality_operands[$key] ??= $value;
+        }
 
         foreach ($other->comparison_paths as $operand => $paths) {
             $this->comparison_paths[$operand] ??= [];
@@ -2481,7 +2487,9 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
-        $this->object_narrowings += $other->object_narrowings;
+        foreach ($other->object_narrowings as $key => $value) {
+            $this->object_narrowings[$key] ??= $value;
+        }
 
         foreach ($other->suppressions as $file_path => $suppressions) {
             $this->suppressions[$file_path] = ($this->suppressions[$file_path] ?? []) + $suppressions;
@@ -2489,10 +2497,18 @@ final class TaintFlowGraph extends DataFlowGraph
 
         $this->addTimingComparisonsOf($other, $strings, $files);
 
-        $this->specialized_calls += $other->specialized_calls;
-        $this->generator_sent_nodes += $other->generator_sent_nodes;
-        $this->shared_state += $other->shared_state;
-        $this->closures += $other->closures;
+        foreach ($other->specialized_calls as $key => $value) {
+            $this->specialized_calls[$key] ??= $value;
+        }
+        foreach ($other->generator_sent_nodes as $key => $value) {
+            $this->generator_sent_nodes[$key] ??= $value;
+        }
+        foreach ($other->shared_state as $key => $value) {
+            $this->shared_state[$key] ??= $value;
+        }
+        foreach ($other->closures as $key => $value) {
+            $this->closures[$key] ??= $value;
+        }
 
         foreach ($other->cli_output_sinks as $sink_id => $method_ids) {
             $this->cli_output_sinks[$sink_id] = ($this->cli_output_sinks[$sink_id] ?? []) + $method_ids;

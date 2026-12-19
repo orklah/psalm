@@ -181,6 +181,12 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         }
     }
 
+    /** @return list<PhpParser\Node\Stmt> */
+    public function getClassStmts(): array
+    {
+        return $this->class->stmts;
+    }
+
     /**
      * Analyzes method $method_name of this class run on an object of a class inheriting it, `$this` in $context (see
      * InheritedMethodTaints)
