@@ -1,0 +1,89 @@
+name: Restoring the stubs of the unit tests
+
+# On vimeo/psalm master after #17611: (1) probe: time of each part of MemoizedStubScanner and the cause of each miss, with
+# and without sharing the CodeLocation objects between the test cases; (2) A/B of that sharing, interleaved.
+
+on:
+  push:
+    paths:
+      - .github/workflows/stub-restore-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    name: ${{ matrix.kind }} ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [probe, ab]
+        file:
+          - ArrayAccessTest
+          - AnnotationTest
+          - BinaryOperationTest
+          - TypeReconciliation/ConditionalTest
+          - Template/ClassTemplateTest
+          - Taint/TaintCases1Test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 002772f8677cc86fe6fb9968b5ffa5c2a5f6fced
+          path: base
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+          ini-values: zend.assertions=1, assert.exception=1, memory_limit=-1
+      - name: Install
+        run: |
+          cd base
+          COMPOSER_ROOT_VERSION=dev-master composer install -o --no-interaction --no-progress
+          cd ..
+          cp -R base locations
+          php harness/snippets/short-tests/stub-apply.php locations locations
+          if [ "${{ matrix.kind }}" = probe ]; then
+            php harness/snippets/short-tests/stub-apply.php base probe
+            php harness/snippets/short-tests/stub-apply.php locations probe
+          fi
+          php -l base/tests/Internal/Scanner/MemoizedStubScanner.php
+          php -l locations/tests/Internal/Scanner/MemoizedStubScanner.php
+      - name: Probe
+        if: matrix.kind == 'probe'
+        run: |
+          for v in base locations; do
+            (cd $v && PROBE_OUT="$GITHUB_WORKSPACE/$v.probe" php vendor/bin/phpunit "tests/${{ matrix.file }}.php" \
+              --order-by=default > "$GITHUB_WORKSPACE/$v.log" 2>&1) && rc=0 || rc=$?
+            echo "==== $v exit $rc: $(grep -E '(OK|Tests:|Time:)' $v.log | tr '\n' ' ')"
+            [ $rc = 0 ] || tail -60 $v.log
+            cat $v.probe
+          done
+      - name: Interleaved A/B
+        if: matrix.kind == 'ab'
+        run: |
+          for i in 1 2 3; do
+            for v in base locations; do
+              (cd $v && php vendor/bin/phpunit "tests/${{ matrix.file }}.php" --order-by=default \
+                --log-junit="$GITHUB_WORKSPACE/$v-$i.xml" > "$GITHUB_WORKSPACE/$v-$i.log" 2>&1) && rc=0 || rc=$?
+              echo "$v $i exit $rc: $(grep -E '(OK|Tests:|Time:)' "$v-$i.log" | tr '\n' ' ')"
+              [ $rc = 0 ] || tail -60 "$v-$i.log"
+              php harness/snippets/short-tests/junit.php "$v-$i" "$v-$i.xml"
+            done
+          done
+          cd locations && php vendor/bin/phpunit tests/Internal/Scanner/MemoizedStubScannerTest.php | tail -40
