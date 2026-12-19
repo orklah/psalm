@@ -797,6 +797,9 @@ abstract class Type
             }
 
             $combined_type = self::holdsLiteral($type_1, $type_2, $literal_limit)
+                // a combined type is a new object, and so is each array that holds it: combining equal arrays again
+                // would combine everything they hold
+                || ($type_1->hasSameTypesAs($type_2) && !$type_1->isFromTypeVariable())
                 // combining keeps the last of equal literals, in the place of the first
                 ? new Union([...$type_1->getAtomicTypes(), ...$type_2->getAtomicTypes()])
                 : TypeCombiner::combine(
