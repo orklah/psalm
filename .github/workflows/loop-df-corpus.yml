@@ -1,7 +1,7 @@
 name: Corpus, rules to skip the data flow pass of loops
 
 # The pass vimeo/psalm#17469 also runs in taint analysis: census of what it adds, and CPU of each rule skipping it
-# (snippets/loop-df/patch.php). Each round is a job of its own, with every rule on the same runner.
+# (snippets/loop-df/patch2.php). Each round is a job of its own, with every rule on the same runner.
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
 
 env:
   PSALM_SHA: 0704443c9a2055b95248314dbfc70f2b5a1ebb1b
-  RULES: master off unread both
+  RULES: master off fresh fl
 
 defaults:
   run:
@@ -60,7 +60,7 @@ jobs:
           if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
           cat project/psalm-perf.xml
           jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
-          php harness/snippets/loop-df/patch.php psalm
+          php harness/snippets/loop-df/patch2.php psalm
           git -C psalm rev-parse HEAD
           git -C psalm merge-base --is-ancestor 96a794c59bbd61b3fcc8ff69033a4e771abc20a7 HEAD
           mkdir out
@@ -78,7 +78,7 @@ jobs:
           }
           if [ '${{ matrix.kind }}' = census ]; then
             LOOP_DF_CENSUS="$PWD/out/census.jsonl" run census
-            php -d memory_limit=-1 harness/snippets/loop-df/census.php out/census.jsonl | tee out/census.txt
+            php -d memory_limit=-1 harness/snippets/loop-df/census2.php out/census.jsonl | tee out/census.txt
           else
             # each round starts with another rule
             rules=($RULES); n=${#rules[@]}
