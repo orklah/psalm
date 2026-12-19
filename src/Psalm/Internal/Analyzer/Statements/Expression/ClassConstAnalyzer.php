@@ -311,7 +311,7 @@ final class ClassConstAnalyzer
                             required_at_runtime: !$is_class_name,
                         ),
                     ) === false) {
-                        return true;
+                        return !\Psalm\Internal\Analyzer\StopVariants::has($is_class_name ? 'classname' : 'const');
                     }
                 }
             }

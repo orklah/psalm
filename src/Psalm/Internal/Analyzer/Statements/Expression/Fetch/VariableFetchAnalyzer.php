@@ -353,7 +353,7 @@ final class VariableFetchAnalyzer
                         );
                     }
 
-                    IssueBuffer::maybeAdd(
+                    $reported = IssueBuffer::acceptsOrRecords(
                         $exception,
                         $statements_analyzer->getSuppressedIssues(),
                     );
@@ -366,7 +366,7 @@ final class VariableFetchAnalyzer
                         GlobalAnalyzer::taintGlobalRead($statements_analyzer, $context, $var_name, $type),
                     );
 
-                    return true;
+                    return !$reported || !\Psalm\Internal\Analyzer\StopVariants::has('var');
                 }
             }
 

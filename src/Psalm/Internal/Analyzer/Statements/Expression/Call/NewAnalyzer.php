@@ -454,7 +454,7 @@ final class NewAnalyzer extends CallAnalyzer
                         $context,
                     );
 
-                    return true;
+                    return !\Psalm\Internal\Analyzer\StopVariants::has('new');
                 }
 
                 if ($codebase->interfaceExists($fq_class_name, null, $context)) {

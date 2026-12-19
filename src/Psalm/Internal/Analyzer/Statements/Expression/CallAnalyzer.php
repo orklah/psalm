@@ -1566,7 +1566,7 @@ abstract class CallAnalyzer
             ) {
                 return false;
             } else {
-                IssueBuffer::maybeAdd(
+                \Psalm\Internal\Analyzer\StopVariants::$function_stops = IssueBuffer::acceptsOrRecords(
                     new UndefinedFunction(
                         'Function ' . $cased_function_id . ' does not exist'
                             .', consider enabling the allFunctionsGlobal config option if scanning legacy codebases',

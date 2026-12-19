@@ -35,7 +35,7 @@ final class ThrowAnalyzer
         Context $context,
     ): bool {
         $context->inside_throw = true;
-        if (ExpressionAnalyzer::analyze($statements_analyzer, $stmt->expr, $context) === false) {
+        if (ExpressionAnalyzer::analyze($statements_analyzer, $stmt->expr, $context) === false && !\Psalm\Internal\Analyzer\StopVariants::has('leave')) {
             $context->has_returned = true;
             return false;
         }
@@ -83,7 +83,7 @@ final class ThrowAnalyzer
                             (string) $throw_type_part,
                         ),
                         $statements_analyzer->getSuppressedIssues(),
-                    )) {
+                    ) && !\Psalm\Internal\Analyzer\StopVariants::has('leave')) {
                         return false;
                     }
                 } elseif (!$context->isSuppressingExceptions($statements_analyzer)) {

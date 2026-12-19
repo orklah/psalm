@@ -645,6 +645,8 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
             return null;
         }
 
+        $accepts = \Psalm\Internal\Analyzer\StopVariants::has('records') ? 'acceptsOrRecords' : 'accepts';
+
         $class_exists = $codebase->classlikes->classExists(
             $fq_class_name,
             !$options->inferred ? $code_location : null,
@@ -679,7 +681,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
                 )
             ) {
                 if ($options->from_docblock) {
-                    if (IssueBuffer::accepts(
+                    if (IssueBuffer::{$accepts}(
                         new UndefinedDocblockClass(
                             'Docblock-defined class, interface or enum named ' . $fq_class_name . ' does not exist',
                             $code_location,
@@ -701,7 +703,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
                         return false;
                     }
                 } else {
-                    if (IssueBuffer::accepts(
+                    if (IssueBuffer::{$accepts}(
                         new UndefinedClass(
                             'Class, interface or enum named ' . $fq_class_name . ' does not exist',
                             $code_location,

@@ -413,7 +413,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             );
 
             if (!$function_call_info->function_exists) {
-                return true;
+                return !$function_call_info->stops || !\Psalm\Internal\Analyzer\StopVariants::has('fn');
             }
         }
 
@@ -1733,6 +1733,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
             $is_maybe_root_function = self::canBeGlobalFunction($statements_analyzer, $function_name);
 
+            \Psalm\Internal\Analyzer\StopVariants::$function_stops = false;
             $function_is_missing = $context->check_functions
                 ? self::checkFunctionExists(
                     $statements_analyzer,
@@ -1744,6 +1745,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
                 : !$function_call_info->function_exists;
 
             if ($function_is_missing) {
+                $function_call_info->stops = $context->check_functions && \Psalm\Internal\Analyzer\StopVariants::$function_stops;
                 if ($args) {
                     ArgumentsAnalyzer::analyze(
                         $statements_analyzer,

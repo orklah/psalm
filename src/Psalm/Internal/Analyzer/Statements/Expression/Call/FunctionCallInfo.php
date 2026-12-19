@@ -19,6 +19,8 @@ use function array_intersect_key;
  */
 final class FunctionCallInfo
 {
+    public bool $stops = false;
+
     public ?string $function_id = null;
 
     public ?bool $function_exists = null;
