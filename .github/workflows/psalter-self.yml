@@ -1,0 +1,115 @@
+name: Psalter on Psalm's own code, one fixer per job
+
+on:
+  push:
+    paths:
+      - .github/workflows/psalter-self.yml
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: dev-master
+  PSALM_REF: 1d95429027
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        issue:
+          - none
+          - all
+          - ClassMustBeFinal
+          - MissingOverrideAttribute
+          - InvalidFalsableReturnType
+          - InvalidNullableReturnType
+          - InvalidReturnType
+          - LegacySyntax
+          - LessSpecificReturnType
+          - LooseEqualityComparison
+          - MismatchingDocblockParamType
+          - MismatchingDocblockReturnType
+          - MissingClosureReturnType
+          - MissingParamType
+          - MissingPropertyType
+          - MissingReturnType
+          - ParamNameMismatch
+          - PossiblyUndefinedGlobalVariable
+          - PossiblyUndefinedVariable
+          - PossiblyUnusedMethod
+          - PossiblyUnusedProperty
+          - RedundantCast
+          - RedundantCastGivenDocblockType
+          - UnusedMethod
+          - UnusedProperty
+          - UnusedVariable
+          - UnnecessaryVarAnnotation
+          - MissingImmutableAnnotation
+          - MissingPureAnnotation
+          - MissingThrowsDocblock
+    env:
+      ISSUE: ${{ matrix.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, fetch-depth: 0, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+          ini-values: opcache.enable_cli=1, opcache.jit=off, memory_limit=-1, zend.assertions=1, assert.exception=1
+      - name: Install
+        run: |
+          mkdir out
+          cd psalm
+          git checkout -q --detach "$PSALM_REF"
+          git rev-parse HEAD
+          composer install --no-interaction --no-progress
+          sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm.xml.dist
+          if [ "$ISSUE" = MissingThrowsDocblock ]; then
+            sed -i 's/errorLevel="1"/errorLevel="1" checkForThrowsDocblock="true"/' psalm.xml.dist
+          fi
+          git diff --stat
+          git -c user.name=ci -c user.email=ci@localhost commit -qam config
+          # the analyser must stay the original one while the analysed code is rewritten
+          cp -a ../psalm ../tool
+      - name: Fix
+        if: matrix.issue != 'none'
+        run: |
+          cd psalm
+          code=0
+          timeout 900 ../tool/psalter --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --no-diff --issues="$ISSUE" > ../out/fix1.log 2>&1 || code=$?
+          echo "exit $code" | tee ../out/fix1.exit
+          tail -n 5 ../out/fix1.log
+          git diff > ../out/pass1.diff
+          git diff --stat | tail -n 40
+          git diff --name-only > ../out/files.txt
+          while read -r f; do php -l "$f" > ../lint.txt 2>&1 || { echo "LINT $f"; cat ../lint.txt; }; done < ../out/files.txt | tee ../out/lint.txt
+      - name: Analyse the result
+        run: |
+          cd psalm
+          code=0
+          timeout 900 ../tool/psalm --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --output-format=compact --report="$PWD/../out/after.json" > ../out/after.log 2>&1 || code=$?
+          echo "exit $code" | tee ../out/after.exit
+          tail -n 8 ../out/after.log
+      - name: Fix again
+        if: matrix.issue != 'none'
+        run: |
+          cd psalm
+          [ -s ../out/pass1.diff ] || exit 0
+          git -c user.name=ci -c user.email=ci@localhost commit -qam pass1
+          code=0
+          timeout 900 ../tool/psalter --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --no-diff --issues="$ISSUE" > ../out/fix2.log 2>&1 || code=$?
+          echo "exit $code" | tee ../out/fix2.exit
+          git diff > ../out/pass2.diff
+          git diff --stat | tail -n 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "psalter-${{ matrix.issue }}", path: out, retention-days: 14}
