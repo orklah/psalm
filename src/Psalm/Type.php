@@ -953,8 +953,9 @@ abstract class Type
     }
 
     /**
-     * Whether combining the two types gives the types of either. A combined type is a new union, so each array holding it
-     * is a new one too: an array a loop writes to would otherwise be combined again with all it holds at each pass.
+     * Whether combining the two types gives the types of either. A combined type is a new union, so each array that
+     * holds it is a new one too: an array a loop writes to would otherwise be combined again with all it holds at each
+     * pass.
      *
      * @psalm-mutation-free
      */
