@@ -109,6 +109,10 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
+        InheritedBodiesProbe::start();
+        $probe_start = hrtime(true);
+        $probe_row = [];
+
         ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
             $declaring_class,
             $statements_analyzer->getRootFilePath(),
@@ -118,10 +122,29 @@ final class InheritedMethodTaints
                 $declaring_class,
                 $declaring_method_id,
                 $suffix,
+                $codebase,
+                $probe_start,
+                &$probe_row,
             ): void {
+                InheritedBodiesProbe::setup(hrtime(true) - $probe_start);
+                $ca = $file_analyzer->getClassAnalyzer(strtolower($declaring_class));
+                foreach ($ca?->getClassStmts() ?? [] as $s) {
+                    if ($s instanceof \PhpParser\Node\Stmt\ClassMethod
+                        && strtolower($s->name->name) === strtolower($declaring_method_id->method_name)
+                    ) {
+                        $probe_row = InheritedBodiesProbe::describe(
+                            $codebase,
+                            $class,
+                            $declaring_class,
+                            $declaring_method_id,
+                            $s,
+                        );
+                    }
+                }
                 self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
             },
         );
+        InheritedBodiesProbe::stop($probe_row);
 
         return $suffix;
     }
