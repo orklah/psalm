@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  PSALM_SHA: 9574528fd5
+  PSALM_SHA: 0704443c9a2055b95248314dbfc70f2b5a1ebb1b
   RULES: master off unread both
 
 defaults:
@@ -62,6 +62,7 @@ jobs:
           jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
           php harness/snippets/loop-df/patch.php psalm
           git -C psalm rev-parse HEAD
+          git -C psalm merge-base --is-ancestor 96a794c59bbd61b3fcc8ff69033a4e771abc20a7 HEAD
           mkdir out
       - name: Analyse
         run: |
