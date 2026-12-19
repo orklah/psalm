@@ -1942,6 +1942,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $fq_class_name,
             )
         ) {
+            if (\Psalm\Internal\CtorShortcutProbe::on()) {
+                \Psalm\Internal\CtorShortcutProbe::skipped();
+            }
+
             if (!IssueBuffer::isRecording()) {
                 $codebase->analyzer->setAnalyzedMethod(
                     $included_file_path,
@@ -2007,12 +2011,26 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 );
             }
 
+            $probe = \Psalm\Internal\CtorShortcutProbe::on()
+                ? \Psalm\Internal\CtorShortcutProbe::begin(
+                    $codebase,
+                    $constructor_analyzer->getFunctionNode(),
+                    $uninitialized_property_names,
+                    $storage,
+                    $constructor_analyzer->body_skipped || $has_untyped_property,
+                )
+                : null;
+
             $constructor_analyzer->analyze(
                 $method_context,
                 new NodeDataProvider(),
                 $global_context,
                 true,
             );
+
+            if ($probe !== null) {
+                \Psalm\Internal\CtorShortcutProbe::end($probe);
+            }
 
             foreach ($uninitialized_properties as $property_id => $property_storage) {
                 [, $property_name] = explode('::$', $property_id);
@@ -2109,6 +2127,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                         }
                     }
                 }
+            }
+
+            if ($probe !== null) {
+                \Psalm\Internal\CtorShortcutProbe::issuesAfter();
             }
 
             // recorded issues may be discarded (a loop keeps only those of its last pass): check again next time
