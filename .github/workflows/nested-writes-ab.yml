@@ -1,0 +1,119 @@
+name: A/B of not combining arrays made of the same types
+
+# ab: base and head on whole corpus projects, two runs each in alternating order (1 thread, no cache, taint on): CPU
+# of the analysis, files whose CPU changed most, same issues or not.
+# verify: head, running the combiner each time it is skipped and comparing (snippets/nested-writes/verify.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/nested-writes-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 0704443c9a2055b95248314dbfc70f2b5a1ebb1b
+  HEAD_REF: 23b34a6654ee927b83e7b3375ffb019632916c9d
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [ab, verify]
+        project: [drupal, tempest, symfony, phpunit, wordpress, laravel, psl, doctrine-orm]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE_REF }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ env.HEAD_REF }}
+          path: psalm-head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          if [ '${{ matrix.mode }}' = verify ]; then php harness/snippets/nested-writes/verify-apply.php psalm-head; fi
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          run() {
+            local side=$1 name=$2 rc=0
+            (cd project && NW_VERIFY_OUT="$GITHUB_WORKSPACE/out/verify.txt" /usr/bin/time -v -o "../out/$name.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact \
+              --report="../out/$name.report.json" --memory-limit=12G \
+              --debug-performance="../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc, $(grep -a 'Checks took' "out/$name.log" | tail -n 1)"
+          }
+          if [ '${{ matrix.mode }}' = verify ]; then
+            run head verify
+            cut -c1-900 out/verify.txt
+          else
+            run base base-1
+            run head head-1
+            run head head-2
+            run base base-2
+            php -d memory_limit=-1 harness/snippets/nested-writes/compare.php out
+          fi
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-writes-${{ matrix.mode }}-${{ matrix.project }}
+          path: |
+            out/*.txt
+            out/*.time
+            out/*.profile.json
+            out/*.report.json
+          retention-days: 14
