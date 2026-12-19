@@ -1,6 +1,25 @@
 {
     "entries": [
         {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
+            "message_pattern": "/::(when|whenEmpty|whenNotEmpty) expects callable\\[impure\\]\\(/",
+            "verdict": "false-positive",
+            "note": "whenEmpty(), whenNotEmpty() and their unless variants forward their callable($this) to another method of the trait: the expected callable takes Collection<array-key, mixed>&static (the bounds of the templates) instead of Collection<TKey, TValue>&static. Only in a trait with a bounded template (snippet temp/vd23-j). An ArgumentTypeCoercion or PossiblyInvalidArgument up to 7.44.0, an InvalidArgument since 7.45.0.",
+            "link": "https://github.com/vimeo/psalm/issues/17613"
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
+            "message_pattern": "/::filter expects callable/",
+            "verdict": "true-positive",
+            "note": "hasMany() passes its documented callable|string|null $key to filter(), which takes a callable: a string is not always one. A PossiblyInvalidArgument up to 7.44.0."
+        },
+        {
             "project": "wordpress",
             "side": "gone",
             "type": "TypeDoesNotContainType",
@@ -47,26 +66,6 @@
             "message": "Argument 1 of Drupal\\Core\\Entity\\EntityTypeManagerInterface::getDefinition cannot be mixed|string, expecting string",
             "verdict": "true-positive",
             "note": "$entity_type_id is set to the mixed result of getSetting() later in the loop, so the next iteration passes mixed."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/Illuminate/Console/Scheduling/CronExpressionTimezoneConverter.php",
-            "text": "$matches[2]",
-            "message": "Possibly undefined array key $matches[2] on list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}",
-            "verdict": "false-positive",
-            "note": "`($matches[2] ?? '') !== '' ? (int) $matches[2] : null`: the comparison proves that the group is set, and Psalm does not see it in any version. Visible here since 7.39.0 types the groups of a literal pattern (#17085).",
-            "link": "https://github.com/vimeo/psalm/issues/17090"
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
-            "message_pattern": "/::when expects callable/",
-            "verdict": "false-positive",
-            "note": "EnumeratesValues whenEmpty()/unlessEmpty() forward callable($this) to when(), resolved as Collection<array-key, mixed> inside the trait (pre-existing, 6.x hid it behind InvalidDocblock); was InvalidArgument (entry 5550), now PossiblyInvalidArgument (1cf34cdc9f, PR #14820). Snippet temp/vd-p5-ld-unless."
         },
         {
             "project": "psl",
@@ -4849,15 +4848,6 @@
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/class-wp-theme.php",
             "message": "Cannot access value on variable $directories using mixed offset",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullArrayOffset",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Cannot access value on variable $directories using possibly null offset non-empty-mixed|null|string",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -12618,24 +12608,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
-            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable[impure], but string provided",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
-            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable[impure], but string provided",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "InvalidPropertyAssignmentValue",
             "file": "src/wp-includes/SimplePie/src/SimplePie.php",
             "message": "$this->cache_name_function with declared type 'string' cannot be assigned type 'callable[impure]'",
@@ -14055,60 +14027,6 @@
             "message": "CurlHandle is not defined for the analysed PHP version 7.2 (it was introduced in PHP 8.0); define a polyfill (symfony/polyfill-php80 ships some of the symbols of that version), or raise the analysed PHP version",
             "verdict": "neutral",
             "note": "reworded polyfill hint"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/Requests/src/Cookie/Jar.php",
-            "message": "WpOrg\\Requests\\Cookie\\Jar has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/Requests/src/Utility/CaseInsensitiveDictionary.php",
-            "message": "WpOrg\\Requests\\Utility\\CaseInsensitiveDictionary has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/Requests/src/Utility/FilteredIterator.php",
-            "message": "WpOrg\\Requests\\Utility\\FilteredIterator has missing template params when extending ArrayIterator, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/class-wp-block-list.php",
-            "message": "WP_Block_List has missing template params when extending Iterator, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/class-wp-hook.php",
-            "message": "WP_Hook has missing template params when extending Iterator, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/wp-includes/sodium_compat/src/PHP52/SplFixedArray.php",
-            "message": "SplFixedArray has missing template params when extending Iterator, expecting at least 2",
-            "verdict": "better",
-            "note": "says \"at least N\" for templates with defaults"
         },
         {
             "project": "wordpress",
@@ -22723,15 +22641,6 @@
         },
         {
             "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Console/Helper/TableRows.php",
-            "message": "Symfony\\Component\\Console\\Helper\\TableRows has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Console/Output/ConsoleSectionOutput.php",
             "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type list<mixed|non-empty-string> provided",
@@ -22782,15 +22691,6 @@
             "message": "Argument 1 of preg_match cannot be mixed|string, expecting non-empty-string",
             "verdict": "neutral",
             "note": "Expected parameter type now non-empty-string (callmap/stub refinement, e.g. preg_match pattern); same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/DependencyInjection/Argument/RewindableGenerator.php",
-            "message": "Symfony\\Component\\DependencyInjection\\Argument\\RewindableGenerator has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
             "project": "symfony"
         },
         {
@@ -22975,15 +22875,6 @@
         },
         {
             "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Finder/Iterator/LazyIterator.php",
-            "message": "Symfony\\Component\\Finder\\Iterator\\LazyIterator has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Finder/Iterator/MultiplePcreFilterIterator.php",
             "message": "Argument 1 of preg_match cannot be mixed, expecting non-empty-string",
@@ -23043,24 +22934,6 @@
             "message": "Argument 2 of Symfony\\Component\\Form\\FormRendererEngineInterface::getResourceForBlockNameHierarchy cannot be list<non-falsy-string>|mixed, expecting array<array-key, string>",
             "verdict": "neutral",
             "note": "Provided type printed more precisely (non-falsy-/non-empty-string); same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Form/Test/FormBuilderInterface.php",
-            "message": "Symfony\\Component\\Form\\Test\\FormBuilderInterface has missing template params when extending Iterator, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Form/Util/InheritDataAwareIterator.php",
-            "message": "Symfony\\Component\\Form\\Util\\InheritDataAwareIterator has missing template params when extending RecursiveIterator, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
             "project": "symfony"
         },
         {
@@ -23371,15 +23244,6 @@
         },
         {
             "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Intl/Data/Util/ArrayAccessibleResourceBundle.php",
-            "message": "Symfony\\Component\\Intl\\Data\\Util\\ArrayAccessibleResourceBundle has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Symfony/Component/Intl/Resources/bin/update-data.php",
             "verdict": "better",
@@ -23574,15 +23438,6 @@
             "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\ContainerBuilder::has cannot be mixed|non-falsy-string, expecting string",
             "verdict": "neutral",
             "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/Messenger/MessageBus.php",
-            "message": "Symfony\\Component\\Messenger\\_home_runner_work__temp_work_symfony_src_Symfony_Component_Messenger_MessageBus_php_46_1960 has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
             "project": "symfony"
         },
         {
@@ -24321,15 +24176,6 @@
             "message": "Cannot access array value on non-array variable (expression) of type false",
             "verdict": "better",
             "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "file": "src/Symfony/Component/VarDumper/Cloner/Data.php",
-            "message": "Symfony\\Component\\VarDumper\\Cloner\\Data has missing template params when extending IteratorAggregate, expecting at least 2",
-            "verdict": "better",
-            "note": "MissingTemplateParam now says \"expecting at least 2\" since trailing template params can be optional.",
             "project": "symfony"
         },
         {
@@ -25611,13 +25457,6 @@
         {
             "project": "laravel",
             "side": "changed",
-            "type": "IncompatibleTypeParameters",
-            "verdict": "neutral",
-            "note": "Same issue on the same line, message rendering changed: [impure]/impure- callable markers (known purity rewording), template params shown with their bound (T:fn-x as mixed), `mixed|X` unions collapsed to mixed, method names correctly cased, (expression) for unnamed operands, string refinements (non-empty-string, non-falsy-string), explicit shape keys, \"expecting at least 2\" template counts."
-        },
-        {
-            "project": "laravel",
-            "side": "changed",
             "type": "InternalClass",
             "verdict": "neutral",
             "note": "Same issue on the same line, message rendering changed: [impure]/impure- callable markers (known purity rewording), template params shown with their bound (T:fn-x as mixed), `mixed|X` unions collapsed to mixed, method names correctly cased, (expression) for unnamed operands, string refinements (non-empty-string, non-falsy-string), explicit shape keys, \"expecting at least 2\" template counts."
@@ -25724,13 +25563,6 @@
             "project": "laravel",
             "side": "changed",
             "type": "MissingReturnType",
-            "verdict": "neutral",
-            "note": "Same issue on the same line, message rendering changed: [impure]/impure- callable markers (known purity rewording), template params shown with their bound (T:fn-x as mixed), `mixed|X` unions collapsed to mixed, method names correctly cased, (expression) for unnamed operands, string refinements (non-empty-string, non-falsy-string), explicit shape keys, \"expecting at least 2\" template counts."
-        },
-        {
-            "project": "laravel",
-            "side": "changed",
-            "type": "MissingTemplateParam",
             "verdict": "neutral",
             "note": "Same issue on the same line, message rendering changed: [impure]/impure- callable markers (known purity rewording), template params shown with their bound (T:fn-x as mixed), `mixed|X` unions collapsed to mixed, method names correctly cased, (expression) for unnamed operands, string refinements (non-empty-string, non-falsy-string), explicit shape keys, \"expecting at least 2\" template counts."
         },
@@ -27274,13 +27106,6 @@
             "message_pattern": "/^Argument (7 of Tempest\\\\Log|3 of Symfony|6 of Laminas)/",
             "verdict": "better",
             "note": "Named arguments are numbered by parameter position (logging.config.php:13 prefix: is parameter 7 of DailyLogConfig::__construct)."
-        },
-        {
-            "project": "tempest",
-            "side": "changed",
-            "type": "MissingTemplateParam",
-            "verdict": "better",
-            "note": "Message now names the expression/callable (empty before), says \"at least 2\" template params, or explains the impossible intersection."
         },
         {
             "project": "tempest",
@@ -28895,13 +28720,6 @@
             "type": "MoreSpecificImplementedParamType",
             "verdict": "expected",
             "note": "Logger::log @phpstan-param Level|LogLevel::* vs LoggerInterface::log mixed: 7.x loads its bundled Monolog stub on the library itself (a18ddee7de), which deliberately keeps log() levels unrestricted (2662f88781, #13034)."
-        },
-        {
-            "project": "monolog",
-            "side": "new",
-            "type": "InvalidTemplateParam",
-            "verdict": "false-positive",
-            "note": "@var WeakMap<Fiber<mixed, mixed, mixed, mixed>, int> (PHPStan-style 4-param Fiber): 7.x gave Fiber a single purity template TPurity (8aa8096248), so the first user arg is checked as a purity and reported on top of TooManyTemplateParams; noise, the arg is not meant as a purity."
         },
         {
             "project": "monolog",
@@ -33451,25 +33269,7 @@
             "side": "new",
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Argument 1 of WP_Theme::__construct cannot be non-empty-mixed|null|string, expecting string",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/class-wp-theme.php",
             "message": "Argument 1 of WP_Theme::__construct cannot be non-empty-mixed|string, expecting string",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Argument 1 of WP_Theme::__construct cannot be null, possibly null value provided",
             "verdict": "expected",
             "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
         },
@@ -38404,14 +38204,6 @@
             "project": "drupal",
             "side": "new",
             "type": "InvalidArgument",
-            "message_pattern": "/expects callable\\[impure\\]/",
-            "verdict": "expected",
-            "note": "Getting a Closure/callable whose signature doesn't match set_error_handler/array_filter now checked through the purity-aware callable comparison (bb1042b9fd, ad71353197); ElementInfoManager.php:106 closure returns mixed|null|true, not bool."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
-            "type": "InvalidArgument",
             "message_pattern": "/CommentForm::getStatusMessage|LayoutPluginManager::get(Sorted|Grouped)Definitions|should be a subtype of/",
             "verdict": "true-positive",
             "note": "Argument really mismatches on the 7.x type: CommentForm.php:437 passes ContentEntityInterface|RevisionLogInterface where CommentInterface is expected (6.x ArgumentTypeCoercion on the same line), LayoutPluginManager definitions array<LayoutDefinition|array> to an array<array> param."
@@ -40137,14 +39929,6 @@
             "project": "laravel",
             "side": "new",
             "type": "ArgumentTypeCoercion",
-            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
-            "verdict": "false-positive",
-            "note": "EnumeratesValues whenEmpty()/whenNotEmpty() forward their callable($this) to when(): inside the trait, when()'s callable($this) is resolved without the class templates (Collection<array-key, mixed>), so callable(Collection<TKey, TValue>) is reported. 6.21.3 reports the same on snippet temp/vd-laravel2-a (Coll::whenEmpty); newly reached because the Conditionable/EnumeratesValues docblocks with `callable($this, ...)` params now parse (6.x: InvalidDocblock, pass 1), so when()/unless()/whenEmpty()/tap() calls and the closures given to them are typed and checked."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "ArgumentTypeCoercion",
             "file": "src/Illuminate/Log/LogManager.php",
             "verdict": "expected",
             "note": "LogManager.php:499 FingersCrossedHandler level: replaces the gone InvalidArgument on the same line."
@@ -40308,14 +40092,6 @@
             "file": "src/Illuminate/Container/Attributes/Bind.php",
             "verdict": "true-positive",
             "note": "Bind.php:48 array_map(fn => enum_value()) gives array<mixed> for non-empty-array<int, string> (replaces the gone InvalidPropertyAssignmentValue)."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "InvalidArgument",
-            "message_pattern": "/AssertableJson::tap expects|Builder::when expects callable\\[impure\\]\\(Illuminate\\\\Database\\\\Eloquent\\\\Builder<Illuminate\\\\Database\\\\Eloquent\\\\Model>, bool\\)/",
-            "verdict": "false-positive",
-            "note": "Closure with a `self` param given from a trait method (Has, QueriesRelationships are traits) to tap()/when() expecting callable($this): the closure's self/static resolves to the trait user while the expected type is the receiver; pre-existing (6.21.3 reports the same on snippet temp/vd-laravel2-c: trait Has + Tappable, pure-Closure(static)), newly reached because the Conditionable/EnumeratesValues docblocks with `callable($this, ...)` params now parse (6.x: InvalidDocblock, pass 1), so when()/unless()/whenEmpty()/tap() calls and the closures given to them are typed and checked."
         },
         {
             "project": "laravel",
@@ -43878,14 +43654,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "RedundantCastGivenDocblockType",
-            "file": "src/Symfony/Component/Process/Process.php",
-            "verdict": "true-positive",
-            "note": "$env is documented EnvArray (array<string, string|Stringable|false>); the runtime guards `is_scalar($v ?? '')`/(string) $k are redundant given that docblock. 6.x had $v mixed (MixedAssignment gone)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/TextDescriptor.php",
             "verdict": "unsure",
@@ -45266,14 +45034,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/EventDispatcher/Debug/WrappedListener.php",
-            "verdict": "true-positive",
-            "note": "$this->listener is callable|array (declared), passed where callable[impure] is expected."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Finder/Finder.php",
             "verdict": "true-positive",
@@ -45390,22 +45150,6 @@
             "file": "src/Symfony/Component/HttpKernel/DataCollector/ConfigDataCollector.php",
             "verdict": "unsure",
             "note": "isset($this->kernel) on a typed property 7.x believes is set in the constructor; not investigated."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
-            "verdict": "unsure",
-            "note": "getController() declares callable but returns the array|object|string property; Psalm does not see array|object|string as contained in callable (see InvalidPropertyAssignmentValue on line 74). Not investigated."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidReturnStatement",
-            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
-            "verdict": "unsure",
-            "note": "getController() declares callable but returns the array|object|string property; Psalm does not see array|object|string as contained in callable (see InvalidPropertyAssignmentValue on line 74). Not investigated."
         },
         {
             "project": "symfony",
@@ -45606,14 +45350,6 @@
             "file": "src/Symfony/Component/Console/Input/Input.php",
             "verdict": "true-positive",
             "note": "$item is null|scalar (option value) passed to sprintf."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidScalarArgument",
-            "file": "src/Symfony/Component/Console/SignalRegistry/SignalRegistry.php",
-            "verdict": "true-positive",
-            "note": "pcntl_signal() handler typed callable|int in the 7.x stub; the stored original handler (pcntl_signal_get_handler(): callable|int|null) can be null."
         },
         {
             "project": "symfony",
@@ -46246,14 +45982,6 @@
             "message": "Use ::class instead of a string literal for a class name",
             "verdict": "expected",
             "note": "String literal used as a class name: 7.x applies allowStringToStandInForClass consistently to class-string usages (19c64039e4)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/Symfony/Component/Cache/Messenger/EarlyExpirationMessage.php",
-            "verdict": "unsure",
-            "note": "findCallback() declared callable, returns an array|object|string built callback; Psalm does not see the array/string as callable. Same family as ControllerEvent::getController; not investigated."
         },
         {
             "project": "symfony",
@@ -47899,14 +47627,6 @@
             "side": "changed",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/HttpKernel/Controller/ArgumentResolver/RequestPayloadValueResolver.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "InvalidReturnType",
-            "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -60151,15 +59871,6 @@
         },
         {
             "project": "doctrine-orm",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/NativeQuery.php",
-            "message": "Docblock type string does not contain int",
-            "verdict": "false-positive",
-            "note": "`is_int(key($parameters))` where $parameters is built with `$parameters[$name]` and $name a string: Psalm keeps array<string, mixed> although PHP casts numeric names ('1' for positional ?1 params) to int keys. Pre-existing model limitation (7.22.0 already reports `$k = key($p); is_int($k)` as DocblockTypeContradiction); 7.24.0 now also checks the inline call (snippet temp/vd7rest-d)."
-        },
-        {
-            "project": "doctrine-orm",
             "side": "gone",
             "type": "MethodSignatureMismatch",
             "file": "src/PersistentCollectionImplementation.php",
@@ -61247,14 +60958,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UninitializedProperty",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "verdict": "false-positive",
-            "note": "Line 410 is inside `if (! $this->is_block_theme() && ...)`, and is_block_theme() (final class) sets $this->block_theme on every path. Shows up because the constructor's `$this->$key = $cache[$key]` loop now writes the mixed cache item into the named block_theme property (aea6ece4a6 / 3bcbe3ac7b): with that write Psalm stops counting the is_block_theme() call as initialising it (snippet vd-wp7-menu c1/c2: UninitializedProperty + PropertyNotSetInConstructor; writing `true` instead reports nothing). c1 reports nothing on 6.21.4 / 7.22.0, both issues on 7.24.0. Related to the old limitation for an init method that returns early under isset() (snippet k.php: reported by all three versions), newly reached here."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PropertyNotSetInConstructor",
             "file": "src/wp-includes/class-wp-network.php",
             "verdict": "true-positive",
@@ -61756,16 +61459,6 @@
             "message_pattern": "/of type Traversable$/",
             "verdict": "expected",
             "note": "Component.php:88 $data[$key] = ... after is_iterable() on a value made mixed by `new $mutator` (docblock says callable, code treats it as class-string): 6.x/7.24 InvalidArrayAssignment on iterable<mixed, mixed>, 7.28 splits iterable into array|Traversable for offset writes (eb0d7dcbe6, #15430, 7.24.1) and reports only the Traversable part as Possibly. Snippet temp/vd8-s06/e."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "PossiblyFalseArgument",
-            "file": "src/Illuminate/Encryption/Encrypter.php",
-            "message_pattern": "/^Argument 1 of unserialize cannot be false/",
-            "verdict": "false-positive",
-            "note": "Encrypter.php:204 unserialize($decrypted) right after `if (($decrypted ?? false) === false) throw`: false is excluded, Psalm does not narrow a variable through `($x ?? false) === false`. 6.x had openssl_decrypt typed mixed (MixedArgument), so the gap shows now; same in 7.24.0 and 7.28.0 (snippet temp/vd8-s06/f, which also gives PossiblyNullArgument).",
-            "link": "https://github.com/vimeo/psalm/issues/15783"
         },
         {
             "project": "laravel",
@@ -70678,17 +70371,6 @@
             "note": "7.38.0 (#16771) follows an item stored under a key that is itself an array item (`$a[$b['id']]`): the message names the key instead of its type or nothing."
         },
         {
-            "project": "drupal",
-            "side": "new",
-            "type": "RedundantFunctionCall",
-            "file": "core/lib/Drupal/Core/Config/Entity/ConfigDependencyDeleteFormTrait.php",
-            "text": "ksort",
-            "message": "The call to ksort is unnecessary, array<never, never> is already a list",
-            "verdict": "false-positive",
-            "note": "`['#items'][...] = ...` in the loop above is lost because the parent item may be an object (TranslatableMarkup): Psalm believes #items is still the empty array. 6.x reported MixedArgument here.",
-            "link": "https://github.com/vimeo/psalm/issues/17203"
-        },
-        {
             "project": "wordpress",
             "side": "new",
             "type": "PossiblyInvalidArrayOffset",
@@ -77325,15 +77007,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/Symfony/Component/RateLimiter/RateLimiterFactory.php",
-            "message": "Docblock-defined type DateTimeImmutable&static for $nowPlusInterval is never falsy",
-            "verdict": "true-positive",
-            "note": "DateTimeImmutable::modify() throws since PHP 8.3 instead of returning false, so the check is dead code (7.44.0, #17495)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PropertyTypeCoercion",
             "file": "src/Symfony/Component/Validator/ConstraintViolationList.php",
             "message": "$this->violations expects 'list<Symfony\\Component\\Validator\\ConstraintViolationInterface>',  parent type 'array{0?: Symfony\\Component\\Validator\\ConstraintViolationInterface, ...<int<0, max>, Symfony\\Component\\Validator\\ConstraintViolationInterface>}' provided",
@@ -77628,6 +77301,1050 @@
             "message": "Type 1 for MAGPIE_CACHE_ON is never falsy",
             "verdict": "better",
             "note": "The message names the variable or constant and its type instead of \"Operand of type false\" (7.44.0, #17501)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "core/lib/Drupal/Core/Database/Transaction/TransactionManagerBase.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "core/lib/Drupal/Core/DependencyInjection/AutowiredInstanceTrait.php",
+            "message": "Class Drupal\\Core\\Controller\\ControllerBase has no __construct, but arguments were passed",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "core/lib/Drupal/Core/DependencyInjection/AutowiredInstanceTrait.php",
+            "message": "Class Drupal\\Core\\Form\\FormBase has no __construct, but arguments were passed",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "core/lib/Drupal/Core/Menu/LocalActionManager.php",
+            "message": "Too many arguments for  - expecting 0 but saw 1",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "core/lib/Drupal/Core/Menu/LocalTaskManager.php",
+            "message": "Too many arguments for  - expecting 0 but saw 1",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/lib/Drupal/Core/Update/UpdateRegistry.php",
+            "message": "The inferred type 'list<non-falsy-string>' does not match the declared return type 'array<array-key, callable>' for Drupal\\Core\\Update\\UpdateRegistry::getAvailableUpdateFunctions",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/lib/Drupal/Core/Update/UpdateRegistry.php",
+            "message": "The inferred type 'list<string>' does not match the declared return type 'array<array-key, callable>' for Drupal\\Core\\Update\\UpdateRegistry::getUpdateFunctions",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidPropertyFetch",
+            "file": "core/modules/locale/src/Form/TranslateEditForm.php",
+            "message": "Cannot fetch property on non-object $existing_translation_objects[$lid] of type array<array-key, array<never, never>>",
+            "verdict": "fixed-false-positive",
+            "note": "The array written by property key in the first loop now holds the translation objects instead of empty arrays."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidMethodCall",
+            "file": "core/modules/locale/src/Form/TranslateEditForm.php",
+            "message": "Cannot call method on array<array-key, array<never, never>> variable $existing_translation_objects[$lid]",
+            "verdict": "fixed-false-positive",
+            "note": "The array written by property key in the first loop now holds the translation objects instead of empty arrays."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Illuminate/Foundation/Application.php",
+            "message": "$this->terminatingCallbacks expects 'array<array-key, callable[impure]>',  parent type 'non-empty-array<array-key, callable[impure]|string>' provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Cache/PhpRedisLock.php",
+            "message": "Too many arguments for Redis::eval - expecting 3 but saw 4",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "Too many arguments for Illuminate\\Support\\Collection::__construct - expecting 1 but saw 2",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Collections/LazyCollection.php",
+            "message": "Too many arguments for Illuminate\\Support\\LazyCollection::__construct - expecting 1 but saw 2",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
+            "message": "Too many arguments for Illuminate\\Support\\Collection::__construct - expecting 1 but saw 2",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
+            "message": "Too many arguments for Illuminate\\Support\\LazyCollection::__construct - expecting 1 but saw 2",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
+            "message": "The declared return type 'callable' for Illuminate\\Support\\Traits\\EnumeratesValues::valueRetriever is incorrect, got 'callable|impure-Closure(mixed):mixed|null|string'",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Illuminate/Database/Query/Builder.php",
+            "message": "Docblock-defined type string for $column is always string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the is_string() check of a string key is useful (7.45.0, #17504)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Support/Lottery.php",
+            "message": "Too many arguments for  - expecting 0 but saw 1",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Support/Testing/Fakes/EventFake.php",
+            "message": "Too many arguments for  - expecting 0 but saw 1",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/Support/Testing/Fakes/NotificationFake.php",
+            "message": "Too many arguments for  - expecting 0 but saw 1",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedDocblockClass",
+            "file": "src/Illuminate/Support/helpers.php",
+            "message": "Docblock-defined class, interface or enum named TException does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "@throws accepts a template: TException is a template of throw_if() and throw_unless() (7.45.0, #6098)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "TooManyArguments",
+            "file": "src/Illuminate/View/Component.php",
+            "message": "Class Illuminate\\View\\Component has no __construct, but arguments were passed",
+            "verdict": "fixed-false-positive",
+            "note": "An unpacked array that may be empty is no longer counted as an argument (7.45.0, #17175)."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Framework/TestCase/GlobalStateCapture.php",
+            "message": "Docblock-defined type non-empty-string for $key is always string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/TextUI/Command/Commands/ListGroupsCommand.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/TextUI/Command/Commands/ListTestsAsXmlCommand.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "packages/process/src/Psl/Process/Command.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "packages/smtp/src/Psl/SMTP/Client/Connection.php",
+            "message": "Possibly undefined array key $parts[1] on list{0: string, 1?: string}",
+            "verdict": "fixed-false-positive",
+            "note": "`($parts[1] ?? '') !== ''` proves that the item is set."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "packages/str/src/Psl/Str/replace_every.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "packages/str/src/Psl/Str/replace_every_ci.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "packages/uri/src/Psl/URI/Internal/TemplateExpander.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/TextDescriptor.php",
+            "message": "Argument 1 of ReflectionMethod::__construct expects class-string|object, but parent type string provided",
+            "verdict": "true-positive",
+            "note": "The items of the unpacked explode() are now checked one by one: the first one is any string, not a class name."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Secrets/DotenvVault.php",
+            "message": "Type bool|float|int<1, max>|non-empty-list<string>|string for $v is always isset",
+            "verdict": "expected",
+            "note": "The values of $_ENV are never null, so `$v ?? ''` is redundant, also reported on the same line as \"is never null\"; same family as the other \"always isset\" reports."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/Cache/Messenger/EarlyExpirationMessage.php",
+            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\Cache\\Messenger\\EarlyExpirationMessage::findCallback is more specific than the inferred return type 'array<array-key, mixed>|object|string'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Cache/Messenger/EarlyExpirationMessage.php",
+            "message": "The type 'object|string' is more general than the declared return type 'callable[impure]' for Symfony\\Component\\Cache\\Messenger\\EarlyExpirationMessage::findCallback",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Console/SignalRegistry/SignalRegistry.php",
+            "message": "Argument 2 of pcntl_signal expects callable[impure]():void|callable[impure](int):void|callable[impure](int, array<array-key, mixed>):void|int, but parent type callable[impure]|int|string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AbstractConfigurator.php",
+            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\AbstractConfigurator::processClosure is more specific than the inferred return type 'list{class-string, string}|string'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AbstractConfigurator.php",
+            "message": "The type 'string' is more general than the declared return type 'callable[impure]' for Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\AbstractConfigurator::processClosure",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/Symfony/Component/DomCrawler/Crawler.php",
+            "message": "The declared return type 'string' for Symfony\\Component\\DomCrawler\\Crawler::convertToHtmlEntities does not allow false, but 'false|string' contains false",
+            "verdict": "true-positive",
+            "note": "The catch sees the value the try overwrites later (7.45.0, #17115): $htmlContent may be the false iconv() returned. The error handler throws before that at runtime, which Psalm cannot know."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/DomCrawler/Crawler.php",
+            "message": "The declared return type 'string' for Symfony\\Component\\DomCrawler\\Crawler::convertToHtmlEntities does not allow false, but the function returns 'false|string'",
+            "verdict": "true-positive",
+            "note": "The catch sees the value the try overwrites later (7.45.0, #17115): $htmlContent may be the false iconv() returned. The error handler throws before that at runtime, which Psalm cannot know."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/WrappedListener.php",
+            "message": "The declared return type 'array<array-key, mixed>|callable[impure]' for Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener::getWrappedListener is more specific than the inferred return type 'array<array-key, mixed>|object|string'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/WrappedListener.php",
+            "message": "The type 'array<array-key, mixed>|object|string' is more general than the declared return type 'array<array-key, mixed>|callable[impure]' for Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener::getWrappedListener",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/WrappedListener.php",
+            "message": "Argument 2 of Symfony\\Component\\VarDumper\\Caster\\ClassStub::__construct expects callable[impure]|null, but parent type array<array-key, mixed>|object|string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/WrappedListener.php",
+            "message": "Argument 2 of Symfony\\Contracts\\EventDispatcher\\ListenerIntrospectionInterface::getListenerPriority expects callable[impure], but parent type array<array-key, mixed>|object|string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/Symfony/Component/HttpClient/Response/NativeResponse.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "true-positive",
+            "note": "$this->info holds mixed values; in the finally, start_time is mixed and no longer only float|null."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
+            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Controller\\ControllerResolver::createController is more specific than the inferred return type 'callable-array{0: object, 1: string}|callable-object|non-falsy-string'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
+            "message": "The type 'non-falsy-string' is more general than the declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Controller\\ControllerResolver::createController",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/HttpKernel/DataCollector/DataCollector.php",
+            "message": "The declared return type 'array<array-key, callable[impure]>' for Symfony\\Component\\HttpKernel\\DataCollector\\DataCollector::getCasters is more specific than the inferred return type 'array{'*': Closure[write-props|read-globals|write-globals|write-refs|io|time](mixed, array<array-key, mixed>, Symfony\\Component\\VarDumper\\Cloner\\Stub, mixed):array<array-key, mixed|object>, Closure: non-empty-string}'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/HttpKernel/DataCollector/DataCollector.php",
+            "message": "The type 'array{'*': Closure[write-props|read-globals|write-globals|write-refs|io|time](mixed, array<array-key, mixed>, Symfony\\Component\\VarDumper\\Cloner\\Stub, mixed):array<array-key, mixed|object>, Closure: non-empty-string}' is more general than the declared return type 'array<array-key, callable[impure]>' for Symfony\\Component\\HttpKernel\\DataCollector\\DataCollector::getCasters",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
+            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Event\\ControllerEvent::getController is more specific than the inferred return type 'array<array-key, mixed>|object|string'",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
+            "message": "The type 'array<array-key, mixed>|object|string' is more general than the declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Event\\ControllerEvent::getController",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
+            "message": "Argument 1 of ReflectionMethod::__construct expects class-string|object, but parent type string provided",
+            "verdict": "true-positive",
+            "note": "The items of the unpacked explode() are now checked one by one: the first one is any string, not a class name."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/Mailer/Bridge/Mailgun/RemoteEvent/MailgunPayloadConverter.php",
+            "message": "Cannot access array value on mixed variable $payload['delivery-status']",
+            "verdict": "true-positive",
+            "note": "$payload['delivery-status'] is mixed. 6.x reported it on the two return lines, 7.x reports it once, in the condition."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Messenger/Bridge/AmpSql/Transport/Connection.php",
+            "message": "Argument 1 of Symfony\\Component\\Messenger\\Bridge\\AmpSql\\Transport\\Connection::rollback cannot be Amp\\Sql\\SqlTransaction|mixed|null, expecting Amp\\Sql\\SqlTransaction|null",
+            "verdict": "true-positive",
+            "note": "The catch sees the value assigned in the try (7.45.0, #17115): beginTransaction() on the mixed connection gives mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Symfony/Component/RateLimiter/RateLimiterFactory.php",
+            "message": "Docblock-defined type DateTimeImmutable for $nowPlusInterval is never falsy",
+            "verdict": "true-positive",
+            "note": "DateTimeImmutable::modify() throws since PHP 8.3 instead of returning false, so the check is dead code (7.44.0, #17495)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/Symfony/Component/Security/Core/Authorization/TraceableAccessDecisionManager.php",
+            "message": "Cannot fetch property on mixed var $accessDecision",
+            "verdict": "true-positive",
+            "note": "$accessDecision is mixed (it comes from the untyped $this->accessDecisionStack); MixedPropertyFetch is reported two lines above too."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/Security/Core/Authorization/TraceableAccessDecisionManager.php",
+            "message": "Unable to determine the type of this assignment",
+            "verdict": "true-positive",
+            "note": "$accessDecision is mixed (it comes from the untyped $this->accessDecisionStack); MixedPropertyFetch is reported two lines above too."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/Security/Http/Impersonate/ImpersonateUrlGenerator.php",
+            "message": "The declared return type 'array{0: string, 1: array<string, string>, 2: null|string}' for Symfony\\Component\\Security\\Http\\Impersonate\\ImpersonateUrlGenerator::buildParts is more specific than the inferred return type 'list{array<string, string>|string, array<string, string>|string, mixed|null}|list{string, non-empty-array<array-key, string>, mixed|null}'\n  offset 2 expects null|string, mixed|null provided",
+            "verdict": "expected",
+            "note": "`[...self::splitQuery(...), $csrfParameter]`: splitQuery() returns array{0: string, 1: array<string, string>}, a shape that does not promise the order of its keys, so since 7.45.0 (#16682) the unpacked items can be in either order. With list{string, array<string, string>} nothing is reported (snippet temp/vd23-e)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Security/Http/Impersonate/ImpersonateUrlGenerator.php",
+            "message": "The type 'list{array<string, string>|string, array<string, string>|string, mixed|null}' is more general than the declared return type 'array{0: string, 1: array<string, string>, 2: null|string}' for Symfony\\Component\\Security\\Http\\Impersonate\\ImpersonateUrlGenerator::buildParts\n  offset 0 expects string, array<string, string>|string provided\n  offset 1 expects array<string, string>, array<string, string>|string provided\n  offset 2 expects null|string, mixed|null provided",
+            "verdict": "expected",
+            "note": "`[...self::splitQuery(...), $csrfParameter]`: splitQuery() returns array{0: string, 1: array<string, string>}, a shape that does not promise the order of its keys, so since 7.45.0 (#16682) the unpacked items can be in either order. With list{string, array<string, string>} nothing is reported (snippet temp/vd23-e)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/Security/Http/Logout/LogoutUrlGenerator.php",
+            "message": "The declared return type 'array{0: string, 1: array<string, string>, 2: null|string}' for Symfony\\Component\\Security\\Http\\Logout\\LogoutUrlGenerator::buildParts is more specific than the inferred return type 'list{array<string, string>|string, array<string, string>|string, mixed}|list{string, array<array-key, string>, mixed}'\n  offset 2 expects null|string, mixed provided",
+            "verdict": "expected",
+            "note": "`[...self::splitQuery(...), $csrfParameter]`: splitQuery() returns array{0: string, 1: array<string, string>}, a shape that does not promise the order of its keys, so since 7.45.0 (#16682) the unpacked items can be in either order. With list{string, array<string, string>} nothing is reported (snippet temp/vd23-e)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Security/Http/Logout/LogoutUrlGenerator.php",
+            "message": "The type 'list{array<string, string>|string, array<string, string>|string, mixed}' is more general than the declared return type 'array{0: string, 1: array<string, string>, 2: null|string}' for Symfony\\Component\\Security\\Http\\Logout\\LogoutUrlGenerator::buildParts\n  offset 0 expects string, array<string, string>|string provided\n  offset 1 expects array<string, string>, array<string, string>|string provided\n  offset 2 expects null|string, mixed provided",
+            "verdict": "expected",
+            "note": "`[...self::splitQuery(...), $csrfParameter]`: splitQuery() returns array{0: string, 1: array<string, string>}, a shape that does not promise the order of its keys, so since 7.45.0 (#16682) the unpacked items can be in either order. With list{string, array<string, string>} nothing is reported (snippet temp/vd23-e)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/String/LazyString.php",
+            "message": "Argument 1 of Symfony\\Component\\String\\LazyString::getPrettyName expects callable[impure], but parent type array{0: mixed, 1: mixed|non-empty-string, ...<array-key, mixed>}|callable[impure]|non-empty-string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/VarDumper/Dumper/ContextProvider/RequestContextProvider.php",
+            "message": "Argument 1 of Symfony\\Component\\VarDumper\\Cloner\\VarCloner::addCasters expects array<string, callable[impure]>, but parent type array{Closure: non-empty-string} provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/VarDumper/VarDumper.php",
+            "message": "Argument 1 of Symfony\\Component\\VarDumper\\Cloner\\VarCloner::addCasters expects array<string, callable[impure]>, but parent type array{Closure: non-empty-string} provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Bridge/Twig/Extension/PostFormRenderer.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/DependencyInjection/Compiler/ResolveDecoratorStackPass.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/HttpClient/Recorder/Redactor/DefaultRedactor.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/HttpKernel/CacheWarmer/ExpressionCollector.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/JsonStreamer/Read/PhpGenerator.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/JsonStreamer/Write/PhpGenerator.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/Symfony/Component/Security/Core/Dumper/MermaidDumper.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/Security/Core/User/OidcUserProvider.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/Symfony/Component/Workflow/DependencyInjection/AttributeReader.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "PHP stores a numeric string key as an int, so the cast or the is_string() check of a string key is not redundant (7.45.0, #17504, #17574)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler/Deprecation.php",
+            "message": "Property Symfony\\Bridge\\PhpUnit\\DeprecationErrorHandler\\Deprecation::$trace does not have a declared type - consider array<array-key, ArrayAccess|array{class: class-string, ...}|mixed>",
+            "verdict": "better",
+            "note": "The suggested type now describes the items written to the property."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "packages/mapper/src/Casters/EnumCaster.php",
+            "message": "Argument 1 of forward_static_call expects callable[impure], but parent type non-falsy-string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "tests/static-analysis/assert-integerish.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\integerish is more specific than the inferred return type 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "tests/static-analysis/assert-integerish.php",
+            "message": "The type 'float|int|string' is more general than the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\integerish",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "tests/static-analysis/assert-numeric.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\numeric is more specific than the inferred return type 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "tests/static-analysis/assert-numeric.php",
+            "message": "The type 'float|int|string' is more general than the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\numeric",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedNumeric is more specific than the inferred return type 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The type 'float|int|string' is more general than the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedNumeric",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedIntegerish is more specific than the inferred return type 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The type 'float|int|string' is more general than the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedIntegerish",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidReturn* of 6.x: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "tests/static-analysis/assert-integerish.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\integerish is incorrect, got 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "tests/static-analysis/assert-integerish.php",
+            "message": "The inferred type 'float|int|string' does not match the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\integerish",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "tests/static-analysis/assert-numeric.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\numeric is incorrect, got 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "tests/static-analysis/assert-numeric.php",
+            "message": "The inferred type 'float|int|string' does not match the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\numeric",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedNumeric is incorrect, got 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The inferred type 'float|int|string' does not match the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedNumeric",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedIntegerish is incorrect, got 'float|int|string'",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "tests/static-analysis/assert-psalm-plugin-return-type.php",
+            "message": "The inferred type 'float|int|string' does not match the declared return type 'numeric' for Webmozart\\Assert\\Tests\\StaticAnalysis\\returnedIntegerish",
+            "verdict": "expected",
+            "note": "Same finding, reported as MoreSpecificReturnType or LessSpecificReturnStatement: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Cannot access value on variable $fields[mixed] using mixed offset",
+            "verdict": "true-positive",
+            "note": "The key comes from a function or constant that Psalm does not find (UndefinedFunction or UndefinedConstant on the line), so it is mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Cannot access value on variable $fields[$plugin_part][mixed] using mixed offset",
+            "verdict": "true-positive",
+            "note": "The key comes from a function or constant that Psalm does not find (UndefinedFunction or UndefinedConstant on the line), so it is mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/plugin.php",
+            "message": "Cannot access value on variable $wp_plugins[mixed] using mixed offset",
+            "verdict": "true-positive",
+            "note": "The key comes from a function or constant that Psalm does not find (UndefinedFunction or UndefinedConstant on the line), so it is mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/schema.php",
+            "message": "Cannot access value on variable $allowed_themes[mixed] using mixed offset",
+            "verdict": "true-positive",
+            "note": "The key comes from a function or constant that Psalm does not find (UndefinedFunction or UndefinedConstant on the line), so it is mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Argument 1 of count cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "Same finding as the PossiblyInvalidArgument of 6.x: only false is left of the types that do not fit."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Argument 2 of getid3_riff::parseComments cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "Same finding as the PossiblyInvalidArgument of 6.x: only false is left of the types that do not fit."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
+            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable[impure], but parent type string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable[impure], but parent type string provided",
+            "verdict": "true-positive",
+            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "ParadoxicalCondition",
+            "file": "src/wp-includes/class-wp-block-supports.php",
+            "message": "Condition (!$block_type) contradicts a previously-established condition ($block_type)",
+            "verdict": "true-positive",
+            "note": "`! $block_type || empty( $block_type )`: the second operand repeats the first one (7.45.0, #16965)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/functions.php",
+            "message": "Argument 3 of str_replace cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "`list( $a, $b ) = explode( $sep, $s, 2 )`: the second item may be missing, which gives null, like a direct read of $parts[1] (7.45.0, #17232, #17538). PossiblyUndefinedArrayOffset is reported on the list()."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-includes/pluggable.php",
+            "message": "Cannot access value on variable $duplicated_keys[mixed] using mixed offset",
+            "verdict": "true-positive",
+            "note": "The key comes from a function or constant that Psalm does not find (UndefinedFunction or UndefinedConstant on the line), so it is mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/post.php",
+            "message": "Argument 3 of preg_replace cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "`list( $a, $b ) = explode( $sep, $s, 2 )`: the second item may be missing, which gives null, like a direct read of $parts[1] (7.45.0, #17232, #17538). PossiblyUndefinedArrayOffset is reported on the list()."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/user.php",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "`list( $a, $b ) = explode( $sep, $s, 2 )`: the second item may be missing, which gives null, like a direct read of $parts[1] (7.45.0, #17232, #17538). PossiblyUndefinedArrayOffset is reported on the list()."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-login.php",
+            "message": "Argument 1 of hash_equals cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "`list( $a, $b ) = explode( $sep, $s, 2 )`: the second item may be missing, which gives null, like a direct read of $parts[1] (7.45.0, #17232, #17538). PossiblyUndefinedArrayOffset is reported on the list()."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Argument 1 of count expects Countable|array<array-key, mixed>, but possibly different type array<array-key, mixed>|false|float|int provided",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyFalseArgument: only false is left of the types that do not fit."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Argument 2 of getid3_riff::parseComments expects array<array-key, mixed>, but possibly different type array<array-key, mixed>|false|float|int provided",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyFalseArgument: only false is left of the types that do not fit."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "message": "Cannot access array value on mixed variable $thisfile_mpeg_audio['VBR_bitrate']",
+            "verdict": "fixed-false-positive",
+            "note": "`if (isset($x[\"VBR_frames\"]) ? $x[\"VBR_frames\"] : \"\")` just above proves that the item is set, so the value is no longer plain mixed (ternary conditions narrow since 7.45.0, #17540)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayAssignment",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "message": "Cannot access array value on mixed variable $thisfile_mpeg_audio['bitrate']",
+            "verdict": "fixed-false-positive",
+            "note": "`if (isset($x[\"VBR_frames\"]) ? $x[\"VBR_frames\"] : \"\")` just above proves that the item is set, so the value is no longer plain mixed (ternary conditions narrow since 7.45.0, #17540)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
+            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable, but string provided",
+            "verdict": "expected",
+            "note": "Same finding, reported as ArgumentTypeCoercion: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "message": "Argument 1 of SimplePie\\Cache\\CallableNameFilter::__construct expects callable, but string provided",
+            "verdict": "expected",
+            "note": "Same finding, reported as ArgumentTypeCoercion: a string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PropertyNotSetInConstructor",
+            "file": "src/wp-includes/class-wp-roles.php",
+            "message": "Property WP_Roles::$roles is not defined in constructor of WP_Roles or in any methods called in the constructor",
+            "verdict": "fixed-false-positive",
+            "note": "for_site() returns early only when $this->roles is already set, and sets it otherwise (7.45.0, #16972)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullPropertyFetch",
+            "file": "src/wp-includes/html-api/class-wp-html-processor.php",
+            "message": "Cannot get property on possibly null variable $node of type WP_HTML_Token|null",
+            "verdict": "expected",
+            "note": "The same fetch on the same $node is already reported in the condition above, and only there since 7.45.0 (on line 2475, $node is not null anyway: its name is DD or DT)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/deprecated.php",
+            "message": "Argument 1 of array_unique cannot be ArrayAccess|array{theme: array<array-key, mixed>, ...<array-key, mixed>}|mixed, expecting array<array-key, mixed>",
+            "verdict": "neutral",
+            "note": "Same mixed argument; only the printed type differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/ms-functions.php",
+            "message": "The declared return type 'WP_Site|null' for get_active_blog_for_user does not allow false, but the function returns 'false|object{archived:'0', spam:'0', deleted:'0'}'",
+            "verdict": "better",
+            "note": "The type keeps the properties set on the object just above."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/wp-includes/ms-functions.php",
+            "message": "The type 'false|object{archived:'0', spam:'0', deleted:'0'}' is more general than the declared return type 'WP_Site|null' for get_active_blog_for_user",
+            "verdict": "better",
+            "note": "The type keeps the properties set on the object just above."
         }
     ]
 }
