@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [repros, return-types]
+        kind: [trace, return-types]
     steps:
       - uses: actions/checkout@v4
         with: {path: harness, persist-credentials: false}
@@ -42,10 +42,20 @@ jobs:
           git config user.name ci; git config user.email ci@localhost
           git checkout -q --detach "$PSALM_REF"
           if [ "${{ matrix.kind }}" = return-types ]; then
-            for n in 17627 17628 17629; do git fetch -q origin "pull/$n/head" && git merge -q --no-edit FETCH_HEAD; done
+            for n in 17627 17628 17629; do git fetch -q origin "pull/$n/head" && git merge -q --no-edit -X ours FETCH_HEAD; done
             git log --oneline -8 --no-merges
           fi
           composer install --no-interaction --no-progress --quiet
+      - name: Trace
+        if: matrix.kind == 'trace'
+        run: |
+          cd psalm
+          sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm.xml.dist
+          php ../harness/snippets/psalter-self-trace.php .
+          git diff -- src
+          ./psalter --no-cache --no-diff --dry-run --issues=PossiblyUndefinedVariable,UnnecessaryVarAnnotation > ../out/trace-run.log 2>&1 || echo "psalter exit $?"
+          tail -n 12 ../out/trace-run.log
+          cp /tmp/trace.log ../out/ && cut -c1-900 /tmp/trace.log
       - name: Reduced cases
         if: matrix.kind == 'repros'
         run: |
