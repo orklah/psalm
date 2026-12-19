@@ -78,14 +78,12 @@ jobs:
           fi
           git diff --stat
           git -c user.name=ci -c user.email=ci@localhost commit -qam config
-          # the analyser must stay the original one while the analysed code is rewritten
-          cp -a ../psalm ../tool
       - name: Fix
         if: matrix.issue != 'none'
         run: |
           cd psalm
           code=0
-          timeout 900 ../tool/psalter --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --no-diff --issues="$ISSUE" > ../out/fix1.log 2>&1 || code=$?
+          timeout 900 ./psalter --no-cache --no-diff --issues="$ISSUE" > ../out/fix1.log 2>&1 || code=$?
           echo "exit $code" | tee ../out/fix1.exit
           tail -n 5 ../out/fix1.log
           git diff > ../out/pass1.diff
@@ -96,7 +94,7 @@ jobs:
         run: |
           cd psalm
           code=0
-          timeout 900 ../tool/psalm --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --output-format=compact --report="$PWD/../out/after.json" > ../out/after.log 2>&1 || code=$?
+          timeout 900 ./psalm --no-cache --output-format=compact --report="$PWD/../out/after.json" > ../out/after.log 2>&1 || code=$?
           echo "exit $code" | tee ../out/after.exit
           tail -n 8 ../out/after.log
       - name: Fix again
@@ -106,10 +104,16 @@ jobs:
           [ -s ../out/pass1.diff ] || exit 0
           git -c user.name=ci -c user.email=ci@localhost commit -qam pass1
           code=0
-          timeout 900 ../tool/psalter --root="$PWD" --config="$PWD/psalm.xml.dist" --no-cache --no-diff --issues="$ISSUE" > ../out/fix2.log 2>&1 || code=$?
+          timeout 900 ./psalter --no-cache --no-diff --issues="$ISSUE" > ../out/fix2.log 2>&1 || code=$?
           echo "exit $code" | tee ../out/fix2.exit
           git diff > ../out/pass2.diff
           git diff --stat | tail -n 20
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "psalter-${{ matrix.issue }}", path: out, retention-days: 14}
+      - name: Psalm did run
+        if: always()
+        run: |
+          cat out/*.exit
+          # 0: nothing found, 1 and 2: issues found
+          ! grep -hvE '^exit [012]$' out/*.exit
