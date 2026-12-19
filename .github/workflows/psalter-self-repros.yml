@@ -1,0 +1,75 @@
+name: Psalter on Psalm's own code, reduced cases
+
+on:
+  push:
+    paths:
+      - .github/workflows/psalter-self-repros.yml
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: dev-master
+  PSALM_REF: 1d95429027
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [repros, return-types]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, fetch-depth: 0, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+          ini-values: opcache.enable_cli=1, opcache.jit=off, memory_limit=-1, zend.assertions=1, assert.exception=1
+      - name: Install
+        run: |
+          mkdir out
+          cd psalm
+          git config user.name ci; git config user.email ci@localhost
+          git checkout -q --detach "$PSALM_REF"
+          if [ "${{ matrix.kind }}" = return-types ]; then
+            for n in 17627 17628 17629; do git fetch -q origin "pull/$n/head" && git merge -q --no-edit FETCH_HEAD; done
+            git log --oneline -8 --no-merges
+          fi
+          composer install --no-interaction --no-progress --quiet
+      - name: Reduced cases
+        if: matrix.kind == 'repros'
+        run: |
+          for f in harness/snippets/psalter-self/*.php; do
+            issue=$(basename "$f" .php); p="probe-$issue"; mkdir "$p"; cp "$f" "$p/a.php"
+            throws=; [ "$issue" = MissingThrowsDocblock ] && throws='checkForThrowsDocblock="true"'
+            echo "<?xml version=\"1.0\"?><psalm errorLevel=\"1\" findUnusedCode=\"true\" phpVersion=\"8.4\" $throws xmlns=\"https://getpsalm.org/schema/config\"><projectFiles><file name=\"a.php\"/></projectFiles></psalm>" > "$p/psalm.xml"
+            echo "################ $issue"
+            echo "--- runs before:"; php "$p/a.php" || true; echo
+            echo "--- psalm"; psalm/psalm --root="$p" --no-cache --output-format=compact 2>&1 | grep -E 'ERROR|INFO|No errors' || true
+            psalm/psalter --root="$p" --no-cache --issues="$issue" > "out/$issue.log" 2>&1 || echo "psalter exit $?"
+            echo "--- diff"; diff -u "$f" "$p/a.php" || true
+            echo "--- runs after:"; php "$p/a.php" 2>&1 || true; echo
+          done | sed 's/\x1b\[[0-9;]*m//g' | tee out/repros.txt
+      - name: Return types with the open pull requests
+        if: matrix.kind == 'return-types'
+        run: |
+          cd psalm
+          sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm.xml.dist
+          git commit -qam config
+          timeout 900 ./psalter --no-cache --no-diff --issues=LessSpecificReturnType > ../out/fix1.log 2>&1 || echo "psalter exit $?"
+          git diff > ../out/pass1.diff; git diff --shortstat
+          timeout 900 ./psalm --no-cache --output-format=compact --report="$PWD/../out/after.json" > ../out/after.log 2>&1 || echo "psalm exit $?"
+          tail -c 1500 ../out/after.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "repros-${{ matrix.kind }}", path: out, retention-days: 14}
