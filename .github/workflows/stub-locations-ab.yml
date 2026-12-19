@@ -1,0 +1,70 @@
+name: A/B of sharing the stub locations between the unit tests
+
+# orklah/psalm branch tests-share-stub-locations against its base on vimeo/psalm master, interleaved on the same runner.
+
+on:
+  push:
+    paths:
+      - .github/workflows/stub-locations-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    name: ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - ArrayAccessTest
+          - AnnotationTest
+          - BinaryOperationTest
+          - TypeReconciliation/ConditionalTest
+          - Template/ClassTemplateTest
+          - Taint/TaintCases1Test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 1d15ea10085588ffe79d0b5916e009d7cb43ce67
+          path: head
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+          ini-values: zend.assertions=1, assert.exception=1, memory_limit=-1
+      - name: Install
+        run: |
+          cd head
+          COMPOSER_ROOT_VERSION=dev-master composer install -o --no-interaction --no-progress
+          cd ..
+          cp -R head base
+          git -C base checkout -q e46ccd130e6ed49d6a2a0b1bc3d988a6a77ba902
+          diff -rq base/src head/src; diff -rq base/tests head/tests || true
+      - name: Interleaved A/B
+        run: |
+          for i in 1 2 3; do
+            for v in base head; do
+              (cd $v && php vendor/bin/phpunit "tests/${{ matrix.file }}.php" --order-by=default \
+                --log-junit="$GITHUB_WORKSPACE/$v-$i.xml" > "$GITHUB_WORKSPACE/$v-$i.log" 2>&1) && rc=0 || rc=$?
+              echo "$v $i exit $rc: $(grep -E '(OK|Tests:|Time:)' "$v-$i.log" | tr '\n' ' ')"
+              [ $rc = 0 ] || tail -60 "$v-$i.log"
+              php harness/snippets/short-tests/junit.php "$v-$i" "$v-$i.xml"
+            done
+          done
