@@ -30,7 +30,7 @@ final class InheritedBodiesProbe
     }
 
     /** @param array<string, mixed> $row */
-    public static function stop(array $row): void
+    public static function stop(array $row, ?\Psalm\Internal\Codebase\TaintFlowGraph $graph = null): void
     {
         $top = array_pop(self::$stack);
         $total = hrtime(true) - $top[0];
@@ -41,7 +41,54 @@ final class InheritedBodiesProbe
         $row['self_us'] = intdiv($total - $top[1], 1000);
         $row['setup_us'] = intdiv($top[2] ?? 0, 1000);
         $row['depth'] = count(self::$stack);
+        if ($graph && isset($row['class'])) {
+            $t = hrtime(true);
+            self::compare($row, $graph);
+            if (self::$stack) {
+                self::$stack[count(self::$stack) - 1][1] += hrtime(true) - $t;
+            }
+        }
         file_put_contents((string) getenv('IB_OUT'), json_encode($row) . "\n", FILE_APPEND);
+    }
+
+    /** @var array<string, string> */
+    private static array $first = [];
+    private static int $diffs = 0;
+
+    private static function normalize(string $text, string $class): string
+    {
+        return (string) preg_replace('/(?<![\w\\\\])' . preg_quote($class, '/') . '(?![\w\\\\]|\.php)/i', '<C>', $text);
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function compare(array &$row, \Psalm\Internal\Codebase\TaintFlowGraph $graph): void
+    {
+        $lines = explode("\n", self::normalize(implode("\n", $graph->toLines()), $row['class']));
+        sort($lines);
+        $text = implode("\n", $lines);
+        $row['hash'] = md5($text);
+        $row['requests'] = json_decode(
+            self::normalize((string) json_encode($row['requests'], JSON_UNESCAPED_SLASHES), str_replace("\\", "\\\\", $row['class'])),
+            true,
+        );
+        $key = $row['method'] . json_encode([$row['props'], $row['methods'], $row['parent_calls'], $row['templates']]);
+        if (!isset(self::$first[$key])) {
+            self::$first[$key] = (string) gzcompress($row['class'] . "\n" . $text, 1);
+            return;
+        }
+        $first = explode("\n", (string) gzuncompress(self::$first[$key]));
+        $first_class = array_shift($first);
+        if (implode("\n", $first) !== $text && self::$diffs++ < 1500) {
+            file_put_contents((string) getenv('IB_OUT') . '.diff', json_encode([
+                'method' => $row['method'],
+                'first' => $first_class,
+                'class' => $row['class'],
+                'flags' => $row['flags'],
+                'minus' => array_slice(array_values(array_diff($first, $lines)), 0, 6),
+                'plus' => array_slice(array_values(array_diff($lines, $first)), 0, 6),
+                'total' => count($lines),
+            ]) . "\n", FILE_APPEND);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -71,6 +118,8 @@ final class InheritedBodiesProbe
         }
         return [
             'class' => $class,
+            'leaf' => $storage->dependent_classlikes === [],
+            'static_types' => self::hasStaticTypes($codebase, $storage, $props, $methods),
             'method' => strtolower((string) $id),
             'props' => $props,
             'methods' => $methods,
@@ -82,6 +131,30 @@ final class InheritedBodiesProbe
             ))),
             'lines' => $stmt->getEndLine() - $stmt->getStartLine() + 1,
         ];
+    }
+
+    /** @param array<string, string> $props @param array<string, string> $methods */
+    private static function hasStaticTypes(Codebase $codebase, \Psalm\Storage\ClassLikeStorage $storage, array $props, array $methods): bool
+    {
+        $is_static = static fn(?\Psalm\Type\Union $t): bool => $t !== null
+            && (str_contains($t->getId(), 'static') || str_contains($t->getId(), '$this'));
+        foreach ($props as $p => $c) {
+            if ($codebase->classlike_storage_provider->has($c)
+                && $is_static($codebase->classlike_storage_provider->get($c)->properties[$p]->type ?? null)
+            ) {
+                return true;
+            }
+        }
+        foreach ($methods as $id) {
+            if ($id === '?') {
+                return true;
+            }
+            $m = $codebase->methods->getStorage(MethodIdentifier::wrap($id));
+            if ($is_static($m->return_type) || $is_static($m->signature_return_type)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return array<string, mixed> */

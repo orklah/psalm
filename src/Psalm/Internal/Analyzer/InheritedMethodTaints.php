@@ -38,11 +38,28 @@ final class InheritedMethodTaints
     /** The graph the bodies analyzed are in */
     private static ?int $graph_id = null;
 
+    private static ?\Psalm\Internal\Codebase\TaintFlowGraph $root = null;
+
+    /** @var list<array<string, bool>> */
+    private static array $requests = [];
+
+    public static function getBodySuffix(
+        StatementsAnalyzer $statements_analyzer,
+        string $class,
+        MethodIdentifier $declaring_method_id,
+    ): ?string {
+        $suffix = self::doGetBodySuffix($statements_analyzer, $class, $declaring_method_id);
+        if (self::$requests) {
+            self::$requests[count(self::$requests) - 1][strtolower("$class $declaring_method_id")] = $suffix !== null;
+        }
+        return $suffix;
+    }
+
     /**
      * The suffix of the nodes of the body of $declaring_method_id analyzed for objects of $class, if it is
      * (analyzing it now if needed), or null: calls go to the method itself.
      */
-    public static function getBodySuffix(
+    private static function doGetBodySuffix(
         StatementsAnalyzer $statements_analyzer,
         string $class,
         MethodIdentifier $declaring_method_id,
@@ -59,8 +76,8 @@ final class InheritedMethodTaints
             return null;
         }
 
-        if (self::$graph_id !== spl_object_id($codebase->taint_flow_graph)) {
-            self::$graph_id = spl_object_id($codebase->taint_flow_graph);
+        if (self::$graph_id !== spl_object_id(self::$root ?? $codebase->taint_flow_graph)) {
+            self::$graph_id = spl_object_id(self::$root ?? $codebase->taint_flow_graph);
             self::$bodies = [];
         }
 
@@ -109,6 +126,13 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
+        $separate = getenv("IB_MODE") === "verify";
+        $outer_graph = $codebase->taint_flow_graph;
+        if ($separate) {
+            self::$root ??= $outer_graph;
+            $codebase->taint_flow_graph = $graph = new \Psalm\Internal\Codebase\TaintFlowGraph();
+        }
+        self::$requests[] = [];
         InheritedBodiesProbe::start();
         $probe_start = hrtime(true);
         $probe_row = [];
@@ -144,7 +168,19 @@ final class InheritedMethodTaints
                 self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
             },
         );
-        InheritedBodiesProbe::stop($probe_row);
+        $t = hrtime(true);
+        if ($separate) {
+            $codebase->taint_flow_graph = $outer_graph;
+            $probe_row["counts"] = $graph->counts();
+            self::$root->addGraph($graph);
+            $probe_row["merge_us"] = intdiv(hrtime(true) - $t, 1000);
+            if (self::$root === $outer_graph) {
+                self::$root = null;
+            }
+        }
+        $requests = array_pop(self::$requests);
+        $probe_row["requests"] = $requests;
+        InheritedBodiesProbe::stop($probe_row, $separate ? $graph : null);
 
         return $suffix;
     }

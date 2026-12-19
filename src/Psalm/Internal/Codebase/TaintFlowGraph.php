@@ -2418,6 +2418,57 @@ final class TaintFlowGraph extends DataFlowGraph
         }
     }
 
+    /** @return list<int> */
+    public function counts(): array
+    {
+        return [count($this->nodes), count($this->forward_edges)];
+    }
+
+    /** @return list<string> measurement only: what the graph holds, one line per item, sorted */
+    public function toLines(): array
+    {
+        $lines = [];
+        $data = get_object_vars($this);
+        unset($data["table"], $data["keep_edges"], $data["replaced_paths"]);
+        foreach (["nodes", "sources", "sinks", "stack_trace_sinks", "comparison_operands"] as $name) {
+            foreach ($data[$name] as $id => $row) {
+                $l = $this->table->getLocation($row);
+                $lines[] = "$name\t$id\t" . $this->table->getLabel($row) . "\t" . $this->table->getTaints($row) . "\t"
+                    . ($l ? $l->file_path . ":" . $l->raw_file_start . "-" . $l->raw_file_end : "");
+            }
+            unset($data[$name]);
+        }
+        foreach ($data["hashes"] as $id => $hash) {
+            $lines[] = "hashes\t$id";
+        }
+        unset($data["hashes"]);
+        foreach ($data as $name => $value) {
+            self::flatten((string) $name, $value, $lines);
+        }
+        sort($lines);
+        return $lines;
+    }
+
+    private static function flatten(string $prefix, mixed $value, array &$lines): void
+    {
+        if (is_array($value) && $value !== []) {
+            foreach ($value as $k => $v) {
+                self::flatten($prefix . "\t" . $k, $v, $lines);
+            }
+            return;
+        }
+        if ($value instanceof Path) {
+            $value = "$value->type|$value->length|$value->added_taints|$value->removed_taints|$value->restored_taints";
+        } elseif ($value instanceof DataFlowNode) {
+            $value = $value->id;
+        } elseif (is_object($value)) {
+            $value = $value::class;
+        }
+        if ($value !== [] && $value !== null) {
+            $lines[] = $prefix . "\t" . (is_string($value) ? $value : json_encode($value));
+        }
+    }
+
     /**
      * @psalm-capabilities read-props|write-this-props|write-props|write-refs
      */
