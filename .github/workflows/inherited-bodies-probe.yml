@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/inherited-bodies-probe.yml
       - snippets/inherited-bodies-summary.php
+      - snippets/inherited-bodies-verify.php
 
 permissions:
   contents: read
@@ -24,6 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [drupal, doctrine-orm, laravel, symfony]
+        mode: [off, verify]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,7 +76,7 @@ jobs:
           mkdir -p out
           mapfile -t flags < php-flags.txt
           rc=0
-          (cd project && IB_OUT="$GITHUB_WORKSPACE/out/bodies.jsonl" /usr/bin/time -v -o ../out/time.txt \
+          (cd project && IB_MODE=${{ matrix.mode }} IB_OUT="$GITHUB_WORKSPACE/out/bodies.jsonl" /usr/bin/time -v -o ../out/time.txt \
             php -d memory_limit=-1 "${flags[@]}" \
             ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
             --output-format=compact --report=../out/report.json --memory-limit=12G) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
@@ -83,14 +85,15 @@ jobs:
           [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log; exit 1; }
           git -C psalm rev-parse HEAD > out/sha.txt
           grep -E 'Maximum resident|User time' out/time.txt
-          rm -f out/report.json
+          gzip out/report.json
           php harness/snippets/inherited-bodies-summary.php out/bodies.jsonl | tee out/summary.txt
-          gzip out/bodies.jsonl
+          if [ "${{ matrix.mode }}" = verify ]; then php harness/snippets/inherited-bodies-verify.php out/bodies.jsonl | tee out/verify.txt; fi
+          gzip out/bodies.jsonl*
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: inherited-bodies-${{ matrix.project }}
+          name: inherited-bodies-${{ matrix.project }}-${{ matrix.mode }}
           path: out
           retention-days: 30
