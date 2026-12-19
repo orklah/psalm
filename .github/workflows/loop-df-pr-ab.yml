@@ -1,0 +1,104 @@
+name: A/B of vimeo/psalm#17670 on the corpus
+
+# The pass vimeo/psalm#17469 also runs in taint analysis: census of what it adds, and CPU of each rule skipping it
+# (snippets/loop-df/patch2.php). Each round is a job of its own, with every rule on the same runner.
+
+on:
+  push:
+    paths:
+      - .github/workflows/loop-df-pr-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_SHA: 276356f150d1b1c8357780aef78588897cba5a47
+  HEAD_SHA: 667edefe8dd34e6ecd5d45313a0e30f4274a3568
+  RULES: master head
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [symfony, wordpress, phpunit, drupal]
+        kind: ["0", "1", "2", "3", "4", "5"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: "${{ env.BASE_SHA }}", path: psalm, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: "${{ env.HEAD_SHA }}", path: psalm-head, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          git -C psalm rev-parse HEAD
+          mkdir out
+      - name: Analyse
+        run: |
+          mapfile -t flags < php-flags.txt
+          run() {
+            local name=$1 rc=0
+            (cd project && /usr/bin/time -f "$name wall=%e user=%U sys=%S rss=%M" -a -o ../out/times.txt \
+              php -d memory_limit=-1 "${flags[@]}" ../$P/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+              --ignore-baseline --threads=1 --output-format=console --monochrome --show-info=true \
+              --report="../out/$name.json" --memory-limit=14G) > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc $(tail -n 1 out/times.txt)"
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "out/$name.log"; exit 1; }
+          }
+          if [ '${{ matrix.kind }}' = census ]; then
+            LOOP_DF_CENSUS="$PWD/out/census.jsonl" run census
+            php -d memory_limit=-1 harness/snippets/loop-df/census2.php out/census.jsonl | tee out/census.txt
+          else
+            # each round starts with another rule
+            rules=($RULES); n=${#rules[@]}
+            for ((i = 0; i < n; i++)); do
+              v=${rules[$(((i + ${{ matrix.kind }}) % n))]}
+              if [ "$v" = master ]; then P=psalm; else P=psalm-head; fi
+              run "$v"
+            done
+            for v in $RULES; do
+              [ "$v" = master ] && continue
+              echo "== $v vs master: $(jq length out/master.json) and $(jq length "out/$v.json") issues"
+              cmp out/master.json "out/$v.json" && echo "reports identical" || true
+              php -d memory_limit=-1 harness/snippets/taint-output-cmp.php out/master.log "out/$v.log" | head -n 60
+            done | tee out/compare.txt
+          fi
+          grep wall= out/times.txt
+      - name: Compress
+        if: always()
+        run: gzip out/*.log out/*.json out/*.jsonl || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "loop-df-pr-${{ matrix.project }}-${{ matrix.kind }}", path: out, retention-days: 30}
