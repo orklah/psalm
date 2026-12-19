@@ -1,0 +1,103 @@
+name: Excimer on nested array writes in nested loops
+
+# Psalm under excimer (CPU, 0.5 ms) on the files whose nested writes are slow: drupal's user forms, with and without the
+# line of vimeo/psalm#17390, and tempest's CatalogInitializer. Perf corpus config (taint on), 1 thread, no cache.
+
+on:
+  push:
+    paths:
+      - .github/workflows/nested-writes-profile.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_REF: 0704443c9a
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: drupal, project: drupal, path: core/modules/user/src/Form, revert: false }
+          - { name: drupal-without-17390, project: drupal, path: core/modules/user/src/Form, revert: true }
+          - { name: tempest, project: tempest, path: packages/intl/src/Catalog/CatalogInitializer.php, revert: false }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          fetch-depth: 0
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          if [ '${{ matrix.revert }}' = true ]; then
+            sed -i 's/if (!\$child_stmt_type->hasObjectType() || \$child_stmt_type->hasArray()) {/if (!$child_stmt_type->hasObjectType()) {/' \
+              psalm/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
+            git -C psalm diff --exit-code && exit 1
+          fi
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          repo="$(jq -r ".projects[\"$p\"].repo" corpus.json)" ref="$(jq -r ".projects[\"$p\"].ref" corpus.json)"
+          tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)" composer="$(jq -r ".projects[\"$p\"].composer" corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          before="$(jq -r ".projects[\"$p\"].before_install // empty" corpus.json)"
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$composer" != false ]; then
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins \
+            > project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          rc=0
+          (cd project && EXCIMER_OUT="$GITHUB_WORKSPACE/out/${{ matrix.name }}.collapsed" \
+            php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+            --output-format=compact --memory-limit=12G \
+            --debug-performance=../out/profile.json ${{ matrix.path }}) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
+          echo "exit code $rc"
+          tail -n 5 out/psalm.stderr
+          grep -a 'Checks took' out/psalm.log || tail -n 5 out/psalm.log
+          ls -la out
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-writes-${{ matrix.name }}
+          path: out
+          retention-days: 14
