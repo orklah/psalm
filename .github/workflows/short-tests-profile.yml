@@ -1,0 +1,89 @@
+name: Profile the short unit tests
+
+# Where the time of a short test case goes: excimer profile of a few test files on vimeo/psalm master, and an A/B of
+# skipping Populator::shareEqualTypes() (it saves memory only), interleaved on the same runner.
+
+on:
+  push:
+    paths:
+      - .github/workflows/short-tests-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    name: ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - ArrayAccessTest
+          - AnnotationTest
+          - BinaryOperationTest
+          - TypeReconciliation/ConditionalTest
+          - Template/ClassTemplateTest
+          - Taint/TaintCases1Test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 9574528fd5e858996f366d8a8019c01856eebd99
+          path: base
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+          extensions: none, excimer, curl, dom, filter, intl, json, libxml, mbstring, opcache, openssl, pcntl, pcre, phar, posix, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+          ini-values: zend.assertions=1, assert.exception=1, memory_limit=-1
+      - name: Install
+        run: |
+          cd base
+          COMPOSER_ROOT_VERSION=dev-master composer install -o --no-interaction --no-progress
+          cd ..
+          cp -R base noshare
+          sed -i 's/share_equal_values: $threads === 1/share_equal_values: false/' noshare/src/Psalm/Codebase.php
+          git -C noshare diff --stat
+          ! git -C noshare diff --quiet
+      - name: Interleaved A/B
+        run: |
+          for i in 1 2 3; do
+            for v in base noshare; do
+              rc=0
+              (cd $v && php vendor/bin/phpunit "tests/${{ matrix.file }}.php" --order-by=default \
+                --log-junit="$GITHUB_WORKSPACE/$v-$i.xml" > "$GITHUB_WORKSPACE/$v-$i.log" 2>&1) || rc=$?
+              echo "$v $i exit $rc: $(grep -E '^(OK|Tests:|Time:)' "$v-$i.log" | tr '\n' ' ')"
+              php harness/snippets/short-tests/junit.php "$v-$i" "$v-$i.xml"
+            done
+          done
+      - name: Excimer profile
+        run: |
+          cd base
+          EXCIMER_OUT="$GITHUB_WORKSPACE/out.collapsed" php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" \
+            vendor/bin/phpunit "tests/${{ matrix.file }}.php" --order-by=default | tail -5 || true
+          cd ..
+          php harness/snippets/short-tests/phases.php out.collapsed
+          echo "===== tree"
+          php harness/snippets/tree.php out.collapsed 1 60
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: short-tests-${{ strategy.job-index }}
+          path: |
+            out.collapsed
+            *.xml
+            *.log
