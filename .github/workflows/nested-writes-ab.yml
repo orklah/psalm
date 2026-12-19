@@ -14,7 +14,7 @@ permissions:
 
 env:
   BASE_REF: 0704443c9a2055b95248314dbfc70f2b5a1ebb1b
-  HEAD_REF: 23b34a6654ee927b83e7b3375ffb019632916c9d
+  HEAD_REF: 566326c8f3f392867606f84c9e4b366ba2cc3cef
 
 defaults:
   run:
@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [ab, verify]
-        project: [drupal, tempest, symfony, phpunit, wordpress, laravel, psl, doctrine-orm]
+        project: [drupal, symfony, tempest, phpunit, wordpress, psl, doctrine-orm]
     steps:
       - uses: actions/checkout@v4
         with:

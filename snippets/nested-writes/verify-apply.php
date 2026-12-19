@@ -8,7 +8,7 @@ $anchor = "            if (!\$type_1->initialized || !\$type_2->initialized) {\n
 if (substr_count($code, $anchor) !== 1) { fwrite(STDERR, "anchor not found exactly once\n"); exit(1); }
 $call = <<<'PHP'
             if (!self::holdsLiteral($type_1, $type_2, $literal_limit)
-                && $type_1->hasSameTypesAs($type_2) && !$type_1->isFromTypeVariable()
+                && self::haveSameTypes($type_1, $type_2, $literal_limit)
             ) {
                 \NestedWritesVerify::check($type_1, $combined_type, TypeCombiner::combine(
                     array_merge(array_values($type_1->getAtomicTypes()), array_values($type_2->getAtomicTypes())),
