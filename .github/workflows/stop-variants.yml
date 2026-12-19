@@ -35,9 +35,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: vimeo/psalm
-          ref: ca40e7d645
+          ref: ca40e7d64552c598867dabb479d16df6417a1b46
           path: harness
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Checkout Psalm
