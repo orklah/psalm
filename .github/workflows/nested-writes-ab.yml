@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 env:
-  BASE_REF: 0704443c9a2055b95248314dbfc70f2b5a1ebb1b
-  HEAD_REF: 566326c8f3f392867606f84c9e4b366ba2cc3cef
+  BASE_REF: 9c00939d47867eb9697f01e9204178290ab8b76d
+  HEAD_REF: 0572c83aed4e6511b49698d412efe01449f64d1c
 
 defaults:
   run:
