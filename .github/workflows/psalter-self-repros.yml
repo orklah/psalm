@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [trace, return-types]
+        kind: [return-types]
     steps:
       - uses: actions/checkout@v4
         with: {path: harness, persist-credentials: false}
@@ -42,8 +42,8 @@ jobs:
           git config user.name ci; git config user.email ci@localhost
           git checkout -q --detach "$PSALM_REF"
           if [ "${{ matrix.kind }}" = return-types ]; then
-            for n in 17627 17628 17629; do git fetch -q origin "pull/$n/head" && git merge -q --no-edit -X ours FETCH_HEAD; done
-            git log --oneline -8 --no-merges
+            for n in 17627 17629; do git fetch -q origin "pull/$n/head" && git merge -q --no-edit -X ours FETCH_HEAD; done
+            grep -q overridden_somewhere src/Psalm/Internal/Analyzer/FunctionLike/ReturnTypeAnalyzer.php && grep -q isAcceptedAsIs src/Psalm/Internal/Analyzer/FunctionLike/ReturnTypeAnalyzer.php
           fi
           composer install --no-interaction --no-progress --quiet
       - name: Trace
