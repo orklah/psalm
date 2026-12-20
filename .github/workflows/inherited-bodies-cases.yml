@@ -32,3 +32,8 @@ jobs:
               (cd $d && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=compact --monochrome 2>&1 | grep -E 'SECURITY|ERROR|replayed|No errors|Fatal|Uncaught|Could not' || true)
             done
           done
+          for m in off loose; do
+            if [ $m = off ]; then unset IB_REPLAY; else export IB_REPLAY=$m; fi
+            echo "== graph $m"
+            (cd harness/snippets/inherited-bodies-cases/instanceof-final && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --dump-taint-graph=g.dot >/dev/null 2>&1; grep -E 'show|echo|\$v' g.dot | sort -u | sed 's/^/GRAPH /' | head -40)
+          done
