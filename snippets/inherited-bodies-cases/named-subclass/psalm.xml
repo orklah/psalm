@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<psalm errorLevel="8" findUnusedCode="false" findUnusedVariablesAndParams="false" runTaintAnalysis="true"><projectFiles><directory name="src"/></projectFiles></psalm>

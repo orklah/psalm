@@ -1,0 +1,34 @@
+name: Inherited bodies replay, counterexamples
+
+# Small projects analysed by orklah/psalm branch inherited-bodies-replay without and with the replay
+
+on:
+  push:
+    paths:
+      - .github/workflows/inherited-bodies-cases.yml
+      - snippets/inherited-bodies-cases/**
+
+permissions:
+  contents: read
+
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: inherited-bodies-replay, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", tools: "composer:v2", coverage: none}
+      - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+      - name: Cases
+        run: |
+          for d in harness/snippets/inherited-bodies-cases/*/; do
+            for m in off strict loose; do
+              if [ $m = off ]; then unset IB_REPLAY; else export IB_REPLAY=$m; fi
+              echo "== $(basename $d) $m"
+              (cd $d && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=compact --monochrome 2>&1 | grep -E 'SECURITY|ERROR|replayed|No errors|Fatal|Uncaught|Could not' || true)
+            done
+          done
