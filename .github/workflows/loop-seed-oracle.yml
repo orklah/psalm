@@ -40,14 +40,14 @@ jobs:
           git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_SHA"
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
           cp -R psalm psalm-head
-          git -C psalm-head apply --ignore-whitespace ../harness/snippets/loop-seed/${{ matrix.shard > 16 && 'first-pr-head' || 'head' }}.patch
+          git -C psalm-head apply --ignore-whitespace ../harness/snippets/loop-seed/${{ matrix.shard > 99 && 'first-pr-head' || 'head' }}.patch
           mkdir -p p out
           for c in "true true"; do
             set -- $c
             echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="'$1'" findUnusedCode="false" findUnusedVariables="'$2'"><projectFiles><file name="a.php"/></projectFiles></psalm>' > "p/$1-$2.xml"
           done
-          for i in $(seq 1 6); do
-            seed=$((${{ matrix.shard }} * 100 + 20000 + i))
+          for i in $(seq 1 7); do
+            seed=$((${{ matrix.shard }} * 100 + (i > 5 ? 10000 : 20000) + i))
             php harness/snippets/loop-seed/fuzz.php $seed 100 p/a.php items; cp p/a.php out/$seed.php
             for c in true-true; do
               for v in psalm psalm-head; do
@@ -68,7 +68,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [drupal, symfony]
-        round: [0, 1, 2, 3, 4, 5]
+        round: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
         with: {path: harness, persist-credentials: false}

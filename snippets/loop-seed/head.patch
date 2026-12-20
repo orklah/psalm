@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
-index 41bd2a8aec..981c68c50e 100644
+index 41bd2a8aec..32e2009c69 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 @@ -316,8 +316,22 @@ final class LoopAnalyzer
@@ -121,7 +121,7 @@ index 41bd2a8aec..981c68c50e 100644
                      ];
                  }
              }
-@@ -3910,6 +3947,184 @@ final class LoopAnalyzer
+@@ -3910,6 +3947,183 @@ final class LoopAnalyzer
              && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
      }
  
@@ -188,7 +188,9 @@ index 41bd2a8aec..981c68c50e 100644
 +    /**
 +     * What the variables defined before the loop held where its last pass started, when the loop changed them. Those
 +     * it binds by reference are left out: what is assigned to one is also written to the other. None when the passes
-+     * ran out while a variable still changed (`$a = [$a];`): each analysis of the loop would nest it deeper.
++     * ran out while a variable still changed (`$a = [$a];`): each analysis of the loop would nest it deeper. None
++     * either when the loop forgets an offset or a property known before it (`$a['k'] = 1;`, then `$a = f();` in the
++     * loop): the next analysis would read what it held there, and nothing else would ask for another pass.
 +     *
 +     * @param array<string, Union> $pass_start_types
 +     * @param array<string> $always_assigned_before_loop_body_vars
@@ -203,6 +205,14 @@ index 41bd2a8aec..981c68c50e 100644
 +        array $always_assigned_before_loop_body_vars,
 +        bool $settled,
 +    ): array {
++        foreach ($original_parent_context->vars_in_scope as $var_id => $_) {
++            if (!isset($pass_start_types[$var_id], $continue_context->vars_in_scope[$var_id])
++                && !self::isLoopVar($var_id)
++            ) {
++                return [];
++            }
++        }
++
 +        $settled_types = [];
 +        $bound_var_ids = $continue_context->references_to_external_scope;
 +
@@ -242,8 +252,7 @@ index 41bd2a8aec..981c68c50e 100644
 +
 +    /**
 +     * The settled types joined with what the variables hold before the loop this time. The variables the condition
-+     * reads or changes, the references, and the variables with a known offset or property, which only holds what it
-+     * did before the loop, start over.
++     * reads or changes, and the references, start over.
 +     *
 +     * @param array<string, Union> $settled_types
 +     * @param list<PhpParser\Node\Expr> $pre_conditions
@@ -265,16 +274,6 @@ index 41bd2a8aec..981c68c50e 100644
 +            }
 +
 +            unset($settled_types['$' . $variable->name]);
-+        }
-+
-+        foreach ($loop_context->vars_in_scope as $item_var_id => $_) {
-+            if (!self::isLoopVar($item_var_id)) {
-+                foreach ($settled_types as $var_id => $_) {
-+                    if (ExpressionIdentifier::dependsOnVar($item_var_id, $var_id)) {
-+                        unset($settled_types[$var_id]);
-+                    }
-+                }
-+            }
 +        }
 +
 +        $types = [];
