@@ -3,12 +3,35 @@
         {
             "project": "laravel",
             "side": "new",
-            "type": "InvalidArgument",
+            "type": "PossiblyInvalidArgument",
             "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
-            "message_pattern": "/::(when|whenEmpty|whenNotEmpty) expects callable\\[impure\\]\\(/",
-            "verdict": "false-positive",
-            "note": "whenEmpty(), whenNotEmpty() and their unless variants forward their callable($this) to another method of the trait: the expected callable takes Collection<array-key, mixed>&static (the bounds of the templates) instead of Collection<TKey, TValue>&static. Only in a trait with a bounded template (snippet temp/vd23-j). An ArgumentTypeCoercion or PossiblyInvalidArgument up to 7.44.0, an InvalidArgument since 7.45.0.",
-            "link": "https://github.com/vimeo/psalm/issues/17613"
+            "message_pattern": "/::when expects callable\\[impure\\]\\(/",
+            "verdict": "true-positive",
+            "note": "whenEmpty() and whenNotEmpty() pass a callable($this) to when(), which calls it with two arguments: the callable may name a builtin function taking one argument, which then throws an ArgumentCountError. The bounds of the templates are right since 7.45.2 (#17613)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Illuminate/Database/Query/Builder.php",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Illuminate/Foundation/Console/ServeCommand.php",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
         },
         {
             "project": "laravel",
@@ -23892,15 +23915,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/String/AbstractUnicodeString.php",
-            "message": "Argument 1 of preg_match cannot be mixed, expecting non-empty-string",
-            "verdict": "neutral",
-            "note": "Expected parameter type now non-empty-string (callmap/stub refinement, e.g. preg_match pattern); same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArrayAccess",
             "file": "src/Symfony/Component/String/AbstractUnicodeString.php",
             "message": "Cannot access array value on mixed variable (expression)",
@@ -26317,13 +26331,6 @@
         {
             "project": "tempest",
             "side": "new",
-            "type": "ImmutableDependency",
-            "verdict": "unsure",
-            "note": "GenericLogger.php:14: 7.x psr/log stub gives LoggerInterface methods read-props|write-this-props|write-props|read-globals|write-globals|io|time, GenericLogger needs write-refs too (Monolog/event bus calls); unclear whether the stub is too narrow."
-        },
-        {
-            "project": "tempest",
-            "side": "new",
             "type": "InvalidPropertyAssignmentValue",
             "verdict": "true-positive",
             "note": "GenericLogger.php:99 key spl_object_id($channel) . $level->value is a numeric string, so PHP stores it as an int key in array<string, Monolog>."
@@ -26618,13 +26625,6 @@
             "project": "tempest",
             "side": "new",
             "type": "DocblockTypeContradiction",
-            "verdict": "true-positive",
-            "note": "Real per the declared types, checked on samples: Countable is not ArrayAccess (Arr/functions.php:1550), guards contradicting int<1, max> docblocks (Arr/functions.php:274), Response::$body is View|string|array|Generator|JsonSerializable|null (GenericResponseSender.php:132), strlen()/4 is float|int for str_repeat (PublishesFiles.php:267), nullable getPrimaryKey() (UpdateQueryBuilder.php:184), closures typed string for int|string values (CreateEnumTypeStatement.php:26, 6.x InvalidArgument on the same line)."
-        },
-        {
-            "project": "tempest",
-            "side": "new",
-            "type": "InvalidCast",
             "verdict": "true-positive",
             "note": "Real per the declared types, checked on samples: Countable is not ArrayAccess (Arr/functions.php:1550), guards contradicting int<1, max> docblocks (Arr/functions.php:274), Response::$body is View|string|array|Generator|JsonSerializable|null (GenericResponseSender.php:132), strlen()/4 is float|int for str_repeat (PublishesFiles.php:267), nullable getPrimaryKey() (UpdateQueryBuilder.php:184), closures typed string for int|string values (CreateEnumTypeStatement.php:26, 6.x InvalidArgument on the same line)."
         },
@@ -28708,14 +28708,6 @@
         },
         {
             "project": "monolog",
-            "side": "new",
-            "type": "ImmutableDependency",
-            "message_pattern": "/additionally requires write-refs$/",
-            "verdict": "unsure",
-            "note": "Psalm's bundled psr/log + Monolog library stubs (d1a5e3bdfa, loaded on the library itself via a18ddee7de) declare Logger::alert etc. without write-refs, while 7.x infers write-refs for Monolog's real bodies; a minimal LoggerInterface implementer with (string)$message does not reproduce. Likely a stub/inference inconsistency (FP for monolog), not confirmed."
-        },
-        {
-            "project": "monolog",
             "side": "gone",
             "type": "MoreSpecificImplementedParamType",
             "verdict": "expected",
@@ -28938,13 +28930,6 @@
             "type": "PossiblyUndefinedArrayOffset",
             "verdict": "neutral",
             "note": "Frame shape printed without the file? key already checked by isset earlier; same issue."
-        },
-        {
-            "project": "monolog",
-            "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "verdict": "better",
-            "note": "Message reworded to explain the impossible negated check (a15d4d3376, #11053/#11066)."
         },
         {
             "project": "php-parser",
@@ -29474,13 +29459,6 @@
         {
             "project": "guzzle-promises",
             "side": "changed",
-            "type": "TypeDoesNotContainType",
-            "verdict": "better",
-            "note": "Utils.php:125 $getResult() ?? [...]: message names the expression instead of a tmp coalesce var. Both versions wrongly think the by-ref captured $result is always null."
-        },
-        {
-            "project": "guzzle-promises",
-            "side": "changed",
             "type": "PossiblyInvalidArgument",
             "verdict": "neutral",
             "note": "Same as the EachPromise.php:210 MixedArgument entry: PromiseInterface args printed as mixed."
@@ -29697,15 +29675,6 @@
             "type": "NoValue",
             "file": "src/wp-admin/admin.php",
             "message": "All possible types for this assignment were invalidated - This may be dead code",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidCast",
-            "file": "src/wp-admin/admin.php",
-            "message": "never cannot be cast to string",
             "verdict": "expected",
             "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
         },
@@ -35994,15 +35963,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "InvalidCast",
-            "file": "src/wp-admin/includes/class-wp-users-list-table.php",
-            "message": "never cannot be cast to int",
-            "verdict": "neutral",
-            "note": "the cast sits after an instanceof guard on a docblock-typed value that 7.x narrows to never (fd0fa90a37, #14040; DocblockTypeContradiction on the guard); same dead code, less useful type in the message."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-admin/includes/deprecated.php",
             "message": "Argument 1 of WP_Privacy_Data_Export_Requests_List_Table::__construct cannot be mixed, expecting array<array-key, mixed>|string",
@@ -36294,15 +36254,6 @@
             "type": "MixedArgument",
             "file": "src/wp-content/themes/twentytwenty/inc/template-tags.php",
             "message": "Argument 1 of preg_replace cannot be mixed, expecting array<array-key, non-empty-string>|non-empty-string",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of in_array cannot be non-empty-array<array-key, string>|non-empty-mixed, expecting array<array-key, mixed>",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -43223,14 +43174,6 @@
             "project": "symfony",
             "side": "new",
             "type": "ImmutableDependency",
-            "message_pattern": "/^Psr\\x5cLog\\x5cLogger(Interface|Trait)::\\w+ is .* additionally requires write-refs$/",
-            "verdict": "expected",
-            "note": "psr/log stub declares LoggerInterface/LoggerTrait::log with every capability but write-refs (d1a5e3bdfa, aca054ca51); an unannotated implementer has all capabilities, so every unannotated PSR logger is reported (BufferingLogger::log only appends to $this->logs)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "ImmutableDependency",
             "verdict": "expected",
             "note": "SPL/date builtins carry capability contracts (ArrayIterator/SplHeap read-props|write-this-props, DateTimeImmutable::* read-props, DirectoryIterator::*) that unannotated subclasses/overrides must declare; overrides are checked at every level (bb1042b9fd), same as doctrine-orm/drupal in pass 1."
         },
@@ -45187,14 +45130,6 @@
             "project": "symfony",
             "side": "new",
             "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/Messenger/DependencyInjection/MessengerPass.php",
-            "verdict": "unsure",
-            "note": "`$type instanceof \\ReflectionNamedType ? $type->getName() : (string) $type` after `$type->isBuiltin()` (ReflectionNamedType-only) narrowed $type: 7.x calls the else branch never; consistent with the narrowing but noisy. Not investigated further."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidCast",
             "file": "src/Symfony/Component/Messenger/DependencyInjection/MessengerPass.php",
             "verdict": "unsure",
             "note": "`$type instanceof \\ReflectionNamedType ? $type->getName() : (string) $type` after `$type->isBuiltin()` (ReflectionNamedType-only) narrowed $type: 7.x calls the else branch never; consistent with the narrowing but noisy. Not investigated further."
@@ -56007,15 +55942,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/blocks/image.php",
-            "message": "Cannot access array value on mixed variable $block['attrs']",
-            "verdict": "fixed-false-positive",
-            "note": "`if (isset($block['attrs']['id'])) {...}` then `$block['attrs']['scale'] ?? false`: 6.x reported MixedArrayAccess inside the ??, 7.x keeps $block['attrs'] array-accessible after the isset path (c8417cca28 / 5daaa1bd6c). Snippet vd-wpg3-2-a/a7.php reproduces."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/wp-includes/blocks/rss.php",
             "message": "Possibly undefined array key $attributes['blockLayout'] on array{blockLayout: mixed, columns: mixed, ...<array-key, mixed>}",
@@ -62649,15 +62575,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/fonts/class-wp-font-utils.php",
-            "message": "Argument 2 of WP_Font_Utils::apply_sanitizer cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "In the false branch of `isset($schema[$key][0]) && is_array($schema[$key][0])` the mixed offset is now plain mixed, not mixed|null (mixed already holds null); PossiblyUndefinedArrayOffset and MixedArgument stay at the same location (snippet vd8-s29/c: 6.21.4/7.24.0 'mixed|null' + PossiblyNullArgument, 7.28.0 'mixed' only). Probably the negated-isset reconciler rewrite 4a3c324ab6 (7.25.0); not bisected."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "InvalidFalsableReturnType",
             "message_pattern": "/^The declared return type 'string' for (PHPMailer\\\\PHPMailer\\\\SMTP::hmac|WP_Session_Tokens::hash_token|wp_hash) does not allow false, but 'false\\|string' contains false$/",
             "verdict": "fixed-false-positive",
@@ -63136,15 +63053,6 @@
             "message": "Argument 2 of Imagick::readImageBlob cannot be mixed, expecting null|string",
             "verdict": "better",
             "note": "The imagick stub (a8ce3b72e9, loaded without ext-imagick in composer.json since ff1411aad2, 7.25.0) declares readImageBlob(string $image, ?string $filename = null), matching the extension; the callmap said string. Same MixedArgument on $this->file."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/fonts/class-wp-font-utils.php",
-            "message": "Argument 2 of WP_Font_Utils::apply_sanitizer cannot be mixed, expecting callable[impure]",
-            "verdict": "neutral",
-            "note": "Replaces entry 1718's wording: callable purity printed as callable[impure] (ad71353197), and in the false branch of `isset($schema[$key][0]) && is_array(...)` the offset is now plain mixed instead of mixed|null (mixed already holds null; the PossiblyNullArgument at the same spot is classified gone/expected in s29, likely 4a3c324ab6 7.25.0)."
         },
         {
             "project": "wordpress",
@@ -67750,16 +67658,6 @@
             "message": "Argument 1 of Symfony\\Component\\Form\\Flow\\StepFlowNode::fromArray expects list<string>, but array<int<0, max>|string, Symfony\\Component\\Form\\Flow\\StepFlowConfigInterface|string> provided",
             "verdict": "false-positive",
             "note": "$steps is array<string, StepFlowConfigInterface>|list<string> and reset($steps) is a string here, so it is the list; Psalm does not link the two. 6.x reported the same as ArgumentTypeCoercion (InvalidArgument since #16486)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "RedundantFunctionCall",
-            "file": "src/Symfony/Component/Serializer/Serializer.php",
-            "text": "array_values",
-            "message": "The call to array_values is unnecessary, array<array-key, never> is already a list",
-            "verdict": "false-positive",
-            "note": "$notNormalizableErrors is filled through `$context[...] = &$notNormalizableErrors`, a reference Psalm does not follow in any version, so it believes the array is empty (6.21.5 gives the same on a snippet with array_values($errors)); 7.38.0 extends it to the array built by the loop."
         },
         {
             "project": "wordpress",
@@ -75522,15 +75420,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/wp-admin/includes/post.php",
-            "message": "Cannot unset an offset of a string, possibly given mixed|non-empty-array<array-key, array<array-key, mixed>|mixed|string>|string",
-            "verdict": "true-positive",
-            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/wp-admin/includes/update-core.php",
             "message": "Cannot access array value on non-array variable $file of type int",
@@ -77197,15 +77086,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
-            "message": "Argument 2 of getid3_matroska::getEBMLelement expects int, but possibly different type array<array-key, array<array-key, false|float|int|mixed>|false|float|int|mixed>|mixed|scalar provided",
-            "verdict": "expected",
-            "note": "The argument is mixed after the loop is analysed again, and is reported as MixedArgument."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "InvalidOperand",
             "file": "src/wp-includes/ID3/module.audio.ogg.php",
             "message": "Cannot perform a numeric operation with a non-numeric type bool",
@@ -77265,24 +77145,6 @@
             "message": "Type never for $autoload is never ~string(off)",
             "verdict": "expected",
             "note": "Same finding, reported as DocblockTypeContradiction since the type comes from the docblock."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
-            "message": "Argument 1 of getid3_handler::saveAttachment cannot be false|float|int|mixed, expecting string",
-            "verdict": "neutral",
-            "note": "Same finding on the same argument; only the printed type differs."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
-            "message": "Argument 1 of getid3_handler::saveAttachment expects string, but possibly different type false|float|int|mixed provided",
-            "verdict": "neutral",
-            "note": "Same finding on the same argument; only the printed type differs."
         },
         {
             "project": "wordpress",
@@ -78345,6 +78207,1096 @@
             "message": "The type 'false|object{archived:'0', spam:'0', deleted:'0'}' is more general than the declared return type 'WP_Site|null' for get_active_blog_for_user",
             "verdict": "better",
             "note": "The type keeps the properties set on the object just above."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "UnresolvableInclude",
+            "file": "src/Symfony/Component/Cache/Adapter/PhpArrayAdapter.php",
+            "text": "include $this->file",
+            "message": "Cannot resolve the given expression to a file path",
+            "verdict": "false-positive",
+            "note": "The include runs only when `!is_file($this->file)`, checked in the elseif, is false: the check is forgotten when the earlier condition narrowed something. Older bug, reached here since isset() being false narrows a mixed item (#17654). Snippets temp/vd24-g and temp/vd24-h.",
+            "link": "https://github.com/vimeo/psalm/issues/17713"
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php",
+            "text": "$trace['options']['json']",
+            "message": "Cannot access array value on mixed variable $trace['options']",
+            "verdict": "false-positive",
+            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c.",
+            "link": "https://github.com/vimeo/psalm/issues/17350"
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php",
+            "text": "$trace['options']['body']",
+            "message": "Cannot access array value on mixed variable $trace['options']",
+            "verdict": "false-positive",
+            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c.",
+            "link": "https://github.com/vimeo/psalm/issues/17350"
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/blocks/avatar.php",
+            "text": "$attributes['style']['border']",
+            "message": "Cannot access array value on mixed variable $attributes['style']",
+            "verdict": "false-positive",
+            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c. The same message on the two assignments under an isset() above is expected: the item really is mixed there.",
+            "link": "https://github.com/vimeo/psalm/issues/17350"
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/blocks/post-featured-image.php",
+            "text": "$attributes['style']['border']",
+            "message": "Cannot access array value on mixed variable $attributes['style']",
+            "verdict": "false-positive",
+            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c. The same message on the two assignments under an isset() above is expected: the item really is mixed there.",
+            "link": "https://github.com/vimeo/psalm/issues/17350"
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "NoValue",
+            "file": "core/lib/Drupal/Component/Plugin/Discovery/DerivativeDiscoveryDecorator.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Config/Plugin/Validation/Constraint/RequiredConfigDependenciesConstraint.php",
+            "message": "Method Drupal\\Core\\Config\\Plugin\\Validation\\Constraint\\RequiredConfigDependenciesConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Config/Plugin/Validation/Constraint/RequiredConfigDependenciesConstraint.php",
+            "message": "Method Drupal\\Core\\Config\\Plugin\\Validation\\Constraint\\RequiredConfigDependenciesConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/BundleConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\BundleConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/BundleConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\BundleConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityHasFieldConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\EntityHasFieldConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityHasFieldConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\EntityHasFieldConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityTypeConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\EntityTypeConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityTypeConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\EntityTypeConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/ImmutablePropertiesConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\ImmutablePropertiesConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/ImmutablePropertiesConstraint.php",
+            "message": "Method Drupal\\Core\\Entity\\Plugin\\Validation\\Constraint\\ImmutablePropertiesConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Extension/Plugin/Validation/Constraint/ExtensionAvailableConstraint.php",
+            "message": "Method Drupal\\Core\\Extension\\Plugin\\Validation\\Constraint\\ExtensionAvailableConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Extension/Plugin/Validation/Constraint/ExtensionAvailableConstraint.php",
+            "message": "Method Drupal\\Core\\Extension\\Plugin\\Validation\\Constraint\\ExtensionAvailableConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Extension/Plugin/Validation/Constraint/ExtensionExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Extension\\Plugin\\Validation\\Constraint\\ExtensionExistsConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Extension/Plugin/Validation/Constraint/ExtensionExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Extension\\Plugin\\Validation\\Constraint\\ExtensionExistsConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Plugin/Plugin/Validation/Constraint/PluginExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Plugin\\Plugin\\Validation\\Constraint\\PluginExistsConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Plugin/Plugin/Validation/Constraint/PluginExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Plugin\\Plugin\\Validation\\Constraint\\PluginExistsConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ClassResolverConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\ClassResolverConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ComplexDataConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\ComplexDataConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ComplexDataConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\ComplexDataConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/EntityBundleExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\EntityBundleExistsConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/EntityBundleExistsConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\EntityBundleExistsConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/StringEqualsConcatenatedValuesConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\StringEqualsConcatenatedValuesConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ValidKeysConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\ValidKeysConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ValidKeysConstraint.php",
+            "message": "Method Drupal\\Core\\Validation\\Plugin\\Validation\\Constraint\\ValidKeysConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "NoValue",
+            "file": "core/modules/block/src/Entity/Block.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/ckeditor5/src/Plugin/Validation/Constraint/ToolbarItemDependencyConstraint.php",
+            "message": "Method Drupal\\ckeditor5\\Plugin\\Validation\\Constraint\\ToolbarItemDependencyConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/ckeditor5/src/Plugin/Validation/Constraint/UniqueLabelInListConstraint.php",
+            "message": "Method Drupal\\ckeditor5\\Plugin\\Validation\\Constraint\\UniqueLabelInListConstraint::getRequiredOptions overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getRequiredOptions",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/file/src/Plugin/Validation/Constraint/FileExtensionConstraint.php",
+            "message": "Method Drupal\\file\\Plugin\\Validation\\Constraint\\FileExtensionConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/file/src/Plugin/Validation/Constraint/FileSizeLimitConstraint.php",
+            "message": "Method Drupal\\file\\Plugin\\Validation\\Constraint\\FileSizeLimitConstraint::getDefaultOption overrides the deprecated method Symfony\\Component\\Validator\\Constraint::getDefaultOption",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/views/src/Plugin/views/cache/Tag.php",
+            "message": "Method Drupal\\views\\Plugin\\views\\cache\\Tag::cacheExpire overrides the deprecated method Drupal\\views\\Plugin\\views\\cache\\CachePluginBase::cacheExpire",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "core/modules/views/src/Plugin/views/cache/Time.php",
+            "message": "Method Drupal\\views\\Plugin\\views\\cache\\Time::cacheExpire overrides the deprecated method Drupal\\views\\Plugin\\views\\cache\\CachePluginBase::cacheExpire",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "NoValue",
+            "file": "core/modules/workflows/src/Plugin/WorkflowTypeBase.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/lib/Drupal/Core/StringTranslation/TranslatableMarkup.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/modules/block/src/Entity/Block.php",
+            "message": "never cannot be cast to int",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/modules/views/src/Plugin/views/join/FieldOrLanguageJoin.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/modules/views/src/Plugin/views/join/JoinPluginBase.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/modules/views/src/Plugin/views/join/Subquery.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "core/modules/workflows/src/Plugin/WorkflowTypeBase.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyNullArrayAssignment",
+            "file": "core/lib/Drupal/Core/Entity/EntityTypeBundleInfo.php",
+            "message": "Cannot access array value on possibly null variable $this->bundleInfo[$type][$type] of type null",
+            "verdict": "better",
+            "note": "In the branch where isset($this->bundleInfo[$type]) is false, the item is null (7.45.1, #17654)."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Utils.php",
+            "message": "The declared return type 'array{reason: (TReason:fn-guzzlehttp\\promise\\utils::inspect as mixed)|Throwable, state: 'rejected'}|array{state: 'fulfilled', value: TValue:fn-guzzlehttp\\promise\\utils::inspect as mixed}|array{state: 'pending'}' for GuzzleHttp\\Promise\\Utils::inspect is more specific than the inferred return type 'array<array-key, mixed>'",
+            "verdict": "true-positive",
+            "note": "$result is written by reference in the callbacks of then(), so $getResult() returns an array of unknown shape, wider than the declared one. Up to 7.45.0 Psalm believed it always null."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Utils.php",
+            "message": "The type 'array<array-key, mixed>' is more general than the declared return type 'array{reason: (TReason:fn-guzzlehttp\\promise\\utils::inspect as mixed)|Throwable, state: 'rejected'}|array{state: 'fulfilled', value: TValue:fn-guzzlehttp\\promise\\utils::inspect as mixed}|array{state: 'pending'}' for GuzzleHttp\\Promise\\Utils::inspect",
+            "verdict": "true-positive",
+            "note": "$result is written by reference in the callbacks of then(), so $getResult() returns an array of unknown shape, wider than the declared one. Up to 7.45.0 Psalm believed it always null."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "NoValue",
+            "file": "src/Utils.php",
+            "message": "All possible types for this return were invalidated - This may be dead code",
+            "verdict": "fixed-false-positive",
+            "note": "$result is written by reference in the callbacks of then(), so $getResult() is not always null."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Utils.php",
+            "message": "Type null for $<tmp coalesce var>3827 is always !null",
+            "verdict": "fixed-false-positive",
+            "note": "$result is written by reference in the callbacks of then(), so $getResult() is not always null."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<array-key, mixed>|false",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Illuminate/Log/Context/Repository.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Illuminate/Routing/RoutingServiceProvider.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/Illuminate/Database/Query/Builder.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/Illuminate/Foundation/Console/ServeCommand.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "message": "Cannot use spread operator on non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand: one of the types can be spread (7.45.1, #17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "message": "Cannot use spread operator on non-iterable type array<array-key, mixed>|false",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand: one of the types can be spread (7.45.1, #17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Illuminate/Log/Context/Repository.php",
+            "message": "Cannot use spread operator on non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand: one of the types can be spread (7.45.1, #17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/Illuminate/Routing/RoutingServiceProvider.php",
+            "message": "Cannot use spread operator on non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding, reported as PossiblyInvalidOperand: one of the types can be spread (7.45.1, #17277)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidStringClass",
+            "file": "src/Illuminate/Support/DateFactory.php",
+            "message": "String cannot be used as a class",
+            "verdict": "fixed-false-positive",
+            "note": "method_exists($dateClass, ...) proves that the string names a class (7.45.1, #15874)."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/Monolog/Handler/StreamHandler.php",
+            "message": "Cannot concatenate with a possibly null null|string",
+            "verdict": "true-positive",
+            "note": "$this->errorMessage is ?string, set by the error handler; Psalm believed it always null up to 7.45.0 (NullOperand)."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "NullOperand",
+            "file": "src/Monolog/Handler/StreamHandler.php",
+            "message": "Cannot concatenate with a null",
+            "verdict": "fixed-false-positive",
+            "note": "$this->errorMessage is set by the error handler while fopen() or mkdir() runs, so it is not always null (NullOperand is now a PossiblyNullOperand)."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Monolog/Handler/StreamHandler.php",
+            "message": "Type null for $this->errorMessage is always !null",
+            "verdict": "fixed-false-positive",
+            "note": "$this->errorMessage is set by the error handler while fopen() or mkdir() runs, so it is not always null (NullOperand is now a PossiblyNullOperand)."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "InvalidLiteralArgument",
+            "file": "src/Monolog/Handler/StreamHandler.php",
+            "message": "Argument 1 of strpos expects a non-literal value, but '' provided",
+            "verdict": "fixed-false-positive",
+            "note": "$this->errorMessage is set by the error handler while fopen() or mkdir() runs, so it is not always null (NullOperand is now a PossiblyNullOperand)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::delete overrides the deprecated method Redis::delete",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::open overrides the deprecated method Redis::open",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::popen overrides the deprecated method Redis::popen",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::sortAsc overrides the deprecated method Redis::sortAsc",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::sortAscAlpha overrides the deprecated method Redis::sortAscAlpha",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::sortDesc overrides the deprecated method Redis::sortDesc",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Method Symfony\\Component\\Cache\\Traits\\RedisProxy::sortDescAlpha overrides the deprecated method Redis::sortDescAlpha",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Config/Definition/Dumper/JsonSchemaDumper.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Console/Application.php",
+            "message": "Cannot use spread operator on possibly non-iterable type list<string>|null",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/CachingHttpClient.php",
+            "message": "Cannot use spread operator on possibly non-iterable type list<non-empty-string>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/UriTemplateHttpClient.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/JsonSchema/PropertySchemaEnricher/ValidatorPropertySchemaEnricher.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<int<0, max>|string, mixed>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/JsonSchema/Schema.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/JsonSchema/SchemaGenerator.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Mailer/MailerBundle.php",
+            "message": "Cannot use spread operator on possibly non-iterable type list{'1.179.112.0/20', '172.246.240.0/20'}|list{'3.134.147.250', '50.31.156.6', '50.31.156.77', '18.217.206.57'}|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/Serializer.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Serializer/Serializer.php",
+            "message": "Argument 3 of Symfony\\Component\\Serializer\\Exception\\PartialDenormalizationException::__construct expects array<array-key, Symfony\\Component\\Serializer\\Exception\\ExtraAttributesException>, but parent type array<array-key, mixed> provided",
+            "verdict": "true-positive",
+            "note": "$extraAttributesExceptions is bound by reference to an item of $context that denormalize() receives: its items are unknown. Up to 7.45.0 Psalm believed the array empty."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Translation/DependencyInjection/RemoveMissingDependenciesPass.php",
+            "message": "Cannot use spread operator on possibly non-iterable type UnitEnum|array<array-key, mixed>|null|scalar",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedConstant",
+            "file": "src/Symfony/Component/String/AbstractUnicodeString.php",
+            "message": "Constant Symfony\\Component\\String\\AbstractUnicodeString::EMOJI_REGEX is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "AbstractUnicodeString declares EMOJI_REGEX (line 46), with a ternary (7.45.1, #16590). Snippet temp/vd24-i."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedPropertyFetch",
+            "file": "packages/console/src/Components/Option.php",
+            "message": "Instance property UnitEnum::$value is not defined",
+            "verdict": "true-positive",
+            "note": "UnitEnum declares no $value: only BackedEnum does, and the check goes through ReflectionEnum, which Psalm does not follow (the code has a @phpstan-ignore on this line). Snippet temp/vd24-f."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "packages/discovery/src/DiscoveryItems.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "packages/vite/src/Installer/ViteInstaller.php",
+            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
+            "verdict": "expected",
+            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "tests/static-analysis/assert-notFalse.php",
+            "message": "The declared return type 'true' for Webmozart\\Assert\\Tests\\StaticAnalysis\\notFalseBool is incorrect, got 'bool'",
+            "verdict": "fixed-false-positive",
+            "note": "Assert::notFalse() of a bool returns true: its template is bound to what is left of bool without false."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "tests/static-analysis/assert-notFalse.php",
+            "message": "The inferred type 'bool' does not match the declared return type 'true' for Webmozart\\Assert\\Tests\\StaticAnalysis\\notFalseBool",
+            "verdict": "fixed-false-positive",
+            "note": "Assert::notFalse() of a bool returns true: its template is bound to what is left of bool without false."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-admin/includes/media.php",
+            "message": "Cannot access array value on mixed variable $data['video']",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/wp-admin/includes/nav-menu.php",
+            "message": "Operand of type false is always falsy",
+            "verdict": "true-positive",
+            "note": "This operand of the || runs only when the previous one is false, so when menu-item-db-id is not set: `! empty( $item['menu-item-db-id'] )` is always false there."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/plugin.php",
+            "message": "Cannot access value on variable $submenu[$parent_slug] using mixed offset",
+            "verdict": "true-positive",
+            "note": "$parent_slug is mixed; the offset is now reported on the by-reference argument of array_unshift() too."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/wp-admin/includes/post.php",
+            "message": "Cannot unset an offset of a string, possibly given array<array-key, array<array-key, mixed>|mixed|string>|mixed|string",
+            "verdict": "true-positive",
+            "note": "The declared type of the value includes a string, and unset() of a string offset is a fatal error (7.40.0, #17220)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedStringOffsetAssignment",
+            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
+            "message": "Right-hand-side of string offset assignment cannot be mixed",
+            "verdict": "expected",
+            "note": "The container may be a string (it comes from BigEndian2Int() and raw data in the same loop) and the value written to its offset is mixed; the other Mixed issues of the line were already there."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "message": "Cannot access array value on mixed variable $parsedXML['SPEED']",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/IXR/class-IXR-message.php",
+            "message": "Property IXR_Message::$messageType does not have a declared type",
+            "verdict": "true-positive",
+            "note": "The property has no declared type, and the parser callbacks may have changed the value it was initialised with."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/IXR/class-IXR-message.php",
+            "message": "Property IXR_Message::$params does not have a declared type",
+            "verdict": "true-positive",
+            "note": "The property has no declared type, and the parser callbacks may have changed the value it was initialised with."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "message": "Cannot access array value on mixed variable $author[0]",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "message": "Cannot access array value on mixed variable $copyright[0]",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "message": "Cannot access array value on mixed variable $author[0]",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/wp-includes/class-wp-feed-cache.php",
+            "message": "Method WP_Feed_Cache::create overrides the deprecated method SimplePie\\Cache::create",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "Cannot access array value on mixed variable $selectors[$name]",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/wp-includes/customize/class-wp-customize-header-image-control.php",
+            "message": "Method WP_Customize_Header_Image_Control::prepare_control overrides the deprecated method WP_Customize_Image_Control::prepare_control",
+            "verdict": "expected",
+            "note": "An override of a deprecated method is reported since 7.45.1 (#16548)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/wp-includes/general-template.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/media.php",
+            "message": "Cannot access array value on mixed variable $additional_sizes[$size_name]",
+            "verdict": "expected",
+            "note": "An item of a mixed value checked in an earlier if stays mixed after it (7.45.1, #17592), so a second `isset($a['x']['y'])` no longer hides that $a['x'] is mixed. Snippet temp/vd24-c."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/wp-includes/sodium_compat/src/Compat.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/wp-includes/sodium_compat/src/Core/Util.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/wp-includes/sodium_compat/src/File.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "never cannot be cast to string",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/wp-admin/includes/class-wp-users-list-table.php",
+            "message": "WP_User cannot be cast to int",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "NoValue",
+            "file": "src/wp-includes/functions.php",
+            "message": "All possible types for this assignment were invalidated - This may be dead code",
+            "verdict": "fixed-false-positive",
+            "note": "array_key_exists() after a false isset() means that the item is null, not that it cannot exist (7.45.1, #17654)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/wp-includes/sodium_compat/src/Compat.php",
+            "message": "never cannot be cast to int",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/wp-includes/sodium_compat/src/Core/Util.php",
+            "message": "never cannot be cast to int",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidCast",
+            "file": "src/wp-includes/sodium_compat/src/File.php",
+            "message": "never cannot be cast to int",
+            "verdict": "expected",
+            "note": "The cast of a value that cannot exist per the declared types (a guard contradicts the docblock or an earlier check) is no longer an InvalidCast: the value itself is reported as NoValue where it is assigned or passed (7.45.1, #16666)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedVariable",
+            "file": "src/wp-includes/template.php",
+            "message": "Cannot find referenced variable $s",
+            "verdict": "fixed-false-positive",
+            "note": "extract() in the if above may define $s (7.45.1, #17110)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidOperand",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "Cannot concatenate with a array<never, string>|null",
+            "verdict": "neutral",
+            "note": "Same finding; only the printed type of preg_replace() on a value that cannot exist differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "Cannot concatenate with a possibly null array<never, string>|null",
+            "verdict": "neutral",
+            "note": "Same finding; only the printed type of preg_replace() on a value that cannot exist differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/fonts/class-wp-font-utils.php",
+            "message": "Argument 2 of WP_Font_Utils::apply_sanitizer cannot be mixed|null, expecting callable[impure]",
+            "verdict": "neutral",
+            "note": "Same finding; only the printed callable differs (callable[impure])."
         }
     ]
 }
