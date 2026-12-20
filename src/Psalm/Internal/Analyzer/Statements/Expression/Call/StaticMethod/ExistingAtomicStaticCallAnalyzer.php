@@ -333,6 +333,20 @@ final class ExistingAtomicStaticCallAnalyzer
             ) {
                 $context->forgetFoundProperty('$this->{}');
             }
+
+            if (!$declaring_method_storage->is_static
+                && isset($context->vars_in_scope['$this'])
+                && $context->self !== null
+            ) {
+                MethodCallPurityAnalyzer::forgetWhatAncestorMethodWrites(
+                    $statements_analyzer,
+                    $codebase,
+                    $context,
+                    $method_id,
+                    $declaring_method_storage,
+                    $codebase->classlike_storage_provider->get($context->self),
+                );
+            }
         }
 
         if ($static_property_mutations !== []
@@ -727,13 +741,14 @@ final class ExistingAtomicStaticCallAnalyzer
             $return_type_candidate = $return_type_candidate->setProperties(['reference_free' => true]);
         }
 
-        $stmt_type = Type::combineUnionTypes(
-            $statements_analyzer->node_data->getType($stmt),
-            $return_type_candidate,
+        $previous_stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = Type::combineUnionTypes($previous_stmt_type, $return_type_candidate);
+        // a call on several classes returns a reference only if the method of each does
+        $stmt_type = $stmt_type->setByRef(
+            $method_storage !== null
+                && $method_storage->returns_by_ref
+                && ($previous_stmt_type === null || $previous_stmt_type->by_ref),
         );
-        if ($method_storage?->returns_by_ref) {
-            $stmt_type = $stmt_type->setByRef(true);
-        }
         $statements_analyzer->node_data->setType($stmt, $stmt_type);
 
         if ($codebase->store_node_types

@@ -10,13 +10,12 @@ use Psalm\CodeLocation;
 use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\Context;
+use Psalm\Internal\Analyzer\Statements\Expression\Call\Method\MethodCallPurityAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\CastAnalyzer;
-use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Codebase\StringContext;
 use Psalm\Internal\Codebase\TaintStore;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\MethodIdentifier;
 use Psalm\Internal\Perf;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
@@ -28,7 +27,6 @@ use Psalm\Internal\Type\TemplateBound;
 use Psalm\Internal\Type\TypeExpander;
 use Psalm\Issue\FalseOperand;
 use Psalm\Issue\ImplicitToStringCast;
-use Psalm\Issue\ImpureMethodCall;
 use Psalm\Issue\InvalidOperand;
 use Psalm\Issue\MixedOperand;
 use Psalm\Issue\NullOperand;
@@ -46,9 +44,9 @@ use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
 use Psalm\Type\Atomic\TLiteralInt;
+use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TLowercaseNumericString;
 use Psalm\Type\Atomic\TLowercaseString;
-use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNonEmptyString;
 use Psalm\Type\Atomic\TNonFalsyLowercaseNumericString;
 use Psalm\Type\Atomic\TNonFalsyString;
@@ -59,7 +57,6 @@ use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
-use UnexpectedValueException;
 
 use function array_any;
 use function array_values;
@@ -515,6 +512,12 @@ final class ConcatAnalyzer
      */
     public static function getRefinements(Codebase $codebase, Union $type): int
     {
+        $scalar_refinements = self::getScalarRefinements($type);
+
+        if ($scalar_refinements !== null) {
+            return $scalar_refinements;
+        }
+
         $type = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $type);
         $atomic_types = self::getAtomicTypesOfTemplatesWithABound(array_values($type->getAtomicTypes()));
 
@@ -570,6 +573,43 @@ final class ConcatAnalyzer
         }
 
         return $refinements;
+    }
+
+    /**
+     * The refinements (see getRefinements()) of a type made only of ints, floats and strings made of refinements, which
+     * need no comparison of types, or null for another type
+     *
+     * @psalm-pure
+     */
+    private static function getScalarRefinements(Union $type): ?int
+    {
+        if ($type->possibly_undefined || $type->possibly_undefined_from_try) {
+            return null;
+        }
+
+        $shared_refinements = null;
+
+        foreach ($type->getAtomicTypes() as $atomic_type) {
+            $refinements = match (true) {
+                $atomic_type instanceof TLiteralString,
+                $atomic_type instanceof TLiteralInt => self::getLiteralRefinements((string) $atomic_type->value),
+                $atomic_type instanceof TString => StringRefinement::get($atomic_type),
+                $atomic_type instanceof TIntRange,
+                $atomic_type::class === TInt::class
+                    => StringRefinement::NON_EMPTY | StringRefinement::NUMERIC | StringRefinement::LOWERCASE
+                        | ($atomic_type->isTruthy() ? StringRefinement::NON_FALSY : 0),
+                $atomic_type::class === TFloat::class => StringRefinement::NON_EMPTY | StringRefinement::NUMERIC,
+                default => null,
+            };
+
+            if ($refinements === null) {
+                return null;
+            }
+
+            $shared_refinements = $shared_refinements === null ? $refinements : $shared_refinements & $refinements;
+        }
+
+        return $shared_refinements;
     }
 
     /**
@@ -892,48 +932,14 @@ final class ConcatAnalyzer
                 );
             }
 
-            foreach ($operand_atomic_types as $atomic_type) {
-                if ($atomic_type instanceof TNamedObject) {
-                    $to_string_method_id = new MethodIdentifier(
-                        $atomic_type->value,
-                        '__tostring',
-                    );
-
-                    if ($codebase->methodExists(
-                        $to_string_method_id,
-                        $context->calling_method_id,
-                        $codebase->collect_locations
-                            ? new CodeLocation($statements_analyzer->getSource(), $operand)
-                            : null,
-                        !$context->collect_initializations
-                            ? $statements_analyzer
-                            : null,
-                        $statements_analyzer->getFilePath(),
-                    )) {
-                        try {
-                            $storage = $codebase->methods->getStorage($to_string_method_id);
-                        } catch (UnexpectedValueException) {
-                            continue;
-                        }
-
-                        $var_id = ExpressionIdentifier::getExtendedVarId(
-                            $operand,
-                            $statements_analyzer->getFQCLN(),
-                            $statements_analyzer,
-                        );
-                        $statements_analyzer->signalMutation(
-                            $storage->capabilities,
-                            $context,
-                            'possibly-mutating method '
-                                        . $atomic_type->value . '::__toString',
-                            ImpureMethodCall::class,
-                            $operand,
-                            null,
-                            false,
-                            $var_id === '$this' ? $storage : null,
-                        );
-                    }
-                }
+            foreach (CastAnalyzer::getStringConvertedObjects([$operand_type_part]) as $object_type) {
+                MethodCallPurityAnalyzer::signalImplicitToStringCall(
+                    $statements_analyzer,
+                    $context,
+                    $operand,
+                    $object_type,
+                    $operand,
+                );
             }
         }
 
