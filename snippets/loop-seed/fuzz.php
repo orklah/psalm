@@ -1,5 +1,5 @@
 <?php
-// php fuzz.php <seed> <functions> <out>: random functions with nested loops, for base/head comparisons
+// php fuzz.php <seed> <functions> <out> [items]: random functions with nested loops, for base/head comparisons
 mt_srand((int) $argv[1]);
 $r = fn(int $n) => mt_rand(0, $n - 1);
 $pick = fn(array $a) => $a[mt_rand(0, count($a) - 1)];
@@ -38,6 +38,21 @@ $stmts = function (int $depth, int $loops, int $n, string $in) use (&$stmts, $r,
             };
             continue;
         }
+        if (isset($GLOBALS['argv'][4]) && $r(4) === 0) {
+            $u++;
+            $o .= $in . match ($r(9)) {
+                0 => "\$q = ['id' => " . $value() . "];\n",
+                1 => "\$q['id'] = " . $value() . ";\n",
+                2 => "$v = \$q['id'];\n",
+                3 => "if (\$q['id'] !== null) {\n$in    $v = \$q['id'];\n$in}\n",
+                4 => "\$w->p = " . $value() . ";\n",
+                5 => "\$w = made(" . $value() . ");\n",
+                6 => "$v = \$w->p;\n",
+                7, 8 => "try {\n$in    try {\n$in        $v = " . $value() . ";\n$in        thrower();\n$in        $v = " . $value() . ";\n$in    } finally {\n$in        foreach (\$l as \$k$u) {\n"
+                    . $stmts($depth + 2, 3, 2 + $r(3), $in . '            ') . "$in        }\n$in    }\n$in} catch (Exception \$e) {\n$in    \$n++;\n$in}\n",
+            };
+            continue;
+        }
         $o .= $in . match (true) {
             $k < 15 => "$v = " . $value() . ";\n",
             $k < 17 && $depth < 5 => 'if (' . $cond() . ") {\n" . $stmts($depth + 1, $loops, 1 + $r(3), $in . '    ') . "$in} else {\n" . $stmts($depth + 1, $loops, 1 + $r(2), $in . '    ') . "$in}\n",
@@ -55,10 +70,11 @@ $stmts = function (int $depth, int $loops, int $n, string $in) use (&$stmts, $r,
     return $o;
 };
 $o = "<?php\n/** @psalm-taint-source input */\nfunction src(): string { return (string) random_int(0, 9); }\nfunction mix(): mixed { return rand(0, 1) ? 1 : 'm'; }\nfunction take(mixed \$v): void { var_export(\$v); }\nfunction thrower(): int { if (rand(0, 1)) { throw new Exception('e'); } return 1; }\n";
+if (isset($argv[4])) { $o .= "final class W { public null|bool|int|string|array \$p = null; }\nfunction made(null|bool|int|string|array \$p): W { \$w = new W; \$w->p = \$p; return \$w; }\n"; }
 for ($f = 0; $f < (int) $argv[2]; $f++) {
     $o .= "/** @param list<int|string> \$l */\nfunction f$f(array \$l): void {\n";
     foreach ($vars as $v) { $o .= "    $v = " . $pick(['null', '0', '"i"', 'false', '[]', 'src()', 'rand(0, 1) ? 1 : null']) . ";\n"; }
-    $o .= "    \$s = ''; \$n = 0; \$m = [];\n    foreach (\$l as \$k0) {\n" . $stmts(1, 1, 3 + $r(4), '        ') . "        /** @psalm-trace \$a, \$b, \$c, \$d, \$x, \$y, \$s, \$n, \$m */\n        take(\$k0);\n    }\n";
+    $o .= "    \$s = ''; \$n = 0; \$m = [];" . (isset($argv[4]) ? " \$q = ['id' => null]; \$w = new W; \$w->p = null;" : '') . "\n    foreach (\$l as \$k0) {\n" . $stmts(1, 1, 3 + $r(4), '        ') . "        /** @psalm-trace \$a, \$b, \$c, \$d, \$x, \$y, \$s, \$n, \$m */\n        take(\$k0);\n    }\n";
     $o .= "    /** @psalm-trace \$a, \$b, \$c, \$d, \$x, \$y, \$s, \$n, \$m */\n    take([\$a, \$b, \$c, \$d, \$x, \$y, \$s, \$n, \$m]);\n}\n";
 }
 file_put_contents($argv[3], $o);

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  PSALM_SHA: 89034c65402124119ef3d4e6e3889bab08f73bfb
+  PSALM_SHA: 25f22312fc1c166a6c3348b2f4166784d62c4d4c
 
 defaults:
   run:
@@ -40,15 +40,15 @@ jobs:
           git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_SHA"
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
           cp -R psalm psalm-head
-          git -C psalm-head apply --ignore-whitespace ../harness/snippets/loop-seed/head.patch
+          git -C psalm-head apply --ignore-whitespace ../harness/snippets/loop-seed/${{ matrix.shard > 16 && 'first-pr-head' || 'head' }}.patch
           mkdir -p p out
           for c in "true true"; do
             set -- $c
             echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="'$1'" findUnusedCode="false" findUnusedVariables="'$2'"><projectFiles><file name="a.php"/></projectFiles></psalm>' > "p/$1-$2.xml"
           done
           for i in $(seq 1 6); do
-            seed=$((${{ matrix.shard }} * 100 + (i > 4 ? 9000 : 5000) + i))
-            php harness/snippets/loop-seed/fuzz.php $seed 100 p/a.php; cp p/a.php out/$seed.php
+            seed=$((${{ matrix.shard }} * 100 + 20000 + i))
+            php harness/snippets/loop-seed/fuzz.php $seed 100 p/a.php items; cp p/a.php out/$seed.php
             for c in true-true; do
               for v in psalm psalm-head; do
                 (cd p && timeout 150 php -d memory_limit=-1 -d opcache.enable_cli=1 ../$v/psalm -c $c.xml --no-cache --no-progress --threads=1 --show-info=true --report=../out/$v.json) > out/$seed-$c-$v.log 2>&1 &
