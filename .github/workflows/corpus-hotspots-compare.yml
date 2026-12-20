@@ -1,0 +1,122 @@
+name: Hot functions of two Psalm commits on the perf corpus
+
+# Like corpus-hotspots.yml, for two commits of vimeo/psalm (BASE and the current master) run side by side on the same
+# runner, two rounds, so that their CPU times compare. Output: out/{base,head}{1,2}/.
+
+on:
+  push:
+    paths:
+      - .github/workflows/corpus-hotspots-compare.yml
+  workflow_dispatch:
+
+env:
+  BASE: 262b678f3193188827422860a7149cf23c00b6e2
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  profile:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Checkout the base
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.BASE }}
+          path: psalm-base
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          for d in psalm psalm-base; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          run() { # <side> <round> <psalm dir>
+            local o="$GITHUB_WORKSPACE/out/$1$2" rc=0
+            mkdir -p "$o"
+            (cd project && PSALM_DIR="$GITHUB_WORKSPACE/$3" EXCIMER_OUT="$o/lines" /usr/bin/time -v -o "$o/time.txt" \
+              php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/lines-prepend.php" \
+              "../$3/psalm" --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+              --output-format=compact --report="$o/report.json" --memory-limit=12G) > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+            git -C "$3" rev-parse HEAD > "$o/sha.txt"
+            php -d memory_limit=-1 -r '$r = json_decode(file_get_contents($argv[1]), true); $c = array_count_values(array_column($r, "type")); ksort($c); echo json_encode($c);' "$o/report.json" > "$o/issues.json"
+            rm -f "$o/report.json" "$o/psalm.log"
+            gzip "$o/lines.collapsed"
+            echo "$1$2 exit code $rc"
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm.stderr"; return 1; }
+          }
+          for round in 1 2; do
+            run base $round psalm-base & b=$!
+            run head $round psalm & h=$!
+            wait $b; wait $h
+          done
+          grep -E 'Maximum resident|User time' out/*/time.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-compare-${{ matrix.project }}
+          path: out
+          retention-days: 30
