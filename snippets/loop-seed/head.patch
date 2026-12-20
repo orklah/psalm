@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
-index 85bf028903..10adb9d4e1 100644
+index 85bf028903..b632c0e86c 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 @@ -316,8 +316,12 @@ final class LoopAnalyzer
@@ -95,7 +95,7 @@ index 85bf028903..10adb9d4e1 100644
  
                  if (!$is_do) {
                      foreach ($pre_conditions as $condition_offset => $pre_condition) {
-@@ -966,6 +984,13 @@ final class LoopAnalyzer
+@@ -966,6 +984,14 @@ final class LoopAnalyzer
                      $outermost_loop_scope->inner_loop_start_vars[$loop_id] = [
                          $loop_var_types_at_start,
                          $possibly_defined_in_loop_vars,
@@ -105,11 +105,12 @@ index 85bf028903..10adb9d4e1 100644
 +                            $loop_scope,
 +                            $original_parent_context,
 +                            $always_assigned_before_loop_body_vars,
++                            $settled,
 +                        ),
                      ];
                  }
              }
-@@ -3910,6 +3935,110 @@ final class LoopAnalyzer
+@@ -3910,6 +3936,125 @@ final class LoopAnalyzer
              && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
      }
  
@@ -127,7 +128,8 @@ index 85bf028903..10adb9d4e1 100644
 +
 +    /**
 +     * What the variables defined before the loop held where its last pass started, when the loop changed them. Those
-+     * it binds by reference are left out: what is assigned to one is also written to the other.
++     * it binds by reference are left out: what is assigned to one is also written to the other. None when the passes
++     * ran out while a variable still changed (`$a = [$a];`): each analysis of the loop would nest it deeper.
 +     *
 +     * @param array<string, Union> $pass_start_types
 +     * @param array<string> $always_assigned_before_loop_body_vars
@@ -140,6 +142,7 @@ index 85bf028903..10adb9d4e1 100644
 +        LoopScope $loop_scope,
 +        Context $original_parent_context,
 +        array $always_assigned_before_loop_body_vars,
++        bool $settled,
 +    ): array {
 +        $settled_types = [];
 +        $bound_var_ids = $continue_context->references_to_external_scope;
@@ -159,6 +162,19 @@ index 85bf028903..10adb9d4e1 100644
 +                && !self::startTheSame($type, $original_parent_context->vars_in_scope[$var_id])
 +            ) {
 +                $settled_types[$var_id] = $type;
++            }
++        }
++
++        if (!$settled) {
++            foreach ($settled_types as $var_id => $type) {
++                foreach ([
++                    $continue_context->has_returned ? null : $continue_context->vars_in_scope[$var_id] ?? null,
++                    $loop_scope->possibly_redefined_loop_vars[$var_id] ?? null,
++                ] as $end_type) {
++                    if ($end_type && !Type::combineUnionTypes($type, $end_type)->equals($type, true, false)) {
++                        return [];
++                    }
++                }
 +            }
 +        }
 +
