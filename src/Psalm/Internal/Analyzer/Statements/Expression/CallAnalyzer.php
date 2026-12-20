@@ -148,6 +148,7 @@ abstract class CallAnalyzer
      */
     public const STATIC_MIXIN_ATTRIBUTE = 'psalmStaticMixin';
 
+    /** @param FunctionLikeAnalyzer<*> $source */
     public static function collectSpecialInformation(
         FunctionLikeAnalyzer $source,
         string $method_name,
@@ -1584,9 +1585,9 @@ abstract class CallAnalyzer
         // unaffected), but a native function introduced in a later PHP version is undefined when
         // analysing an older version without a polyfill. The issue is reported without treating
         // the call as unknown, so its stubbed signature is still used for the rest of analysis.
-        try {
-            $function_storage = $codebase->functions->getStorage($statements_analyzer, $function_id);
-        } catch (UnexpectedValueException) {
+        $function_storage = $codebase->functions->findStorage($statements_analyzer, $function_id);
+
+        if ($function_storage === null) {
             return true;
         }
 
