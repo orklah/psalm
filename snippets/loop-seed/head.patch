@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
-index 85bf028903..94099c3c35 100644
+index 85bf028903..10adb9d4e1 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 @@ -316,8 +316,12 @@ final class LoopAnalyzer
@@ -95,19 +95,21 @@ index 85bf028903..94099c3c35 100644
  
                  if (!$is_do) {
                      foreach ($pre_conditions as $condition_offset => $pre_condition) {
-@@ -966,6 +984,11 @@ final class LoopAnalyzer
+@@ -966,6 +984,13 @@ final class LoopAnalyzer
                      $outermost_loop_scope->inner_loop_start_vars[$loop_id] = [
                          $loop_var_types_at_start,
                          $possibly_defined_in_loop_vars,
 +                        self::getSettledTypes(
 +                            $pass_start_types,
++                            $continue_context,
++                            $loop_scope,
 +                            $original_parent_context,
 +                            $always_assigned_before_loop_body_vars,
 +                        ),
                      ];
                  }
              }
-@@ -3910,6 +3933,98 @@ final class LoopAnalyzer
+@@ -3910,6 +3935,110 @@ final class LoopAnalyzer
              && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
      }
  
@@ -124,7 +126,8 @@ index 85bf028903..94099c3c35 100644
 +    }
 +
 +    /**
-+     * What the variables defined before the loop held where its last pass started, when the loop changed them
++     * What the variables defined before the loop held where its last pass started, when the loop changed them. Those
++     * it binds by reference are left out: what is assigned to one is also written to the other.
 +     *
 +     * @param array<string, Union> $pass_start_types
 +     * @param array<string> $always_assigned_before_loop_body_vars
@@ -133,14 +136,25 @@ index 85bf028903..94099c3c35 100644
 +     */
 +    private static function getSettledTypes(
 +        array $pass_start_types,
++        Context $continue_context,
++        LoopScope $loop_scope,
 +        Context $original_parent_context,
 +        array $always_assigned_before_loop_body_vars,
 +    ): array {
 +        $settled_types = [];
++        $bound_var_ids = $continue_context->references_to_external_scope;
++
++        foreach ([
++            $continue_context->references_in_scope,
++            ...$loop_scope->references_in_scope_at_iteration_ends,
++        ] as $references) {
++            $bound_var_ids += $references + array_flip($references);
++        }
 +
 +        foreach ($pass_start_types as $var_id => $type) {
 +            if (self::isLoopVar($var_id)
 +                && isset($original_parent_context->vars_in_scope[$var_id])
++                && !isset($bound_var_ids[$var_id])
 +                && !in_array($var_id, $always_assigned_before_loop_body_vars, true)
 +                && !self::startTheSame($type, $original_parent_context->vars_in_scope[$var_id])
 +            ) {
@@ -207,7 +221,7 @@ index 85bf028903..94099c3c35 100644
       * Types that read the same may still differ: closures made from different functions or methods do, and so do
       * an empty array an unanalyzed include may have filled, what comes from a type variable, arrays of different
 diff --git a/src/Psalm/Internal/Scope/LoopScope.php b/src/Psalm/Internal/Scope/LoopScope.php
-index 9bac8d2cdd..408df804a0 100644
+index 9bac8d2cdd..dc208f1850 100644
 --- a/src/Psalm/Internal/Scope/LoopScope.php
 +++ b/src/Psalm/Internal/Scope/LoopScope.php
 @@ -221,9 +221,10 @@ final class LoopScope
@@ -215,8 +229,8 @@ index 9bac8d2cdd..408df804a0 100644
      /**
       * Kept by the outermost loop while it is analysed: what the variables each inner loop (by the id of its first
 -     * node) defines held where its last pass started, and the ones only possibly defined there
-+     * node) defines held where its last pass started, the ones only possibly defined there, and what the variables defined
-+     * before it that it changes held there
++     * node) defines held where its last pass started, the ones only possibly defined there, and what the variables
++     * defined before it that it changes held there
       *
 -     * @var array<int, array{array<string, Union>, array<string, true>}>
 +     * @var array<int, array{array<string, Union>, array<string, true>, array<string, Union>}>
