@@ -1,0 +1,63 @@
+name: Inner loops starting with settled types, checked by running the code
+
+on:
+  push:
+    paths:
+      - .github/workflows/loop-seed-oracle.yml
+
+permissions:
+  contents: read
+
+env:
+  PSALM_SHA: 89034c65402124119ef3d4e6e3889bab08f73bfb
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: master, fetch-depth: 100, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Fuzz
+        run: |
+          git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_SHA"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -R psalm psalm-head
+          git -C psalm-head apply --ignore-whitespace ../harness/snippets/loop-seed/head.patch
+          mkdir -p p out
+          for c in "true true"; do
+            set -- $c
+            echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="'$1'" findUnusedCode="false" findUnusedVariables="'$2'"><projectFiles><file name="a.php"/></projectFiles></psalm>' > "p/$1-$2.xml"
+          done
+          for i in $(seq 1 6); do
+            seed=$((${{ matrix.shard }} * 100 + 5000 + i))
+            php harness/snippets/loop-seed/fuzz.php $seed 100 p/a.php; cp p/a.php out/$seed.php
+            for c in true-true; do
+              for v in psalm psalm-head; do
+                (cd p && timeout 400 php -d memory_limit=-1 -d opcache.enable_cli=1 ../$v/psalm -c $c.xml --no-cache --no-progress --threads=1 --show-info=true --report=../out/$v.json) > out/$seed-$c-$v.log 2>&1 &
+              done; wait
+              echo "== $seed $c"; php harness/snippets/loop-seed/fuzz-cmp.php p/a.php out/psalm.json out/psalm-head.json | tee out/$seed-$c.txt | tail -n 12
+              php harness/snippets/loop-seed/oracle.php p/a.php out/psalm.json out/psalm-head.json | tee out/$seed-oracle.txt
+              rm -f out/psalm.json out/psalm-head.json
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "loop-seed-fuzz-${{ matrix.shard }}", path: "out/*.[pt][hx][pt]", retention-days: 14}

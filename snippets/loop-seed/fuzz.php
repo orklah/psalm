@@ -8,7 +8,7 @@ $value = function () use ($r, $pick, $vars): string {
     return match ($r(16)) {
         0, 1 => 'null', 2 => 'true', 3 => 'false', 4 => (string) $r(4), 5 => $pick(['""', '"s"', '"t"']),
         6, 7, 8 => $pick($vars), 9 => 'src()', 10 => '[]', 11 => '[' . $pick($vars) . ']', 12 => 'mix()',
-        13 => '(string) ' . 'strlen("ab")', 14 => 'new ArrayObject([])', 15 => 'rand(0, 9)',
+        13 => '(string) ' . 'strlen("ab")', 14 => 'rand(0, 1) === 1', 15 => 'rand(0, 9)',
     };
 };
 $cond = function () use ($r, $pick, $vars): string {

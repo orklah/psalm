@@ -206,3 +206,20 @@ index 85bf028903..94099c3c35 100644
      /**
       * Types that read the same may still differ: closures made from different functions or methods do, and so do
       * an empty array an unanalyzed include may have filled, what comes from a type variable, arrays of different
+diff --git a/src/Psalm/Internal/Scope/LoopScope.php b/src/Psalm/Internal/Scope/LoopScope.php
+index 9bac8d2cdd..408df804a0 100644
+--- a/src/Psalm/Internal/Scope/LoopScope.php
++++ b/src/Psalm/Internal/Scope/LoopScope.php
+@@ -221,9 +221,10 @@ final class LoopScope
+ 
+     /**
+      * Kept by the outermost loop while it is analysed: what the variables each inner loop (by the id of its first
+-     * node) defines held where its last pass started, and the ones only possibly defined there
++     * node) defines held where its last pass started, the ones only possibly defined there, and what the variables defined
++     * before it that it changes held there
+      *
+-     * @var array<int, array{array<string, Union>, array<string, true>}>
++     * @var array<int, array{array<string, Union>, array<string, true>, array<string, Union>}>
+      */
+     public array $inner_loop_start_vars = [];
+ 
