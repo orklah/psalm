@@ -41,6 +41,7 @@ jobs:
             (cd matrix && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=emacs --monochrome > ../$m.txt 2> ../$m.err || true)
             grep -E '^/' $m.txt | sort > $m.sorted
             echo "== $m: $(wc -l < $m.sorted) issues in $(cut -d: -f1 $m.sorted | sort -u | wc -l) files"
-            grep -E 'times:|count:|Fatal|Uncaught' $m.err $m.txt | head -40 || true
+            grep -hE "times:|count:|Fatal|Uncaught" $m.err $m.txt | head -40 || true
           done
+          grep -E "replayed=[1-9]" strict.err
           diff off.sorted strict.sorted && echo "SAME ISSUES"
