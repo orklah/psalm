@@ -15,11 +15,23 @@ use Psalm\Type\Union;
 /** Prototype: replays the graph of an inherited body for the classes it can't tell apart */
 final class InheritedBodyReplays
 {
-    /** @var array<string, array{props: array<string, true>, methods: array<string, true>, escapes: bool}> */
+    /** @var array<string, array{props: array<string, true>, methods: array<string, true>, names: array<string, true>, escapes: bool}> */
     private static array $uses = [];
 
-    /** @var array<string, array{string, array<string, mixed>, list<MethodIdentifier>}> */
+    /**
+     * class, graph, requests, siblings named, whether a second class gave the same graph, failures
+     *
+     * @var array<string, array{string, array<string, mixed>, list<MethodIdentifier>, array<string, true>, bool, int}>
+     */
     private static array $records = [];
+
+    /** @var array<string, int> */
+    private static array $counts = [];
+
+    private static function count(string $what): void
+    {
+        self::$counts[$what] = (self::$counts[$what] ?? 0) + 1;
+    }
 
     public static int $replayed = 0;
     public static int $depth = 0;
@@ -36,6 +48,10 @@ final class InheritedBodyReplays
                     fprintf(STDERR, ", %s=%.2f s", $k, $ns / 1e9);
                 }
                 fwrite(STDERR, "\n");
+                ksort(self::$counts);
+                foreach (self::$counts as $k => $n) {
+                    fwrite(STDERR, "count: $k = $n\n");
+                }
             });
         }
         self::$times[$what] = (self::$times[$what] ?? 0) + hrtime(true) - $start;
@@ -49,6 +65,17 @@ final class InheritedBodyReplays
     public static function mayShare(Codebase $codebase, string $class): bool
     {
         $storage = $codebase->classlike_storage_provider->get($class);
+
+        $events = $codebase->config->eventDispatcher;
+        if ($events->add_taints_checks || $events->remove_taints_checks || $events->add_call_taints_checks
+            || $events->remove_call_taints_checks || $events->before_expression_checks
+            || $events->after_expression_checks || $events->before_statement_checks
+            || $events->after_statement_checks || $events->after_function_checks
+            || $events->after_every_function_checks || $events->hasAfterMethodCallAnalysisHandlers()
+            || $events->after_functionlike_checks
+        ) {
+            return false;
+        }
 
         return $storage->dependent_classlikes === []
             && $storage->parent_class !== null
@@ -67,8 +94,34 @@ final class InheritedBodyReplays
             return null;
         }
         $storage = $codebase->classlike_storage_provider->get($class);
-        $key = $id . ' ' . $storage->parent_class . ' ' . (int) $storage->final;
+        // what a class can change without declaring any of the members used
+        $key = $id . ' ' . $storage->parent_class . ' ' . json_encode([
+            $storage->final,
+            $storage->abstract,
+            $storage->class_implements,
+            $storage->used_traits,
+            $storage->taint_specialize,
+            $storage->inherits_taint_specialize,
+            $storage->taint_property_bag,
+            $storage->cli_only,
+            $storage->cli_only_instances,
+            array_keys($storage->property_taint_sources),
+            $storage->sealed_properties,
+            $storage->sealed_methods,
+            $storage->namedMixins !== [],
+            $storage->capabilities_type?->getId(),
+        ], JSON_THROW_ON_ERROR);
+        if (isset($uses['names'][strtolower($storage->name)])) {
+            return null;
+        }
         foreach ($uses['props'] as $name => $_) {
+            if (isset($storage->declared_pseudo_property_get_names[$name])
+                || isset($storage->declared_pseudo_property_set_names[$name])
+                || isset($storage->declared_pseudo_property_get_names['$' . $name])
+                || isset($storage->declared_pseudo_property_set_names['$' . $name])
+            ) {
+                return null;
+            }
             $declaring = $storage->declaring_property_ids[$name] ?? null;
             if ($declaring === null || strtolower($declaring) === strtolower($class)) {
                 return null;
@@ -79,6 +132,9 @@ final class InheritedBodyReplays
             $key .= ' $' . $name . '=' . $declaring;
         }
         foreach ($uses['methods'] as $name => $_) {
+            if (isset($storage->pseudo_methods[$name])) {
+                return null;
+            }
             $method_id = new MethodIdentifier($class, $name);
             $declaring = $codebase->methods->getDeclaringMethodId($method_id);
             $appearing = $codebase->methods->getAppearingMethodId($method_id);
@@ -111,15 +167,93 @@ final class InheritedBodyReplays
         return str_contains($id, 'static') || str_contains($id, '$this');
     }
 
-    public static function has(string $key): bool
+    public static function canReplay(string $key, string $class): bool
     {
-        return isset(self::$records[$key]);
+        $record = self::$records[$key] ?? null;
+        if ($record === null || !$record[4]) {
+            return false;
+        }
+        if (isset($record[3][strtolower($class)])) {
+            self::count('not replayed, class named in the graph');
+            return false;
+        }
+        return true;
     }
 
-    /** @param list<MethodIdentifier> $requests */
-    public static function record(string $key, string $class, TaintFlowGraph $graph, array $requests): void
+    /**
+     * Records the graph of the body for $class. It is only replayed once another class gave the same graph but for
+     * its name: a name of the first class that doesn't come from `$this` stays in the graph of the second one.
+     *
+     * @param list<MethodIdentifier> $requests
+     */
+    public static function record(
+        Codebase $codebase,
+        string $key,
+        string $class,
+        TaintFlowGraph $graph,
+        array $requests,
+    ): void {
+        $old = self::$records[$key] ?? null;
+        if ($old !== null && ($old[4] || $old[5] >= 3)) {
+            return;
+        }
+        $data = $graph->__serialize();
+        // only caches, which addGraph() leaves out
+        unset($data['override_array_sinks'], $data['empty_dispatches'], $data['canonical_paths'],
+            $data['empty_arrays']);
+        $named = self::getSiblingsNamed($codebase, $class, $data);
+        if ($old === null) {
+            self::$records[$key] = [$class, $data, $requests, $named, false, 0];
+            self::count('first records');
+            return;
+        }
+        $why = null;
+        if (isset($named[strtolower($old[0])]) || isset($old[3][strtolower($class)])) {
+            $why = 'names the other class';
+        } elseif (array_map('strval', $requests) !== array_map('strval', $old[2])) {
+            $why = 'requests';
+        } else {
+            $renamed = self::renameClass($old[1], $old[0], $class);
+            foreach ($data as $property => $value) {
+                // phpcs:ignore SlevomatCodingStandard.Operators.DisallowEqualOperators
+                if ($renamed[$property] != $value) {
+                    $why = $property;
+                    break;
+                }
+            }
+        }
+        if ($why === null) {
+            self::$records[$key][3] += $named;
+            self::$records[$key][4] = true;
+            self::count('verified');
+            return;
+        }
+        self::count('not verified: ' . $why);
+        self::$records[$key] = $old[5] >= 2
+            ? [$class, [], [], [], false, 3]
+            : [$class, $data, $requests, $named, false, $old[5] + 1];
+    }
+
+    /** @return array<string, true> */
+    private static function getSiblingsNamed(Codebase $codebase, string $class, array $data): array
     {
-        self::$records[$key] = [$class, $graph->__serialize(), $requests];
+        unset($data['nodes'], $data['edges'], $data['paths'], $data['file_paths'], $data['file_names'],
+            $data['sources'], $data['sinks']);
+        preg_match_all('/[\w\\\\\x80-\xff]+/', strtolower(serialize($data)), $matches);
+        $tokens = [];
+        foreach ($matches[0] as $token) {
+            $tokens[ltrim($token, '\\')] = true;
+        }
+        $storages = $codebase->classlike_storage_provider;
+        $parent = $storages->get($class)->parent_class;
+        $named = [];
+        foreach ($parent === null ? [] : $storages->get($parent)->dependent_classlikes as $name => $_) {
+            $name = strtolower($name);
+            if ($name !== strtolower($class) && isset($tokens[$name])) {
+                $named[$name] = true;
+            }
+        }
+        return $named;
     }
 
     /** @return list<MethodIdentifier> */
@@ -127,20 +261,60 @@ final class InheritedBodyReplays
     {
         $start = hrtime(true);
         [$from, $data, $requests] = self::$records[$key];
+        $graph = new TaintFlowGraph();
+        $graph->__unserialize(self::renameClass($data, $from, $class));
+        $into->addGraph($graph);
+        self::$replayed++;
+        self::addTime('replays', $start);
+
+        return $requests;
+    }
+
+    private static function renameClass(array $data, string $from, string $class): array
+    {
         $pattern = [];
         $by = [];
         foreach ([$from => $class, strtolower($from) => strtolower($class)] as $old => $new) {
             $pattern[] = '/(?<![\w\\\\])' . preg_quote($old, '/') . '(?![\w\\\\]|\.php)/';
             $by[] = str_replace('\\', '\\\\', $new);
         }
-        $data = self::rename($data, $pattern, $by);
-        $graph = new TaintFlowGraph();
-        $graph->__unserialize($data);
-        $into->addGraph($graph);
-        self::$replayed++;
-        self::addTime('replays', $start);
+        return self::rename($data, $pattern, $by);
+    }
 
-        return $requests;
+    private const KEY_REMOVED = 'key removed: ';
+
+    /** An id holds the lengths of the label and id of a removed key (see DataFlowNode::getForKeyRemoval()) */
+    private static function renameString(string $string, array $pattern, array $by): string
+    {
+        $at = strpos($string, self::KEY_REMOVED);
+        if ($at === false || !preg_match('/\G(\d+):/', $string, $m, 0, $at + strlen(self::KEY_REMOVED))) {
+            return preg_replace($pattern, $by, $string) ?? $string;
+        }
+        $offset = $at + strlen(self::KEY_REMOVED) + strlen($m[0]);
+        $label = substr($string, $offset, (int) $m[1]);
+        $offset += (int) $m[1];
+        if (!preg_match('/\G(\d+):/', $string, $m, 0, $offset)) {
+            return preg_replace($pattern, $by, $string) ?? $string;
+        }
+        $offset += strlen($m[0]);
+        $label = self::renameString($label, $pattern, $by);
+        $id = self::renameString(substr($string, $offset, (int) $m[1]), $pattern, $by);
+
+        return (preg_replace($pattern, $by, substr($string, 0, $at)) ?? '')
+            . self::KEY_REMOVED . strlen($label) . ':' . $label . strlen($id) . ':' . $id
+            . self::renameString(substr($string, $offset + (int) $m[1]), $pattern, $by);
+    }
+
+    /** @return list<string> */
+    private static function renameStrings(array $strings, array $pattern, array $by): array
+    {
+        $new = preg_replace($pattern, $by, $strings);
+        foreach ($strings as $i => $string) {
+            if ($new[$i] !== $string && str_contains($string, self::KEY_REMOVED)) {
+                $new[$i] = self::renameString($string, $pattern, $by);
+            }
+        }
+        return $new;
     }
 
     /**
@@ -156,16 +330,16 @@ final class InheritedBodyReplays
                 continue;
             }
             if ($key === 'ids' || $key === 'strings') {
-                $new[$key] = preg_replace($pattern, $by, $value);
+                $new[$key] = self::renameStrings($value, $pattern, $by);
                 continue;
             }
-            if (is_string($key) && str_contains($key, '\\')) {
-                $key = preg_replace($pattern, $by, $key);
+            if (is_string($key)) {
+                $key = self::renameString($key, $pattern, $by);
             }
             if (is_array($value) && $value !== [] && $key !== 'sources' && $key !== 'sinks') {
                 $value = self::rename($value, $pattern, $by);
-            } elseif (is_string($value) && str_contains($value, '\\') && preg_match('//u', $value)) {
-                $value = preg_replace($pattern, $by, $value);
+            } elseif (is_string($value)) {
+                $value = self::renameString($value, $pattern, $by);
             }
             $new[$key] = $value;
         }
@@ -173,16 +347,22 @@ final class InheritedBodyReplays
         return $new;
     }
 
-    /** @return array{props: array<string, true>, methods: array<string, true>, escapes: bool} */
+    /** @return array{props: array<string, true>, methods: array<string, true>, names: array<string, true>, escapes: bool} */
     private static function scan(Node\Stmt\ClassMethod $stmt): array
     {
         $visitor = new class extends NodeVisitorAbstract {
-            public array $uses = ['props' => [], 'methods' => [], 'escapes' => false];
+            public array $uses = ['props' => [], 'methods' => [], 'names' => [], 'escapes' => false];
             /** @var array<int, true> */
             private array $handled = [];
 
             public function enterNode(Node $node): ?int
             {
+                if ($node instanceof Node\Scalar\String_) {
+                    $this->uses['names'][strtolower(ltrim(strtok($node->value, ':') ?: '', '\\'))] = true;
+                } elseif ($node instanceof Node\Name) {
+                    $name = $node->getAttribute('resolvedName');
+                    $this->uses['names'][strtolower(ltrim(is_string($name) ? $name : $node->toString(), '\\'))] = true;
+                }
                 if ($node instanceof Node\Stmt\Class_) {
                     return NodeVisitorAbstract::DONT_TRAVERSE_CHILDREN;
                 }

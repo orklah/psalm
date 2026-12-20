@@ -139,7 +139,7 @@ final class InheritedMethodTaints
         $outer_graph = $codebase->taint_flow_graph;
         if ($separate) {
             $replay_key = InheritedBodyReplays::getKey($codebase, $class, $declaring_method_id);
-            if ($replay_key !== null && InheritedBodyReplays::has($replay_key)) {
+            if ($replay_key !== null && InheritedBodyReplays::canReplay($replay_key, $class)) {
                 $requests = InheritedBodyReplays::replay($replay_key, $class, self::$root ?? $outer_graph);
                 foreach ($requests as $request) {
                     self::getBodySuffix($statements_analyzer, $class, $request);
@@ -152,6 +152,9 @@ final class InheritedMethodTaints
         if ($separate) {
             self::$root ??= $outer_graph;
             $codebase->taint_flow_graph = $graph = new \Psalm\Internal\Codebase\TaintFlowGraph();
+        } elseif (self::$root !== null) {
+            // not part of the body of the other class being recorded
+            $codebase->taint_flow_graph = self::$root;
         }
         self::$requests[] = [$class, []];
 
@@ -177,6 +180,7 @@ final class InheritedMethodTaints
         );
 
         [, $requests] = array_pop(self::$requests);
+        $codebase->taint_flow_graph = $outer_graph;
         if ($separate) {
             $start = hrtime(true);
             $root = self::$root;
@@ -184,7 +188,7 @@ final class InheritedMethodTaints
             $codebase->taint_flow_graph = $outer_graph;
             $replay_key = InheritedBodyReplays::getKey($codebase, $class, $declaring_method_id);
             if ($replay_key !== null) {
-                InheritedBodyReplays::record($replay_key, $class, $graph, array_values($requests));
+                InheritedBodyReplays::record($codebase, $replay_key, $class, $graph, array_values($requests));
             }
             $root->addGraph($graph);
             InheritedBodyReplays::addTime('record and merge', $start);
