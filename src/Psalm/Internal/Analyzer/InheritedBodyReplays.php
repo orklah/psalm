@@ -67,14 +67,18 @@ final class InheritedBodyReplays
         $storage = $codebase->classlike_storage_provider->get($class);
 
         $events = $codebase->config->eventDispatcher;
-        if ($events->add_taints_checks || $events->remove_taints_checks || $events->add_call_taints_checks
-            || $events->remove_call_taints_checks || $events->before_expression_checks
-            || $events->after_expression_checks || $events->before_statement_checks
-            || $events->after_statement_checks || $events->after_function_checks
-            || $events->after_every_function_checks || $events->hasAfterMethodCallAnalysisHandlers()
-            || $events->after_functionlike_checks
-        ) {
+        if ($events->hasAfterMethodCallAnalysisHandlers()) {
             return false;
+        }
+        foreach ([...$events->add_taints_checks, ...$events->remove_taints_checks, ...$events->add_call_taints_checks,
+            ...$events->remove_call_taints_checks, ...$events->before_expression_checks,
+            ...$events->after_expression_checks, ...$events->before_statement_checks,
+            ...$events->after_statement_checks, ...$events->after_function_checks,
+            ...$events->after_every_function_checks, ...$events->after_functionlike_checks] as $handler
+        ) {
+            if (!str_starts_with($handler, 'Psalm\\Internal\\')) {
+                return false;
+            }
         }
 
         return $storage->dependent_classlikes === []
