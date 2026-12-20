@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/inherited-bodies-cases.yml
       - snippets/inherited-bodies-cases/**
+      - snippets/inherited-bodies-matrix.php
 
 permissions:
   contents: read
@@ -26,14 +27,20 @@ jobs:
       - name: Cases
         run: |
           for d in harness/snippets/inherited-bodies-cases/*/; do
-            for m in off strict loose; do
+            for m in off strict; do
               if [ $m = off ]; then unset IB_REPLAY; else export IB_REPLAY=$m; fi
               echo "== $(basename $d) $m"
               (cd $d && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=compact --monochrome 2>&1 | grep -E 'SECURITY|ERROR|replayed|No errors|Fatal|Uncaught|Could not' || true)
             done
           done
-          for m in off loose; do
+      - name: Matrix
+        run: |
+          php harness/snippets/inherited-bodies-matrix.php "$PWD/matrix"
+          for m in off strict; do
             if [ $m = off ]; then unset IB_REPLAY; else export IB_REPLAY=$m; fi
-            echo "== graph $m"
-            (cd harness/snippets/inherited-bodies-cases/instanceof-final && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --dump-taint-graph=g.dot >/dev/null 2>&1 || true; grep -E 'show|echo|\$v' g.dot | sort -u | sed 's/^/GRAPH /' | head -40)
+            (cd matrix && php -d memory_limit=-1 "$GITHUB_WORKSPACE/psalm/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --output-format=emacs --monochrome > ../$m.txt 2> ../$m.err || true)
+            grep -E '^/' $m.txt | sort > $m.sorted
+            echo "== $m: $(wc -l < $m.sorted) issues in $(cut -d: -f1 $m.sorted | sort -u | wc -l) files"
+            grep -E 'times:|count:|Fatal|Uncaught' $m.err $m.txt | head -40 || true
           done
+          diff off.sorted strict.sorted && echo "SAME ISSUES"

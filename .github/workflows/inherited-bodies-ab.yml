@@ -1,6 +1,6 @@
 name: Inherited bodies replay A/B
 
-# orklah/psalm branch inherited-bodies-replay: the same code with the replay of inherited bodies off, strict and loose
+# orklah/psalm branch inherited-bodies-replay: the same code without and with the verified replay of inherited bodies
 # (IB_REPLAY), interleaved on one runner.
 
 on:
@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [drupal]
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4]
         include:
           - {project: symfony, part: 1}
           - {project: symfony, part: 2}
@@ -90,6 +90,7 @@ jobs:
                 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
                 --output-format=compact --report=../out/$m-$rep.json --memory-limit=12G) > out/psalm.log 2> out/$m-$rep.stderr < /dev/null || rc=$?
               echo "$m $rep: exit $rc, $(tail -n 1 out/$m-$rep.time), $(grep times: out/$m-$rep.stderr)"
+              [ "$m$rep" = strict1 ] && grep count: out/$m-$rep.stderr || true
               [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log out/$m-$rep.stderr; exit 1; }
               gzip out/$m-$rep.json
             done
