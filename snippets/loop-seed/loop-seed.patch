@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
-index 85bf028903..ea49a856c8 100644
+index 85bf028903..ee239aa2e4 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
 @@ -317,7 +317,8 @@ final class LoopAnalyzer
@@ -12,7 +12,7 @@ index 85bf028903..ea49a856c8 100644
  
                  foreach ($start_types as $var_id => $type) {
                      if (!isset($loop_context->vars_in_scope[$var_id])) {
-@@ -335,6 +336,14 @@ final class LoopAnalyzer
+@@ -335,6 +336,21 @@ final class LoopAnalyzer
                  }
              }
  
@@ -24,10 +24,17 @@ index 85bf028903..ea49a856c8 100644
 +            $census_passes = [];
 +            $census_t = \hrtime(true);
 +            $start_outer_types ??= [];
++
++            if ($start_outer_types && \getenv('LOOP_SEED')) {
++                // this pass may be the only one: what the last analysis computed and reported is no longer true of it
++                $traverser = new PhpParser\NodeTraverser;
++                $traverser->addVisitor(new NodeCleanerVisitor($statements_analyzer->node_data));
++                $traverser->traverse([...$pre_conditions, ...$stmts]);
++            }
              $edits_before_loop = FileManipulationBuffer::getEdits();
              IssueBuffer::startRecording();
              $statements_analyzer->resumeAnalysis();
-@@ -363,6 +372,30 @@ final class LoopAnalyzer
+@@ -363,6 +379,30 @@ final class LoopAnalyzer
  
              $continue_context = clone $loop_context;
  
@@ -58,7 +65,7 @@ index 85bf028903..ea49a856c8 100644
              $continue_context->loop_scope = $loop_scope;
  
              $continue_context->protected_var_ids = $loop_scope->protected_var_ids;
-@@ -428,7 +461,7 @@ final class LoopAnalyzer
+@@ -428,7 +468,7 @@ final class LoopAnalyzer
              // what the code not analysed writes may no longer be in the context, which is no change of its own
              $force_pass = $statements_analyzer->analysis_stopped;
              // what the variables held where the pass being checked started, before the conditions
@@ -67,18 +74,25 @@ index 85bf028903..ea49a856c8 100644
              $settled = false;
  
              for ($i = 0; $i < $max_passes; ++$i) {
-@@ -543,6 +576,10 @@ final class LoopAnalyzer
+@@ -539,10 +579,16 @@ final class LoopAnalyzer
+                                 || in_array($var_id, $continue_context->references_in_scope, true)
+                                 || count($pre_loop_context->clauses) !== $clause_count
+                                 || !isset($pass_start_types[$var_id])
+-                                || !self::startTheSame($next_type, $pass_start_types[$var_id])
++                                || !($i === 0 && isset($seeded_types[$var_id])
++                                    ? self::startsWithin($next_type, $pass_start_types[$var_id])
++                                    : self::startTheSame($next_type, $pass_start_types[$var_id]))
                              ) {
                                  $has_changes = true;
                              }
-+                        } elseif (isset($seeded_types[$var_id])
-+                            && !self::startTheSame($type, $pass_start_types[$var_id])
++                        } elseif ($i === 0 && isset($seeded_types[$var_id])
++                            && !self::startsWithin($type, $pass_start_types[$var_id])
 +                        ) {
 +                            $has_changes = true;
                          }
                      } else {
                          // the next iteration starts with what this one left in the variable (see below)
-@@ -697,6 +734,19 @@ final class LoopAnalyzer
+@@ -697,6 +743,19 @@ final class LoopAnalyzer
                  }
  
                  $vars_at_iteration_start = self::copyWithoutReferences($continue_context->vars_in_scope);
@@ -98,7 +112,7 @@ index 85bf028903..ea49a856c8 100644
                  $pass_start_types = $vars_at_iteration_start;
  
                  $analyzer->setMixedCountsForFile($statements_analyzer->getFilePath(), $original_mixed_counts);
-@@ -951,6 +1001,23 @@ final class LoopAnalyzer
+@@ -951,6 +1010,23 @@ final class LoopAnalyzer
  
              // kept for the next analysis of this loop when the variables it defines no longer change; a variable the
              // body unsets would also have to start possibly undefined
@@ -122,7 +136,7 @@ index 85bf028903..ea49a856c8 100644
              if ($loop_id !== null) {
                  if ($unset_in_loop_vars
                      || (!$settled && !self::doLoopVarsEndAsTheyStarted(
-@@ -966,6 +1033,7 @@ final class LoopAnalyzer
+@@ -966,6 +1042,7 @@ final class LoopAnalyzer
                      $outermost_loop_scope->inner_loop_start_vars[$loop_id] = [
                          $loop_var_types_at_start,
                          $possibly_defined_in_loop_vars,
@@ -130,3 +144,22 @@ index 85bf028903..ea49a856c8 100644
                      ];
                  }
              }
+@@ -3910,6 +3987,18 @@ final class LoopAnalyzer
+             && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
+     }
+ 
++    /**
++     * Whether a pass that started with the second type covers one starting with the first: the same type, and no node
++     * of its own
++     *
++     * @psalm-pure
++     */
++    private static function startsWithin(Union $type, Union $other_type): bool
++    {
++        return $type->equals($other_type, true, false)
++            && !array_diff_key($type->parent_nodes, $other_type->parent_nodes);
++    }
++
+     /**
+      * Types that read the same may still differ: closures made from different functions or methods do, and so do
+      * an empty array an unanalyzed include may have filled, what comes from a type variable, arrays of different
