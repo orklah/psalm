@@ -22,6 +22,24 @@ final class InheritedBodyReplays
     private static array $records = [];
 
     public static int $replayed = 0;
+    public static int $depth = 0;
+
+    /** @var array<string, int> */
+    private static array $times = [];
+
+    public static function addTime(string $what, int $start): void
+    {
+        if (self::$times === []) {
+            register_shutdown_function(static function (): void {
+                fwrite(STDERR, "\ntimes: replayed=" . self::$replayed);
+                foreach (self::$times as $k => $ns) {
+                    fprintf(STDERR, ", %s=%.2f s", $k, $ns / 1e9);
+                }
+                fwrite(STDERR, "\n");
+            });
+        }
+        self::$times[$what] = (self::$times[$what] ?? 0) + hrtime(true) - $start;
+    }
 
     public static function clear(): void
     {
@@ -107,6 +125,7 @@ final class InheritedBodyReplays
     /** @return list<MethodIdentifier> */
     public static function replay(string $key, string $class, TaintFlowGraph $into): array
     {
+        $start = hrtime(true);
         [$from, $data, $requests] = self::$records[$key];
         $pattern = [];
         $by = [];
@@ -118,11 +137,8 @@ final class InheritedBodyReplays
         $graph = new TaintFlowGraph();
         $graph->__unserialize($data);
         $into->addGraph($graph);
-        if (self::$replayed++ === 0) {
-            register_shutdown_function(static function (): void {
-                fwrite(STDERR, "\nreplayed bodies: " . self::$replayed . ", records: " . count(self::$records) . "\n");
-            });
-        }
+        self::$replayed++;
+        self::addTime('replays', $start);
 
         return $requests;
     }

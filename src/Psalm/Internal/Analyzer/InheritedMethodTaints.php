@@ -52,7 +52,15 @@ final class InheritedMethodTaints
         if ($last >= 0 && strtolower(self::$requests[$last][0]) === strtolower($class)) {
             self::$requests[$last][1][(string) $declaring_method_id] = $declaring_method_id;
         }
-        return self::doGetBodySuffix($statements_analyzer, $class, $declaring_method_id);
+        $start = InheritedBodyReplays::$depth++ === 0 ? hrtime(true) : null;
+        try {
+            return self::doGetBodySuffix($statements_analyzer, $class, $declaring_method_id);
+        } finally {
+            InheritedBodyReplays::$depth--;
+            if ($start !== null) {
+                InheritedBodyReplays::addTime('bodies', $start);
+            }
+        }
     }
 
     /**
@@ -170,6 +178,7 @@ final class InheritedMethodTaints
 
         [, $requests] = array_pop(self::$requests);
         if ($separate) {
+            $start = hrtime(true);
             $root = self::$root;
             self::$root = $old_root;
             $codebase->taint_flow_graph = $outer_graph;
@@ -178,6 +187,7 @@ final class InheritedMethodTaints
                 InheritedBodyReplays::record($replay_key, $class, $graph, array_values($requests));
             }
             $root->addGraph($graph);
+            InheritedBodyReplays::addTime('record and merge', $start);
         }
 
         return $suffix;
