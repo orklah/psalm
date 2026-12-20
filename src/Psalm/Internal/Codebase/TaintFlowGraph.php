@@ -2403,9 +2403,27 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->comparison_operands[$operand] ??= $import($row);
         }
 
-        $this->compared_operands += $other->compared_operands;
-        $this->constant_time_operands += $other->constant_time_operands;
-        $this->equality_operands += $other->equality_operands;
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->compared_operands as $key => $value) {
+                $this->compared_operands[$key] ??= $value;
+            }
+        } else {
+            $this->compared_operands += $other->compared_operands;
+        }
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->constant_time_operands as $key => $value) {
+                $this->constant_time_operands[$key] ??= $value;
+            }
+        } else {
+            $this->constant_time_operands += $other->constant_time_operands;
+        }
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->equality_operands as $key => $value) {
+                $this->equality_operands[$key] ??= $value;
+            }
+        } else {
+            $this->equality_operands += $other->equality_operands;
+        }
 
         foreach ($other->comparison_paths as $operand => $paths) {
             $this->comparison_paths[$operand] ??= [];
@@ -2542,7 +2560,13 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
-        $this->object_narrowings += $other->object_narrowings;
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->object_narrowings as $key => $value) {
+                $this->object_narrowings[$key] ??= $value;
+            }
+        } else {
+            $this->object_narrowings += $other->object_narrowings;
+        }
 
         foreach ($other->suppressions as $file_path => $suppressions) {
             $this->suppressions[$file_path] = ($this->suppressions[$file_path] ?? []) + $suppressions;
@@ -2550,10 +2574,34 @@ final class TaintFlowGraph extends DataFlowGraph
 
         $this->addTimingComparisonsOf($other, $strings, $files);
 
-        $this->specialized_calls += $other->specialized_calls;
-        $this->generator_sent_nodes += $other->generator_sent_nodes;
-        $this->shared_state += $other->shared_state;
-        $this->closures += $other->closures;
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->specialized_calls as $key => $value) {
+                $this->specialized_calls[$key] ??= $value;
+            }
+        } else {
+            $this->specialized_calls += $other->specialized_calls;
+        }
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->generator_sent_nodes as $key => $value) {
+                $this->generator_sent_nodes[$key] ??= $value;
+            }
+        } else {
+            $this->generator_sent_nodes += $other->generator_sent_nodes;
+        }
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->shared_state as $key => $value) {
+                $this->shared_state[$key] ??= $value;
+            }
+        } else {
+            $this->shared_state += $other->shared_state;
+        }
+        if (getenv("IB_FOREACH") !== false) {
+            foreach ($other->closures as $key => $value) {
+                $this->closures[$key] ??= $value;
+            }
+        } else {
+            $this->closures += $other->closures;
+        }
 
         foreach ($other->cli_output_sinks as $sink_id => $method_ids) {
             $this->cli_output_sinks[$sink_id] = ($this->cli_output_sinks[$sink_id] ?? []) + $method_ids;

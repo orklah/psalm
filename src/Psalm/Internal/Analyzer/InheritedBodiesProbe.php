@@ -71,24 +71,69 @@ final class InheritedBodiesProbe
             self::normalize((string) json_encode($row['requests'], JSON_UNESCAPED_SLASHES), str_replace("\\", "\\\\", $row['class'])),
             true,
         );
+        // what is left without the lines that depend on the ancestors, the subclasses or the siblings of the class
+        $causes = self::causes($lines);
+        foreach (['ancestors', 'subclasses', 'siblings'] as $i => $cause) {
+            $row['hash_' . $cause] = md5(implode("\n", array_filter($lines, static fn(int $k): bool => ($causes[$k] & (1 << $i)) === 0, ARRAY_FILTER_USE_KEY)));
+        }
+        $rest = array_values(array_filter($lines, static fn(int $k): bool => $causes[$k] === 0, ARRAY_FILTER_USE_KEY));
+        $row['hash_rest'] = md5(implode("\n", $rest));
         $key = $row['method'] . json_encode([$row['props'], $row['methods'], $row['parent_calls'], $row['templates']]);
         if (!isset(self::$first[$key])) {
-            self::$first[$key] = (string) gzcompress($row['class'] . "\n" . $text, 1);
+            self::$first[$key] = (string) gzcompress($row['class'] . "\n" . implode("\n", $rest), 1);
             return;
         }
         $first = explode("\n", (string) gzuncompress(self::$first[$key]));
         $first_class = array_shift($first);
-        if (implode("\n", $first) !== $text && self::$diffs++ < 1500) {
+        if ($first !== $rest) {
             file_put_contents((string) getenv('IB_OUT') . '.diff', json_encode([
                 'method' => $row['method'],
                 'first' => $first_class,
                 'class' => $row['class'],
+                'parent' => $row['parent'],
+                'leaf' => $row['leaf'],
                 'flags' => $row['flags'],
-                'minus' => array_slice(array_values(array_diff($first, $lines)), 0, 6),
-                'plus' => array_slice(array_values(array_diff($lines, $first)), 0, 6),
-                'total' => count($lines),
+                'self_us' => $row['self_us'],
+                'minus' => array_slice(array_values(array_diff($first, $rest)), 0, 12),
+                'plus' => array_slice(array_values(array_diff($rest, $first)), 0, 12),
             ]) . "\n", FILE_APPEND);
         }
+    }
+
+    /**
+     * @param list<string> $lines
+     * @return list<int> 1: a property of another class (ancestor), 2: a dispatch to the subclasses, 4: to others
+     */
+    private static function causes(array $lines): array
+    {
+        $targets = [];
+        foreach ($lines as $line) {
+            $p = explode("\t", $line);
+            if ($p[0] === 'forward_edges') {
+                if (str_contains($p[1], 'dispatch of ')) {
+                    $targets[$p[2]] = max($targets[$p[2]] ?? 0, str_contains($p[1], 'dispatch of <C>') ? 2 : 4);
+                } elseif (str_contains($p[2] ?? '', 'dispatch of ')) {
+                    $targets[$p[1]] ??= 0;
+                }
+            }
+        }
+        $causes = [];
+        foreach ($lines as $line) {
+            $p = explode("\t", $line);
+            $cause = 0;
+            if (str_contains($line, 'dispatch of ')) {
+                $cause |= str_contains($line, 'dispatch of <C>') ? 2 : 4;
+            } elseif ($p[0] === 'nodes' && isset($targets[$p[1]])) {
+                $cause |= $targets[$p[1]];
+            }
+            foreach (array_slice($p, 1, 2) as $id) {
+                if (preg_match('/^([\w\\\\<>]+)::\$[^ ]+( inherited)?$/D', $id, $m)) {
+                    $cause |= $m[1] !== '<C>' ? 1 : (isset($m[2]) ? 2 : 0);
+                }
+            }
+            $causes[] = $cause;
+        }
+        return $causes;
     }
 
     /** @return array<string, mixed> */
@@ -118,6 +163,8 @@ final class InheritedBodiesProbe
         }
         return [
             'class' => $class,
+            'parent' => $storage->parent_class,
+            'final' => $storage->final,
             'leaf' => $storage->dependent_classlikes === [],
             'static_types' => self::hasStaticTypes($codebase, $storage, $props, $methods),
             'method' => strtolower((string) $id),
