@@ -3,6 +3,7 @@
 ini_set('memory_limit', '-1');
 $key = fn(array $i): string => "{$i['file_name']}:{$i['line_from']}:{$i['column_from']} {$i['type']} {$i['message']}";
 foreach (['off', 'strict', 'loose'] as $m) {
+    if (!glob("$argv[1]/$m-*.time")) continue;
     $u = $w = $k = [];
     foreach (glob("$argv[1]/$m-*.time") as $f) { [$a, $b, $c] = explode(' ', trim((string) array_slice(file($f), -1)[0])); $w[] = (float) $a; $u[] = (float) $b; $k[] = (int) $c; }
     sort($u); $med = $u[intdiv(count($u) - 1, 2)] ?? 0.0;

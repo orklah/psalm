@@ -22,13 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        project: [drupal]
+        part: [1, 2, 3, 4, 5, 6]
         include:
-          - {project: drupal, part: 1, reps: 2}
-          - {project: drupal, part: 2, reps: 2}
-          - {project: drupal, part: 3, reps: 2}
-          - {project: symfony, part: 1, reps: 2}
-          - {project: laravel, part: 1, reps: 3}
-          - {project: doctrine-orm, part: 1, reps: 6}
+          - {project: symfony, part: 1}
+          - {project: symfony, part: 2}
+          - {project: laravel, part: 1}
+          - {project: laravel, part: 2}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,15 +78,18 @@ jobs:
         run: |
           mkdir -p out
           mapfile -t flags < php-flags.txt
-          for rep in $(seq 1 ${{ matrix.reps }}); do
-            for m in off strict loose; do
+          lscpu | grep "Model name" | tee out/cpu.txt
+          rep=0
+          for pair in "off strict" "strict off"; do
+            rep=$((rep + 1))
+            for m in $pair; do
               rc=0
               if [ $m = off ]; then unset IB_REPLAY; else export IB_REPLAY=$m; fi
               (cd project && /usr/bin/time -f "%e %U %M" -o ../out/$m-$rep.time \
                 php -d memory_limit=-1 "${flags[@]}" \
                 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
                 --output-format=compact --report=../out/$m-$rep.json --memory-limit=12G) > out/psalm.log 2> out/$m-$rep.stderr < /dev/null || rc=$?
-              echo "$m $rep: exit $rc, $(tail -n 1 out/$m-$rep.time), $(grep replayed out/$m-$rep.stderr)"
+              echo "$m $rep: exit $rc, $(tail -n 1 out/$m-$rep.time), $(grep times: out/$m-$rep.stderr)"
               [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log out/$m-$rep.stderr; exit 1; }
               gzip out/$m-$rep.json
             done
