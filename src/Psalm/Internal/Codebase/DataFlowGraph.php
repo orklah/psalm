@@ -189,6 +189,8 @@ abstract class DataFlowGraph
         );
         if ($this instanceof TaintFlowGraph && $probe_old !== $this->forward_edges[$from_id][$to_id]) {
             \Psalm\Internal\Analyzer\IncludeBodiesProbe::$edges++;
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::$changed[$from_id . "\0" . $to_id][0] ??= $probe_old ?? false;
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::$changed[$from_id . "\0" . $to_id][1] = $this->forward_edges[$from_id][$to_id];
             if (count(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_edges) < 10) {
                 \Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_edges[] = ($probe_old === null ? 'NEW ' : 'CHANGED ' . $probe_old->type . ' ') . $from_id . ' -> ' . $to_id . ' : ' . $path_type;
             }
