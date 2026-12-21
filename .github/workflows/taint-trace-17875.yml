@@ -1,0 +1,99 @@
+name: Taint trace of the vimeo/psalm#17875 delta on wordpress (base vs PR head)
+
+# Runs taint on wordpress (perf corpus setup) with the merge base and the PR head, JSON output with traces,
+# and prints the traces of the sites the perf report shows as changed.
+
+on:
+  push:
+    paths:
+      - .github/workflows/taint-trace-17875.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: wordpress
+            sites: "src/wp-includes/ID3/module.tag.apetag.php:316"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: dc18c4718fea165c465c6569e101863312da47b3
+          path: psalm
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          git -C psalm fetch -q origin refs/pull/17875/head
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r --arg p "$NAME" '.projects[$p].repo' corpus.json)
+          ref=$(jq -r --arg p "$NAME" '.projects[$p].ref' corpus.json)
+          tag=$(jq -r --arg p "$NAME" '.projects[$p].tag' corpus.json)
+          before=$(jq -r --arg p "$NAME" '.projects[$p].before_install // empty' corpus.json)
+          after=$(jq -r --arg p "$NAME" '.projects[$p].after_install // empty' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          grep -o 'runTaintAnalysis="[a-z]*"' project/psalm-perf.xml || true
+
+      - name: Analyse
+        env:
+          NAME: ${{ matrix.project }}
+          SITES: ${{ matrix.sites }}
+        run: |
+          mkdir -p out
+          for x in master:dc18c4718fea165c465c6569e101863312da47b3 head:811ae6ac57debcb7ec6b581f5ab39807e53944d3; do
+            cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}
+          done
+          for side in master head; do
+            rc=0
+            (cd project && php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --taint-analysis \
+              --no-progress --ignore-baseline --monochrome --memory-limit=14G --no-cache --threads=1 \
+              --report="../out/$side.json" --output-format=compact) > "out/$side.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT $NAME $side exit $rc"
+          done
+          php harness/snippets/taint-trace-17401.php out/master.json out/head.json $SITES | tee out/traces.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taint-trace-17875-${{ matrix.project }}
+          path: out
+          retention-days: 14
