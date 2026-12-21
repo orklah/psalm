@@ -1,0 +1,80 @@
+name: A/B recursive type aliases on drupal
+
+# vimeo/psalm#17762: does it slow down code without recursive aliases? Runs base, head and nowrap (the head before,
+# where UnionTypeComparator::isContainedBy() has no method in between) on drupal, twice in mirrored order, on several
+# machines, and compares the CPU time of the runs of each machine.
+
+on:
+  push:
+    paths:
+      - .github/workflows/recursive-types-ab.yml
+
+permissions:
+  contents: read
+
+env:
+  BASE_REF: 6aef2d18d0
+  NOWRAP_REF: fd70f320d2d72524fe8f5c9c20bd64a2ee3ff204
+  HEAD_REF: 8b74f5583cb4c8a75e2f7563b4debeb8c397781a
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        order:
+          - base head nowrap nowrap head base
+          - head nowrap base base nowrap head
+          - nowrap base head head base nowrap
+          - base nowrap head head nowrap base
+          - head base nowrap nowrap base head
+          - nowrap head base base head nowrap
+    steps:
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/orklah/psalm.git clone
+          git -C clone remote add up https://github.com/vimeo/psalm.git && git -C clone fetch -q up master
+          for side in base nowrap head; do
+            case $side in base) ref=$BASE_REF ;; nowrap) ref=$NOWRAP_REF ;; head) ref=$HEAD_REF ;; esac
+            git -C clone worktree add -q --detach "$PWD/psalm-$side" "$ref"
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          yq -o=json psalm-head/bin/perf/corpus.yml > corpus.json
+          repo="$(jq -r '.projects.drupal.repo' corpus.json)" ref="$(jq -r '.projects.drupal.ref' corpus.json)"
+          tag="$(jq -r '.projects.drupal.tag' corpus.json)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress -q)
+          php psalm-head/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins \
+            > project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        run: |
+          mkdir -p out
+          mapfile -t flags < php-flags.txt
+          i=0
+          for side in ${{ matrix.order }}; do
+            i=$((i + 1)); rc=0
+            (cd project && /usr/bin/time -f '%U %S %e %M' -o "../out/$i.time" \
+              php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
+              --no-cache --no-progress --ignore-baseline --threads=4 --output-format=console \
+              --report="../out/$i.report.json" --memory-limit=12G) > "out/$i.log" 2>&1 < /dev/null || rc=$?
+            echo "RESULT $side $i exit=$rc $(tail -n 1 "out/$i.time") issues=$(jq length "out/$i.report.json")"
+          done
