@@ -1,0 +1,128 @@
+name: Objects created per Psalm class
+
+# Runs vimeo/psalm master on perf corpus projects, single-threaded and without cache, with uprobes on PHP's
+# zend_objects_new() and zend_objects_clone_obj(): exact number of objects created (new, clone, unserialize) per class.
+
+on:
+  push:
+    paths:
+      - .github/workflows/object-counts.yml
+      - snippets/object-counts/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  count:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Check the probes on known objects
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bpftrace > /dev/null
+          bpftrace --version
+          php="$(readlink -f "$(command -v php)")"
+          sed "s#PHP_BINARY#$php#" harness/snippets/object-counts/count.bt > count.bt
+          cat > traced.sh <<'SH'
+          # traced.sh <output> <command...>: runs the command while the probes count
+          out="$1"; shift
+          sudo env BPFTRACE_MAX_STRLEN=128 BPFTRACE_STRLEN=128 BPFTRACE_MAX_MAP_KEYS=8192 bpftrace count.bt > "$out" 2> "$out.err" &
+          for _ in $(seq 60); do grep -q Attaching "$out" "$out.err" && break; sleep 1; done
+          sleep 5
+          rc=0
+          "$@" || rc=$?
+          sudo pkill -INT -x bpftrace
+          wait
+          cat "$out.err"
+          exit "$rc"
+          SH
+          bash traced.sh known.txt php harness/snippets/object-counts/known.php
+          grep CountKnown known.txt
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+            && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Count
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cat > run.sh <<'SH'
+          mapfile -t flags < php-flags.txt
+          php harness/snippets/object-counts/known.php
+          cd project
+          php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+            --ignore-baseline --threads=1 --output-format=compact --report=../out/report.json --memory-limit=12G \
+            > ../out/psalm.log 2> ../out/psalm.stderr < /dev/null
+          SH
+          rc=0
+          bash traced.sh out/counts.txt bash run.sh || rc=$?
+          echo "exit code $rc"
+          tail -n 5 out/psalm.stderr
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log; exit 1; }
+          echo "$(jq length out/report.json) issues"
+          rm -f out/report.json
+          git -C psalm rev-parse HEAD | tee out/sha.txt
+          php -d memory_limit=-1 harness/snippets/object-counts/summary.php out/counts.txt psalm out/counts.json | tee out/summary.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: object-counts-${{ matrix.project }}
+          path: out
+          retention-days: 30

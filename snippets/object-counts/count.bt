@@ -1,0 +1,10 @@
+// arg0 of zend_objects_new() is the zend_class_entry (name at +8), arg0 of zend_objects_clone_obj() the zend_object
+// (class entry at +16). A zend_string holds its characters at +24.
+uprobe:PHP_BINARY:zend_objects_new
+{
+    @new[str(*(uint64*)(arg0 + 8) + 24)] = count();
+}
+uprobe:PHP_BINARY:zend_objects_clone_obj
+{
+    @clone[str(*(uint64*)(*(uint64*)(arg0 + 16) + 8) + 24)] = count();
+}
