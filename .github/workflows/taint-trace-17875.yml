@@ -80,15 +80,22 @@ jobs:
           mkdir -p out
           for x in master:dc18c4718fea165c465c6569e101863312da47b3 head:811ae6ac57debcb7ec6b581f5ab39807e53944d3; do
             cp -R psalm psalm-${x%%:*}; git -C psalm-${x%%:*} -c advice.detachedHead=false checkout -q ${x#*:}
+            php harness/snippets/taint-edges-17875.php psalm-${x%%:*}
           done
           for side in master head; do
             rc=0
-            (cd project && php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --taint-analysis \
+            (cd project && EDGES="$PWD/../$side.edges" php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml --taint-analysis \
               --no-progress --ignore-baseline --monochrome --memory-limit=14G --no-cache --threads=1 \
               --report="../out/$side.json" --output-format=compact) > "out/$side.log" 2>&1 < /dev/null || rc=$?
             echo "RESULT $NAME $side exit $rc"
           done
-          php harness/snippets/taint-trace-17401.php out/master.json out/head.json $SITES | tee out/traces.txt
+          php harness/snippets/taint-trace-17401.php out/master.json out/head.json $SITES > out/traces.txt
+          wc -l master.edges head.edges
+          cmp master.edges head.edges && echo 'SAME ORDER' || true
+          for side in master head; do LC_ALL=C sort $side.edges > $side.sorted; done
+          LC_ALL=C comm -3 master.sorted head.sorted > out/edges.diff
+          wc -l out/edges.diff
+          grep -E 'ID3/|getid3' out/edges.diff | cut -c1-600 > out/edges-id3.diff || true
 
       - name: Upload
         if: always()
