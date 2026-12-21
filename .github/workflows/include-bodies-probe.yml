@@ -22,7 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [laravel, symfony, drupal, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+        project: [wordpress]
+        run: ['1 a', '1 b', '1 c', '4 a', '4 b', '8 a', probe]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,24 +73,25 @@ jobs:
         run: |
           mkdir -p out
           mapfile -t flags < php-flags.txt
-          rc=0
-          (cd project && INC_OUT="$GITHUB_WORKSPACE/out/bodies.jsonl" /usr/bin/time -v -o ../out/time.txt \
-            php -d memory_limit=-1 "${flags[@]}" \
-            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
-            --output-format=compact --report=../out/report.json --memory-limit=12G) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
-          echo "exit code $rc"
-          tail -n 20 out/psalm.stderr
-          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log; exit 1; }
-          git -C psalm rev-parse HEAD > out/sha.txt
-          grep -E 'Maximum resident|User time' out/time.txt
-          gzip out/report.json
-          gzip out/bodies.jsonl
-          ls -la out
+          r='${{ matrix.run }}'
+          if [ "$r" = probe ]; then modes=(probe); threads=1; else threads="${r% *}"; modes=(off skip skip off); fi
+          i=0
+          for mode in "${modes[@]}"; do
+            i=$((i+1)); rc=0
+            (cd project && INC_MODE="$mode" INC_OUT="$GITHUB_WORKSPACE/out/bodies-$i.jsonl" /usr/bin/time -v -o "../out/time-$i.txt" \
+              php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$threads" \
+              --output-format=compact --report="../out/report-$i.json" --memory-limit=12G) > "out/psalm-$i.log" 2> out/psalm.stderr < /dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm-$i.log out/psalm.stderr; exit 1; }
+            echo "$threads $mode $rc $(sha256sum < out/report-$i.json | cut -c1-16) $(sort out/psalm-$i.log | sha256sum | cut -c1-16) $(grep -E 'User time|Elapsed|Maximum' out/time-$i.txt | sed 's/.*: //' | paste -sd' ') hits=$(grep -c '"hit":true' out/bodies-$i.jsonl || true)" | tee -a out/summary.txt
+          done
+          rm -f out/psalm-*.log
+          gzip out/report-*.json
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: include-bodies-${{ matrix.project }}
+          name: include-bodies2-${{ matrix.run }}
           path: out
           retention-days: 30
