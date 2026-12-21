@@ -1047,6 +1047,11 @@ final class ConstFetchAnalyzer
             $const_names[] = $short_const_name;
         }
 
+        foreach ($const_names as $probe_name) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('k', $probe_name, $statements_analyzer->codebase, $statements_analyzer->getRootFilePath());
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('c', $probe_name, $statements_analyzer->codebase, $statements_analyzer->getRootFilePath());
+        }
+
         if ($context && $context->hasVariable($fq_const_name)) {
             return $context->vars_in_scope[$fq_const_name];
         }
@@ -1116,6 +1121,10 @@ final class ConstFetchAnalyzer
 
         if ($is_unqualified && $short_const_name !== $fq_const_name) {
             $const_names[] = $short_const_name;
+        }
+
+        foreach ($const_names as $probe_name) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('c', $probe_name, $codebase, $statements_analyzer->getRootFilePath());
         }
 
         foreach ([$statements_analyzer->getRootFilePath(), $statements_analyzer->getFilePath()] as $file_path) {

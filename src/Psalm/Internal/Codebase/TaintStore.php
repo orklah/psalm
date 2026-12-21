@@ -843,6 +843,8 @@ final class TaintStore
     {
         $codebase = $statements_analyzer->codebase;
 
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('f', $function_id, $codebase, $statements_analyzer->getRootFilePath());
+
         return isset($codebase->file_storage_provider->get($statements_analyzer->getRootFilePath())
                 ->declaring_function_ids[$function_id])
             || $codebase->functions->hasStubbedFunction($function_id);

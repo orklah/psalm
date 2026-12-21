@@ -118,6 +118,11 @@ final class Functions
 
         $file_storage = null;
 
+        $probe_root = $statements_analyzer?->getRootFilePath() ?? $root_file_path;
+        if ($probe_root !== null) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('f', $function_id, \Psalm\Internal\Analyzer\ProjectAnalyzer::getInstance()->getCodebase(), $probe_root);
+        }
+
         if ($statements_analyzer) {
             $root_file_path = $statements_analyzer->getRootFilePath();
             $checked_file_path = $statements_analyzer->getFilePath();
@@ -362,6 +367,7 @@ final class Functions
         }
 
         $file_storage = $this->file_storage_provider->get($statements_analyzer->getRootFilePath());
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('f', $function_id, $statements_analyzer->codebase, $statements_analyzer->getRootFilePath());
 
         if (isset($file_storage->declaring_function_ids[$function_id])) {
             return true;
@@ -563,6 +569,7 @@ final class Functions
      */
     public static function isVariadic(Codebase $codebase, string $function_id, string $file_path): bool
     {
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::note('f', $function_id, $codebase, $file_path);
         $file_storage = $codebase->file_storage_provider->get($file_path);
 
         if (!isset($file_storage->declaring_function_ids[$function_id])) {

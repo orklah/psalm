@@ -271,7 +271,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
 
         // an anonymous class using a trait whose method creates it again is analysed while it already is
         if (!$this->class instanceof PhpParser\Node\Stmt\Class_ || $this->class->name !== null) {
-            $this->analyzeClass($class_context, $global_context);
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::start($this->getRootFilePath(), $global_context, $class_context);
+            try {
+                $this->analyzeClass($class_context, $global_context);
+            } finally {
+                \Psalm\Internal\Analyzer\IncludeBodiesProbe::stop($this->fq_class_name, $this->getFilePath(), $this->getCodebase());
+            }
 
             return;
         }

@@ -68,6 +68,7 @@ final class IncludeAnalyzer
     ): bool {
         $codebase = $statements_analyzer->codebase;
         $config = $codebase->config;
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::poison('include');
 
         if (!$config->allow_includes) {
             throw new FileIncludeException(

@@ -1671,6 +1671,10 @@ final class IssueBuffer
         }
 
         self::$emitted[$sham] = true;
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::$issues++;
+        if (count(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_issues) < 40) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_issues[] = $message;
+        }
 
         return false;
     }

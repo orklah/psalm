@@ -768,6 +768,9 @@ final class TaintFlowGraph extends DataFlowGraph
     #[Override]
     public function addNode(DataFlowNode $node): void
     {
+        if (!isset($this->nodes[$node->id])) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::$nodes++;
+        }
         $this->nodes[$node->id] = $this->table->encode($node);
 
         if ($node->unspecialized_id !== null) {

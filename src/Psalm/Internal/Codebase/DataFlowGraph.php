@@ -179,6 +179,7 @@ abstract class DataFlowGraph
             $length = abs($to_line - $from_line);
         }
 
+        $probe_old = $this->forward_edges[$from_id][$to_id] ?? null;
         $this->forward_edges[$from_id][$to_id] = $this->getPath(
             $path_type,
             $length,
@@ -186,6 +187,12 @@ abstract class DataFlowGraph
             $removed_taints | TaintShadows::of($removed_taints) | $position_removed_taints,
             $restored_taints,
         );
+        if ($this instanceof TaintFlowGraph && $probe_old !== $this->forward_edges[$from_id][$to_id]) {
+            \Psalm\Internal\Analyzer\IncludeBodiesProbe::$edges++;
+            if (count(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_edges) < 10) {
+                \Psalm\Internal\Analyzer\IncludeBodiesProbe::$new_edges[] = ($probe_old === null ? 'NEW ' : 'CHANGED ' . $probe_old->type . ' ') . $from_id . ' -> ' . $to_id . ' : ' . $path_type;
+            }
+        }
     }
 
     /**

@@ -69,6 +69,8 @@ final class GlobalAnalyzer
         Context $context,
         ?Context $global_context,
     ): void {
+        \Psalm\Internal\Analyzer\IncludeBodiesProbe::poison('global');
+
         // a file documenting its `$this` (`@var Foo $this`) is a template included from a method
         if (!$context->collect_initializations && !$global_context && !isset($context->vars_in_scope['$this'])) {
             IssueBuffer::maybeAdd(
