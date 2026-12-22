@@ -22,7 +22,6 @@ jobs:
           - { name: base, repo: vimeo/psalm, ref: master }
           - { name: v7.7, repo: vimeo/psalm, ref: 7.7.0 }
           - { name: shape-writes, repo: orklah/psalm, ref: repeated-shape-comparisons }
-          - { name: negate-bound, repo: orklah/psalm, ref: negate-formula-bound-first }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
