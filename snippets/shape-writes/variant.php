@@ -140,3 +140,10 @@ if (str_ends_with($variant, 'obj-nodes')) {
                     === [\'parent_nodes\' => []] + $other->getNonDefaultProperties()
 ');
 }
+if (str_ends_with($variant, 'kinds')) {
+    $type = "$root/src/Psalm/Type.php";
+    rep($type, "namespace Psalm;\n", "namespace Psalm;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/kinds.php', true) . ";\n");
+    rep($type, "        Perf\\Collector::work('type.union_combinations');\n", "        Perf\\Collector::work('type.union_combinations');\n        \\KindsCombined::\$calls++;\n");
+    rep($type, "        } else {\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1", "        } else {\n            \$kind = \\KindsCombined::kind(\$type_1, \$type_2);\n            \$calls = \\KindsCombined::\$calls;\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1");
+    rep($type, "        if (!\$type_1->initialized || !\$type_2->initialized) {\n            \$combined_type->initialized = false;", "        if (isset(\$kind)) {\n            \\KindsCombined::add(\$kind, \$type_1, \$combined_type, \\KindsCombined::\$calls - \$calls);\n        }\n\n        if (!\$type_1->initialized || !\$type_2->initialized) {\n            \$combined_type->initialized = false;");
+}
