@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: overlay-class
+  group: overlay-watchdog
   cancel-in-progress: true
 
 jobs:
@@ -49,15 +49,24 @@ jobs:
         shell: bash
         working-directory: psalm
         run: |
-          export OVS="$(cd .. && pwd -W)/stdin.txt"
-          export OVT="$(cd .. && pwd -W)/trace.txt"
           set +e +o pipefail
-          end=$((SECONDS + 1380))
+          root=$(cd .. && pwd -W)
+          export OVS="$root/stdin.txt" OVT="$root/trace.txt"
+          v=$(php -r 'echo PHP_VERSION;')
+          for t in vs18 vs17; do
+            curl -sSfL -o ../debug.zip "https://windows.php.net/downloads/releases/php-debug-pack-$v-nts-Win32-$t-x64.zip" && 7z x -y -o"C:/tools/php-debug" ../debug.zip > /dev/null && ls C:/tools/php-debug | head && break
+          done
+          powershell -NoProfile -ExecutionPolicy Bypass -File ../tools/snippets/overlay-hang/watchdog.ps1 -Round "$root/round" -Trace "$OVT" > ../watchdog.txt 2>&1 &
+          watchdog=$!
+          end=$((SECONDS + 1080))
           round=0
           while [ $SECONDS -lt $end ]; do
-            round=$((round + 1))
-            timeout $((end - SECONDS + 200)) php vendor/bin/paratest --functional --max-batch-size=1 --processes=4 --no-progress tests/EndToEnd/OverlayEndToEndTest.php > ../out$round.txt 2>&1
+            round=$((round + 1)); echo $round > ../round
+            timeout 460 php vendor/bin/paratest --functional --max-batch-size=1 --processes=4 --no-progress tests/EndToEnd/OverlayEndToEndTest.php > ../out$round.txt 2>&1
+            code=$?; [ $code = 124 ] && { echo "round $round hung"; break; }
             grep -E -A4 "^[0-9]+\) Psalm" ../out$round.txt | cut -c1-300 | head -40
           done
           echo "rounds $round, launches $(grep -c "before request" ../trace.txt)"
+          kill $watchdog
+          echo "--- watchdog"; cut -c1-500 ../watchdog.txt | head -2500
           echo "--- timeouts"; cat ../stdin.txt 2>/dev/null || echo none
