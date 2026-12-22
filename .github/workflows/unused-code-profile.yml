@@ -1,0 +1,110 @@
+name: Profile the unused code step
+
+# Time, memory and CPU profile of each part of ClassLikes::consolidateAnalyzedData() with findUnusedCode, on synthetic
+# class hierarchies (snippets/unused-code/gen.php) and on perf corpus projects.
+
+on:
+  push:
+    paths:
+      - .github/workflows/unused-code-profile.yml
+      - snippets/unused-code/**
+
+permissions:
+  contents: read
+
+env:
+  BASE_REPO: vimeo/psalm
+  BASE_REF: 1d33c2d109
+  HEAD_REPO: vimeo/psalm
+  HEAD_REF: 1d33c2d109
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [hierarchy, hierarchy-dynamic, drupal, symfony]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          for side in base head; do
+            [ $side = base ] && { repo=$BASE_REPO; ref=$BASE_REF; } || { repo=$HEAD_REPO; ref=$HEAD_REF; }
+            git clone -q --filter=blob:none "https://github.com/$repo" psalm-$side
+            git -C psalm-$side -c advice.detachedHead=false checkout -q "$ref"
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress -q
+            php harness/snippets/unused-code/instrument.php psalm-$side
+          done
+          p='${{ matrix.project }}'
+          case "$p" in
+            hierarchy) php harness/snippets/unused-code/gen.php project 3000 400 10 0; cp project/psalm.xml project/psalm-perf.xml ;;
+            hierarchy-dynamic) php harness/snippets/unused-code/gen.php project 3000 400 10 3; cp project/psalm.xml project/psalm-perf.xml ;;
+            *)
+              yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+              repo="$(jq -r ".projects[\"$p\"].repo" corpus.json)" ref="$(jq -r ".projects[\"$p\"].ref" corpus.json)"
+              tag="$(jq -r ".projects[\"$p\"].tag" corpus.json)"
+              mkdir project && git -C project init -q && git -C project remote add origin "$repo"
+              git -C project fetch -q --depth 1 origin "$ref" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+              (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress -q)
+              php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+              sed -i 's/findUnusedCode="false"/findUnusedCode="true"/; s/runTaintAnalysis="true"/runTaintAnalysis="false"/' project/psalm-perf.xml ;;
+          esac
+          grep -n 'findUnusedCode' project/psalm-perf.xml
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          run() {
+            local side=$1 name=$2 rc=0
+            (cd project && UNUSED_CODE_LOG="$GITHUB_WORKSPACE/out/$name.marks" /usr/bin/time -f '%U s cpu, %M KB' \
+              php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 \
+              -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/unused-code/prepend.php" "../psalm-$side/psalm" \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=$(nproc) --memory-limit=14G \
+              --output-format=compact --report="../out/$name.report.json" \
+              --debug-performance="../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
+            echo "$name: exit $rc $(tail -n 1 "out/$name.log")"
+            cat "out/$name.marks"
+          }
+          GRAPH_HASH=1 run base base-1
+          GRAPH_HASH=1 run head head-1
+          run head head-2
+          run base base-2
+          EXCIMER_OUT="$PWD/out/base.collapsed" run base base-excimer
+          EXCIMER_OUT="$PWD/out/head.collapsed" run head head-excimer
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## ${{ matrix.project }}'
+            echo '```'
+            for name in base-1 head-1 head-2 base-2; do echo "== $name"; cat "out/$name.marks"; done
+            norm() { jq -S 'map(del(.snippet, .selected_text)) | sort_by(.file_path, .line_from, .column_from, .type, .message)' "$1"; }
+            cmp <(norm out/base-1.report.json) <(norm out/head-1.report.json) && echo 'same issues'
+            jq -r 'group_by(.type) | map("\(.[0].type) \(length)") | join(", ")' out/base-1.report.json
+            for side in base head; do echo "#### $side"; php harness/snippets/top.php "out/$side.collapsed" | sed 's/Psalm.Internal.//g'; done
+            echo '```'
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unused-code-${{ matrix.project }}
+          path: out
+          retention-days: 14
