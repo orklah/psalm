@@ -3,24 +3,32 @@
 // patch.php <Type.php>: logs each time the containment block of Type::intersectUnions() answers yes, and counts the rest
 
 $code = file_get_contents($argv[1]);
-$needle = "                if (\$type_1_in_2) {\n";
+$replacements = [
+    "the narrowest type\n            if (!\$intersection_performed) {\n"
+        => "the narrowest type\n            \$containment_reached = !\$intersection_performed;\n            if (!\$intersection_performed) {\n",
+    "        if (\$combined_type === null) {\n            return null;\n" => <<<'PHP'
+        if ($containment_reached ?? false) {
+            \Psalm\ContainmentBlockLog::add(
+                $combined_type?->getId() === $type_1->getId(),
+                $combined_type?->getId() === $type_2->getId(),
+                $type_1,
+                $type_2,
+                $allow_interface_equality,
+                $allow_float_int_equality,
+            );
+        }
 
-if (substr_count($code, $needle) !== 1) {
-    fwrite(STDERR, "anchor not found once\n");
-    exit(1);
+PHP . "        if (\$combined_type === null) {\n            return null;\n",
+];
+
+foreach ($replacements as $search => $replacement) {
+    if (substr_count($code, $search) !== 1) {
+        fwrite(STDERR, "anchor not found once\n");
+        exit(1);
+    }
+
+    $code = str_replace($search, $replacement, $code);
 }
-
-$code = str_replace($needle, <<<'PHP'
-                \Psalm\ContainmentBlockLog::add(
-                    $type_1_in_2,
-                    $type_2_in_1,
-                    $type_1,
-                    $type_2,
-                    $allow_interface_equality,
-                    $allow_float_int_equality,
-                );
-
-PHP . $needle, $code);
 
 $code .= <<<'PHP'
 
