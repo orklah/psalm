@@ -19,6 +19,7 @@ defaults:
 env:
   BASE: 51ca61637257aed5944218e51a7650b67f2a1a7b
   HEAD: e9c9ee545ac4bac1383825a093d9fac6c5cfc996
+  SIMPLE: c4f1f5ca073b591a885eaa29c01bd132231820a1
 
 jobs:
   run:
@@ -45,19 +46,20 @@ jobs:
           NAME: ${{ matrix.project }}
         run: |
           mkdir out
-          for side in 7.44.0 7.47.0 base head; do
+          for side in base head simple; do
             case $side in
               base) ref=$BASE ;;
               head) ref=$HEAD ;;
+              simple) ref=$SIMPLE ;;
               *) ref=refs/tags/$side ;;
             esac
-            repo=vimeo; [ "$side" = head ] && repo=orklah
+            repo=vimeo; [ "$side" != base ] && repo=orklah
             git init -q "$side" && git -C "$side" fetch -q --depth 1 "https://github.com/$repo/psalm" "$ref"
             git -C "$side" -c advice.detachedHead=false checkout -q FETCH_HEAD
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="$side" --no-dev --no-scripts --no-interaction --no-progress -q &
           done
           wait
-          for side in base head; do php tools/snippets/called-methods/instrument.php "$side/src/Psalm/Internal/Codebase/Populator.php"; done
+          for side in base head simple; do php tools/snippets/called-methods/instrument.php "$side/src/Psalm/Internal/Codebase/Populator.php"; done
           case $NAME in
             chains-*) php tools/snippets/called-methods/generate.php project 3000 "${NAME#chains-}"; exit ;;
           esac
@@ -82,11 +84,10 @@ jobs:
             jq -r --arg n "$1 round=$2" '"RESULT \($n) populate.methods=\([.steps[] | select(.name == "populate.methods")] | map(.cpu_us) | add / 1000 | round) ms cpu, populate.classlikes=\([.steps[] | select(.name == "populate.classlikes")] | map(.cpu_us) | add / 1000 | round) ms, peak in populate.methods=\([.steps[] | select(.name == "populate.methods") | .php_peak_bytes // 0] | max / 1048576 | round) MB, total peak=\(.totals.php_peak_bytes / 1048576 | round) MB"' \
               "out/$1-$2.json" || tail -n 20 "out/$1-$2.log"
           }
-          for side in 7.44.0 7.47.0; do one "$side" 1; done
-          one base 1; one head 1; one head 2; one base 2
+          for r in 1 2; do one base $r; one head $r; one simple $r; done; one simple 3; one head 3; one base 3
           MUTATIONS_DUMP=$PWD/out/base.txt one base dump
-          MUTATIONS_DUMP=$PWD/out/head.txt one head dump
+          MUTATIONS_DUMP=$PWD/out/head.txt one simple dump
           wc -l out/base.txt out/head.txt
           grep -c '::\$' out/base.txt || true
           if cmp out/base.txt out/head.txt; then echo "SAME WRITES"; else diff out/base.txt out/head.txt | head -n 20; fi
-          if cmp <(sort out/base-1.log) <(sort out/head-1.log); then echo "SAME ISSUES"; else echo "logs differ"; diff <(sort out/base-1.log) <(sort out/head-1.log) | cut -c1-200 | head -n 10; fi
+          if cmp <(sort out/base-1.log) <(sort out/simple-1.log); then echo "SAME ISSUES"; else echo "logs differ"; diff <(sort out/base-1.log) <(sort out/simple-1.log) | cut -c1-200 | head -n 10; fi
