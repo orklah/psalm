@@ -21,6 +21,7 @@ jobs:
         include:
           - { name: base, repo: vimeo/psalm, ref: master }
           - { name: algebra, repo: orklah/psalm, ref: opposed-clauses-lookup }
+          - { name: shape-writes, repo: orklah/psalm, ref: repeated-shape-comparisons }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
