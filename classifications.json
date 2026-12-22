@@ -19293,14 +19293,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
-            "verdict": "better",
-            "note": "Messages now name real types since ControllerAttributeEvent promoted properties are kept (7fdf3c7625).",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/Symfony/Component/Security/Http/EventListener/IsGrantedAttributeListener.php",
             "verdict": "better",
@@ -21518,15 +21510,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArrayOffset",
-            "file": "src/Symfony/Bundle/SecurityBundle/DependencyInjection/SecurityExtension.php",
-            "message": "Cannot access value on variable (expression) using mixed offset",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArrayAccess",
             "file": "src/Symfony/Bundle/SecurityBundle/DependencyInjection/SecurityExtension.php",
             "message": "Cannot access array value on mixed variable (expression)",
@@ -22220,15 +22203,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/HttpFoundation/ResponseHeaderBag.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/HttpFoundation/ResponseHeaderBag.php",
             "message": "Argument 1 of strlen expects string, but parent type array-key provided",
@@ -22544,15 +22518,6 @@
         },
         {
             "side": "changed",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Messenger/Transport/InMemory/InMemoryTransport.php",
-            "message": "Cannot access value on variable (expression) using a int|string offset, expecting int",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "PossiblyNullArrayAccess",
             "file": "src/Symfony/Component/Mime/Part/TextPart.php",
             "message": "Cannot access array value on possibly null variable (expression) of type array{file: string, line: int, message: string, type: int}|null",
@@ -22635,15 +22600,6 @@
         {
             "side": "changed",
             "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/ObjectMapper/Metadata/ReflectionObjectMapperMetadataFactory.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayAccess",
             "file": "src/Symfony/Component/OptionsResolver/Debug/OptionsResolverIntrospector.php",
             "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
@@ -22675,15 +22631,6 @@
             "message": "Argument 1 of fclose cannot be closed-resource|mixed, expecting resource",
             "verdict": "neutral",
             "note": "Union printed with one more member next to mixed; same issue.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/PropertyAccess/PropertyAccessor.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
             "project": "symfony"
         },
         {
@@ -22986,15 +22933,6 @@
         {
             "side": "changed",
             "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/String/AbstractUnicodeString.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayAccess",
             "file": "src/Symfony/Component/Translation/Bridge/Crowdin/CrowdinProvider.php",
             "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
@@ -23048,15 +22986,6 @@
         },
         {
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Translation/HtmlTranslator.php",
-            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "TypeDoesNotContainType",
             "file": "src/Symfony/Component/Translation/Loader/FileLoader.php",
             "message": "Type array<array-key, mixed> for $messages is always array<array-key, mixed>, so its negation can never be true",
@@ -23071,15 +23000,6 @@
             "message": "Argument 3 of Symfony\\Component\\Translation\\Loader\\IcuResFileLoader::flatten cannot be mixed|non-falsy-string, expecting null|string",
             "verdict": "neutral",
             "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/Translation/MessageCatalogue.php",
-            "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
             "project": "symfony"
         },
         {
@@ -23258,15 +23178,6 @@
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/Symfony/Component/VarDumper/Caster/OpenSSLCaster.php",
             "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayOffset",
-            "file": "src/Symfony/Component/VarDumper/Cloner/Stub.php",
-            "message": "Cannot access value on variable (expression) using mixed offset",
             "verdict": "better",
             "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
             "project": "symfony"
@@ -43447,22 +43358,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyNullFunctionCall",
-            "file": "src/Symfony/Component/Form/Extension/Core/Type/TimeType.php",
-            "verdict": "true-positive",
-            "note": "$lazyEmptyData is a nullable closure captured from the outer scope."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyNullFunctionCall",
-            "file": "src/Symfony/Component/Form/Extension/Core/Type/DateTimeType.php",
-            "verdict": "true-positive",
-            "note": "$lazyEmptyData is a nullable closure captured from the outer scope."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "CallableByReferenceMismatch",
             "file": "src/Symfony/Component/HttpClient/CachingHttpClient.php",
             "verdict": "expected",
@@ -43515,14 +43410,6 @@
             "file": "src/Symfony/Component/HttpClient/NativeHttpClient.php",
             "verdict": "true-positive",
             "note": "Untyped $options (fake shape gone) and $responses iterable of ResponseInterface vs NativeResponse."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "ImplicitToStringCast",
-            "file": "src/Symfony/Component/HttpFoundation/InputBag.php",
-            "verdict": "unsure",
-            "note": "InputBag::get() template TDefault|TInput with Stringable handling; template printing changed, not investigated."
         },
         {
             "project": "symfony",
@@ -46016,14 +45903,6 @@
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Tui/Style/TailwindStylesheet.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "ImplicitToStringCast",
-            "file": "src/Symfony/Component/TypeInfo/Type/IntersectionType.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -59571,15 +59450,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyNullArrayOffset",
-            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
-            "message": "Cannot access value on variable $v using possibly null offset array<array-key, mixed>|bool|int|null|string",
-            "verdict": "expected",
-            "note": "PDO stub loaded since ff1411aad2 (7.25.0): PDO::getAttribute() returns bool|int|string|array|null; here the attribute is dynamic (\\constant('PDO::ATTR_'.$k)) so Psalm cannot narrow it. 6.x had mixed (MixedArrayOffset on the same code, snippet vd8-s16). Harmless at runtime (isset() + int attributes), but the wide type is accurate for an unknown attribute."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/AssetMapper/ImportMap/ImportMapUpdateChecker.php",
             "message": "Argument 1 of DateTimeImmutable::__construct cannot be mixed, expecting string",
@@ -59621,15 +59491,6 @@
             "message": "Instance property DOMNameSpaceNode::$textContent is not defined",
             "verdict": "true-positive",
             "note": "Same as the Drupal family (slice s04): ff1411aad2 loads the dom stub, so foreach over DOMXPath::query() gives DOMNode|DOMNameSpaceNode instead of mixed (6.21.4/7.24.0: MixedPropertyFetch), and DOMNameSpaceNode has no textContent. Code reads it without an instanceof check. Snippet vd8-s17."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "DocblockTypeContradiction",
-            "file": "src/Symfony/Component/HtmlSanitizer/Visitor/DomVisitor.php",
-            "message": "Cannot resolve types for $domNode->childNodes with docblock-defined type DOMNodeList<DOMNode>|Dom\\NodeList<Dom\\Node> and !isset assertion",
-            "verdict": "true-positive",
-            "note": "`$domNode->childNodes ?? []`: childNodes is always set on DOMNode/Dom\\Node. Replaces stale entry 6019 (TypeDoesNotContainType): the DOM stub, now loaded (ff1411aad2, 7.25.0), types childNodes with `@var DOMNodeList<DOMNode>` / `@var NodeList<Node>`, so the contradiction is reported as docblock-defined."
         },
         {
             "project": "symfony",
@@ -59766,15 +59627,6 @@
             "message_pattern": "/^Cannot get property on possibly null variable \\$ffi->cast\\(/",
             "verdict": "expected",
             "note": "ffi stub now loaded (4580f5d900/ff1411aad2 (7.25.0) load extension stubs for code that uses them although Symfony does not require the extension): FFI::cast() returns ?FFI\\CData, as in php-src's ffi.stub.php, so ->cdata on its result is a possibly null fetch. 6.x/7.24 did not know FFI."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
-            "message": "Cannot access array value on non-array variable (expression) of type Symfony\\Component\\VarDumper\\Caster\\ConstStub",
-            "verdict": "expected",
-            "note": "pdo stub now loaded (4580f5d900/ff1411aad2 (7.25.0) load extension stubs for code that uses them although Symfony does not require the extension): $attr values are now ConstStub|array|bool|int|null|string instead of mixed, and Psalm does not track per key that STATEMENT_CLASS has no value map (so never becomes a ConstStub). Imprecision that mixed used to hide, not a 7.x regression."
         },
         {
             "project": "symfony",
@@ -61142,15 +60994,6 @@
             "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\ContainerBuilder::has expects string, but Symfony\\Component\\DependencyInjection\\Reference provided with a __toString method",
             "verdict": "true-positive",
             "note": "85eab60ac8 (7.29.0): `($arguments[0] ?? null) instanceof Reference` now narrows $arguments[0] to Reference (6.x: MixedArgument), and has(string $id) really receives a Reference cast through __toString()."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidOperand",
-            "file": "src/Symfony/Component/Console/Helper/Helper.php",
-            "message": "Cannot concatenate with a float|int",
-            "verdict": "expected",
-            "note": "`static $timeFormats = [...]` is no longer mixed: a static variable the function never writes gets its initializer type (7d5dd0b385, #10770), so $unitCount = int / int is float|int and strictBinaryOperands (default true) reports the float concat. 6.x had Mixed* there. Snippet vd9-t06 reproduces."
         },
         {
             "project": "symfony",
@@ -62541,14 +62384,6 @@
             "message_pattern": "/^Cannot fetch property on mixed var \\$\\w+\\[\\([^\\]]*[-+*][^\\]]*\\)\\]/",
             "verdict": "better",
             "note": "Array fetches keyed by an arithmetic expression now have a variable id (6fcc0f1b9e / 7111dd3b70, PR #16251), so the message names `$tokens[($i+1)]` where 6.x/7.31.0 printed an empty name; same issue."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "message_pattern": "/^Cannot access array value on non-array variable \\$\\w+\\[\\([^\\]]*[-+*][^\\]]*\\)\\] of type /",
-            "verdict": "better",
-            "note": "Array fetches keyed by an arithmetic expression now have a variable id (6fcc0f1b9e / 7111dd3b70, PR #16251): `$fixedCode[($i-1)]` instead of `$fixedCode[mixed]`; same issue."
         },
         {
             "project": "symfony",
@@ -66003,60 +65838,6 @@
         },
         {
             "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[0] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[1] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[2] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[3] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[4] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
-            "message": "Cannot access array value on non-array variable $bytes[5] of type false",
-            "verdict": "true-positive",
-            "note": "The value is string|false or similar: the offset is valid on the string part only, so the issue is now Possibly* instead of InvalidArrayAccess/InvalidArrayAssignment or a mixed value (7.38.0, #16921)."
-        },
-        {
-            "project": "symfony",
             "side": "gone",
             "type": "InvalidArrayAccess",
             "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php",
@@ -68999,24 +68780,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyNullReference",
-            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
-            "message": "Cannot call method offsetSet on possibly null value",
-            "verdict": "true-positive",
-            "note": "$definitionVariables is declared ?SplObjectStorage and nothing excludes null in this branch: writing an item calls offsetSet()."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-            "message": "Cannot access value on variable $_SERVER using a string offset, expecting non-empty-string",
-            "verdict": "expected",
-            "note": "$_SERVER is typed with non-empty-string keys; a plain string is possibly invalid. Was InvalidArrayOffset until 7.38.0."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidMethodCall",
             "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
             "message": "Cannot call method on possible class-string variable $this->classLoader[0]",
@@ -69065,15 +68828,6 @@
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/Symfony/Component/Finder/Glob.php",
             "message": "Cannot access value on variable $glob using a float|int offset, expecting int",
-            "verdict": "expected",
-            "note": "The offset is computed and typed float|int; only a part of it is invalid, so InvalidArrayOffset became Possibly* (7.39.0)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Form/Extension/Core/Type/FileType.php",
-            "message": "Cannot access value on variable Symfony\\Component\\Form\\Extension\\Core\\Type\\FileType::SUFFIXES using a float|int offset, expecting 1|1024|1048576",
             "verdict": "expected",
             "note": "The offset is computed and typed float|int; only a part of it is invalid, so InvalidArrayOffset became Possibly* (7.39.0)."
         },
@@ -69152,15 +68906,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/String/Inflector/EnglishInflector.php",
-            "message": "Cannot access value on variable $suffix using a int<0, max> offset, expecting -2|-1|0|1",
-            "verdict": "expected",
-            "note": "$suffix is one of several literal strings; the offset is in range for a part of its type only, so it is now possibly invalid (7.39.0, #17182)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidOperand",
             "file": "src/Symfony/Component/Translation/Loader/PoFileLoader.php",
             "message": "Cannot perform a numeric operation with a non-numeric type string",
@@ -69202,15 +68947,6 @@
             "message": "Cannot perform a numeric operation with a non-numeric type string",
             "verdict": "true-positive",
             "note": "An array-key may be a string, refused in an arithmetic operation; only a part of the type is invalid, so InvalidOperand became PossiblyInvalidOperand (7.39.0, #16804)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Validator/Constraints/FileValidator.php",
-            "message": "Cannot access value on variable Symfony\\Component\\Validator\\Constraints\\FileValidator::SUFFICES using a float|int offset, expecting 1|1000|1024|1000000|1048576",
-            "verdict": "expected",
-            "note": "The offset is computed and typed float|int; only a part of it is invalid, so InvalidArrayOffset became Possibly* (7.39.0)."
         },
         {
             "project": "symfony",
@@ -71654,51 +71390,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access value on variable $types['date_point'] using offset value of 'date_point', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access value on variable $types['day_point'] using offset value of 'day_point', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access value on variable $types['time_point'] using offset value of 'time_point', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
-            "message": "Cannot access value on variable $typeDefinition['uuid'] using offset value of 'uuid', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
-            "message": "Cannot access value on variable $typeDefinition['ulid'] using offset value of 'ulid', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/Symfony/Bridge/PhpUnit/bin/simple-phpunit.php",
             "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
@@ -71720,15 +71411,6 @@
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
             "message": "Cannot access array value on non-array variable $pack of type int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
-            "message": "Cannot access array value on non-array variable $pack[4] of type int",
             "verdict": "expected",
             "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
         },
@@ -71789,15 +71471,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
-            "message": "Cannot access value on variable $config[$key]['services'] using offset value of 'services', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArrayAssignment",
             "file": "src/Symfony/Component/DomCrawler/Field/ChoiceFormField.php",
             "message": "Cannot unset an offset of a string, possibly given array<array-key, mixed>|null|string",
@@ -71812,24 +71485,6 @@
             "message": "Coercion from array offset type 'class-string|mixed' to the expected type 'string'",
             "verdict": "true-positive",
             "note": "The keys of $argumentValueResolvers are documented mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
-            "message": "Cannot access value on variable $parameters['kernel.bundles'][$name] using a string offset, expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
-            "message": "Cannot access value on variable $parameters['kernel.bundles_metadata'][$name] using a string offset, expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
         },
         {
             "project": "symfony",
@@ -71929,15 +71584,6 @@
             "message": "Unable to determine the type of this assignment",
             "verdict": "true-positive",
             "note": "$context is an untyped array, so the value assigned is mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
-            "message": "Cannot access value on variable $ret['class'] using offset value of 'class', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
         },
         {
             "project": "symfony",
@@ -72140,51 +71786,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access array value on non-array variable $types['date_point'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access array value on non-array variable $types['day_point'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
-            "message": "Cannot access array value on non-array variable $types['time_point'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
-            "message": "Cannot access array value on non-array variable $typeDefinition['uuid'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
-            "message": "Cannot access array value on non-array variable $typeDefinition['ulid'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
             "message": "Argument 2 of unpack expects string, but possibly different type array-key|array{4: string}|null provided",
@@ -72199,24 +71800,6 @@
             "message": "$this->bundles with declared type 'array<string, Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface>' cannot be assigned type 'non-empty-array<string, Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface|class-string<Symfony\\Component\\DependencyInjection\\Kernel\\BundleInterface>>'",
             "verdict": "better",
             "note": "More precise printed type; same finding."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
-            "message": "Cannot access array value on non-array variable $config[$key]['services'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAssignment",
-            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
-            "message": "Cannot access array value on non-array variable $ret['class'] of type int",
-            "verdict": "better",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
         },
         {
             "project": "tempest",
@@ -74580,15 +74163,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/Mailer/Bridge/Mailgun/RemoteEvent/MailgunPayloadConverter.php",
-            "message": "Cannot access array value on mixed variable $payload['delivery-status']",
-            "verdict": "true-positive",
-            "note": "$payload['delivery-status'] is mixed. 6.x reported it on the two return lines, 7.x reports it once, in the condition."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "DocblockTypeContradiction",
             "file": "src/Symfony/Component/RateLimiter/RateLimiterFactory.php",
             "message": "Docblock-defined type DateTimeImmutable for $nowPlusInterval is never falsy",
@@ -75098,28 +74672,6 @@
             "message": "The type 'false|object{archived:'0', spam:'0', deleted:'0'}' is more general than the declared return type 'WP_Site|null' for get_active_blog_for_user",
             "verdict": "better",
             "note": "The type keeps the properties set on the object just above."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php",
-            "text": "$trace['options']['json']",
-            "message": "Cannot access array value on mixed variable $trace['options']",
-            "verdict": "false-positive",
-            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c.",
-            "link": "https://github.com/vimeo/psalm/issues/17350"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php",
-            "text": "$trace['options']['body']",
-            "message": "Cannot access array value on mixed variable $trace['options']",
-            "verdict": "false-positive",
-            "note": "The left side of a `??` never reports MixedArrayAccess, except when an earlier check left the mixed item in scope; the item stays mixed after an if since 7.45.1 (#17592). Snippet temp/vd24-c.",
-            "link": "https://github.com/vimeo/psalm/issues/17350"
         },
         {
             "project": "wordpress",
@@ -75770,15 +75322,6 @@
             "type": "PossiblyInvalidOperand",
             "file": "src/Symfony/Component/HttpClient/CachingHttpClient.php",
             "message": "Cannot use spread operator on possibly non-iterable type list<non-empty-string>|mixed",
-            "verdict": "expected",
-            "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidOperand",
-            "file": "src/Symfony/Component/HttpClient/UriTemplateHttpClient.php",
-            "message": "Cannot use spread operator on possibly non-iterable type array<never, never>|mixed",
             "verdict": "expected",
             "note": "Same finding as an InvalidOperand before 7.45.1: one of the types can be spread, so the operand is only possibly invalid (#17277)."
         },
@@ -78497,15 +78040,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidOperand",
-            "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/DoctrineReceiver.php",
-            "message": "Cannot process numeric types together in strict operands mode, please cast explicitly",
-            "verdict": "true-positive",
-            "note": "int * float is an InvalidOperand in strict operands mode."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "UndefinedClass",
             "file": "src/Symfony/Component/Messenger/Bridge/MongoDb/Transport/Connection.php",
             "message": "Class, interface or enum named MongoDB\\Collection does not exist",
@@ -80271,26 +79805,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyNullArrayOffset",
-            "file": "src/Symfony/Bundle/FrameworkBundle/DependencyInjection/Compiler/TestServiceContainerWeakRefPass.php",
-            "text": "$definitions",
-            "message": "Cannot access value on variable $definitions using possibly null offset null|string",
-            "verdict": "false-positive",
-            "note": "$target is always a string: it is assigned in the isset() of the while condition, and Psalm adds null to it there. It was hidden by a mixed type before; 7.46.0 reports the same on the reduced loop (snippet temp/vd26-p)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
-            "text": "$parameters['ssl'][$streamOption]",
-            "message": "Cannot access value on variable $parameters['ssl'][$streamOption] using offset value of 'allow_self_signed|capture_peer_cert|capture_peer_cert_chain|disable_compression|SNI_enabled|verify_peer|verify_peer_name', expecting int",
-            "verdict": "false-positive",
-            "note": "The line is in the foreach over $parameters['ssl'], so it is an array; Psalm keeps the string of the request type. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidStringClass",
             "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
             "text": "new $class()",
@@ -80325,28 +79839,6 @@
             "file": "src/Symfony/Component/Config/Definition/Builder/ArrayNodeDefinition.php",
             "text": "$this->nodeBuilder ??= new NodeBuilder()",
             "message": "$this->nodeBuilder with declared type 'Symfony\\Component\\Config\\Definition\\Builder\\NodeBuilder<Symfony\\Component\\Config\\Definition\\Builder\\ArrayNodeDefinition<TParent:Symfony\\Component\\Config\\Definition\\Builder\\ArrayNodeDefinition as Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface|null>&static>' cannot be assigned possibly different type '(Symfony\\Component\\Config\\Definition\\Builder\\NodeBuilder<Symfony\\Component\\Config\\Definition\\Builder\\ArrayNodeDefinition<TParent:Symfony\\Component\\Config\\Definition\\Builder\\ArrayNodeDefinition as Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface|null>&static>)|Symfony\\Component\\Config\\Definition\\Builder\\NodeBuilder<null>'",
-            "verdict": "false-positive",
-            "note": "new X($this) is a value of the property and of the return type X<$this>, but the templates of $this are lost in one of them.",
-            "link": "https://github.com/vimeo/psalm/issues/17950"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "IncompatibleTypeParameters",
-            "file": "src/Symfony/Component/Config/Definition/Builder/NodeDefinition.php",
-            "text": "$this->validation ??= new ValidationBuilder($this)",
-            "message": "Type Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition&static should be a subtype of Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition<TParent:Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition as Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface|null>&static",
-            "verdict": "false-positive",
-            "note": "new X($this) is a value of the property and of the return type X<$this>, but the templates of $this are lost in one of them.",
-            "link": "https://github.com/vimeo/psalm/issues/17950"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "IncompatibleTypeParameters",
-            "file": "src/Symfony/Component/Config/Definition/Builder/NodeDefinition.php",
-            "text": "$this->normalization ??= new NormalizationBuilder($this)",
-            "message": "Type Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition&static should be a subtype of Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition<TParent:Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition as Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface|null>&static",
             "verdict": "false-positive",
             "note": "new X($this) is a value of the property and of the return type X<$this>, but the templates of $this are lost in one of them.",
             "link": "https://github.com/vimeo/psalm/issues/17950"
@@ -80613,15 +80105,6 @@
             "message": "The inferred type 'Illuminate\\Http\\Client\\PendingRequest<TAsync:Illuminate\\Http\\Client\\PendingRequest as bool>&static' does not match the declared return type 'Illuminate\\Http\\Client\\PendingRequest<T:fn-illuminate\\http\\client\\pendingrequest::async as bool>' for Illuminate\\Http\\Client\\PendingRequest::async",
             "verdict": "fixed-false-positive",
             "note": "@phpstan-self-out self<T> says that $this has the declared type at the end of the method; 7.47.0 follows it (snippet temp/vd26-q)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler/Configuration.php",
-            "message": "Cannot access value on variable $verboseOutput[$shushedGroup] using a array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|string offset, expecting array-key",
-            "verdict": "true-positive",
-            "note": "The request may give an array here. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
         },
         {
             "project": "symfony",
@@ -80914,15 +80397,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "InvalidArrayOffset",
-            "file": "src/Symfony/Component/DependencyInjection/ParameterBag/ParameterBag.php",
-            "message": "Cannot access value on variable $args[$resolvedKey] using a Stringable[impure]|scalar offset, expecting array-key",
-            "verdict": "neutral",
-            "note": "Same finding; Stringable has a purity template since 7.47.0 (#16667) and is printed with it."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/Form/NativeRequestHandler.php",
             "message": "Argument 1 of array_intersect_key expects array<array-key, mixed>, but possibly different type array<array-key, mixed>|mixed|null|string provided",
@@ -80953,15 +80427,6 @@
             "type": "RedundantFunctionCall",
             "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
             "message": "The call to array_values is unnecessary, non-empty-list<Stringable[impure]|string> is already a list",
-            "verdict": "neutral",
-            "note": "Same finding; Stringable has a purity template since 7.47.0 (#16667) and is printed with it."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidPropertyAssignmentValue",
-            "file": "src/Symfony/Component/Security/Core/Authorization/AccessDecisionManager.php",
-            "message": "$vote->voter with declared type 'string' cannot be assigned possibly different type 'Symfony\\Component\\Security\\Core\\Authorization\\Voter\\VoterInterface&Stringable[impure]|get-debug-type-of<$voter>'",
             "verdict": "neutral",
             "note": "Same finding; Stringable has a purity template since 7.47.0 (#16667) and is printed with it."
         },
@@ -87375,6 +86840,1008 @@
             "message": "Argument 1 of class_exists expects string, but non-falsy-string|true provided",
             "verdict": "neutral",
             "note": "Same finding; only the printed type differs."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayOffset",
+            "file": "src/Symfony/Bundle/FrameworkBundle/DependencyInjection/Compiler/TestServiceContainerWeakRefPass.php",
+            "text": "$definitions",
+            "message": "Cannot access value on variable $definitions using possibly null offset $target of type null|string",
+            "verdict": "false-positive",
+            "note": "$target is always a string: it is assigned in the isset() of the while condition, and Psalm adds null to it there. 7.46.0 reports the same on the reduced loop (snippet temp/vd26-p). Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
+            "text": "$parameters['ssl'][$streamOption]",
+            "message": "Cannot access value on variable $parameters['ssl'] using offset $streamOption of value 'allow_self_signed|capture_peer_cert|capture_peer_cert_chain|disable_compression|SNI_enabled|verify_peer|verify_peer_name', expecting int",
+            "verdict": "false-positive",
+            "note": "The line is in the foreach over $parameters['ssl'], so it is an array; Psalm keeps the string of the request type. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedVariable",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "text": "$container",
+            "message": "Possibly undefined variable $container defined in try block",
+            "verdict": "false-positive",
+            "note": "`$container = null;` is the first statement of the try and cannot throw, so $container is always defined in the finally. 6.21.5 has the same limit on a reduced case (snippet temp/vd28-a). A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types using offset value of 'date_point', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types using offset value of 'day_point', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterDatePointTypePass.php",
+            "message": "Cannot access value on variable $types using offset value of 'time_point', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access value on variable $typeDefinition using offset value of 'uuid', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/Doctrine/DependencyInjection/CompilerPass/RegisterUidTypePass.php",
+            "message": "Cannot access value on variable $typeDefinition using offset value of 'ulid', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Bridge/Doctrine/Security/User/EntityUserProvider.php",
+            "message": "Too many arguments for method Symfony\\Bridge\\Doctrine\\Security\\User\\UserLoaderInterface::loaduserbyidentifier - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler/Configuration.php",
+            "message": "Cannot access value on variable $verboseOutput using a Psalm\\RecursiveTypes::RequestInput offset $shushedGroup, expecting array-key",
+            "verdict": "true-positive",
+            "note": "The value comes from the request and may be an array, which is not a valid key. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Bundle/FrameworkBundle/Secrets/DotenvVault.php",
+            "message": "The declared return type 'null|string' for Symfony\\Bundle\\FrameworkBundle\\Secrets\\DotenvVault::reveal is incorrect, got 'bool|float|int<1, max>|non-empty-list<string>|non-empty-string|null'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Bundle/WebProfilerBundle/Csp/ContentSecurityPolicyHandler.php",
+            "message": "Cannot access array value on mixed variable $headers[$header]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Bundle/WebProfilerBundle/Twig/WebProfilerExtension.php",
+            "message": "Cannot concatenate with a float|int<min, 999>",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/AssetMapper/ImportMap/ImportMapVersionChecker.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DirectConstructorCall",
+            "file": "src/Symfony/Component/Cache/Traits/RedisClusterProxy.php",
+            "message": "Constructors should not be called directly",
+            "verdict": "true-positive",
+            "note": "__construct() is called on an existing object."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DirectConstructorCall",
+            "file": "src/Symfony/Component/Cache/Traits/RedisProxy.php",
+            "message": "Constructors should not be called directly",
+            "verdict": "true-positive",
+            "note": "__construct() is called on an existing object."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/Cache/Traits/ValueWrapper.php",
+            "message": "Cannot access array value on non-array variable $pack of type int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Config/ResourceCheckerConfigCache.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Console/Command/TraceableCommand.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Console/Helper/Helper.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Compiler/PassConfig.php",
+            "message": "Cannot access array value on mixed variable $passes",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Compiler/ResolveDecoratorStackPass.php",
+            "message": "Cannot create offset of type false|mixed, expecting array-key",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidArrayOffset of 6.21.5: only the false part of the key is wrong (7.48.0, #18024)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
+            "message": "Cannot access value on variable $this->definitionVariables using a Symfony\\Component\\DependencyInjection\\Definition offset $inlineDef, expecting array-key",
+            "verdict": "expected",
+            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidPropertyAssignmentValue",
+            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
+            "message": "$this->definitionVariables with declared type 'SplObjectStorage<Symfony\\Component\\DependencyInjection\\Definition, Symfony\\Component\\DependencyInjection\\Variable>|null' cannot be assigned possibly different type 'SplObjectStorage<Symfony\\Component\\DependencyInjection\\Definition, Symfony\\Component\\DependencyInjection\\Variable>|non-empty-array<array-key, Symfony\\Component\\DependencyInjection\\Variable>'",
+            "verdict": "expected",
+            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Unable to determine the type that $cached is being assigned to",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot access array value on mixed variable $cached",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Unable to determine the type of this assignment",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Unable to determine the type that $this->container is being assigned to",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot determine the methods of $this->container (object) when calling method set",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Possibly undefined array key $backtrace[$i]['file'] on array{args?: list<mixed>, class?: class-string, file?: string, function: 'trigger_deprecation', line?: int, object?: object, type?: string}",
+            "verdict": "true-positive",
+            "note": "A frame of debug_backtrace() may have no file or line. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Possibly undefined array key $backtrace[$i]['line'] on array{args?: list<mixed>, class?: class-string, file?: string, function: 'trigger_deprecation', line?: int, object?: object, type?: string}",
+            "verdict": "true-positive",
+            "note": "A frame of debug_backtrace() may have no file or line. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type array<array-key, mixed> provided",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot determine the type of $this->container when calling method set",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot access array value on mixed variable $legacyContainers",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseIterator",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot iterate over falsable var false|list<non-empty-string>",
+            "verdict": "true-positive",
+            "note": "glob() may return false. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Unable to determine the type that $envs is being assigned to",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Unable to determine the type that $knownEnvs is being assigned to",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Cannot access array value on mixed variable $knownEnvs",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "true-positive",
+            "note": "realpath() gives string|false, and `?:` also rejects the string '0'. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "Argument 1 of array_keys cannot be mixed|non-empty-array<string, array-key>, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The value comes from an included file or from an untyped array, so it is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "message": "string can never be null",
+            "verdict": "expected",
+            "note": "In the class analysed, getLogDir() comes from MicroKernelTrait and returns a string; KernelTrait itself declares ?string. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/AppReference.php",
+            "message": "Cannot access value on variable $config[$key] using offset value of 'services', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Dotenv/Dotenv.php",
+            "message": "Cannot access value on variable $_SERVER using a string offset $this->envKey, expecting non-empty-string",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
+            "message": "Cannot access value on variable $this->callStack using a Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener offset $wrappedListener, expecting array-key",
+            "verdict": "expected",
+            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidPropertyAssignmentValue",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
+            "message": "$this->callStack with declared type 'SplObjectStorage<Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener, list{string, int}>|null' cannot be assigned possibly different type 'SplObjectStorage<Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener, list{string, int}>|non-empty-array<array-key, list{string, int}>'",
+            "verdict": "expected",
+            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
+            "message": "Cannot access array value on mixed variable $this->calledOriginalListeners[$this->currentRequestHash]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
+            "message": "Cannot access array value on mixed variable $this->calledListenerInfos[$this->currentRequestHash]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
+            "message": "Cannot access array value on mixed variable $this->listeners[$eventName]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Finder/Glob.php",
+            "message": "Cannot access value on variable $glob using a float|int offset $i, expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Form/Extension/Core/DataTransformer/DateTimeZoneToStringTransformer.php",
+            "message": "The declared return type 'array<array-key, string>|null|string' for Symfony\\Component\\Form\\Extension\\Core\\DataTransformer\\DateTimeZoneToStringTransformer::transform is incorrect, got 'array<array-key, array<array-key, string>|null|string>|non-empty-string|null'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Form/Extension/Core/DataTransformer/DateTimeZoneToStringTransformer.php",
+            "message": "The declared return type 'DateTimeZone|array<array-key, DateTimeZone>|null' for Symfony\\Component\\Form\\Extension\\Core\\DataTransformer\\DateTimeZoneToStringTransformer::reverseTransform is incorrect, got 'DateTimeZone|array<array-key, DateTimeZone|array<array-key, DateTimeZone>|null>|null'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Form/Extension/Core/DataTransformer/IntlTimeZoneToStringTransformer.php",
+            "message": "The declared return type 'array<array-key, string>|null|string' for Symfony\\Component\\Form\\Extension\\Core\\DataTransformer\\IntlTimeZoneToStringTransformer::transform is incorrect, got 'array<array-key, array<array-key, string>|null|string>|null|string'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Form/Extension/Core/DataTransformer/IntlTimeZoneToStringTransformer.php",
+            "message": "The declared return type 'IntlTimeZone|array<array-key, IntlTimeZone>|null' for Symfony\\Component\\Form\\Extension\\Core\\DataTransformer\\IntlTimeZoneToStringTransformer::reverseTransform is incorrect, got 'IntlTimeZone|array<array-key, IntlTimeZone|array<array-key, IntlTimeZone>|null>|null'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Form/Extension/Core/Type/FileType.php",
+            "message": "Cannot access value on variable Symfony\\Component\\Form\\Extension\\Core\\Type\\FileType::SUFFIXES using a float|int offset $coef, expecting 1|1024|1048576",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/HttpClient/AmpHttpClient.php",
+            "message": "Cannot access array value on mixed variable $options",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/HttpClient/CurlHttpClient.php",
+            "message": "Cannot access array value on mixed variable $options",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/Exception/HttpExceptionTrait.php",
+            "message": "Cannot concatenate with a scalar",
+            "verdict": "expected",
+            "note": "The value is checked with is_scalar(), so it is a scalar and no longer mixed: it may be a bool, an int or a float, which strict operands refuse."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/HttpClient/NativeHttpClient.php",
+            "message": "Cannot access array value on mixed variable $options",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/HttpFoundation/FileBag.php",
+            "message": "The declared return type 'Symfony\\Component\\HttpFoundation\\File\\UploadedFile|array<array-key, Symfony\\Component\\HttpFoundation\\File\\UploadedFile>|null' for Symfony\\Component\\HttpFoundation\\FileBag::convertFileInformation is incorrect, got 'Symfony\\Component\\HttpFoundation\\File\\UploadedFile|array<array-key, Symfony\\Component\\HttpFoundation\\File\\UploadedFile|array<array-key, Symfony\\Component\\HttpFoundation\\File\\UploadedFile>|mixed|null>|null'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/HttpFoundation/InputBag.php",
+            "message": "The declared return type '(TDefault:fn-symfony\\component\\httpfoundation\\inputbag::get as null|scalar)|(TInput:Symfony\\Component\\HttpFoundation\\InputBag as null|scalar)' for Symfony\\Component\\HttpFoundation\\InputBag::get is incorrect, got '(TDefault:fn-symfony\\component\\httpfoundation\\inputbag::get as null|scalar)&Stringable[impure]|Stringable|(Symfony\\Component\\HttpFoundation\\InputBag<TInput:Symfony\\Component\\HttpFoundation\\InputBag as null|scalar>)|(TDefault:fn-symfony\\component\\httpfoundation\\inputbag::get as scalar)|null|scalar'",
+            "verdict": "expected",
+            "note": "Same finding as the ImplicitToStringCast of 7.47.0: the value may be a Stringable object, which is neither TDefault nor TInput."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Symfony/Component/HttpFoundation/ResponseHeaderBag.php",
+            "message": "Cannot access array value on mixed variable $this->cookies[string][$path]",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/HttpFoundation/Session/Flash/AutoExpireFlashBag.php",
+            "message": "Cannot access array value on mixed variable $this->flashes['new']",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/HttpKernel/HttpCache/ResponseCacheStrategy.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
+            "message": "Cannot access value on variable $parameters['kernel.bundles'] using a string offset $name, expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/HttpKernel/Kernel.php",
+            "message": "Cannot access value on variable $parameters['kernel.bundles_metadata'] using a string offset $name, expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidReturnType",
+            "file": "src/Symfony/Component/Intl/Data/Generator/TimezoneDataGenerator.php",
+            "message": "The declared return type 'null|string' for src/symfony/component/intl/data/generator/timezonedatagenerator.php:164:5718:-:closure is incorrect, got 'array<array-key, string>|null|string'",
+            "verdict": "expected",
+            "note": "For Psalm the method returns more than its declared type. The return statement was already reported; 7.48.0 also reports the declaration."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Messenger/Bridge/AmazonSqs/Transport/AmazonSqsTransport.php",
+            "message": "Too many arguments for method Symfony\\Component\\Messenger\\Transport\\Receiver\\ReceiverInterface::get - saw 1",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Symfony/Component/Messenger/MessengerBundle.php",
+            "message": "Type array<array-key, string> for $attribute->serializedTypeNameAliases is always isset",
+            "verdict": "true-positive",
+            "note": "The property has a native array type, so it is always set. The type is no longer taken as coming from the docblock (7.48.0, #17974)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Messenger/MessengerBundle.php",
+            "message": "Cannot resolve types for $attribute->serializedTypeNameAliases with type array<array-key, string> and !isset assertion",
+            "verdict": "true-positive",
+            "note": "The property has a native array type, so it is always set. The type is no longer taken as coming from the docblock (7.48.0, #17974)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/ClaimCheckSerializer.php",
+            "message": "Too many arguments for method Symfony\\Component\\Messenger\\Transport\\Serialization\\MessageTypeAwareSerializerInterface::getmessagetype - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/InteropSerializer.php",
+            "message": "Too many arguments for method Symfony\\Component\\Messenger\\Transport\\Serialization\\MessageTypeAwareSerializerInterface::getmessagetype - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/InteropSerializer.php",
+            "message": "Argument 1 expects array{body: string, headers?: array<string, string>}, but parent type array{body: string, headers?: array<array-key, mixed>|null, ...<array-key, mixed>} provided",
+            "verdict": "expected",
+            "note": "Same finding as the MixedArgumentTypeCoercion of 7.47.0: the type of headers is now known."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
+            "message": "Too many arguments for method Symfony\\Component\\Messenger\\Transport\\Serialization\\MessageTypeAwareSerializerInterface::getmessagetype - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Symfony/Component/Mime/Email.php",
+            "message": "Possibly undefined array key",
+            "verdict": "expected",
+            "note": "$data is an array of unknown length."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/ObjectMapper/ObjectMapper.php",
+            "message": "Too many arguments for object::__invoke - expecting 0 but saw 3",
+            "verdict": "true-positive",
+            "note": "The docblock says callable(): mixed, which takes no argument, and the callable is called with three."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 3 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::createLocalizedRoute cannot be mixed, expecting array<array-key, mixed>|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 2 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::addHost cannot be mixed, expecting array<array-key, mixed>|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 2 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::import cannot be mixed|null, expecting null|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 5 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::import cannot be mixed|null, expecting array<array-key, string>|null|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 2 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::addPrefix cannot be array<array-key, mixed>|mixed|string, expecting array<array-key, mixed>|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 3 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::addPrefix cannot be bool|mixed, expecting bool",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Routing/Loader/ContentLoaderTrait.php",
+            "message": "Argument 2 of Symfony\\Component\\Routing\\Loader\\YamlFileLoader::addHost cannot be array<array-key, mixed>|mixed|string, expecting array<array-key, mixed>|string",
+            "verdict": "expected",
+            "note": "The configuration comes from an untyped array, so the value is mixed. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ImplicitToStringCast",
+            "file": "src/Symfony/Component/Security/Core/Authorization/AccessDecisionManager.php",
+            "message": "$vote->voter expects 'string', 'Symfony\\Component\\Security\\Core\\Authorization\\Voter\\VoterInterface&Stringable[impure]|get-debug-type-of<$voter>' provided with a __toString method",
+            "verdict": "expected",
+            "note": "Same finding as the PossiblyInvalidPropertyAssignmentValue of 7.47.0: a Stringable object is given to a string property."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/Security/Core/Authorization/TraceableAccessDecisionManager.php",
+            "message": "Cannot access array value on mixed variable $this->currentLog[$currentLogIndex]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Serializer/Debug/TraceableSerializer.php",
+            "message": "Too many arguments for method Symfony\\Component\\Serializer\\Encoder\\EncoderInterface::supportsencoding - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Component/Serializer/Debug/TraceableSerializer.php",
+            "message": "Too many arguments for method Symfony\\Component\\Serializer\\Encoder\\DecoderInterface::supportsdecoding - saw 2",
+            "verdict": "true-positive",
+            "note": "The method of the interface does not declare this argument; only some implementations have it."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidStringClass",
+            "file": "src/Symfony/Component/Serializer/Normalizer/DateTimeNormalizer.php",
+            "message": "String cannot be used as a class",
+            "verdict": "expected",
+            "note": "$type is a string that nothing proves to be a class name. The static calls on it are checked since 7.48.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Serializer/Normalizer/DateTimeNormalizer.php",
+            "message": "Cannot call method on an unknown class",
+            "verdict": "expected",
+            "note": "$type is a string that nothing proves to be a class name. The static calls on it are checked since 7.48.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
+            "message": "Cannot access value on variable $ret using offset value of 'class', expecting int",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidStringClass",
+            "file": "src/Symfony/Component/Serializer/Normalizer/UidNormalizer.php",
+            "message": "String cannot be used as a class",
+            "verdict": "expected",
+            "note": "$type is a string that nothing proves to be a class name. The static calls on it are checked since 7.48.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Serializer/Normalizer/UidNormalizer.php",
+            "message": "Cannot call method on an unknown class",
+            "verdict": "expected",
+            "note": "$type is a string that nothing proves to be a class name. The static calls on it are checked since 7.48.0."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/String/Inflector/EnglishInflector.php",
+            "message": "Cannot access value on variable $suffix using a int<0, max> offset $j, expecting -2|-1|0|1",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/Translation/DataCollector/TranslationDataCollector.php",
+            "message": "Cannot access array value on mixed variable $result[$messageId]",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayAssignment",
+            "file": "src/Symfony/Component/Translation/Extractor/Visitor/AbstractVisitor.php",
+            "message": "Cannot access array value on mixed variable $metadata",
+            "verdict": "expected",
+            "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/Ulid.php",
+            "message": "$this->uid expects 'non-empty-string',  parent type 'string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/Ulid.php",
+            "message": "$u->uid expects 'non-empty-string',  parent type 'string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Uid/Ulid.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/Uuid.php",
+            "message": "$this->uid expects 'non-empty-string',  parent type 'lowercase-string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAssignment",
+            "file": "src/Symfony/Component/Uid/Uuid47Transformer.php",
+            "message": "Cannot access array value on non-array variable $bytes of type false",
+            "verdict": "true-positive",
+            "note": "The value may be false, so writing a byte into it is invalid. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/UuidV1.php",
+            "message": "$this->uid expects 'non-empty-string',  parent type 'string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/UuidV6.php",
+            "message": "$this->uid expects 'non-empty-string',  parent type 'string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Symfony/Component/Uid/UuidV7.php",
+            "message": "$this->uid expects 'non-empty-string',  parent type 'string' provided",
+            "verdict": "true-positive",
+            "note": "The property is a non-empty-string and the value is only known to be a string."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Uid/UuidV7.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Validator/Constraints/FileValidator.php",
+            "message": "Cannot access value on variable Symfony\\Component\\Validator\\Constraints\\FileValidator::SUFFICES using a float|int offset $coef, expecting 1|1000|1024|1000000|1048576",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayOffset",
+            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
+            "message": "Cannot access value on variable $v using possibly null offset $attr[$k] of type array<array-key, mixed>|bool|int|null|string",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/Symfony/Component/VarDumper/Caster/PdoCaster.php",
+            "message": "Cannot access array value on non-array variable $attr['STATEMENT_CLASS'] of type Symfony\\Component\\VarDumper\\Caster\\ConstStub",
+            "verdict": "expected",
+            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/VarDumper/Dumper/HtmlDumper.php",
+            "message": "Cannot concatenate with a float|int",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Symfony/Contracts/Service/ServiceLocatorTrait.php",
+            "message": "Argument 2 of array_slice cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "array_search() may return false for Psalm, which does not link $this->loading[$id] to the values of $this->loading."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "ReferenceConstraintViolation",
+            "file": "src/Symfony/Component/VarExporter/VarExporter.php",
+            "message": "Variable $foundClasses is limited to values of type array<class-string, class-string> because it is passed by reference, array<array-key, class-string|mixed|non-empty-string> type found. Use @param-out to specify a different output type",
+            "verdict": "neutral",
+            "note": "Same finding; only the printed key type differs."
         }
     ]
 }
