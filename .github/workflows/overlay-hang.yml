@@ -26,6 +26,7 @@ jobs:
     env:
       SECONDS_PER_LANE: 480
     steps:
+      - run: git config --global core.autocrlf false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.6'
