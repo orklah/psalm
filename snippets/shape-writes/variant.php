@@ -53,3 +53,23 @@ if ($variant === 'head-order') {
     rep($combiner, "        \$written_shapes = [];\n        foreach (\$array->getDisjointShapes() as \$shape) {\n            if (!isset(", "        \$written_shapes = [];\n        \$ordered = [];\n        foreach (\$array->getDisjointShapes() as \$shape) {\n            \$ordered += \$shape->properties;\n            if (!isset(");
     rep($combiner, "        \$properties = \$array->properties;\n        \$properties[\$key] = \$item_type;\n        \$written_array", "        \$properties = array_replace(\$ordered, \$array->properties);\n        \$properties[\$key] = \$item_type;\n        \$written_array");
 }
+if (str_starts_with($variant, 'mix-')) {
+    // parts of what combining the written shapes gives, in place of what the write gives
+    $body = [
+        'mix-all' => '$written_type = $combined;',
+        'mix-properties' => '$written_type = $written_type->setProperties($combined->properties)->setDisjointShapes($written_type->disjoint_shapes ?? []);',
+        'mix-shapes' => '$written_type = $written_type->setDisjointShapes($combined->disjoint_shapes ?? []);',
+        'mix-one' => 'if ($combined->disjoint_shapes === null) { $written_type = $combined; }',
+        'mix-several' => 'if ($combined->disjoint_shapes !== null) { $written_type = $combined; }',
+    ][$variant];
+    rep($assign, "            if (\$written_type !== null) {\n                return [", '            if ($written_type !== null) {
+                $s = [];
+                foreach ($type->disjoint_shapes as $q) {
+                    $p = $q->properties;
+                    $p[$key_values[0]->value] = $current_type->setPossiblyUndefined(false);
+                    $s[] = $q->setProperties($p);
+                }
+                $combined = TypeCombiner::combine($s, $codebase)->getSingleAtomic();
+                ' . $body . '
+                return [');
+}
