@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: vimeo/psalm, ref: 6da479c111b09cefdec2394499b4be4c076a13f7, path: psalm-base, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { repository: orklah/psalm, ref: same-types-objects, path: psalm-head, persist-credentials: false }
+        with: { repository: vimeo/psalm, ref: 14ad15cd423053a401d88abb950545797d7a026c, path: psalm-head, persist-credentials: false }
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
