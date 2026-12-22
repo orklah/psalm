@@ -36,7 +36,7 @@ jobs:
           for side in base head; do
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress --quiet
           done
-          for v in nodes; do for s in base head; do cp -R psalm-$s psalm-$s-$v; php harness/snippets/shape-writes/variant.php psalm-$s-$v $v; done; done
+          for v in head-order; do cp -R psalm-head psalm-$v; php harness/snippets/shape-writes/variant.php psalm-$v $v; done
           yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
           p=drupal
           field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
@@ -57,7 +57,7 @@ jobs:
           mkdir -p out
           mapfile -t flags < php-flags.txt
           files=(core/modules/user/src)
-          for side in base head base-nodes head-nodes; do
+          for side in base head head-order; do
             (cd project && SW_DUMP="$GITHUB_WORKSPACE/out/dump.json" php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
               --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G \
               --debug-performance="../out/$side.json" "${files[@]}") > "out/$side.log" 2>&1 < /dev/null || true

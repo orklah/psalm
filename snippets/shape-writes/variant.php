@@ -48,3 +48,8 @@ if (str_ends_with($variant, 'nodes')) {
         // variant
 ');
 }
+if ($variant === 'head-order') {
+    // the keys come in the order of the shapes, as combining them gives
+    rep($combiner, "        \$written_shapes = [];\n        foreach (\$array->getDisjointShapes() as \$shape) {\n            if (!isset(", "        \$written_shapes = [];\n        \$ordered = [];\n        foreach (\$array->getDisjointShapes() as \$shape) {\n            \$ordered += \$shape->properties;\n            if (!isset(");
+    rep($combiner, "        \$properties = \$array->properties;\n        \$properties[\$key] = \$item_type;\n        \$written_array", "        \$properties = array_replace(\$ordered, \$array->properties);\n        \$properties[\$key] = \$item_type;\n        \$written_array");
+}
