@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: vimeo/psalm, ref: 6da479c111b09cefdec2394499b4be4c076a13f7, path: psalm-base, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { repository: vimeo/psalm, ref: 4d89f0f47c65bbd2e22df4888faf061262f5aa44, path: psalm-head, persist-credentials: false }
+        with: { repository: orklah/psalm, ref: same-types-objects, path: psalm-head, persist-credentials: false }
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
@@ -36,7 +36,7 @@ jobs:
           for side in base head; do
             COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress --quiet
           done
-          for s in base; do for v in kinds obj-kinds; do cp -R psalm-$s psalm-$s-$v; php harness/snippets/shape-writes/variant.php psalm-$s-$v $v; done; done
+          true
           yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
           p=drupal
           field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
@@ -57,7 +57,7 @@ jobs:
           mkdir -p out
           mapfile -t flags < php-flags.txt
           files=(core/modules/user/src)
-          for side in base-kinds base-obj-kinds; do
+          for side in base head; do
             (cd project && CC_OUT="$GITHUB_WORKSPACE/out/$side.txt" php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
               --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G \
               --debug-performance="../out/$side.json" "${files[@]}") > "out/$side.log" 2>&1 < /dev/null || true
