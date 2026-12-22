@@ -54,7 +54,19 @@ final class ContainmentBlockLog
                 }
             }
 
-            file_put_contents($dir . '/yes.log', $outcome . "\t" . $type_1->getId() . "\t" . $type_2->getId() . "\t"
+            $analysed = '';
+
+            foreach (debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT) as $frame) {
+                foreach ([$frame['object'] ?? null, ...($frame['args'] ?? [])] as $value) {
+                    if (!str_contains($analysed, 'line') && $value instanceof \PhpParser\Node) {
+                        $analysed .= ' line ' . $value->getStartLine();
+                    } elseif (!str_contains($analysed, 'file') && $value instanceof \Psalm\StatementsSource) {
+                        $analysed .= ' file ' . $value->getFilePath();
+                    }
+                }
+            }
+
+            file_put_contents($dir . '/yes.log', $outcome . "\t" . $analysed . "\t" . $type_1->getId() . "\t" . $type_2->getId() . "\t"
                 . (int) $interface . (int) $float . "\t" . implode(' < ', array_slice($frames, 0, 3)) . "\n", FILE_APPEND);
         }
     }

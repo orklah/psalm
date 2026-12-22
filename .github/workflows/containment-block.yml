@@ -18,7 +18,7 @@ defaults:
     shell: bash
 
 env:
-  PSALM_SHA: 726e11e18fcf03594fdc0959c9fa5ff6944ce753
+  PSALM_SHA: 992312745840e9daaea2234efcfea435363fc2db
 
 jobs:
   tests:
@@ -122,6 +122,23 @@ jobs:
             > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
           echo "exit code $rc, $(jq length ../report.json) issues"
           [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 ../psalm.log ../psalm.stderr; exit 1; }
+      - name: Compare the issues without the block
+        if: matrix.project == 'laravel'
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          git -C psalm checkout -q -- src/Psalm/Type.php
+          php harness/snippets/containment-block/remove.php psalm/src/Psalm/Type.php
+          mapfile -t flags < php-flags.txt
+          cd project
+          rc=0
+          php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+            --ignore-baseline --threads=1 --output-format=compact --report=../without.json --memory-limit=12G \
+            > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 ../psalm.log ../psalm.stderr; exit 1; }
+          cd ..
+          for r in report without; do jq -r '.[] | "\(.type) \(.file_name):\(.line_from):\(.column_from) \(.message)"' $r.json | sort > $r.txt; done
+          { wc -l report.txt without.txt; diff report.txt without.txt && echo SAME ISSUES; } | tee log/without-block.txt || true
       - name: Summary
         if: always()
         run: php harness/snippets/containment-block/summary.php log
