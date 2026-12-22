@@ -1,5 +1,6 @@
 <?php
-final class Shape { public function side(): string { return ""; } public function no(): int { return 0; } }
+final class Tag { public function code(): string { return ''; } public function value(): string { return ''; } }
+final class Shape { public function no(): int { return 0; } public function tag(): Tag { return new Tag(); } public function place(): Tag { return new Tag(); } }
 final class Check {
     public static function c1(Shape $s): bool { return $s->no() === 1; }
     public static function c2(Shape $s): bool { return $s->no() === 2; }
@@ -30,12 +31,14 @@ final class Check {
     public static function c27(Shape $s): bool { return $s->no() === 27; }
 }
 final class Router {
-    public function __construct(private Shape $shape) {}
-    public function route(): string {
+    private Shape $shape;
+    public function __construct(Shape $shape) { $this->shape = $shape; }
+    private function log(string $s): void { echo $s; }
+    public function route(bool $end): void {
         switch (true) {
-            case $this->shape->side() === "L":
-            case $this->shape->side() === "M":
-            case $this->shape->side() === "N":
+            case $this->shape->tag()->code() === 'L':
+            case $this->shape->tag()->code() === 'M':
+            case $this->shape->tag()->code() === 'N':
             case Check::c1($this->shape):
             case Check::c2($this->shape):
             case Check::c3($this->shape):
@@ -50,29 +53,46 @@ final class Router {
             case Check::c12($this->shape):
             case Check::c13($this->shape):
             case Check::c14($this->shape):
-            case Check::c15($this->shape):
-            case Check::c16($this->shape) && $this->shape->side() === "P":
-            case Check::c17($this->shape) && $this->shape->side() === "P":
-            case Check::c18($this->shape) && $this->shape->side() === "P":
-            case Check::c19($this->shape) && $this->shape->side() === "P":
-            case Check::c20($this->shape) && $this->shape->side() === "P":
-                return "first";
+            case Check::c15($this->shape) && $this->shape->place()->value() === 'P':
+            case Check::c16($this->shape) && $this->shape->place()->value() === 'P':
+            case Check::c17($this->shape) && $this->shape->place()->value() === 'P':
+            case Check::c18($this->shape) && $this->shape->place()->value() === 'P':
+            case in_array($this->shape->tag()->code(), ['Q', 'R', 'S', 'T'], true) && $this->shape->place()->value() === 'P':
+            case Check::c19($this->shape) && Check::c20($this->shape) && $this->shape->place()->value() === 'U':
+                $this->log('first');
+                if (Check::c13($this->shape) || Check::c12($this->shape)) { $this->log('a'); } else { $this->log('b'); }
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c21($this->shape):
-                return "r21";
+                $this->log('r21');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c22($this->shape):
-                return "r22";
+                $this->log('r22');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c23($this->shape):
-                return "r23";
+                $this->log('r23');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c24($this->shape):
-                return "r24";
+                $this->log('r24');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c25($this->shape):
-                return "r25";
+                $this->log('r25');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c26($this->shape):
-                return "r26";
+                $this->log('r26');
+                if ($end) { $this->log('end'); }
+                break;
             case Check::c27($this->shape):
-                return "r27";
+                $this->log('r27');
+                if ($end) { $this->log('end'); }
+                break;
             default:
-                return "none";
+                $this->log('none');
         }
     }
 }
