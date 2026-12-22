@@ -11,7 +11,7 @@ permissions:
 
 env:
   BASE: b3e08e71770dbeced55c59a7358a199bc556e60c
-  HEAD: a8adf2e1286b7888017ec8e83b874fde49daecfc
+  HEAD: aeafca7ee5bc625eff3b2e90da27d8c1b6d56484
 
 jobs:
   trace:
