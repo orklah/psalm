@@ -1,0 +1,68 @@
+name: Profile hot statements
+
+on:
+  push:
+    paths:
+      - .github/workflows/hot-statements.yml
+      - snippets/hot-statements/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: base, repo: vimeo/psalm, ref: master }
+          - { name: v7.7, repo: vimeo/psalm, ref: 7.7.0 }
+          - { name: shape-writes, repo: orklah/psalm, ref: repeated-shape-comparisons }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+      - name: Profile
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          for name in big-or match-consts switch-fill tokenizer; do
+            for i in 1 2 3; do
+              ( cd "harness/snippets/hot-statements/$name" && /usr/bin/time -f "$name $i: %U s cpu, %M KB" \
+                php "$GITHUB_WORKSPACE/psalm/psalm" --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | tail -n 4 ) || true
+            done
+            ( cd "harness/snippets/hot-statements/$name" && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$name.collapsed" \
+              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/psalm/psalm" \
+              --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/$name.log" 2>&1 ) || true
+            echo "#### $name"; php harness/snippets/top.php "out/$name.collapsed" | sed 's/Psalm.Internal.//g' || true
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hot-statements-${{ matrix.name }}
+          path: out
+          retention-days: 14

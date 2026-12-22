@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<psalm errorLevel="1" findUnusedCode="false" runTaintAnalysis="false" phpVersion="8.2" xmlns="https://getpsalm.org/schema/config">
+    <projectFiles>
+        <file name="a.php"/>
+    </projectFiles>
+</psalm>
