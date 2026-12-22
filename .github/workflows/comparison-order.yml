@@ -1,0 +1,106 @@
+name: Types compared and exits taken in the type comparators
+
+# Runs vimeo/psalm master once on each perf corpus project, single-threaded and without cache, and counts the pairs of
+# types compared by AtomicTypeComparator and ScalarTypeComparator, and the return each comparison leaves by. No timing.
+
+on:
+  push:
+    paths:
+      - .github/workflows/comparison-order.yml
+      - snippets/comparison-order/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  count:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          git -C psalm rev-parse HEAD > out/sha.txt
+          php harness/snippets/comparison-order/patch.php psalm
+          for c in Atomic Scalar Union; do php -l psalm/src/Psalm/Internal/Type/Comparator/${c}TypeComparator.php; done
+          mapfile -t flags < php-flags.txt
+          rc=0
+          (cd project && CMP_OUT="$GITHUB_WORKSPACE/out/counts" \
+            php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/comparison-order/counter.php" \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+            --output-format=compact --report=../out/report.json --memory-limit=12G) > out/psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
+          echo "exit code $rc"
+          tail -n 20 out/psalm.stderr
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log; exit 1; }
+          rm -f out/report.json
+          ls -la out/counts.*.json
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison-order-${{ matrix.project }}
+          path: out
+          retention-days: 30
