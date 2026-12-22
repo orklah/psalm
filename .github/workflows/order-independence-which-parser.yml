@@ -1,0 +1,92 @@
+name: Which php-parser does a warm run on tempest load?
+
+on:
+  push:
+    paths:
+      - .github/workflows/order-independence-which-parser.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [tempest]
+        taint: ["no"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          php harness/snippets/order-independence/apply.php psalm
+          php -l psalm/src/Psalm/Internal/Codebase/Analyzer.php
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          grep -m1 -A1 "\"name\": \"nikic/php-parser\"" psalm/vendor/composer/installed.json project/vendor/composer/installed.json || true
+          cd project
+          for n in cold warm; do
+            rc=0
+            XDG_CACHE_HOME="$GITHUB_WORKSPACE/caches/w" php -d memory_limit=-1 "${flags[@]}" \
+              -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/order-independence/which-parser.php" ../psalm/psalm --root="$PWD" \
+              -c psalm-perf.xml --no-progress --ignore-baseline --threads=1 --no-taint-analysis --output-format=emacs --monochrome \
+              --memory-limit=12G > ../o.txt 2> ../e.txt < /dev/null || rc=$?
+            echo "=== $n exit $rc, $(wc -l < ../o.txt) lines"; grep -vE "^#(1[5-9]|[2-9][0-9])" ../e.txt | head -60
+          done
