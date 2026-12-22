@@ -1,0 +1,65 @@
+name: Profile large literal shapes, maps and switches
+
+on:
+  push:
+    paths:
+      - .github/workflows/large-literals.yml
+      - snippets/large-literals/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [master, 7.44.0, 7.28.0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+      - name: Profile
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          for name in switch maps shapes; do
+            for i in 1 2 3; do
+              ( cd "harness/snippets/large-literals/$name" && /usr/bin/time -f "$name $i: %U s cpu, %M KB" \
+                php "$GITHUB_WORKSPACE/psalm/psalm" --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | tail -n 4 ) || true
+            done
+            ( cd "harness/snippets/large-literals/$name" && EXCIMER_OUT="$GITHUB_WORKSPACE/out/$name.collapsed" \
+              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/psalm/psalm" \
+              --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/$name.log" 2>&1 ) || true
+            echo "#### $name"; php harness/snippets/top.php "out/$name.collapsed" | sed 's/Psalm.Internal.//g' || true
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-literals-${{ matrix.ref }}
+          path: out
+          retention-days: 14
