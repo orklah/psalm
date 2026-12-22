@@ -1,0 +1,131 @@
+name: Do the issues depend on the cache or the number of threads?
+
+# vimeo/psalm master on each perf corpus project: without cache with 1, 2, 3, 4 and 8 threads; with a cache filled by 1 or
+# 4 threads, then read by 1, 4 or 8; and with a cache filled while one project file in 10 had other contents.
+# Everything is compared with 1 thread and no cache. The probe patch is only there to log the number of files analysed.
+
+on:
+  push:
+    paths:
+      - .github/workflows/order-independence-cache.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, monolog]
+        taint: ["no", "yes"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          php harness/snippets/order-independence/apply.php psalm
+          php -l psalm/src/Psalm/Internal/Codebase/Analyzer.php
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          O="$GITHUB_WORKSPACE/out"
+          mapfile -t flags < php-flags.txt
+          taint=()
+          if [ "$TAINT" = yes ]; then :; else taint=(--no-taint-analysis); fi
+          mkdir -p "$O/fill"
+          run() { # name threads [cache]
+            local rc=0 t0=$SECONDS cache=(--no-cache)
+            if [ -n "${3:-}" ]; then cache=(); mkdir -p "$GITHUB_WORKSPACE/caches/$3"; fi
+            (cd project && XDG_CACHE_HOME="$GITHUB_WORKSPACE/caches/${3:-none}" ORDER_LOG="$O/$1.log" php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml "${cache[@]}" --no-progress --ignore-baseline --threads="$2" "${taint[@]}" \
+              --output-format=emacs --monochrome --memory-limit=12G) > "$O/$1.raw" 2> "$O/$1.err" < /dev/null || rc=$?
+            grep -aE ":[0-9]+:[0-9]+:" "$O/$1.raw" | LC_ALL=C sort -u > "$O/$1.issues" || true
+            if [ "$rc" = 0 ] || [ "$rc" = 2 ]; then touch "$O/$1.ok"; else tail -c 1500 "$O/$1.raw" "$O/$1.err"; fi
+            local size=-
+            if [ -n "${3:-}" ]; then
+              size=$(($(du -sk "$GITHUB_WORKSPACE/caches/$3" | cut -f1) / 1024))
+              [ "$size" -gt 0 ] || { echo "the cache $3 is empty"; exit 1; }
+            fi
+            echo "RUN $1 exit $rc, $((SECONDS - t0)) s, cache $size MB, $(wc -l < "$O/$1.issues") lines, files: $(cat "$O/$1.log")" | tee -a "$O/runs.txt"
+          }
+          run base 1 & run a-cold-t1 1 a & wait
+          for t in 2 3 4 8; do run "nocache-t$t" $t; done
+          run a-warm-t4 4 a
+          run b-cold-t4 4 b; run b-warm-t4 4 b; run b-warm-t8 8 b
+          # one project file in 10 with other contents while the cache is filled, then put back
+          (cd project && git ls-files "*.php" | awk "NR % 10 == 0" > ../edited.txt && mkdir -p ../saved && xargs -d "\n" -a ../edited.txt cp -p --parents -t ../saved)
+          xargs -d "\n" -a edited.txt -I{} sed -i "1s|^<?php|<?php\n\n|" "project/{}"
+          echo "$(wc -l < edited.txt) files listed, $(git -C project diff --name-only -- "*.php" | wc -l) differ"
+          run fill/s 4 s
+          cp -a saved/. project/
+          run stale-t4 4 s
+          run a-warm-t1 1 a & run b-warm-t1 1 b & wait
+          git -C psalm rev-parse HEAD > "$O/sha.txt"
+          php -d memory_limit=-1 harness/snippets/order-independence/compare.php "$O" "$GITHUB_WORKSPACE/project/"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cache-${{ matrix.project }}-taint-${{ matrix.taint }}
+          path: |
+            out
+            !out/*.raw
+          retention-days: 30
