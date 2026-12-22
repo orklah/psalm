@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [wordpress]
-        run: ['1 a', '1 b', '1 c', '4 a', '4 b', '8 a', probe]
+        run: [master, master-debug, 'off', 'off-debug', G, P, H, GPH, probe]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,8 +33,8 @@ jobs:
       - name: Checkout Psalm
         uses: actions/checkout@v4
         with:
-          repository: orklah/psalm
-          ref: include-bodies-probe
+          repository: ${{ startsWith(matrix.run, 'master') && 'vimeo/psalm' || 'orklah/psalm' }}
+          ref: ${{ startsWith(matrix.run, 'master') && '96b2b6a80d48533ac95f5cde51044337bde3d4fe' || 'include-bodies-memory' }}
           path: psalm
           persist-credentials: false
 
@@ -74,24 +74,29 @@ jobs:
           mkdir -p out
           mapfile -t flags < php-flags.txt
           r='${{ matrix.run }}'
-          if [ "$r" = probe ]; then modes=(probe); threads=1; else threads="${r% *}"; modes=(off skip skip off); fi
-          i=0
-          for mode in "${modes[@]}"; do
-            i=$((i+1)); rc=0
-            (cd project && INC_MODE="$mode" INC_OUT="$GITHUB_WORKSPACE/out/bodies-$i.jsonl" /usr/bin/time -v -o "../out/time-$i.txt" \
-              php -d memory_limit=-1 "${flags[@]}" \
-              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$threads" \
-              --output-format=compact --report="../out/report-$i.json" --memory-limit=12G) > "out/psalm-$i.log" 2> out/psalm.stderr < /dev/null || rc=$?
-            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm-$i.log out/psalm.stderr; exit 1; }
-            echo "$threads $mode $rc $(sha256sum < out/report-$i.json | cut -c1-16) $(sort out/psalm-$i.log | sha256sum | cut -c1-16) $(grep -E 'User time|Elapsed|Maximum' out/time-$i.txt | sed 's/.*: //' | paste -sd' ') hits=$(grep -c '"hit":true' out/bodies-$i.jsonl || true)" | tee -a out/summary.txt
+          extra=(); case "$r" in *-debug) extra=(--debug-performance="$GITHUB_WORKSPACE/out/profile.json");; esac
+          echo '<?php register_shutdown_function(static function () { fprintf(STDERR, "PHPPEAK real=%d used=%d gc=%s\n", memory_get_peak_usage(true) >> 20, memory_get_peak_usage() >> 20, json_encode(gc_status())); });' > pre.php
+          for i in 1 2; do
+            rc=0
+            (cd project && INC_MODE="${r%-debug}" INC_OUT="$GITHUB_WORKSPACE/out/bodies.jsonl" exec /usr/bin/time -v -o "../out/time-$i.txt" \
+              php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/pre.php" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 "${extra[@]}" \
+              --output-format=compact --report="../out/report.json" --memory-limit=12G) > out/psalm.log 2> "out/psalm-$i.stderr" < /dev/null &
+            job=$!
+            while kill -0 $job 2>/dev/null; do
+              for p in $(pgrep -x php); do echo "$(date +%s.%N | cut -c1-14) $p $(awk '/^(VmHWM|VmRSS|RssAnon|RssFile|RssShmem):/{printf "%s%d ", $1, $2/1024}' /proc/$p/status 2>/dev/null)"; done >> "out/rss-$i.txt"
+              sleep 0.25
+            done
+            wait $job || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.log "out/psalm-$i.stderr"; exit 1; }
+            echo "$r $rc $(sha256sum < out/report.json | cut -c1-16) $(grep -E 'User time|Maximum' out/time-$i.txt | sed 's/.*: //' | paste -sd' ') $(grep PHPPEAK out/psalm-$i.stderr | tail -1)" | tee -a out/summary.txt
           done
-          rm -f out/psalm-*.log
-          gzip out/report-*.json
+          rm -f out/psalm.log out/report.json
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: include-bodies2-${{ matrix.run }}
+          name: include-memory-${{ matrix.run }}
           path: out
           retention-days: 30
