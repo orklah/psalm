@@ -1,0 +1,121 @@
+name: Order independence, control on a commit known to vary
+
+# Control of order-independence.yml: Psalm 248c96bf37, whose issues vary on laravel and symfony (fixed by #17029 and #17031).
+
+on:
+  push:
+    paths:
+      - .github/workflows/order-independence-control.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        run: echo "sha=248c96bf37a4813a71f54ce8dff4617a51f20dec" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony]
+        taint: ["no"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          php harness/snippets/order-independence/apply.php psalm
+          php -l psalm/src/Psalm/Internal/Codebase/Analyzer.php
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          O="$GITHUB_WORKSPACE/out"
+          mapfile -t flags < php-flags.txt
+          taint=(); jobs=3
+          if [ "$TAINT" = yes ]; then jobs=2; else taint=(--no-taint-analysis); fi
+          run() { # name order part threads
+            local rc=0
+            (cd project && ORDER="$2" PART="$3" ORDER_LOG="$O/$1.log" php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" \
+              -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="$4" "${taint[@]}" --output-format=emacs \
+              --monochrome --memory-limit=12G) > "$O/$1.raw" 2> "$O/$1.err" < /dev/null || rc=$?
+            grep -aE ':[0-9]+:[0-9]+:' "$O/$1.raw" | LC_ALL=C sort -u > "$O/$1.issues" || true
+            if [ "$rc" = 0 ] || [ "$rc" = 2 ]; then touch "$O/$1.ok"; else tail -c 1500 "$O/$1.raw" "$O/$1.err"; fi
+            echo "RUN $1 exit $rc, $(wc -l < "$O/$1.issues") lines, files: $(cat "$O/$1.log")"
+          }
+          slot() { while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done; }
+          for v in base:path again:path reverse:reverse hash1:hash:1 hash2:hash:2 hash3:hash:3; do
+            slot; run "${v%%:*}" "${v#*:}" "" 1 &
+          done
+          if [ "$TAINT" = no ]; then
+            echo 8 > "$O/parts-expected"
+            for k in 0 1 2 3 4 5 6 7; do slot; run "part-$k" path "$k/8" 1 & done
+          fi
+          wait
+          run t4-a path "" 4
+          run t4-b path "" 4
+          git -C psalm rev-parse HEAD > "$O/sha.txt"
+          php -d memory_limit=-1 harness/snippets/order-independence/compare.php "$O" "$GITHUB_WORKSPACE/project/"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-${{ matrix.project }}-taint-${{ matrix.taint }}
+          path: |
+            out
+            !out/*.raw
+          retention-days: 30
