@@ -15,8 +15,8 @@ permissions:
 env:
   BASE_REPO: vimeo/psalm
   BASE_REF: 1d33c2d109
-  HEAD_REPO: vimeo/psalm
-  HEAD_REF: 1d33c2d109
+  HEAD_REPO: orklah/psalm
+  HEAD_REF: 0b508b9dd8d7a39a072a668b8374a991d52e063a
 
 defaults:
   run:
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [hierarchy, hierarchy-dynamic, drupal, symfony]
+        project: [hierarchy, hierarchy-dynamic, drupal, laravel]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

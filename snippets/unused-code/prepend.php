@@ -47,7 +47,24 @@ function unused_code_mark(string $name, object $graph): void
         ksort($types);
         $line = "graph after $name: $count edges " . json_encode($types) . ' ' . dechex($sum) . ' ' . dechex($back_sum);
         file_put_contents(getenv('UNUSED_CODE_LOG'), $line . "\n", FILE_APPEND);
+        if (($dump = getenv("GRAPH_DUMP")) !== false) {
+            $lines = [];
+            foreach ($edges as $source => $targets) {
+                foreach ($targets as $target => $type) {
+                    $lines[] = "$source > $target > $type";
+                }
+            }
+            sort($lines);
+            file_put_contents("$dump-$name.txt", implode("\n", $lines) . "\n");
+        }
         unset($edges, $back);
+    }
+    if ($name === 'resolve' && ($dump = getenv('GRAPH_DUMP')) !== false) {
+        foreach (['used', 'possibly_used'] as $property) {
+            $nodes = array_keys((static fn(object $g): array => $g->{$property})->bindTo(null, $graph::class)($graph));
+            sort($nodes);
+            file_put_contents("$dump-$property.txt", implode("\n", $nodes) . "\n");
+        }
     }
     memory_reset_peak_usage();
     $GLOBALS['__uc'] = ['time' => hrtime(true), 'mem' => memory_get_usage()];
