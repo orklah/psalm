@@ -1,6 +1,6 @@
 name: Overlay hang on Windows
 
-# Runs `psalm --overlays-from` in a loop on Windows until it hangs, and says which process waits, and after which step.
+# Runs OverlayEndToEndTest in a loop on Windows until a Psalm process hangs, and says which one waits, after which step.
 on:
   push:
     branches: [phpstan-profile]
@@ -15,16 +15,15 @@ concurrency:
 
 jobs:
   loop:
-    name: ${{ matrix.mode }} ${{ matrix.n }}
+    name: class ${{ matrix.n }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        mode: [stdin, file]
-        n: [1, 2, 3, 4, 5]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     env:
-      SECONDS_PER_LANE: 480
+      SECONDS_PER_LANE: 600
     steps:
       - run: git config --global core.autocrlf false
       - uses: shivammathur/setup-php@v2
@@ -41,11 +40,32 @@ jobs:
       - run: composer install -o --no-interaction --no-progress
         working-directory: psalm
         env: {COMPOSER_ROOT_VERSION: dev-master}
-      - run: php tools/snippets/overlay-hang/patch.php psalm
+      - run: |
+          php tools/snippets/overlay-hang/patch.php psalm
+          sed -i 's/PROCESS_TIMEOUT = 300/PROCESS_TIMEOUT = 90/' psalm/tests/EndToEnd/PsalmRunnerTrait.php
+        shell: bash
       - name: Loop
         shell: bash
         run: |
           root=$(pwd -W)
-          for i in 1 2 3 4; do php tools/snippets/overlay-hang/lane.php "$root/psalm" ${{ matrix.mode }} "$SECONDS_PER_LANE" $i > lane$i.txt 2>&1 & done
-          wait
-          cat lane*.txt
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/snippets/overlay-hang/monitor.ps1 -Trace "$root/trace" > monitor.txt 2>&1 &
+          monitor=$!
+          cd psalm
+          end=$((SECONDS + SECONDS_PER_LANE))
+          pids=()
+          for i in 1 2 3 4; do
+            (
+              export OVT="$root/trace$i.txt"
+              while [ $SECONDS -lt $end ]; do
+                # the time limit only ends a lane that would outlive the loop
+                timeout $((end - SECONDS + 5)) php vendor/bin/phpunit --order-by=random --no-progress tests/EndToEnd/OverlayEndToEndTest.php || echo "lane $i: exit $?"
+              done
+            ) > "../lane$i.txt" 2>&1 &
+            pids+=($!)
+          done
+          wait "${pids[@]}"
+          kill $monitor || true
+          cd ..
+          echo "launches: $(cat trace*.txt | grep -c 'before request')"
+          echo '--- monitor'; cat monitor.txt
+          echo '--- failures'; grep -hE -A8 '^[0-9]+\) Psalm|^Tests: |^OK|^lane' lane*.txt | cut -c1-600 | head -200
