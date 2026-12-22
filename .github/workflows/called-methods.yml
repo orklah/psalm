@@ -1,0 +1,92 @@
+name: Propagation of what called methods write
+
+# Duration of the step populate.methods on a synthetic project (snippets/called-methods/generate.php) and on corpus
+# projects, 1 process, and whether base and head find the same writes for every method.
+
+on:
+  push:
+    paths:
+      - .github/workflows/called-methods.yml
+      - snippets/called-methods/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE: 51ca61637257aed5944218e51a7650b67f2a1a7b
+  HEAD: eadd9af9c48092c6f170b353cabf3dafffd8c45e
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chains-5, chains-20, drupal, symfony]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+          ini-values: memory_limit=-1, opcache.enable_cli=1, opcache.jit=0
+      - name: Install
+        env:
+          NAME: ${{ matrix.project }}
+        run: |
+          mkdir out
+          for side in 7.44.0 7.47.0 base head; do
+            case $side in
+              base) ref=$BASE ;;
+              head) ref=$HEAD ;;
+              *) ref=refs/tags/$side ;;
+            esac
+            repo=vimeo; [ "$side" = head ] && repo=orklah
+            git init -q "$side" && git -C "$side" fetch -q --depth 1 "https://github.com/$repo/psalm" "$ref"
+            git -C "$side" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="$side" --no-dev --no-scripts --no-interaction --no-progress -q &
+          done
+          wait
+          for side in base head; do php tools/snippets/called-methods/instrument.php "$side/src/Psalm/Internal/Codebase/Populator.php"; done
+          case $NAME in
+            chains-*) php tools/snippets/called-methods/generate.php project 3000 "${NAME#chains-}"; exit ;;
+          esac
+          yq -o=json base/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          git init -q project && git -C project fetch -q --depth 1 "$(get repo)" "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress -q)
+          php base/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          one() { # <side> <round>
+            (cd project && timeout 900 php "../$1/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 \
+              --memory-limit=14G --output-format=compact --debug-performance="../out/$1-$2.json") > "out/$1-$2.log" 2>&1 < /dev/null || true
+            jq -r --arg n "$1 round=$2" '"RESULT \($n) populate.methods=\([.steps[] | select(.name == "populate.methods")] | map(.cpu_us) | add / 1000 | round) ms cpu, populate.classlikes=\([.steps[] | select(.name == "populate.classlikes")] | map(.cpu_us) | add / 1000 | round) ms, peak in populate.methods=\([.steps[] | select(.name == "populate.methods") | .php_peak_bytes // 0] | max / 1048576 | round) MB, total peak=\(.totals.php_peak_bytes / 1048576 | round) MB"' \
+              "out/$1-$2.json" || tail -n 20 "out/$1-$2.log"
+          }
+          for side in 7.44.0 7.47.0; do one "$side" 1; done
+          one base 1; one head 1; one head 2; one base 2
+          MUTATIONS_DUMP=$PWD/out/base.txt one base dump
+          MUTATIONS_DUMP=$PWD/out/head.txt one head dump
+          wc -l out/base.txt out/head.txt
+          grep -c '::\$' out/base.txt || true
+          if cmp out/base.txt out/head.txt; then echo "SAME WRITES"; else diff out/base.txt out/head.txt | head -n 20; fi
+          if cmp <(sort out/base-1.log) <(sort out/head-1.log); then echo "SAME ISSUES"; else echo "logs differ"; diff <(sort out/base-1.log) <(sort out/head-1.log) | cut -c1-200 | head -n 10; fi
