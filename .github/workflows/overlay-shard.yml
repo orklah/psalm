@@ -1,0 +1,59 @@
+name: Overlay hang in shard 12
+
+# Runs the shard of the unit tests that hangs on Windows, and says at a timeout whether the child got its STDIN.
+on:
+  push:
+    branches: [phpstan-profile]
+    paths: ['.github/workflows/overlay-shard.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overlay-shard
+  cancel-in-progress: true
+
+jobs:
+  loop:
+    name: shard ${{ matrix.n }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    env:
+      CHUNK_COUNT: 12
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=0, opcache.jit=off
+          tools: composer:v2
+          coverage: none
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, openssl, pcre, phar, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+      - uses: actions/checkout@v6
+        with: {path: tools}
+      - uses: actions/checkout@v6
+        with: {repository: vimeo/psalm, ref: master, path: psalm}
+      - run: composer install -o --no-interaction --no-progress
+        working-directory: psalm
+        env: {COMPOSER_ROOT_VERSION: dev-master}
+      - run: |
+          php tools/snippets/overlay-hang/patch.php psalm
+          php tools/snippets/overlay-hang/patch-symfony.php psalm
+          sed -i 's/PROCESS_TIMEOUT = 300/PROCESS_TIMEOUT = 90/' psalm/tests/EndToEnd/PsalmRunnerTrait.php
+        shell: bash
+      - name: Run the shard
+        shell: bash
+        working-directory: psalm
+        run: |
+          export OVS="$(cd .. && pwd -W)/stdin.txt"
+          export OVT="$(cd .. && pwd -W)/trace.txt"
+          php bin/ci/generate_testsuites.php 12
+          for round in 1 2; do
+            vendor/bin/paratest --max-batch-size=1 --processes=$NUMBER_OF_PROCESSORS --order-by=default --testsuite=chunk_12 --no-progress > ../out$round.txt 2>&1 || true
+            grep -E -A4 "^[0-9]+\) |^Tests: |^OK" ../out$round.txt | cut -c1-400 | head -60
+          done
+          echo "--- timeouts"; cat ../stdin.txt 2>/dev/null || echo none
