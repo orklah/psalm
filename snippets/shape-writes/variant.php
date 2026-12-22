@@ -33,3 +33,18 @@ if ($variant === 'dump') {
     rep($assign, "            if (\$written_type !== null) {\n", "            if (\$written_type !== null) {\n                \\ShapeWritesDump::add(\$type, \$written_type, \$key_values[0]->value, \$current_type, \$codebase);\n");
     rep($assign, "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n", "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/dump.php', true) . ";\n");
 }
+if (str_ends_with($variant, 'nodes')) {
+    // the order of the data-flow nodes says nothing
+    rep("$root/src/Psalm/Type/UnionTrait.php", '            || ($this->getNonDefaultProperties() === $other->getNonDefaultProperties()
+', '            || (count($this->parent_nodes) === count($other->parent_nodes)
+                && array_diff_key($this->parent_nodes, $other->parent_nodes) === []
+                && [\'parent_nodes\' => []] + $this->getNonDefaultProperties()
+                    === [\'parent_nodes\' => []] + $other->getNonDefaultProperties()
+');
+    rep("$root/src/Psalm/Type/UnionTrait.php", '    public function isSameAs(self $other): bool
+    {
+', '    public function isSameAs(self $other): bool
+    {
+        // variant
+');
+}
