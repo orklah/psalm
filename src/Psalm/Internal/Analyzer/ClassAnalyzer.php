@@ -272,7 +272,16 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         // an anonymous class using a trait whose method creates it again is analysed while it already is
         if (!$this->class instanceof PhpParser\Node\Stmt\Class_ || $this->class->name !== null) {
             $probe_name = $this->fq_class_name . '@' . (int) $this->class->getAttribute('startFilePos');
-            if (\Psalm\Internal\Analyzer\IncludeBodiesProbe::$mode === 'off') {
+            if (!in_array(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$mode, ['probe', 'skip'], true)) {
+                if (str_contains(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$mode, 'G')) {
+                    \Psalm\Internal\Analyzer\Statements\GlobalAnalyzer::clearCache();
+                }
+                if (str_contains(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$mode, 'P')) {
+                    \Psalm\Internal\Analyzer\Statements\Expression\Call\ParamPropertyMutationResolver::clearCache();
+                }
+                if (str_contains(\Psalm\Internal\Analyzer\IncludeBodiesProbe::$mode, 'H')) {
+                    \Psalm\Internal\Analyzer\Statements\Expression\ObjectHandOffAnalyzer::clearCache();
+                }
                 $this->analyzeClass($class_context, $global_context);
 
                 return;
