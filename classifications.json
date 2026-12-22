@@ -1217,7 +1217,8 @@
             "type": "UndefinedFunction",
             "message_pattern": "/^Function get_block_wrapper_attributes does not exist/",
             "verdict": "unsure",
-            "note": "get_block_wrapper_attributes (class-wp-block-supports.php) is only visible in wp-includes/blocks/*.php through Populator::populateFileStorage's transitive referenced_classlikes leak (@param WP_Block -> class-wp-block.php references WP_Block_Supports), which depends on file population order (snippet temp/vd-wp-undefined-c: reported or not by both versions depending on dir order); population code unchanged, so likely a scan-order difference, not a deliberate change."
+            "note": "get_block_wrapper_attributes (class-wp-block-supports.php) is only visible in wp-includes/blocks/*.php through Populator::populateFileStorage's transitive referenced_classlikes leak (@param WP_Block -> class-wp-block.php references WP_Block_Supports), which depends on file population order (snippet temp/vd-wp-undefined-c: reported or not by both versions depending on dir order); population code unchanged, so likely a scan-order difference, not a deliberate change.",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3917,7 +3918,8 @@
             "file": "src/wp-includes/blocks/avatar.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3926,7 +3928,8 @@
             "file": "src/wp-includes/blocks/avatar.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3935,7 +3938,8 @@
             "file": "src/wp-includes/blocks/categories.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3944,7 +3948,8 @@
             "file": "src/wp-includes/blocks/categories.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3953,7 +3958,8 @@
             "file": "src/wp-includes/blocks/comment-author-name.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3962,7 +3968,8 @@
             "file": "src/wp-includes/blocks/comment-author-name.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3971,7 +3978,8 @@
             "file": "src/wp-includes/blocks/comment-content.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3980,7 +3988,8 @@
             "file": "src/wp-includes/blocks/comment-content.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3989,7 +3998,8 @@
             "file": "src/wp-includes/blocks/comment-date.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -3998,7 +4008,8 @@
             "file": "src/wp-includes/blocks/comment-date.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4007,7 +4018,8 @@
             "file": "src/wp-includes/blocks/comment-edit-link.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4016,7 +4028,8 @@
             "file": "src/wp-includes/blocks/comment-edit-link.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4025,7 +4038,8 @@
             "file": "src/wp-includes/blocks/comment-reply-link.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4034,7 +4048,8 @@
             "file": "src/wp-includes/blocks/comment-reply-link.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4043,7 +4058,8 @@
             "file": "src/wp-includes/blocks/comment-template.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4052,7 +4068,8 @@
             "file": "src/wp-includes/blocks/comment-template.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4061,7 +4078,8 @@
             "file": "src/wp-includes/blocks/comments-pagination-numbers.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4070,7 +4088,8 @@
             "file": "src/wp-includes/blocks/comments-pagination-numbers.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4079,7 +4098,8 @@
             "file": "src/wp-includes/blocks/comments.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4088,7 +4108,8 @@
             "file": "src/wp-includes/blocks/comments.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4097,7 +4118,8 @@
             "file": "src/wp-includes/blocks/footnotes.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4106,7 +4128,8 @@
             "file": "src/wp-includes/blocks/footnotes.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4115,7 +4138,8 @@
             "file": "src/wp-includes/blocks/home-link.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4124,7 +4148,8 @@
             "file": "src/wp-includes/blocks/home-link.php",
             "message": "Could not infer a return type",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4133,7 +4158,8 @@
             "file": "src/wp-includes/blocks/navigation-link.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4142,7 +4168,8 @@
             "file": "src/wp-includes/blocks/navigation-link.php",
             "message": "Right operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4151,7 +4178,8 @@
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4160,7 +4188,8 @@
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Right operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4169,7 +4198,8 @@
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4178,7 +4208,8 @@
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Unable to determine the type that $container_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4187,7 +4218,8 @@
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4196,7 +4228,8 @@
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4205,7 +4238,8 @@
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Left operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4224,7 +4258,8 @@
             "text": "$wrapper_attributes",
             "message": "Possibly-mixed return value",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4233,7 +4268,8 @@
             "file": "src/wp-includes/blocks/page-list.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4242,7 +4278,8 @@
             "file": "src/wp-includes/blocks/page-list.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4251,7 +4288,8 @@
             "file": "src/wp-includes/blocks/post-author-biography.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4260,7 +4298,8 @@
             "file": "src/wp-includes/blocks/post-author-biography.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4269,7 +4308,8 @@
             "file": "src/wp-includes/blocks/post-author-name.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4278,7 +4318,8 @@
             "file": "src/wp-includes/blocks/post-author-name.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4287,7 +4328,8 @@
             "file": "src/wp-includes/blocks/post-author.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4296,7 +4338,8 @@
             "file": "src/wp-includes/blocks/post-author.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4305,7 +4348,8 @@
             "file": "src/wp-includes/blocks/post-comments-form.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4314,7 +4358,8 @@
             "file": "src/wp-includes/blocks/post-comments-form.php",
             "message": "Argument 2 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4323,7 +4368,8 @@
             "file": "src/wp-includes/blocks/post-content.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4332,7 +4378,8 @@
             "file": "src/wp-includes/blocks/post-content.php",
             "message": "Right operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4341,7 +4388,8 @@
             "file": "src/wp-includes/blocks/post-date.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4350,7 +4398,8 @@
             "file": "src/wp-includes/blocks/post-date.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4359,7 +4408,8 @@
             "file": "src/wp-includes/blocks/post-excerpt.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4368,7 +4418,8 @@
             "file": "src/wp-includes/blocks/post-excerpt.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4377,7 +4428,8 @@
             "file": "src/wp-includes/blocks/post-featured-image.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4386,7 +4438,8 @@
             "file": "src/wp-includes/blocks/post-template.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4395,7 +4448,8 @@
             "file": "src/wp-includes/blocks/post-template.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4404,7 +4458,8 @@
             "file": "src/wp-includes/blocks/post-terms.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4413,7 +4468,8 @@
             "file": "src/wp-includes/blocks/post-title.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4422,7 +4478,8 @@
             "file": "src/wp-includes/blocks/post-title.php",
             "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4431,7 +4488,8 @@
             "file": "src/wp-includes/blocks/query-no-results.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4440,7 +4498,8 @@
             "file": "src/wp-includes/blocks/query-no-results.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4449,7 +4508,8 @@
             "file": "src/wp-includes/blocks/query-pagination-next.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4458,7 +4518,8 @@
             "file": "src/wp-includes/blocks/query-pagination-next.php",
             "message": "Left operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4467,7 +4528,8 @@
             "file": "src/wp-includes/blocks/query-pagination-next.php",
             "message": "Argument 3 of sprintf cannot be mixed|non-falsy-string, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4476,7 +4538,8 @@
             "file": "src/wp-includes/blocks/query-pagination-numbers.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4485,7 +4548,8 @@
             "file": "src/wp-includes/blocks/query-pagination-numbers.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4494,7 +4558,8 @@
             "file": "src/wp-includes/blocks/query-pagination-previous.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4503,7 +4568,8 @@
             "file": "src/wp-includes/blocks/query-pagination-previous.php",
             "message": "Left operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4512,7 +4578,8 @@
             "file": "src/wp-includes/blocks/query-pagination-previous.php",
             "message": "Argument 3 of sprintf cannot be mixed|non-falsy-string, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4521,7 +4588,8 @@
             "file": "src/wp-includes/blocks/query-total.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4530,7 +4598,8 @@
             "file": "src/wp-includes/blocks/query-total.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4539,7 +4608,8 @@
             "file": "src/wp-includes/blocks/read-more.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4548,7 +4618,8 @@
             "file": "src/wp-includes/blocks/read-more.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4557,7 +4628,8 @@
             "file": "src/wp-includes/blocks/social-link.php",
             "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -4566,7 +4638,8 @@
             "file": "src/wp-includes/blocks/social-link.php",
             "message": "Right operand cannot be mixed",
             "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
+            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -16416,7 +16489,8 @@
             "file": "src/wp-includes/blocks/navigation-link.php",
             "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: mixed} provided",
             "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
+            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -16434,7 +16508,8 @@
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: string, style: mixed} provided",
             "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
+            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -16443,7 +16518,8 @@
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: ''|mixed} provided",
             "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
+            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -35498,7 +35574,8 @@
             "file": "src/wp-includes/blocks/comments-pagination-next.php",
             "message": "Closure does not have a return type, expecting mixed",
             "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type."
+            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type.",
+            "flaky": true
         },
         {
             "project": "wordpress",
@@ -35507,7 +35584,8 @@
             "file": "src/wp-includes/blocks/comments-pagination-previous.php",
             "message": "Closure does not have a return type, expecting mixed",
             "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type."
+            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type.",
+            "flaky": true
         },
         {
             "project": "wordpress",
