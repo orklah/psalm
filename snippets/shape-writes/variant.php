@@ -33,7 +33,7 @@ if ($variant === 'dump') {
     rep($assign, "            if (\$written_type !== null) {\n", "            if (\$written_type !== null) {\n                \\ShapeWritesDump::add(\$type, \$written_type, \$key_values[0]->value, \$current_type, \$codebase);\n");
     rep($assign, "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n", "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/dump.php', true) . ";\n");
 }
-if (str_ends_with($variant, 'nodes')) {
+if (str_ends_with($variant, 'nodes') && !str_contains($variant, 'obj')) {
     // the order of the data-flow nodes says nothing
     rep("$root/src/Psalm/Type/UnionTrait.php", '            || ($this->getNonDefaultProperties() === $other->getNonDefaultProperties()
 ', '            || (count($this->parent_nodes) === count($other->parent_nodes)
@@ -100,4 +100,43 @@ if (str_ends_with($variant, '-why')) {
     $type = "$root/src/Psalm/Type.php";
     rep($type, "namespace Psalm;\n", "namespace Psalm;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/why.php', true) . ";\n");
     rep($type, "        } else {\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1", "        } else {\n            \\WhyCombined::add(\$type_1, \$type_2, \$overwrite_empty_array, \$allow_mixed_union, \$literal_limit);\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1");
+}
+if (str_contains($variant, 'obj')) {
+    // objects, ranges and array-key are compared by what they hold too
+    rep("$root/src/Psalm/Type/Atomic.php", '        return $this::class === TInt::class
+            || $this::class === TFloat::class
+            || $this::class === TBool::class
+            || $this::class === TTrue::class', '        if ($this::class === TGenericObject::class || $this::class === TNamedObject::class
+            || $this::class === TArrayKey::class || $this::class === TIntRange::class
+        ) {
+            $b = get_object_vars($other);
+            foreach (get_object_vars($this) as $k => $x) {
+                $y = $b[$k];
+                if ($x === $y || $k === \'checked\' || $k === \'text\' || str_starts_with($k, \'offset_\')) {
+                    continue;
+                }
+                if ($k !== \'type_params\' || count($x) !== count($y)) {
+                    return false;
+                }
+                foreach ($x as $i => $p) {
+                    if (!$p->isSameAs($y[$i])) {
+                        return false;
+                    }
+                }
+            }
+            return !$this instanceof TGenericObject || $this->getId() === $other->getId();
+        }
+
+        return $this::class === TInt::class
+            || $this::class === TFloat::class
+            || $this::class === TBool::class
+            || $this::class === TTrue::class');
+}
+if (str_ends_with($variant, 'obj-nodes')) {
+    rep("$root/src/Psalm/Type/UnionTrait.php", '            || ($this->getNonDefaultProperties() === $other->getNonDefaultProperties()
+', '            || (count($this->parent_nodes) === count($other->parent_nodes)
+                && array_diff_key($this->parent_nodes, $other->parent_nodes) === []
+                && [\'parent_nodes\' => []] + $this->getNonDefaultProperties()
+                    === [\'parent_nodes\' => []] + $other->getNonDefaultProperties()
+');
 }
