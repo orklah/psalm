@@ -18,7 +18,7 @@ defaults:
 
 env:
   BASE: 51ca61637257aed5944218e51a7650b67f2a1a7b
-  HEAD: eadd9af9c48092c6f170b353cabf3dafffd8c45e
+  HEAD: e9c9ee545ac4bac1383825a093d9fac6c5cfc996
 
 jobs:
   run:
@@ -77,7 +77,7 @@ jobs:
           PSALM_ALLOW_XDEBUG: "1"
         run: |
           one() { # <side> <round>
-            (cd project && timeout 900 php "../$1/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 \
+            (cd project && timeout 240 php "../$1/psalm" --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 \
               --memory-limit=14G --output-format=compact --debug-performance="../out/$1-$2.json") > "out/$1-$2.log" 2>&1 < /dev/null || true
             jq -r --arg n "$1 round=$2" '"RESULT \($n) populate.methods=\([.steps[] | select(.name == "populate.methods")] | map(.cpu_us) | add / 1000 | round) ms cpu, populate.classlikes=\([.steps[] | select(.name == "populate.classlikes")] | map(.cpu_us) | add / 1000 | round) ms, peak in populate.methods=\([.steps[] | select(.name == "populate.methods") | .php_peak_bytes // 0] | max / 1048576 | round) MB, total peak=\(.totals.php_peak_bytes / 1048576 | round) MB"' \
               "out/$1-$2.json" || tail -n 20 "out/$1-$2.log"
