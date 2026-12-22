@@ -1,0 +1,50 @@
+name: Overlay hang on Windows
+
+# Runs `psalm --overlays-from` in a loop on Windows until it hangs, and says which process waits, and after which step.
+on:
+  push:
+    branches: [phpstan-profile]
+    paths: ['.github/workflows/overlay-hang.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overlay-hang
+  cancel-in-progress: true
+
+jobs:
+  loop:
+    name: ${{ matrix.mode }} ${{ matrix.n }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [stdin, file]
+        n: [1, 2, 3, 4, 5]
+    env:
+      SECONDS_PER_LANE: 480
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=0, opcache.jit=off
+          tools: composer:v2
+          coverage: none
+          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, openssl, pcre, phar, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+      - uses: actions/checkout@v6
+        with: {path: tools}
+      - uses: actions/checkout@v6
+        with: {repository: vimeo/psalm, ref: master, path: psalm}
+      - run: composer install -o --no-interaction --no-progress
+        working-directory: psalm
+        env: {COMPOSER_ROOT_VERSION: dev-master}
+      - run: php tools/snippets/overlay-hang/patch.php psalm
+      - name: Loop
+        shell: bash
+        run: |
+          root=$(pwd -W)
+          for i in 1 2 3 4; do php tools/snippets/overlay-hang/lane.php "$root/psalm" ${{ matrix.mode }} "$SECONDS_PER_LANE" $i > lane$i.txt 2>&1 & done
+          wait
+          cat lane*.txt
