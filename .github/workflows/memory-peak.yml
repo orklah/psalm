@@ -1,0 +1,107 @@
+name: Memory peak (what grows the peak of the PHP heap)
+
+# Writes the stack each time the peak of the PHP heap grows, for the base and the head of vimeo/psalm#17929.
+
+on:
+  push:
+    paths:
+      - .github/workflows/memory-peak.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony]
+        ref: [653bc555899e52ff7a4a390966031f03bc60b5ae, c4520ad50fa6c45cddc967ac3638c72ed715db19]
+    env:
+      NAME: ${{ matrix.project }}
+      THREADS: 1
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: ${{ matrix.ref }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: memory_limit=-1
+
+      - name: Install
+        run: |
+          php -r 'exit(class_exists("ExcimerTimer") ? 0 : 1);'
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$NAME" ".projects[\$p].$1 // empty" corpus.json; }
+          tag=$(get tag); before=$(get before_install); after=$(get after_install)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$NAME" '.projects[$p].composer' corpus.json)" != false ]; then
+            # like bin/perf/run-shard.sh: --no-dev still resolves require-dev, whose advisories fail the install
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$NAME" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+
+      - name: Analyse
+        run: |
+          mkdir out
+          export PSALM_ALLOW_XDEBUG=1 # no restart: one main process
+          flags=(-d memory_limit=-1)
+          while IFS= read -r setting; do flags+=(-d "$setting"); done \
+            < <(jq -r '.php_ini | to_entries[] | "\(.key)=\(.value)"' corpus.json)
+          php tools/snippets/memory-timeline/sampler.php out/rss.txt "$PWD/stop" &
+          sampler=$!
+          rc=0
+          (cd project && TIMELINE_HEAP="$PWD/../out/heap.txt" /usr/bin/time -v -o ../out/time.txt \
+            php "${flags[@]}" -d auto_prepend_file="$PWD/../tools/snippets/memory-timeline/peak.php" \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline \
+            --threads="$THREADS" --output-format=console --monochrome --memory-limit=14G \
+            --debug-performance="$PWD/../out/profile.json") > out/psalm.log 2>&1 < /dev/null || rc=$?
+          touch stop
+          wait "$sampler"
+          jq -n --arg project "$NAME" --arg sha "$(git -C psalm rev-parse HEAD)" --argjson threads "$THREADS" \
+            --argjson exit "$rc" '{project: $project, psalm_sha: $sha, threads: $threads, exit: $exit}' > out/meta.json
+          cat out/meta.json
+          tail -n 5 out/psalm.log
+          wc -l out/*.txt
+          grep -E 'Maximum resident|Elapsed' out/time.txt
+          jq -r '.stages[] | "\(.name) \(.start_us / 1e6) \(.wall_us / 1e6) \(.php_end_bytes / 1048576 | round)"' out/profile.json
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then exit "$rc"; fi # 2: issues found
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-peak-${{ matrix.project }}-${{ matrix.ref }}
+          path: out
+          retention-days: 30
