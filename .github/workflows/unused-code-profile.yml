@@ -14,9 +14,9 @@ permissions:
 
 env:
   BASE_REPO: vimeo/psalm
-  BASE_REF: 1d33c2d109
+  BASE_REF: 6da479c111b09cefdec2394499b4be4c076a13f7
   HEAD_REPO: orklah/psalm
-  HEAD_REF: 0b508b9dd8d7a39a072a668b8374a991d52e063a
+  HEAD_REF: 0279127b51d97d310266ea73d3d72db2e671a726
 
 defaults:
   run:
@@ -77,7 +77,7 @@ jobs:
             (cd project && UNUSED_CODE_LOG="$GITHUB_WORKSPACE/out/$name.marks" /usr/bin/time -f '%U s cpu, %M KB' \
               php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 \
               -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/unused-code/prepend.php" "../psalm-$side/psalm" \
-              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=$(nproc) --memory-limit=14G \
+              --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --memory-limit=14G \
               --output-format=compact --report="../out/$name.report.json" \
               --debug-performance="../out/$name.profile.json") > "out/$name.log" 2>&1 < /dev/null || rc=$?
             echo "$name: exit $rc $(tail -n 1 "out/$name.log")"
