@@ -14,7 +14,7 @@ function Dump($why, $all) {
     }
     if ($cdb) { foreach ($p in $all | Where-Object { $_.Name -eq 'php.exe' }) {
         "--- stack of $($p.ProcessId)"
-        & $cdb.FullName -pv -p $p.ProcessId -c '~*k 40; qd' 2>&1 | Select-String -Pattern '^[0-9a-f]{2} |^\.? *[0-9]+  Id:' | ForEach-Object { $_.Line }
+        & $cdb.FullName -pv -p $p.ProcessId -c '~*kn 40; qd' 2>&1 | Select-String -Pattern '^[0-9a-f]{2} |^\.? *[0-9]+  Id:' | ForEach-Object { $_.Line }
     } }
     "--- end of the trace"; Get-Content $Trace -Tail 14 -ErrorAction SilentlyContinue
     "--- temporary output files"; Get-ChildItem "$env:TEMP\sf_proc_*" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTime.ToString('HH:mm:ss.fff'))" }

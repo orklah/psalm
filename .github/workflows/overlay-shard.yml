@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: overlay-watchdog
+  group: overlay-pipes
   cancel-in-progress: true
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
           ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=0, opcache.jit=off
           tools: composer:v2
           coverage: none
-          extensions: none, curl, dom, filter, intl, json, libxml, mbstring, openssl, pcre, phar, reflection, simplexml, spl, tokenizer, xml, xmlwriter
+          extensions: none, ffi, curl, dom, filter, intl, json, libxml, mbstring, openssl, pcre, phar, reflection, simplexml, spl, tokenizer, xml, xmlwriter
       - uses: actions/checkout@v6
         with: {path: tools}
       - uses: actions/checkout@v6
@@ -43,6 +43,7 @@ jobs:
       - run: |
           php tools/snippets/overlay-hang/patch.php psalm
           php tools/snippets/overlay-hang/patch-symfony.php psalm
+          php tools/snippets/overlay-hang/patch-pipes.php psalm
           sed -i 's/PROCESS_TIMEOUT = 300/PROCESS_TIMEOUT = 90/' psalm/tests/EndToEnd/PsalmRunnerTrait.php
         shell: bash
       - name: Run the shard
@@ -51,14 +52,14 @@ jobs:
         run: |
           set +e +o pipefail
           root=$(cd .. && pwd -W)
-          export OVS="$root/stdin.txt" OVT="$root/trace.txt"
+          export OVS="$root/stdin.txt" OVT="$root/trace.txt" OVP="$root/pipes.txt"
           v=$(php -r 'echo PHP_VERSION;')
           for t in vs18 vs17; do
             curl -sSfL -o ../debug.zip "https://windows.php.net/downloads/releases/php-debug-pack-$v-nts-Win32-$t-x64.zip" && 7z x -y -o"C:/tools/php-debug" ../debug.zip > /dev/null && ls C:/tools/php-debug | head && break
           done
           powershell -NoProfile -ExecutionPolicy Bypass -File ../tools/snippets/overlay-hang/watchdog.ps1 -Round "$root/round" -Trace "$OVT" > ../watchdog.txt 2>&1 &
           watchdog=$!
-          end=$((SECONDS + 1080))
+          end=$((SECONDS + 700))
           round=0
           while [ $SECONDS -lt $end ]; do
             round=$((round + 1)); echo $round > ../round
@@ -70,3 +71,4 @@ jobs:
           kill $watchdog
           echo "--- watchdog"; cut -c1-500 ../watchdog.txt | head -2500
           echo "--- timeouts"; cat ../stdin.txt 2>/dev/null || echo none
+          echo "--- pipes"; cat ../pipes.txt 2>/dev/null || echo none
