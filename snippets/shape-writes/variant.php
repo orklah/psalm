@@ -73,3 +73,26 @@ if (str_starts_with($variant, 'mix-')) {
                 ' . $body . '
                 return [');
 }
+if (str_starts_with($variant, 'part-')) {
+    // the values or the order of the keys that combining the written shapes gives, not both
+    $body = [
+        'part-order' => 'array_replace($combined->properties, $written_type->properties)',
+        'part-values' => 'array_replace($written_type->properties, $combined->properties)',
+    ][$variant];
+    rep($assign, "            if (\$written_type !== null) {\n                return [", '            if ($written_type !== null) {
+                $s = [];
+                foreach ($type->disjoint_shapes as $q) {
+                    $p = $q->properties;
+                    $p[$key_values[0]->value] = $current_type->setPossiblyUndefined(false);
+                    $s[] = $q->setProperties($p);
+                }
+                $combined = TypeCombiner::combine($s, $codebase)->getSingleAtomic();
+                $written_type = $written_type->setProperties(' . $body . ')->setDisjointShapes($written_type->disjoint_shapes ?? []);
+                return [');
+}
+if (str_ends_with($variant, '-count')) {
+    $type = "$root/src/Psalm/Type.php";
+    rep($type, "namespace Psalm;\n", "namespace Psalm;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/count.php', true) . ";\n");
+    rep($type, "            \$combined_type = new Union(array_replace(\$type_1->getAtomicTypes(), \$type_2->getAtomicTypes()));\n", "            \\CombinationCount::add('same types', \$type_1, \$type_2);\n            \$combined_type = new Union(array_replace(\$type_1->getAtomicTypes(), \$type_2->getAtomicTypes()));\n");
+    rep($type, "        } else {\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1", "        } else {\n            \\CombinationCount::add('combiner', \$type_1, \$type_2);\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1");
+}
