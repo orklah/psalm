@@ -56,14 +56,13 @@ jobs:
         run: |
           mkdir -p out
           mapfile -t flags < php-flags.txt
-          forms=(UserPermissionsForm UserPermissionsModuleSpecificForm UserPermissionsRoleSpecificForm EntityPermissionsForm)
-          files=(); for f in "${forms[@]}"; do files+=("core/modules/user/src/Form/$f.php"); done
+          files=(core/modules/user/src)
           for side in base head read-only write-only readd; do
             (cd project && php -d memory_limit=-1 "${flags[@]}" "../psalm-$side/psalm" --root="$PWD" -c psalm-perf.xml \
               --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G \
               --debug-performance="../out/$side.json" "${files[@]}") > "out/$side.log" 2>&1 < /dev/null || true
             echo "== $side: $(grep -o '"type.union_combinations": *[0-9]*' "out/$side.json" | head -1) $(grep -a 'issues found\|errors found\|other issues' "out/$side.log" | tr '\n' ' ')"
-            grep -a 'Form.php' "out/$side.log" | grep -a ' own' | head -5 || true
+            grep -a 'Form.php' "out/$side.log" | grep -a ' own' | head -8 || true
           done
       - if: always()
         uses: actions/upload-artifact@v4
