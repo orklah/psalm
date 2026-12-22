@@ -1,0 +1,133 @@
+name: Does the containment block of Type::intersectUnions() ever answer yes
+
+# Logs every time one union is contained by the other after no intersection was found, in the unit tests and on the
+# perf corpus of vimeo/psalm master.
+
+on:
+  push:
+    paths:
+      - .github/workflows/containment-block.yml
+      - snippets/containment-block/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PSALM_SHA: 726e11e18fcf03594fdc0959c9fa5ff6944ce753
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_SHA }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-values: zend.assertions=1, assert.exception=1
+          tools: composer:v2
+          coverage: none
+      - name: Run the tests
+        env:
+          CHUNK_COUNT: 8
+          CHUNK_NUMBER: ${{ matrix.chunk }}
+        run: |
+          mkdir log && export CONTAINMENT_LOG="$PWD/log"
+          COMPOSER_ROOT_VERSION=dev-master composer install -o --working-dir=psalm --no-interaction --no-progress
+          php harness/snippets/containment-block/patch.php psalm/src/Psalm/Type.php
+          (cd psalm && bin/ci/tests-github-actions.sh > ../log/tests.txt 2>&1) || echo "tests exit code $?"
+          tail -n 40 log/tests.txt
+      - name: Summary
+        if: always()
+        run: php harness/snippets/containment-block/summary.php log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ matrix.chunk }}
+          path: log
+          retention-days: 14
+
+  corpus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ env.PSALM_SHA }}
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          php harness/snippets/containment-block/patch.php psalm/src/Psalm/Type.php
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer' corpus.json)" != false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir log && export CONTAINMENT_LOG="$PWD/log"
+          mapfile -t flags < php-flags.txt
+          cd project
+          rc=0
+          php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+            --ignore-baseline --threads=1 --output-format=compact --report=../report.json --memory-limit=12G \
+            > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
+          echo "exit code $rc, $(jq length ../report.json) issues"
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 ../psalm.log ../psalm.stderr; exit 1; }
+      - name: Summary
+        if: always()
+        run: php harness/snippets/containment-block/summary.php log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corpus-${{ matrix.project }}
+          path: log
+          retention-days: 14
