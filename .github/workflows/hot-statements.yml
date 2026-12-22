@@ -21,7 +21,7 @@ jobs:
         include:
           - { name: base, repo: vimeo/psalm, ref: master }
           - { name: v7.7, repo: vimeo/psalm, ref: 7.7.0 }
-          - { name: shape-writes, repo: orklah/psalm, ref: repeated-shape-comparisons }
+          - { name: shape-writes, repo: vimeo/psalm, ref: c610f8eba324f6f0ec65f75d15ceee3c0a0369d6 }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
