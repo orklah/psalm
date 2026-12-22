@@ -96,3 +96,8 @@ if (str_ends_with($variant, '-count')) {
     rep($type, "            \$combined_type = new Union(array_replace(\$type_1->getAtomicTypes(), \$type_2->getAtomicTypes()));\n", "            \\CombinationCount::add('same types', \$type_1, \$type_2);\n            \$combined_type = new Union(array_replace(\$type_1->getAtomicTypes(), \$type_2->getAtomicTypes()));\n");
     rep($type, "        } else {\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1", "        } else {\n            \\CombinationCount::add('combiner', \$type_1, \$type_2);\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1");
 }
+if (str_ends_with($variant, '-why')) {
+    $type = "$root/src/Psalm/Type.php";
+    rep($type, "namespace Psalm;\n", "namespace Psalm;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/why.php', true) . ";\n");
+    rep($type, "        } else {\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1", "        } else {\n            \\WhyCombined::add(\$type_1, \$type_2, \$overwrite_empty_array, \$allow_mixed_union, \$literal_limit);\n            \$combined_type = TypeCombiner::combine(\n                array_merge(\n                    array_values(\$type_1");
+}
