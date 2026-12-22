@@ -29,3 +29,7 @@ if ($variant === 'readd') {
     public static function writeItemOfEachShape(');
 }
 echo "variant $variant\n";
+if ($variant === 'dump') {
+    rep($assign, "            if (\$written_type !== null) {\n", "            if (\$written_type !== null) {\n                \\ShapeWritesDump::add(\$type, \$written_type, \$key_values[0]->value, \$current_type, \$codebase);\n");
+    rep($assign, "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n", "namespace Psalm\\Internal\\Analyzer\\Statements\\Expression\\Assignment;\n\nrequire_once " . var_export(str_replace('\\', '/', __DIR__) . '/dump.php', true) . ";\n");
+}
