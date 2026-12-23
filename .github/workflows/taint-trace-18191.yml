@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [normal, raised-more]
+        variant: [base-shuffled-1, base-shuffled-2, base-shuffled-3, head-shuffled-1, head-shuffled-2, head-shuffled-3]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
@@ -35,7 +35,14 @@ jobs:
           git -C psalm-head -c advice.detachedHead=false checkout -q "$HEAD"
           R=src/Psalm/Internal/Codebase/TaintFlowResolution.php
           limits() { sed -i -E "s/(const MAX_FILTERS = )[0-9]+/\1$2/; s/(const MAX_CONVERGENCE_KEYS = )[0-9]+/\1$3/; s/(const MAX_TRACKING_FILTER_FACTS = )[0-9]+/\1$4/" "psalm-$1/$R"; }
+          # the same graph on both sides, walked in another order on the head side: the order of the edges and call
+          # sites is the one of a hash of their ids instead of the ids
           case "$VARIANT" in
+            *-shuffled-*)
+              ref=${VARIANT%%-*}; seed=${VARIANT##*-}
+              [ "$ref" = head ] && { rm -rf psalm-base; cp -R psalm-head psalm-base; } || { rm -rf psalm-head; cp -R psalm-base psalm-head; }
+              sed -i -E "s/ksort\((\\\$destinations|\\\$specializations), SORT_STRING\)/uksort(\1, static fn(string \$a, string \$b): int => strcmp(\\\\md5('$seed' . \$a), \\\\md5('$seed' . \$b)))/" "psalm-head/$R"
+              grep -c "md5('$seed'" "psalm-head/$R" ;;
             raised) limits base 1024 32 1; limits head 1024 32 1 ;;
             raised-more) limits base 4096 64 2; limits head 4096 64 2 ;;
             control) rm -rf psalm-head; cp -R psalm-base psalm-head; limits head 60 8 1 ;;
