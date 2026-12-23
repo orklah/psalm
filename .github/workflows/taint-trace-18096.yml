@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [normal, raised, raised-more, control]
+        variant: [normal, raised-more]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
@@ -64,26 +64,41 @@ jobs:
           cat > diff.php <<'PHP'
           <?php
           ini_set('memory_limit', '-1');
-          $sides = [];
+          $node = static fn(array $n): string => ($n['label'] ?? '') . ' @ '
+              . preg_replace('~^.*?(?=src/Symfony|vendor/)~', '', $n['file_path'] ?? $n['file_name'] ?? '')
+              . ':' . ($n['line_from'] ?? '');
+          $sides = $counts = $sources = [];
           foreach (['base', 'head'] as $side) {
               $file = "$argv[1]/runs/symfony/$side-1.report.json";
               foreach (json_decode(file_get_contents($file), true) as $issue) {
                   if (str_starts_with($issue['type'], 'Tainted')) {
                       $key = $issue['type'] . ' ' . preg_replace('~^.*?(?=src/Symfony)~', '', $issue['file_path'])
                           . ':' . $issue['line_from'] . ':' . $issue['column_from'];
-                      $sides[$side][$key][] = $issue;
+                      $trace = $issue['taint_trace'] ?? [];
+                      $source = $trace ? $node($trace[0]) : '?';
+                      $sides[$side]["$key <= $source"][] = $trace;
+                      $counts[$key][$side] = ($counts[$key][$side] ?? 0) + 1;
+                      $sources[$source][$side] = ($sources[$source][$side] ?? 0) + 1;
                   }
+              }
+          }
+          echo '##### issues ', count($sides['base'], 1) - count($sides['base']), ' => ',
+              count($sides['head'], 1) - count($sides['head']), ', pairs of a place and a source ', count($sides['base']), ' => ',
+              count($sides['head']), ', sources ', count(array_filter($sources, static fn($c) => isset($c['base']))), ' => ',
+              count(array_filter($sources, static fn($c) => isset($c['head']))), "\n";
+          foreach ($counts as $key => $c) {
+              if (($c['base'] ?? 0) !== ($c['head'] ?? 0)) {
+                  echo "## count $key ", $c['base'] ?? 0, ' => ', $c['head'] ?? 0, "\n";
               }
           }
           foreach (['removed' => ['base', 'head'], 'added' => ['head', 'base']] as $what => [$in, $other]) {
               $keys = array_diff_key($sides[$in], $sides[$other]);
-              echo "##### $what: ", count($keys), " (in $in: ", count($sides[$in]), ")\n";
-              foreach ($keys as $key => $issues) {
+              echo "##### $what pairs: ", count($keys), "\n";
+              foreach ($keys as $key => $traces) {
                   echo "## $what $key\n";
-                  foreach ($issues[0]['taint_trace'] ?? [] as $node) {
-                      echo '   ', $node['entry_path_type'] ?? '', ' | ', substr($node['label'] ?? '', 0, 110), ' | ',
-                          preg_replace('~^.*?(?=src/Symfony|vendor/)~', '', $node['file_path'] ?? $node['file_name'] ?? ''),
-                          ':', $node['line_from'] ?? '', ' | ', substr(trim($node['snippet'] ?? ''), 0, 110), "\n";
+                  foreach ($traces[0] as $n) {
+                      echo '   ', $n['entry_path_type'] ?? '', ' | ', substr($node($n), 0, 170), ' | ',
+                          substr(trim($n['snippet'] ?? ''), 0, 90), "\n";
                   }
               }
           }
