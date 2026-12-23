@@ -1,0 +1,63 @@
+name: "Taint graph of vimeo/psalm#18307 on tempest (merge-base vs PR head)"
+
+on:
+  push:
+    branches: [phpstan-profile]
+    paths: ['.github/workflows/taint-graph-18307.yml']
+
+permissions:
+  contents: read
+
+env:
+  BASE: 97b7e89991edabb756473f0f9bd712e5f12f0da2
+  HEAD: b466d1c21552a660157479104bb0879729f715a1
+  COMPOSER_ROOT_VERSION: dev-master
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Psalm
+        run: |
+          for side in base head; do
+            sha=$BASE; [ $side = head ] && sha=$HEAD
+            git init -q psalm-$side
+            git -C psalm-$side fetch -q --depth 1 https://github.com/orklah/psalm "$sha"
+            git -C psalm-$side -c advice.detachedHead=false checkout -q FETCH_HEAD
+          done
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install Psalm
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          persist-credentials: false
+      - name: Run
+        run: |
+          for side in base head; do php tools/snippets/taint-graph-18307/patch.php psalm-$side none; done
+          php -l psalm-head/src/Psalm/Internal/Codebase/TaintFlowGraph.php
+          psalm-base/bin/perf/run-shard.sh --job phpunit-parser-tempest --base "$PWD/psalm-base" --head "$PWD/psalm-head" \
+            --base-sha "$BASE" --head-sha "$HEAD" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" || true
+          for side in base head; do sed "s#psalm-$side#psalm-X#g" psalm-$side/tg.txt | LC_ALL=C sort > $side.txt; done
+          wc -l base.txt head.txt
+          LC_ALL=C comm -23 base.txt head.txt > only-base.txt
+          LC_ALL=C comm -13 base.txt head.txt > only-head.txt
+          wc -l only-*.txt
+          gzip base.txt head.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph
+          path: |
+            only-*.txt
+            *.txt.gz
+          retention-days: 7
