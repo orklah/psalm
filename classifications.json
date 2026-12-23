@@ -398,15 +398,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/ID3/module.tag.apetag.php",
-            "message_pattern": "/^Possibly undefined array key \\$thisfile_ape_items_current\\['data'\\] on array\\{data\\?: string, /",
-            "verdict": "expected",
-            "note": "Same issue as the former entry: 45135f22da analyses the property reference $thisfile_ape_items_current = &$info[...], so the shape is known; 'data' is unset on another path of the do/while. 7.18.0 prints the optional keys as string instead of array|int|mixed|string because an offset under several literal keys is now the value of those keys (66c490c0e2, #9714)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/customize/class-wp-customize-nav-menu-item-setting.php",
             "message": "Cannot access array value on mixed variable $menu_item_value",
@@ -12454,15 +12445,6 @@
             "side": "changed",
             "type": "DocblockTypeContradiction",
             "file": "src/wp-includes/pomo/translations.php",
-            "message": "Cannot resolve types for $this->_gettext_select_plural_form with docblock-defined type callable[impure] and !isset assertion",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-includes/pomo/translations.php",
             "message": "Docblock-defined type callable[impure] for $this->_gettext_select_plural_form is always isset",
             "verdict": "neutral",
             "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
@@ -21681,15 +21663,6 @@
         },
         {
             "side": "changed",
-            "type": "ArgumentTypeCoercion",
-            "file": "src/Symfony/Component/Console/Command/CompleteCommand.php",
-            "message": "Argument 1 of Symfony\\Component\\Console\\Completion\\CompletionSuggestions::suggestValues expects list<Symfony\\Component\\Console\\Completion\\Suggestion|string>, but parent type array<array-key, non-empty-mixed|non-falsy-string> provided",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "RedundantCondition",
             "file": "src/Symfony/Component/Console/Command/CompleteCommand.php",
             "message": "string can never be null",
@@ -29777,15 +29750,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-admin/includes/widgets.php",
-            "message": "Cannot access array value on mixed variable $control",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidIterator",
             "file": "src/wp-admin/link.php",
             "message": "Cannot iterate over string",
@@ -30007,15 +29971,6 @@
             "message": "LIBXML_NOENT makes the parser load the external entities of the document, which can read local files or make requests (XXE)",
             "verdict": "expected",
             "note": "new security check f7a99da76b (PR #14160): LIBXML_NOENT (GETID3_LIBXML_OPTIONS) loads external entities."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, track_number?: mixed, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed provided",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
         },
         {
             "project": "wordpress",
@@ -34322,15 +34277,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of array_key_exists cannot be ArrayAccess|array{track?: mixed, track_number?: mixed, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed, expecting array<array-key, mixed>",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "InvalidOperand",
             "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
             "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
@@ -34379,15 +34325,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/ID3/module.tag.id3v2.php",
             "message": "Argument 1 of substr cannot be mixed, expecting string",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Argument 2 of file_put_contents cannot be mixed, expecting array<array-key, string>|resource|string",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
         },
@@ -52610,15 +52547,6 @@
             "message": "Type string for $this->getid3->option_save_attachments is always string",
             "verdict": "expected",
             "note": "Still reported by 7.x at the same location as RedundantCondition / RedundantConditionGivenDocblockType (new issue at the same line): only the from-docblock flag of the narrowed type changed."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyFalseArgument",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Argument 2 of file_put_contents cannot be false, possibly array<array-key, string>|resource|string value expected",
-            "verdict": "expected",
-            "note": "In ParseID3v2Frame() (@param array &$parsedFrame): 6.x made $parsedFrame['flags'] mixed and 'data' optional/nullable after the if that rewrote 'data', and $parsedFrame['subframes'] mixed in the loop after `= array()`; 7.x keeps them (fd3df073e8 offset-write bookkeeping, 634cffd9c5). The read is still reported as MixedArgument where 'data' is mixed. Snippet vd-wpg3-2-a/a7.php reproduces."
         },
         {
             "project": "wordpress",
@@ -83395,15 +83323,6 @@
             "project": "wordpress",
             "side": "changed",
             "type": "RiskyTruthyFalsyComparison",
-            "file": "src/wp-admin/nav-menus.php",
-            "message": "Operand of type Psalm\\RecursiveTypes::RequestInput|non-empty-array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|non-falsy-string|null contains types array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "neutral",
-            "note": "Same finding on the request value. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/network.php",
             "message": "Operand of type Psalm\\RecursiveTypes::RequestInput|null contains types array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "neutral",
@@ -86430,15 +86349,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/taxonomy.php",
-            "message": "Cannot access value on variable $cache_values using a WP_Taxonomy|array-key offset $taxonomy, expecting array-key",
-            "verdict": "expected",
-            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/taxonomy.php",
             "message": "Cannot access value on variable $terms_by_id using mixed offset $term->term_id",
@@ -87842,6 +87752,170 @@
             "message": "Variable $foundClasses is limited to values of type array<class-string, class-string> because it is passed by reference, array<array-key, class-string|mixed|non-empty-string> type found. Use @param-out to specify a different output type",
             "verdict": "neutral",
             "note": "Same finding; only the printed key type differs."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "text": "$p",
+            "message": "Right operand cannot be nullable, got false|int|null",
+            "verdict": "false-positive",
+            "note": "$p is always assigned here: when the type starts with a backslash, the || of the if above assigned it. 6.21.5 has the same limit, it reports PossiblyUndefinedVariable; 7.48.2 also types the variable as nullable (snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Scheduler/Command/DebugCommand.php",
+            "text": "($checkpoint[0] ?? null) instanceof \\DateTimeImmutable",
+            "message": "Type null for $checkpoint[0] is never isset",
+            "verdict": "false-positive",
+            "note": "The callback returns null, so Psalm takes the cached value for null, while a former run may have stored an array."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "RedundantPropertyInitializationCheck",
+            "file": "core/lib/Drupal/Core/DrupalKernel.php",
+            "message": "Property $this->moduleList with type array<array-key, mixed> should already be set in the constructor",
+            "verdict": "expected",
+            "note": "Same finding as the DocblockTypeContradiction of 7.48.1: isset() is checked on a property without a default value, whose docblock type is never null."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Right operand cannot be falsable, got false|int|null",
+            "verdict": "expected",
+            "note": "$p comes from strrpos(), which may return false. It was mixed before 7.48.2 (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayOffset",
+            "file": "src/Symfony/Component/Yaml/Parser.php",
+            "message": "Cannot access value on variable $this->refs using possibly null offset $refMatches['ref'] of type mixed|null",
+            "verdict": "expected",
+            "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/Symfony/Component/Yaml/Parser.php",
+            "message": "Cannot access array value on possibly null variable $refMatches of type array<array-key, mixed>|null",
+            "verdict": "expected",
+            "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayOffset",
+            "file": "src/Symfony/Component/Yaml/Parser.php",
+            "message": "Cannot access value on variable (expression) using possibly null offset $refMatches['ref'] of type mixed|null",
+            "verdict": "expected",
+            "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/Symfony/Component/Yaml/Parser.php",
+            "message": "Cannot access array value on possibly null variable $matches of type array<array-key, mixed>|null",
+            "verdict": "expected",
+            "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/Symfony/Component/Yaml/Parser.php",
+            "message": "Cannot access array value on possibly null variable $blockLines[$i] of type mixed|null|string",
+            "verdict": "expected",
+            "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, track_number: mixed, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed provided",
+            "verdict": "expected",
+            "note": "Same finding as in 7.48.1, only the printed type of the array differs (snippet temp/vd29-d)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/block-supports/layout.php",
+            "message": "Cannot access array value on mixed variable $block['attrs']['layout']",
+            "verdict": "expected",
+            "note": "$block['attrs']['layout'] is mixed. 7.48.2 reports the access inside the !empty() check too when an isset() was made on it before (snippet temp/vd29-e)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantPropertyInitializationCheck",
+            "file": "src/wp-includes/pomo/translations.php",
+            "message": "Property $this->_gettext_select_plural_form with type callable[impure] should already be set in the constructor",
+            "verdict": "expected",
+            "note": "Same finding as the DocblockTypeContradiction of 7.48.1: isset() is checked on a property without a default value, whose docblock type is never null."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message": "Argument 2 of file_put_contents cannot be false|mixed|string, expecting array<array-key, string>|resource|string",
+            "verdict": "expected",
+            "note": "The value is known to be false|string since 7.48.2, no longer mixed. The possible false is still reported."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedMethodCall",
+            "file": "src/wp-includes/SimplePie/src/Registry.php",
+            "message": "Cannot determine the type of $instance when calling method set_registry",
+            "verdict": "fixed-false-positive",
+            "note": "The call is behind method_exists($instance, 'set_registry'), which 7.48.2 remembers."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "message": "$this->autofocus expects 'array<array-key, string>',  parent type `array<array-key, mixed>` provided",
+            "verdict": "fixed-false-positive",
+            "note": "array_filter(..., 'is_string') only keeps strings, so the value has the type of the property (#18128, snippet temp/vd29-c)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/pomo/translations.php",
+            "message": "Cannot resolve types for $this->_gettext_select_plural_form with docblock-defined type callable and !isset assertion",
+            "verdict": "expected",
+            "note": "Same finding as the DocblockTypeContradiction of 7.48.1: isset() is checked on a property without a default value, whose docblock type is never null. It is now a RedundantPropertyInitializationCheck."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-posts-controller.php",
+            "message": "Cannot fetch property on mixed var $tax",
+            "verdict": "expected",
+            "note": "$tax->cap is remembered after the ternary above since 7.48.2 (#18118); the fetch on $tax->cap is still reported here, and the one on $tax on the lines above."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "The value is known to be false|string since 7.48.2, no longer mixed."
         }
     ]
 }
