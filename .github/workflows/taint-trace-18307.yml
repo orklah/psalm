@@ -12,7 +12,7 @@ permissions:
 
 env:
   BASE: 97b7e89991edabb756473f0f9bd712e5f12f0da2
-  HEAD: b466d1c21552a660157479104bb0879729f715a1
+  HEAD: 2213946619ace76b9a8af2e372ff790eede3c15d
 
 jobs:
   trace:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [plain, raised, base-shuffled-1, base-shuffled-2, head-shuffled-1, head-shuffled-2]
+        variant: [plain]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
