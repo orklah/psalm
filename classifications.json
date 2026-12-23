@@ -14480,15 +14480,6 @@
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-includes/pluggable.php",
-            "message": "Argument 3 of sprintf cannot be non-empty-mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "neutral",
-            "note": "refinement of the printed mixed-containing type; same issue"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/pluggable.php",
             "message": "Argument 2 of preg_match cannot be mixed|non-falsy-string, expecting string",
             "verdict": "neutral",
             "note": "refinement of the printed mixed-containing type; same issue"
@@ -30263,15 +30254,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/wp-includes/SimplePie/src/Cache/Base.php",
-            "message": "Default value type null for argument 3 of method SimplePie\\Cache\\Redis::__construct does not match the given type 'spc'|'spi'",
-            "verdict": "expected",
-            "note": "18a77562a0 / 941305d0bd (docblock param types inherited by position): Redis::__construct($location, $name, $options) renames the third param of Base::__construct($location, $name, $type), whose docblock type Base::TYPE_FEED|Base::TYPE_IMAGE ('spc'|'spi') now applies to $options; the issues follow from SimplePie renaming the param, callers do pass the type."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "DeprecatedConstant",
             "file": "src/wp-includes/SimplePie/src/Cache/MySQL.php",
             "message": "The constant PDO::MYSQL_ATTR_INIT_COMMAND is deprecated since PHP 8.5, use Pdo\\Mysql::ATTR_INIT_COMMAND instead",
@@ -30284,15 +30266,6 @@
             "type": "DocblockTypeContradiction",
             "file": "src/wp-includes/SimplePie/src/Cache/Redis.php",
             "message": "Docblock-defined type 'spc'|'spi' for $options is never array<array-key, mixed>",
-            "verdict": "expected",
-            "note": "18a77562a0 / 941305d0bd (docblock param types inherited by position): Redis::__construct($location, $name, $options) renames the third param of Base::__construct($location, $name, $type), whose docblock type Base::TYPE_FEED|Base::TYPE_IMAGE ('spc'|'spi') now applies to $options; the issues follow from SimplePie renaming the param, callers do pass the type."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "RedundantConditionGivenDocblockType",
-            "file": "src/wp-includes/SimplePie/src/Cache/Redis.php",
-            "message": "Docblock-defined type 'spc'|'spi' for $options is never null",
             "verdict": "expected",
             "note": "18a77562a0 / 941305d0bd (docblock param types inherited by position): Redis::__construct($location, $name, $options) renames the third param of Base::__construct($location, $name, $type), whose docblock type Base::TYPE_FEED|Base::TYPE_IMAGE ('spc'|'spi') now applies to $options; the issues follow from SimplePie renaming the param, callers do pass the type."
         },
@@ -32761,15 +32734,6 @@
             "message": "Naming a function readonly is deprecated since PHP 8.6",
             "verdict": "expected",
             "note": "PHP 8.6 deprecation (function named readonly) reported whatever the analysed PHP version (c750bc89a4 family)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/pluggable.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -37924,14 +37888,6 @@
         {
             "project": "laravel",
             "side": "new",
-            "type": "InvalidParamDefault",
-            "file": "src/Illuminate/Collections/Collection.php",
-            "verdict": "true-positive",
-            "note": "Collection::flatten($depth = INF) with @param int: INF is a float."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
             "type": "InvalidStringClass",
             "file": "src/Illuminate/Database/Eloquent/Model.php",
             "verdict": "true-positive",
@@ -37984,14 +37940,6 @@
             "file": "src/Illuminate/Container/Attributes/Bind.php",
             "verdict": "true-positive",
             "note": "Bind.php:48 array_map(fn => enum_value()) gives array<mixed> for non-empty-array<int, string> (replaces the gone InvalidPropertyAssignmentValue)."
-        },
-        {
-            "project": "laravel",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "message_pattern": "/Model::fill expects/",
-            "verdict": "unsure",
-            "note": "value($values) with `(Closure(): array)|array`: value()'s `TValue|Closure(TArgs): TValue` keeps the Closure in TValue in both versions (6.x MixedArgumentTypeCoercion, 7.x PossiblyInvalidArgument, same severity change as the iterable<string> regression); Model::fill(value($values))."
         },
         {
             "project": "laravel",
@@ -38615,15 +38563,6 @@
             "message_pattern": "/^Argument 2 of Doctrine\\\\ORM\\\\Utility\\\\IdentifierFlattener::__construct expects /",
             "verdict": "false-positive",
             "note": "Stale stub of the auto-enabled weirdan/doctrine-psalm-plugin (49a9571d52) overrides the installed library: stubs/ClassMetadata.phpstub redeclares persistence ClassMetadata with an unbounded invariant `@template T` (persistence 4.2.1: `@template-covariant T of object`), so ObjectManager::getMetadataFactory() `ClassMetadataFactory<ClassMetadata<object>>` no longer fits the raw `ClassMetadataFactory` param. Snippet vd-psl-doctrine-c (plugin stubs + real persistence files) reports it, vd-psl-doctrine-d (same without stubs) does not."
-        },
-        {
-            "project": "doctrine-orm",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Persisters/Entity/JoinedSubclassPersister.php",
-            "message_pattern": "/^Argument 3 of Doctrine\\\\DBAL\\\\Statement::bindValue expects Doctrine\\\\DBAL\\\\ParameterType/",
-            "verdict": "false-positive",
-            "note": "Stale stub of the auto-enabled weirdan/doctrine-psalm-plugin (49a9571d52) overrides the installed library: stubs/DBAL/since-4/Statement.phpstub types bindValue $type as ParameterType only, DBAL 4.6.0 accepts ParameterType|string|Type (a Types::STRING name here). Reproduced in vd-psl-doctrine-c, gone without the stubs (vd-psl-doctrine-d)."
         },
         {
             "project": "doctrine-orm",
@@ -43880,14 +43819,6 @@
             "project": "symfony",
             "side": "new",
             "type": "MixedArgumentTypeCoercion",
-            "file": "src/Symfony/Component/DependencyInjection/LazyProxy/PhpDumper/LazyServiceDumper.php",
-            "verdict": "true-positive",
-            "note": "$interfaces is a list of ReflectionClass|null built from untyped tags."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/DependencyInjection/Loader/Configurator/ContainerConfigurator.php",
             "verdict": "true-positive",
             "note": "Value comes from an untyped array/config/decoded payload and is really mixed or a wide union; 7.x keeps it (mixed stays mixed, no fabricated shapes: 3716d4b858 family)."
@@ -44521,15 +44452,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/Symfony/Component/DependencyInjection/LazyProxy/PhpDumper/LazyServiceDumper.php",
-            "message": "Argument 1 of Symfony\\Component\\VarExporter\\ProxyHelper::generateLazyProxy expects ReflectionClass<object>|null, but parent type ReflectionClass|ReflectionClass<mixed>|null provided",
-            "verdict": "better",
-            "note": "The generic \"Type mixed should be a subtype of object\" is replaced by the actual argument mismatch (ReflectionClass<mixed> vs ReflectionClass<object>)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolver.php",
             "verdict": "neutral",
@@ -44734,14 +44656,6 @@
             "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Console/Color.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Console/Command/Command.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -45712,14 +45626,6 @@
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Serializer/Normalizer/AbstractObjectNormalizer.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/Symfony/Component/Serializer/Normalizer/ObjectNormalizer.php",
             "verdict": "neutral",
             "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
         },
@@ -59772,16 +59678,6 @@
             "message": "Unable to determine the type that $value is being assigned to",
             "verdict": "false-negative",
             "note": "wp_iframe_tag_add_loading_attr() line 2357: $value is overwritten by apply_filters() at 2372, and only the if nested in `if ($value)` types it; 7.28 removes the issue of the first (overwritten) assignment instead of the one the if checks (snippet vd8-s24b: 6.21.4 reports lines 6 and 7, 7.28.0 only 7). nested if: c1df4300a5 (#8035, PR #14630) drops the MixedAssignment when an if without else assigns the variable and its condition types it on the other way, but it also does so for an if nested in a branch, where the variable keeps the mixed value on the other branches; fecac71d07 then falls back to the first appearance when the branch context has no position for the variable. Snippet vd8-s24f: `$type = m(); if ($b) { if (!in_array($type, [...], true)) { $type = false; } } return (string) $type;` -> 6.21.4/7.24.0 MixedAssignment line 6, 7.28.0 no issues.",
-            "link": "https://github.com/vimeo/psalm/issues/15779"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/class-wpdb.php",
-            "message": "Unable to determine the type that $value is being assigned to",
-            "verdict": "false-negative",
-            "note": "wpdb::prepare() foreach value at 1731: only the if nested in the last else branch (`if (!is_scalar($value) && !is_null($value))`) types it; in the first branch the mixed $value goes to _escape_identifier_value(). nested if: c1df4300a5 (#8035, PR #14630) drops the MixedAssignment when an if without else assigns the variable and its condition types it on the other way, but it also does so for an if nested in a branch, where the variable keeps the mixed value on the other branches; fecac71d07 then falls back to the first appearance when the branch context has no position for the variable. Snippet vd8-s24f: `$type = m(); if ($b) { if (!in_array($type, [...], true)) { $type = false; } } return (string) $type;` -> 6.21.4/7.24.0 MixedAssignment line 6, 7.28.0 no issues.",
             "link": "https://github.com/vimeo/psalm/issues/15779"
         },
         {
@@ -84475,16 +84371,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "ParadoxicalCondition",
-            "file": "src/wp-admin/admin.php",
-            "text": "isset( $_GET['import'] )",
-            "message": "Condition ($_GET['import'] is isset) contradicts a previously-established condition ($_GET['import'] is not isset)",
-            "verdict": "false-positive",
-            "note": "On a second require_once of admin.php, Psalm analyses the file again with what the includer knows: $_GET['import'] is not set, since the first pass ends with exit otherwise. PHP does not run the file twice. 6.21.5 has the same limit on a reduced case (snippet temp/vd27-m)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/wp-includes/ID3/module.tag.id3v2.php",
             "text": "$ID3v22_iTunes_BrokenFrames[substr($frame_name, 0, 3)]",
@@ -85071,29 +84957,11 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-admin/includes/class-wp-plugin-install-list-table.php",
-            "message": "!$compatible_php has already been asserted",
-            "verdict": "true-positive",
-            "note": "The enclosing if needs one of the two flags to be false and the previous elseif rules out the other one, so this condition is always true."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-admin/includes/class-wp-plugins-list-table.php",
             "message": "Docblock-defined type 'dropins' for $status is always 'dropins'",
             "verdict": "true-positive",
             "note": "$status is one of three values, and the two previous branches rule out the others when $which is top."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-admin/includes/class-wp-plugins-list-table.php",
-            "message": "!$compatible_php has already been asserted",
-            "verdict": "true-positive",
-            "note": "The enclosing if needs one of the two flags to be false and the previous elseif rules out the other one, so this condition is always true."
         },
         {
             "project": "wordpress",
@@ -85197,15 +85065,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-admin/includes/update.php",
-            "message": "!$compatible_php has already been asserted",
-            "verdict": "true-positive",
-            "note": "The enclosing if needs one of the two flags to be false and the previous elseif rules out the other one, so this condition is always true."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/wp-admin/network/site-themes.php",
             "message": "Cannot access value on variable $allowed_themes using a Psalm\\RecursiveTypes::RequestInput|string offset $theme, expecting array-key",
@@ -85238,15 +85097,6 @@
             "message": "Cannot access value on variable $_POST['delete'][$blogid] using a int|non-empty-string offset $id, expecting int",
             "verdict": "true-positive",
             "note": "The request may give an array here. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-admin/upgrade.php",
-            "message": "!$mysql_compat has already been asserted",
-            "verdict": "true-positive",
-            "note": "The enclosing if needs one of the two flags to be false and the previous elseif rules out the other one, so this condition is always true."
         },
         {
             "project": "wordpress",
@@ -87916,6 +87766,513 @@
             "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "better",
             "note": "The value is known to be false|string since 7.48.2, no longer mixed."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidMethodCall",
+            "file": "src/Illuminate/Database/Eloquent/Collection.php",
+            "text": "all",
+            "message": "Cannot call method on array<array-key, mixed> variable $this->map->getQueueableRelations()",
+            "verdict": "false-positive",
+            "note": "HigherOrderCollectionProxy has @mixin TValue, a model, so 7.49.0 finds Model::getQueueableRelations(), which returns an array (#18139). At runtime the proxy calls it on each model and returns a collection. 6.21.5 reports UndefinedMagicMethod on the same call."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UnhandledMatchCondition",
+            "file": "src/Illuminate/Foundation/Vite.php",
+            "text": "$this->prefetchStrategy",
+            "message": "This match expression is not exhaustive - consider values null",
+            "verdict": "false-positive",
+            "note": "prefetchStrategy may be null by its docblock. The method returned before when it is null, but Psalm does not keep what is known of a property inside a closure. 6.21.5 reports an InvalidArgument on the same closure."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyUndefinedVariable",
+            "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
+            "text": "$result",
+            "message": "Possibly undefined variable $result defined in try block",
+            "verdict": "false-positive",
+            "note": "The catch either goes back before the try with goto or throws, so $result is always set. Since 7.49.0 a goto whose label is outside the catch counts as reaching the end of the catch (#18148, snippet temp/vd30-a)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "InvalidNullableReturnType",
+            "file": "src/Query/Parser.php",
+            "message": "The declared return type 'Doctrine\\ORM\\Query\\AST\\DeleteStatement|Doctrine\\ORM\\Query\\AST\\SelectStatement|Doctrine\\ORM\\Query\\AST\\UpdateStatement' for Doctrine\\ORM\\Query\\Parser::QueryLanguage is not nullable, but 'Doctrine\\ORM\\Query\\AST\\DeleteStatement|Doctrine\\ORM\\Query\\AST\\SelectStatement|Doctrine\\ORM\\Query\\AST\\UpdateStatement|null' contains null",
+            "verdict": "fixed-false-positive",
+            "note": "The default case calls syntaxError(), declared never, so $statement is always set after the switch (#18184)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "NullableReturnStatement",
+            "file": "src/Query/Parser.php",
+            "message": "The declared return type 'Doctrine\\ORM\\Query\\AST\\DeleteStatement|Doctrine\\ORM\\Query\\AST\\SelectStatement|Doctrine\\ORM\\Query\\AST\\UpdateStatement' for Doctrine\\ORM\\Query\\Parser::QueryLanguage is not nullable, but the function returns 'Doctrine\\ORM\\Query\\AST\\DeleteStatement|Doctrine\\ORM\\Query\\AST\\SelectStatement|Doctrine\\ORM\\Query\\AST\\UpdateStatement|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The default case calls syntaxError(), declared never, so $statement is always set after the switch (#18184)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidParamDefault",
+            "file": "core/lib/Drupal/Core/Config/Entity/ThirdPartySettingsInterface.php",
+            "message": "Default value type null for argument 1 of method Drupal\\Core\\Field\\PluginSettingsBase::getThirdPartySettings does not match the given type string",
+            "verdict": "fixed-false-positive",
+            "note": "The override adds a null default to the parameter whose @param string is inherited: 7.49.0 adds the null to the inherited type (#18141)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "RedundantCondition",
+            "file": "core/lib/Drupal/Core/Entity/Sql/DefaultTableMapping.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "neutral",
+            "note": "Same finding: the condition is always true after the conditions above. 7.49.0 words it differently (#18185)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Illuminate/Support/Sleep.php",
+            "message": "Redundant cast (bool) applied to bool given docblock-provided type",
+            "verdict": "true-positive",
+            "note": "value() returns the bool of the closure or the bool itself: the cast does nothing."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Arr.php",
+            "message": "The inferred type 'Closure():TFirstDefault:fn-illuminate\\support\\arr::first as mixed|(TFirstDefault:fn-illuminate\\support\\arr::first as mixed)' does not match the declared return type '(TFirstDefault:fn-illuminate\\support\\arr::first as mixed)|(TValue:fn-illuminate\\support\\arr::first as mixed)' for Illuminate\\Support\\Arr::first",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Arr.php",
+            "message": "The inferred type 'Closure():TFirstDefault:fn-illuminate\\support\\arr::first as mixed|(TFirstDefault:fn-illuminate\\support\\arr::first as mixed)|(TValue:fn-illuminate\\support\\arr::first as mixed)' does not match the declared return type '(TFirstDefault:fn-illuminate\\support\\arr::first as mixed)|(TValue:fn-illuminate\\support\\arr::first as mixed)' for Illuminate\\Support\\Arr::first",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Arr.php",
+            "message": "The inferred type 'Closure():TLastDefault:fn-illuminate\\support\\arr::last as mixed|(TLastDefault:fn-illuminate\\support\\arr::last as mixed)' does not match the declared return type '(TLastDefault:fn-illuminate\\support\\arr::last as mixed)|(TValue:fn-illuminate\\support\\arr::last as mixed)' for Illuminate\\Support\\Arr::last",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Arr.php",
+            "message": "The inferred type 'Closure():TLastDefault:fn-illuminate\\support\\arr::last as mixed|(TLastDefault:fn-illuminate\\support\\arr::last as mixed)|mixed|null' does not match the declared return type '(TLastDefault:fn-illuminate\\support\\arr::last as mixed)|(TValue:fn-illuminate\\support\\arr::last as mixed)' for Illuminate\\Support\\Arr::last",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Arr.php",
+            "message": "The inferred type 'Closure():TLastDefault:fn-illuminate\\support\\arr::last as mixed|(TLastDefault:fn-illuminate\\support\\arr::last as mixed)|(TValue:fn-illuminate\\support\\arr::last as mixed)' does not match the declared return type '(TLastDefault:fn-illuminate\\support\\arr::last as mixed)|(TValue:fn-illuminate\\support\\arr::last as mixed)' for Illuminate\\Support\\Arr::last",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The declared return type '(TFirstDefault:fn-illuminate\\support\\collection::first as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::first is incorrect, got 'Closure():TFirstDefault:fn-illuminate\\support\\collection::first as mixed|(TFirstDefault:fn-illuminate\\support\\collection::first as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The inferred type 'Closure():TFirstDefault:fn-illuminate\\support\\collection::first as mixed|(TFirstDefault:fn-illuminate\\support\\collection::first as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' does not match the declared return type '(TFirstDefault:fn-illuminate\\support\\collection::first as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::first",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The declared return type '(TGetDefault:fn-illuminate\\support\\collection::get as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::get is incorrect, got 'Closure():TGetDefault:fn-illuminate\\support\\collection::get as mixed|(TGetDefault:fn-illuminate\\support\\collection::get as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The inferred type 'Closure():TGetDefault:fn-illuminate\\support\\collection::get as mixed|(TGetDefault:fn-illuminate\\support\\collection::get as mixed)' does not match the declared return type '(TGetDefault:fn-illuminate\\support\\collection::get as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::get",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The declared return type '(TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::getOrPut is incorrect, got 'Closure():TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed|(TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The inferred type 'Closure():TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed|(TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed)' does not match the declared return type '(TGetOrPutValue:fn-illuminate\\support\\collection::getorput as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::getOrPut",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The declared return type '(TLastDefault:fn-illuminate\\support\\collection::last as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::last is incorrect, got 'Closure():TLastDefault:fn-illuminate\\support\\collection::last as mixed|(TLastDefault:fn-illuminate\\support\\collection::last as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "The inferred type 'Closure():TLastDefault:fn-illuminate\\support\\collection::last as mixed|(TLastDefault:fn-illuminate\\support\\collection::last as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' does not match the declared return type '(TLastDefault:fn-illuminate\\support\\collection::last as mixed)|(TValue:Illuminate\\Support\\Collection as mixed)' for Illuminate\\Support\\Collection::last",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/LazyCollection.php",
+            "message": "The declared return type '(TGetDefault:fn-illuminate\\support\\lazycollection::get as mixed)|(TValue:Illuminate\\Support\\LazyCollection as mixed)' for Illuminate\\Support\\LazyCollection::get is incorrect, got 'Closure():TGetDefault:fn-illuminate\\support\\lazycollection::get as mixed|(TGetDefault:fn-illuminate\\support\\lazycollection::get as mixed)|(TValue:Illuminate\\Support\\LazyCollection as mixed)|null'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Collections/helpers.php",
+            "message": "The declared return type '(TDefault:fn-when as mixed)|(TValue:fn-when as mixed)' for when is incorrect, got 'Closure():TDefault:fn-when as mixed|Closure(TArgs:fn-when as mixed):TValue:fn-when as mixed|(TDefault:fn-when as mixed)|(TValue:fn-when as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/helpers.php",
+            "message": "The inferred type 'Closure(TArgs:fn-when as mixed):TValue:fn-when as mixed|(TValue:fn-when as mixed)' does not match the declared return type '(TDefault:fn-when as mixed)|(TValue:fn-when as mixed)' for when",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Collections/helpers.php",
+            "message": "The inferred type 'Closure():TDefault:fn-when as mixed|(TDefault:fn-when as mixed)' does not match the declared return type '(TDefault:fn-when as mixed)|(TValue:fn-when as mixed)' for when",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/Illuminate/Cookie/CookieJar.php",
+            "message": "The declared return type 'Symfony\\Component\\HttpFoundation\\Cookie|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)' for Illuminate\\Cookie\\CookieJar::queued is incorrect, got 'Closure():TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed|Symfony\\Component\\HttpFoundation\\Cookie|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)'",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Cookie/CookieJar.php",
+            "message": "The inferred type 'Closure():TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)' does not match the declared return type 'Symfony\\Component\\HttpFoundation\\Cookie|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)' for Illuminate\\Cookie\\CookieJar::queued",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Cookie/CookieJar.php",
+            "message": "The inferred type 'Closure():TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed|Symfony\\Component\\HttpFoundation\\Cookie|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)' does not match the declared return type 'Symfony\\Component\\HttpFoundation\\Cookie|(TQueuedDefault:fn-illuminate\\cookie\\cookiejar::queued as mixed)' for Illuminate\\Cookie\\CookieJar::queued",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php",
+            "message": "The inferred type 'Closure(mixed):(Illuminate\\Database\\Eloquent\\Collection<array-key, Illuminate\\Database\\Eloquent\\Model>|Illuminate\\Database\\Eloquent\\Model|Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection|Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource|null)|Illuminate\\Database\\Eloquent\\Collection<array-key, Illuminate\\Database\\Eloquent\\Model>|Illuminate\\Database\\Eloquent\\Model|null' does not match the declared return type 'Illuminate\\Database\\Eloquent\\Collection|Illuminate\\Database\\Eloquent\\Model|null' for Illuminate\\Http\\Resources\\JsonApi\\RelationResolver::handle",
+            "verdict": "fixed-false-positive",
+            "note": "value() takes TValue|Closure(TArgs): TValue and returns TValue. The closure given is no longer kept in TValue, so the call returns what the closure returns (#18022)."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedArrayAccess",
+            "file": "lib/PhpParser/PrettyPrinter/Standard.php",
+            "message": "Cannot access array value on mixed variable $map",
+            "verdict": "fixed-false-positive",
+            "note": "The static $map is an array literal that nothing else writes: it is no longer mixed."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "lib/PhpParser/PrettyPrinter/Standard.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The static $map is an array literal that nothing else writes: it is no longer mixed."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "MismatchingDocblockParamType",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Parameter $reflector has wrong type 'ReflectionClass<object>|ReflectionClassConstant|ReflectionMethod|ReflectionProperty', should be 'Reflector'",
+            "verdict": "fixed-false-positive",
+            "note": "The four classes of the @param all implement Reflector, the native type."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyUndefinedMethod",
+            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
+            "message": "Method Closure::map does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "resolve() has @param-out T|null and T is the service, not the closure giving it: the closure is no longer kept in T (#18022)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyUndefinedMethod",
+            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
+            "message": "Method Closure::getItem does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "resolve() has @param-out T|null and T is the service, not the closure giving it: the closure is no longer kept in T (#18022)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyUndefinedMethod",
+            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
+            "message": "Method Closure::save does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "resolve() has @param-out T|null and T is the service, not the closure giving it: the closure is no longer kept in T (#18022)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyUndefinedMethod",
+            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
+            "message": "Method Closure::resolve does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "resolve() has @param-out T|null and T is the service, not the closure giving it: the closure is no longer kept in T (#18022)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "PossiblyInvalidPropertyAssignmentValue",
+            "file": "src/Symfony/Component/Serializer/Normalizer/MimeMessageNormalizer.php",
+            "message": "$this->headerClassMap with declared type 'array<array-key, mixed>' cannot be assigned possibly different type 'UnitEnum|array<array-key, mixed>|null|scalar'",
+            "verdict": "better",
+            "note": "A class constant may also hold an enum case or an array of any values (stub corrected by #18215)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/class-wp-list-table.php",
+            "message": "$_GET['post_status'] is isset has already been asserted",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/class-wp-plugin-install-list-table.php",
+            "message": "Type empty-mixed for $compatible_php is always falsy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/class-wp-plugins-list-table.php",
+            "message": "Type empty-mixed for $compatible_php is always falsy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/update.php",
+            "message": "Type empty-mixed for $compatible_php is always falsy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/upgrade.php",
+            "message": "Type false for $mysql_compat is always falsy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-text-diff-renderer-table.php",
+            "message": "$final_matches[$f] is isset has already been asserted",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "Docblock-defined type ''|'0' for $inner is always falsy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "Operand of type true is always truthy",
+            "verdict": "true-positive",
+            "note": "The conditions above leave only this case, so the condition is always true (#18185)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/wp-includes/blocks/avatar.php",
+            "message": "The declared return type 'string' for render_block_core_avatar does not allow false, but 'false|string' contains false",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/blocks/avatar.php",
+            "message": "The declared return type 'string' for render_block_core_avatar does not allow false, but the function returns 'false|string'",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/wp-includes/blocks/read-more.php",
+            "message": "The declared return type 'string' for render_block_core_read_more does not allow false, but 'false|string' contains false",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/blocks/read-more.php",
+            "message": "The declared return type 'string' for render_block_core_read_more does not allow false, but the function returns 'false|string'",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/wp-includes/blocks/search.php",
+            "message": "The declared return type 'string' for render_block_core_search does not allow false, but 'false|string' contains false",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/blocks/search.php",
+            "message": "The declared return type 'string' for render_block_core_search does not allow false, but the function returns 'false|string'",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "message": "!$inner has already been asserted",
+            "verdict": "expected",
+            "note": "Same finding, now a RedundantConditionGivenDocblockType."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/functions.php",
+            "message": "The declared return type 'string' for wp_timezone_string does not allow false, but the function returns 'false|string'",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/wp-includes/functions.php",
+            "message": "The declared return type 'string' for wp_generate_uuid4 does not allow false, but 'false|string' contains false",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/functions.php",
+            "message": "The declared return type 'string' for wp_generate_uuid4 does not allow false, but the function returns 'false|string'",
+            "verdict": "fixed-false-positive",
+            "note": "The format of sprintf() is valid and has all its arguments, so sprintf() does not return false (#18204)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/fonts/class-wp-font-utils.php",
+            "message": "Type false for $is_schema_array is always falsy",
+            "verdict": "neutral",
+            "note": "Same finding: the condition is always true after the conditions above. 7.49.0 words it differently (#18185)."
         }
     ]
 }
