@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Psalm\Tests\Config\Plugin\ReportableFilePlugin;
 use Psalm\Tests\TemporaryDirectory;
 use ReflectionClass;
+use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 
 use function array_column;
