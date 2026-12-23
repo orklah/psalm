@@ -19,8 +19,6 @@ jobs:
       matrix:
         include:
           - { pr: 18260, project: symfony, job: symfony, head: 5ce7ee272c701e57da5e5aaaa99a970978d8c7dc }
-          - { pr: 18261, project: laravel, job: laravel, head: dc219927a3062c60e67320e0b50bd7f2d5eea52a }
-          - { pr: 18261, project: tempest, job: phpunit-parser-tempest, head: dc219927a3062c60e67320e0b50bd7f2d5eea52a }
     env:
       COMPOSER_ROOT_VERSION: dev-master
       BASE: 719f1e5a601e4bf95b4466aa205c34b2a2e8d8a5
@@ -72,6 +70,15 @@ jobs:
               $h = count($places['head'][$key] ?? []);
               if ($b !== $h) {
                   echo "## count $key $b => $h\n";
+                  foreach (['base', 'head'] as $side) {
+                      foreach ($places[$side][$key] ?? [] as $i => $trace) {
+                          echo "---- $side ", $i + 1, "\n";
+                          foreach ($trace as $t) {
+                              echo '   ', $t['entry_path_type'] ?? '', ' | ', substr($t['label'] ?? '', 0, 110), ' @ ',
+                                  basename($t['file_path'] ?? $t['file_name'] ?? ''), ':', $t['line_from'] ?? '', "\n";
+                          }
+                      }
+                  }
               }
           }
           foreach (['LOST' => ['base', 'head'], 'NEW' => ['head', 'base']] as $what => [$in, $other]) {
