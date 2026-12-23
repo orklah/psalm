@@ -18,12 +18,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pr: inherited, project: symfony, job: symfony, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
-          - { pr: inherited, project: laravel, job: laravel, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
-          - { pr: inherited, project: drupal, job: drupal, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
+          - { pr: inherited, project: symfony, job: symfony, head: af1058cd43aaf061a492c58b9a8a1de046dcbac0 }
+          - { pr: inherited, project: laravel, job: laravel, head: af1058cd43aaf061a492c58b9a8a1de046dcbac0 }
+          - { pr: inherited, project: drupal, job: drupal, head: af1058cd43aaf061a492c58b9a8a1de046dcbac0 }
     env:
       COMPOSER_ROOT_VERSION: dev-master
-      BASE: c408ab23a5d0b36a7f6c71d1bdd5da21ee04e90f
+      BASE: f2c085d3ff79f0b321b79c34c442c77230b16485
       HEAD: ${{ matrix.head }}
     steps:
       - name: Checkout Psalm
