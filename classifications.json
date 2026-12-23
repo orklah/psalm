@@ -87795,7 +87795,8 @@
             "text": "$result",
             "message": "Possibly undefined variable $result defined in try block",
             "verdict": "false-positive",
-            "note": "The catch either goes back before the try with goto or throws, so $result is always set. Since 7.49.0 a goto whose label is outside the catch counts as reaching the end of the catch (#18148, snippet temp/vd30-a)."
+            "note": "The catch either goes back before the try with goto or throws, so $result is always set. Since 7.49.0 a goto whose label is outside the catch counts as reaching the end of the catch (#18148, snippet temp/vd30-a).",
+            "link": "https://github.com/vimeo/psalm/issues/18259"
         },
         {
             "project": "doctrine-orm",
