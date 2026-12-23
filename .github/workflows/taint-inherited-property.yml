@@ -1,0 +1,99 @@
+name: "Taint places of the inherited properties prototype"
+
+# One-off: the places (type, file, line, column) whose taint issues differ, with a trace for those only one side reports
+on:
+  push:
+    branches: [phpstan-profile]
+    paths: ['.github/workflows/taint-inherited-property.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    name: ${{ matrix.pr }} ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pr: inherited, project: symfony, job: symfony, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
+          - { pr: inherited, project: laravel, job: laravel, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
+          - { pr: inherited, project: drupal, job: drupal, head: 66aa056337153fa13555b64c6feb000bb3d059d1 }
+    env:
+      COMPOSER_ROOT_VERSION: dev-master
+      BASE: c408ab23a5d0b36a7f6c71d1bdd5da21ee04e90f
+      HEAD: ${{ matrix.head }}
+    steps:
+      - name: Checkout Psalm
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/vimeo/psalm psalm-base
+          git -C psalm-base -c advice.detachedHead=false checkout -q "$BASE"
+          git clone -q --filter=blob:none --no-checkout https://github.com/orklah/psalm psalm-head
+          git -C psalm-head -c advice.detachedHead=false checkout -q "$HEAD"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install Psalm
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+      - name: Run
+        run: |
+          psalm-base/bin/perf/run-shard.sh --job "${{ matrix.job }}" --base "$PWD/psalm-base" --head "$PWD/psalm-head" \
+            --base-sha "$BASE" --head-sha "$HEAD" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" || true
+      - name: Differences
+        run: |
+          cat > diff.php <<'PHP'
+          <?php
+          ini_set('memory_limit', '-1');
+          $strip = static fn(string $p): string => preg_replace('~^.*?(?=(?:src|packages|vendor|stubs)/)~', '', $p);
+          $places = [];
+          foreach (['base', 'head'] as $side) {
+              $places[$side] = [];
+              $n = 0;
+              foreach (json_decode(file_get_contents("$argv[1]/runs/$argv[2]/$side-1.report.json"), true) as $issue) {
+                  if (str_starts_with($issue['type'], 'Tainted')) {
+                      ++$n;
+                      $key = $issue['type'] . ' ' . $strip($issue['file_path']) . ':' . $issue['line_from'] . ':' . $issue['column_from'];
+                      $places[$side][$key][] = $issue['taint_trace'] ?? [];
+                  }
+              }
+              echo "##### $side: $n issues, ", count($places[$side]), " places\n";
+          }
+          foreach ($places['base'] + $places['head'] as $key => $_) {
+              $b = count($places['base'][$key] ?? []);
+              $h = count($places['head'][$key] ?? []);
+              if ($b !== $h) {
+                  echo "## count $key $b => $h\n";
+                  foreach (['base', 'head'] as $side) {
+                      foreach ($places[$side][$key] ?? [] as $i => $trace) {
+                          echo "---- $side ", $i + 1, "\n";
+                          foreach ($trace as $t) {
+                              echo '   ', $t['entry_path_type'] ?? '', ' | ', substr($t['label'] ?? '', 0, 110), ' @ ',
+                                  basename($t['file_path'] ?? $t['file_name'] ?? ''), ':', $t['line_from'] ?? '', "\n";
+                          }
+                      }
+                  }
+              }
+          }
+          foreach (['LOST' => ['base', 'head'], 'NEW' => ['head', 'base']] as $what => [$in, $other]) {
+              $keys = array_diff_key($places[$in], $places[$other]);
+              echo "##### $what places: ", count($keys), "\n";
+              foreach ($keys as $key => $traces) {
+                  echo "## $what $key\n";
+                  foreach ($traces[0] as $t) {
+                      echo '   ', $t['entry_path_type'] ?? '', ' | ', substr($t['label'] ?? '', 0, 120), ' @ ',
+                          $strip($t['file_path'] ?? $t['file_name'] ?? ''), ':', $t['line_from'] ?? '', ' | ',
+                          substr(trim($t['snippet'] ?? ''), 0, 110), "\n";
+                  }
+              }
+          }
+          PHP
+          php diff.php "$RUNNER_TEMP/work" "${{ matrix.project }}"
