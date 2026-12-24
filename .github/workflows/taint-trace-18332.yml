@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [plain, base-shuffled-1, base-shuffled-2, head-shuffled-1]
+        variant: [base-shuffled-3, base-shuffled-4, base-shuffled-5, base-shuffled-6, base-shuffled-7, base-shuffled-8]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
