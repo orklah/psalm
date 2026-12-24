@@ -1,6 +1,7 @@
 {
     "001": {
-        "patch": true
+        "patch": true,
+        "threads": 2
     },
     "009": {
         "ignore": [

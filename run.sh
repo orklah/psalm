@@ -28,6 +28,7 @@ if [ -f composer.json ]; then
 fi
 php ../config.php "$PWD" $ignore; cp psalm-l6.xml ../out/
 start=$SECONDS; rc=0; limit=5400; extra=()
+threads=$(cd .. && o threads); if [ -n "$threads" ]; then extra=(--threads="$threads"); sudo fallocate -l 12G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 && sudo swapon /mnt/swap2; free -g; fi
 # Which file never ends: one process, names printed.
 if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
 PSALM_ALLOW_XDEBUG=1 timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
