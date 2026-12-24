@@ -1,0 +1,59 @@
+name: rewrites
+on:
+  push:
+    branches: [rewrites]
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      n: ${{ steps.p.outputs.n }}
+      step: ${{ steps.p.outputs.step }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          . ./params
+          echo "n=$PARTS" >> "$GITHUB_OUTPUT"
+          echo "step=$STEP" >> "$GITHUB_OUTPUT"
+          echo "parts=$(seq 0 $((PARTS-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.setup.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: harness, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 04851168ab26adc41b9a4d573ac8994373755998
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, pdo, mysqli, gd, ldap, soap, sockets, imagick
+      - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-scripts --no-interaction --no-progress
+      - name: Analyse
+        run: |
+          mkdir -p out
+          for try in $(seq 1 60); do
+            if PSALM_ALLOW_XDEBUG=1 timeout 80m php harness/tool/run.php psalm out/part-${{ matrix.part }}.jsonl ${{ matrix.part }} ${{ needs.setup.outputs.n }} ${{ needs.setup.outputs.step }} 2>&1 | tail -30; [ "${PIPESTATUS[0]}" = 0 ]; then exit 0; fi
+            echo "reprise $try"
+          done
+          exit 1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: out/*.jsonl
