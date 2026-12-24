@@ -12,6 +12,7 @@ jobs:
       parts: ${{ steps.p.outputs.parts }}
       n: ${{ steps.p.outputs.n }}
       step: ${{ steps.p.outputs.step }}
+      force: ${{ steps.p.outputs.force }}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -19,6 +20,7 @@ jobs:
           . ./params
           echo "n=$PARTS" >> "$GITHUB_OUTPUT"
           echo "step=$STEP" >> "$GITHUB_OUTPUT"
+          echo "force=$FORCE" >> "$GITHUB_OUTPUT"
           echo "parts=$(seq 0 $((PARTS-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
   run:
     needs: setup
@@ -45,6 +47,8 @@ jobs:
           extensions: igbinary, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, pdo, mysqli, gd, ldap, soap, sockets, imagick
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-scripts --no-interaction --no-progress
       - name: Analyse
+        env:
+          FORCE: ${{ needs.setup.outputs.force }}
         run: |
           mkdir -p out
           for try in $(seq 1 60); do

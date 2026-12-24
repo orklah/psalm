@@ -128,6 +128,10 @@ foreach ($g as $key => $cases) {
         $code = $one['code'] ?? $r['code'];
         echo "\n##### {$row['class']} {$row['kind']} {$row['name']} (PHP {$row['php']}, n {$row['n']}) ", $one['label'] ?? '', "\n", $code, "\n";
         echo json_encode($one['diff'] ?? null, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
-        echo "avant : ", implode("\n        ", $r['before'] ?? []), "\naprès : ", implode("\n        ", $one['after'] ?? $r['after'] ?? []), "\n";
+        $strip = static fn(array $l): array => array_map(static fn(string $s): string => preg_replace('/^(\S+) \d+/', '$1', $s), $l);
+        $b = $r['before'] ?? [];
+        $a = $one['after'] ?? $r['after'] ?? [];
+        echo 'perdu : ', implode("\n        ", array_diff_key($b, array_intersect($strip($b), $strip($a)))), "\n";
+        echo 'ajouté : ', implode("\n        ", array_diff_key($a, array_intersect($strip($a), $strip($b)))), "\n";
     }
 }

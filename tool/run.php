@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // php run.php <psalm> <sortie.jsonl> <part> <parts> [pas=1] : analyse les cas des providers, avec et sans réécriture.
+// FORCE=8.5 dans l'environnement : prend seulement les cas d'avant PHP 8, analysés avec cette version, pour named et match.
 // Reprend après le dernier cas écrit dans la sortie. Un cas sur <pas> est gardé (essai sur une petite partie).
 
 namespace Rewrites;
@@ -23,6 +24,7 @@ use Throwable;
 
 [, $psalm, $out, $part, $parts] = $argv;
 $step = (int) ($argv[5] ?? 1);
+$force = getenv('FORCE') ?: null;
 $out = realpath(dirname($out)) . '/' . basename($out);
 $tmp = dirname($out) . '/tmp-' . $part;
 @mkdir($tmp);
@@ -236,6 +238,12 @@ foreach (cases() as [$class, $kind, $name, $case]) {
     if ($n % $step !== 0 || intdiv($n, $step) % $parts !== (int) $part || $n <= $done) {
         continue;
     }
+    if ($force !== null) {
+        if (version_compare($case['php'], '8.0', '>=')) {
+            continue;
+        }
+        $case['php'] = $force;
+    }
     file_put_contents($started, (string) $n);
     $row = ['n' => $n, 'class' => substr($class, 12), 'kind' => $kind, 'name' => $name, 'php' => $case['php'], 'status' => 'ok'];
     try {
@@ -257,6 +265,9 @@ foreach (cases() as [$class, $kind, $name, $case]) {
             $row['printed'] = $printed;
         }
         foreach (REWRITES as $kind_of => $_) {
+            if ($force !== null && !in_array($kind_of, ['named', 'match'], true)) {
+                continue;
+            }
             // match et arguments nommés n'existent pas avant PHP 8
             if (in_array($kind_of, ['named', 'match'], true) && version_compare($case['php'], '8.0', '<')) {
                 continue;

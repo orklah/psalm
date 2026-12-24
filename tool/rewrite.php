@@ -125,7 +125,8 @@ final class FileInfo
             && $call->name instanceof Node\Identifier
         ) {
             $name = $call->name->toLowerString();
-            if ($name === '__construct' && !$call instanceof Expr\StaticCall) {
+            // le constructeur d'un parent natif n'est pas dans le cas
+            if ($name === '__construct' && (!$call instanceof Expr\StaticCall || !$call->class instanceof Node\Name || $call->class->toLowerString() === 'parent')) {
                 return null;
             }
             // le type du receveur, tel que Psalm l'a trouvé, ou la classe écrite
