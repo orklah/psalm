@@ -1,96 +1,112 @@
 <?php
-// php observable-depths-probe.php <psalm dir>: makes computeObservableDepths() run several orders of its queue on the
-// same graph, count their work, time them, and check they give the same depths. Appends JSON lines to $DEPTHS_OUT.
+// php observable-depths-probe.php <psalm dir>: makes computeObservableDepths() run several ways of writing its loop on
+// the same graph, count their work, time them, and check they give the same depths. Appends JSON lines to $DEPTHS_OUT.
 $file = $argv[1] . '/src/Psalm/Internal/Codebase/TaintFlowResolution.php';
 $code = file_get_contents($file);
 
-$loop = <<<'PHP'
-    private function depths%NAME%(array $reverse, bool $count): array
+$variants = [ // the order of vimeo/psalm#18330 in all but Current
+    'Current' => ['keep'],
+    'Fixed' => [],
+    'Reversed' => ['reversed'],
+    'Unrolled' => ['unrolled'],
+    'Inline' => ['inline'],
+    'InlineLinks' => ['inline', 'links'],
+    'InlineLocals' => ['inline', 'locals'],
+    'All' => ['inline', 'locals', 'links', 'unrolled'],
+];
+$methods = '';
+foreach ($variants as $name => $flags) {
+    $on = fn(string $f): bool => in_array($f, $flags, true);
+    $obs = $on('locals') ? '$observable' : '$this->observable_depths';
+    $fwd = $on('locals') ? '$forward' : '$this->forward_edges';
+    $lnk = $on('locals') ? '$links' : '$this->specialization_links';
+    $max = $on('unrolled') ? 'self::max' . $name : 'self::maxDepths';
+    $push = ($on('keep') ? '' : 'unset($queue[%1$s]); ') . '$queue[%1$s] = true;';
+    $raise = $on('inline')
+        ? fn(string $id, string $d): string => "\$raised = $d; \$previous = {$obs}[$id] ?? 0;
+                    if (\$raised !== \$previous) {
+                        \$raised = $max(\$previous, \$raised);
+                        if (\$raised !== \$previous) { {$obs}[$id] = \$raised; " . sprintf($push, $id) . ' }
+                    }'
+        : fn(string $id, string $d): string => "\$this->raise$name(\$queue, $id, $d);";
+    $edge = $raise('$from_id', '$memo[$depths][$path->type] ??= $this->getObservedDepths($depths, $this->getPathTypeId($path->type))');
+    $link = 'foreach ((array) (' . $lnk . '[$id] ?? []) as $linked_id) { if ($count) { ++$edges; } ' . $raise('$linked_id', '$depths') . ' }';
+    $link = $on('links') ? 'if (isset(' . $lnk . '[$id])) { ' . str_replace(' ?? []', '', $link) . ' }' : $link;
+    $locals = $on('locals') ? '$observable = []; $forward = $this->forward_edges; $links = $this->specialization_links;' : '';
+    $back = $on('locals') ? '$this->observable_depths = $observable;' : '';
+    $reversed = $on('reversed') ? '$queue = \array_reverse($queue, true);' : '';
+    $methods .= <<<PHP
+    private function depths$name(array \$reverse, bool \$count): array
     {
-        $queue = []; $memo = []; $out = []; $pops = $edges = $raises = 0;
-        foreach ($this->forward_edges as $from_id => $destinations) {
-            $depths = 0;
-            foreach ($destinations as $path) {
-                $depths |= $memo[0][$path->type] ??= $this->getObservedDepths(0, $this->getPathTypeId($path->type));
+        \$queue = []; \$memo = []; \$pops = \$edges = 0; $locals
+        \$start = \\hrtime(true);
+        foreach ($fwd as \$from_id => \$destinations) {
+            \$depths = 0;
+            foreach (\$destinations as \$path) {
+                \$depths |= \$memo[0][\$path->type] ??= \$this->getObservedDepths(0, \$this->getPathTypeId(\$path->type));
             }
-            if ($depths !== 0) {
-                $this->observable_depths[$from_id] = $depths;
-                %INIT%
-            }
+            if (\$depths !== 0) { {$obs}[\$from_id] = \$depths; \$queue[\$from_id] = true; }
         }
-        $initial = count($queue);
-        %OPEN%
-            if ($count) { ++$pops; }
-            $depths = $this->observable_depths[$id];
-            foreach ((array) ($reverse[$id] ?? []) as $from_id) {
-                if ($count) { ++$edges; }
-                $path = $this->forward_edges[$from_id][$id] ?? null;
-                if ($path !== null) {
-                    $this->raise%NAME%($queue, $from_id, %OBSERVED%);
+        $reversed
+        \$init = (\\hrtime(true) - \$start) / 1e6;
+        while (\$queue) {
+            \$id = \\array_key_last(\$queue);
+            unset(\$queue[\$id]);
+            if (\$count) { ++\$pops; }
+            \$depths = {$obs}[\$id];
+            foreach ((array) (\$reverse[\$id] ?? []) as \$from_id) {
+                if (\$count) { ++\$edges; }
+                \$path = {$fwd}[\$from_id][\$id] ?? null;
+                if (\$path !== null) {
+                    $edge
                 }
             }
-            foreach ((array) ($this->specialization_links[$id] ?? []) as $linked_id) {
-                if ($count) { ++$edges; }
-                $this->raise%NAME%($queue, $linked_id, $depths);
-            }
-        %CLOSE%
-        return [$initial, $pops, $edges];
+            $link
+        }
+        $back
+        return [\$pops, \$edges, \$init];
     }
 
-    private function raise%NAME%(array &$queue, string $id, int $depths): void
+    private function raise$name(array &\$queue, string \$id, int \$depths): void
     {
-        $previous = $this->observable_depths[$id] ?? 0;
-        %EARLY%
-        $depths = self::maxDepths($previous, $depths);
-        if ($depths !== $previous) {
-            $this->observable_depths[$id] = $depths;
-            %PUSH%
-        }
+        \$previous = \$this->observable_depths[\$id] ?? 0;
+        if (\$depths === \$previous) { return; }
+        \$depths = $max(\$previous, \$depths);
+        if (\$depths !== \$previous) { \$this->observable_depths[\$id] = \$depths; 
+PHP . sprintf($push, '$id') . <<<PHP
+ }
+    }
+
+    private static function max$name(int \$a, int \$b): int
+    {
+        return \\max(\$a & self::DEPTH_MASK, \$b & self::DEPTH_MASK)
+            | \\max(\$a & (self::DEPTH_MASK << self::DEPTH_BITS), \$b & (self::DEPTH_MASK << self::DEPTH_BITS));
     }
 
 PHP;
-$memo = '$memo[$depths][$path->type] ??= $this->getObservedDepths($depths, $this->getPathTypeId($path->type))';
-$plain = '$this->getObservedDepths($depths, $this->getPathTypeId($path->type))';
-$early = 'if ($depths === $previous) { return; }';
-$pop = 'while ($queue) { $id = array_pop($queue);';
-$last = 'while ($queue) { $id = array_key_last($queue); unset($queue[$id]);';
-$rounds = 'while ($queue) { $batch = $queue; $queue = []; foreach ($batch as $id => $_) { unset($queue[$id]);';
-$variants = [ // INIT, OPEN, CLOSE, OBSERVED, EARLY, PUSH
-    'Before17902' => ['$queue[] = $from_id;', $pop, '}', $plain, '', '$queue[] = $id;'],
-    'StackMemo' => ['$queue[] = $from_id;', $pop, '}', $memo, $early, '$queue[] = $id;'],
-    'Current' => ['$queue[$from_id] = true;', $last, '}', $memo, $early, '$queue[$id] = true;'],
-    'MoveToEnd' => ['$queue[$from_id] = true;', $last, '}', $memo, $early, 'unset($queue[$id]); $queue[$id] = true;'],
-    'Rounds' => ['$queue[$from_id] = true;', $rounds, '} }', $memo, $early, '$queue[$id] = true;'],
-];
-$methods = '';
-foreach ($variants as $name => $v) {
-    $methods .= strtr($loop, ['%NAME%' => $name, '%INIT%' => $v[0], '%OPEN%' => $v[1], '%CLOSE%' => $v[2],
-        '%OBSERVED%' => $v[3], '%EARLY%' => $v[4], '%PUSH%' => $v[5]]);
 }
 $names = var_export(array_keys($variants), true);
 $probe = <<<PHP
         \$names = $names;
         \$expected = null; \$row = [];
-        // a first pass counts and warms up, then three timed ones, each starting with another variant
-        for (\$pass = 0; \$pass < 4; ++\$pass) {
-            foreach (array_merge(array_slice(\$names, \$pass), array_slice(\$names, 0, \$pass)) as \$name) {
+        // a first pass counts and warms up, then one timed pass starting with each variant
+        for (\$pass = 0; \$pass <= \\count(\$names); ++\$pass) {
+            foreach (\\array_merge(\\array_slice(\$names, \$pass), \\array_slice(\$names, 0, \$pass)) as \$name) {
                 \$this->observable_depths = [];
-                \$start = hrtime(true);
+                \$start = \\hrtime(true);
                 \$counts = \$this->{'depths' . \$name}(\$reverse, \$pass === 0);
-                \$ms = (hrtime(true) - \$start) / 1e6;
+                \$ms = (\\hrtime(true) - \$start) / 1e6;
                 if (\$pass === 0) {
-                    \$row[\$name] = ['initial' => \$counts[0], 'pops' => \$counts[1], 'edges' => \$counts[2], 'first_ms' => \$ms, 'ms' => []];
-                    \$got = \$this->observable_depths; ksort(\$got, SORT_STRING);
+                    \$got = \$this->observable_depths; \\ksort(\$got, SORT_STRING);
                     \$expected ??= \$got;
-                    \$row[\$name]['same'] = \$got === \$expected;
+                    \$row[\$name] = ['pops' => \$counts[0], 'edges' => \$counts[1], 'same' => \$got === \$expected, 'ms' => [], 'init' => []];
                     unset(\$got);
                 } else {
-                    \$row[\$name]['ms'][] = \$ms;
+                    \$row[\$name]['ms'][] = \$ms; \$row[\$name]['init'][] = \$counts[2];
                 }
             }
         }
-        file_put_contents(getenv('DEPTHS_OUT'), json_encode(['nodes' => count(\$this->nodes), 'from' => count(\$this->forward_edges),
-            'links' => count(\$this->specialization_links), 'variants' => \$row]) . "\\n", FILE_APPEND);
+        \\file_put_contents(\\getenv('DEPTHS_OUT'), \\json_encode(['nodes' => \\count(\$this->nodes), 'variants' => \$row]) . "\\n", FILE_APPEND);
         \$this->observable_depths = [];
 
 PHP;
@@ -98,10 +114,6 @@ $start = strpos($code, 'private function computeObservableDepths(array $reverse)
 $start !== false || exit("method not found\n");
 $body = strpos($code, "    {\n", $start) + 6;
 $code = substr($code, 0, $body) . $probe . substr($code, $body);
-$end = strrpos($code, '}');
-$code = substr($code, 0, $end) . $methods . "}\n";
-foreach (['array_merge', 'array_slice', 'hrtime', 'file_put_contents', 'json_encode', 'getenv', 'array_pop', 'array_key_last', 'ksort', 'count'] as $f) {
-    $code = preg_replace('/(?<![\w\\\\>:$])' . $f . '\(/', '\\' . $f . '(', $code);
-}
+$code = substr($code, 0, strrpos($code, '}')) . $methods . "}\n";
 file_put_contents($file, $code);
 echo "patched\n";
