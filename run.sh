@@ -7,6 +7,7 @@ git -C project init -q; git -C project remote add origin "https://github.com/$re
 for i in 1 2 3; do git -C project fetch -q --depth 1 origin "$sha" && break; sleep 5; done
 git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD || { st checkout-failed; exit 0; }
 o() { jq -r --arg i "${ID:0:3}" ".[\$i].$1 // empty" overrides.json; }
+[ -z "$(o patch)" ] || php alias.patch.php psalm || exit 1
 root=$(o root) debug=$(o debug) ignore=$(o 'ignore[]?')
 # The application is in a subdirectory: analyse it as the project.
 if [ -n "$root" ]; then mv project full && mv "full/$root" project; fi
