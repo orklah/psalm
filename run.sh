@@ -26,7 +26,7 @@ if [ -f composer.json ]; then
     composer dump-autoload --no-scripts --no-plugins --no-interaction --ignore-platform-reqs >> ../out/install.log 2>&1 && deps=autoloader-only
   fi
 fi
-php ../config.php "$PWD" $ignore; cp psalm-l6.xml ../out/
+php ../config.php "$PWD" $ignore; [ -z "$(cd .. && o once)" ] || sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml; cp psalm-l6.xml ../out/
 start=$SECONDS; rc=0; limit=5400; extra=()
 threads=$(cd .. && o threads); if [ -n "$threads" ]; then extra=(--threads="$threads"); sudo fallocate -l 12G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 && sudo swapon /mnt/swap2; free -g; fi
 # Which file never ends: one process, names printed.

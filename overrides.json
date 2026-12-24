@@ -14,10 +14,10 @@
         ]
     },
     "017": {
-        "debug": true
+        "once": true
     },
     "102": {
-        "debug": true
+        "once": true
     },
     "008": {
         "root": "plugins/woocommerce"
@@ -32,7 +32,8 @@
         "root": "lhc_web"
     },
     "049": {
-        "root": "web"
+        "root": "web",
+        "once": true
     },
     "059": {
         "root": "backend"
