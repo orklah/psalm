@@ -6,6 +6,10 @@ st() { jq -n --arg r "$repo" --arg s "$sha" --arg p "$(git -C psalm rev-parse HE
 git -C project init -q; git -C project remote add origin "https://github.com/$repo"
 for i in 1 2 3; do git -C project fetch -q --depth 1 origin "$sha" && break; sleep 5; done
 git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD || { st checkout-failed; exit 0; }
+o() { jq -r --arg i "${ID:0:3}" ".[\$i].$1 // empty" overrides.json; }
+root=$(o root) debug=$(o debug) ignore=$(o 'ignore[]?')
+# The application is in a subdirectory: analyse it as the project.
+if [ -n "$root" ]; then mv project full && mv "full/$root" project; fi
 cd project
 if [ -f composer.json ]; then
   f=(--no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
@@ -21,12 +25,15 @@ if [ -f composer.json ]; then
     composer dump-autoload --no-scripts --no-plugins --no-interaction --ignore-platform-reqs >> ../out/install.log 2>&1 && deps=autoloader-only
   fi
 fi
-php ../config.php "$PWD"; cp psalm-l6.xml ../out/
-start=$SECONDS; rc=0
-PSALM_ALLOW_XDEBUG=1 timeout -k 30 5400 php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
-  --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
+php ../config.php "$PWD" $ignore; cp psalm-l6.xml ../out/
+start=$SECONDS; rc=0; limit=5400; extra=()
+# Which file never ends: one process, names printed.
+if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
+PSALM_ALLOW_XDEBUG=1 timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
+  "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
 secs=$((SECONDS - start)); cd ..
-tail -c 20000 psalm.stderr > out/stderr.txt; tail -c 5000 psalm.log > out/stdout-tail.txt
+tail -c 20000 psalm.stderr > out/stderr.txt; [ -z "$debug" ] || { tail -c 200000 psalm.log > out/debug-tail.txt; grep -aE "^(Analyzing|Getting|Scanning|Deep)" psalm.log | tail -n 5; }
+tail -c 5000 psalm.log > out/stdout-tail.txt
 if [ -s report.json ] && { [ $rc = 0 ] || [ $rc = 2 ]; }; then php -d memory_limit=-1 compact.php report.json out/issues.tsv && st ok; else st psalm-failed; tail -n 25 psalm.stderr; fi
 [ ! -f out/issues.tsv ] || xz -T0 out/issues.tsv
 (cd project && find . -name .git -prune -o -type f \( -name '*.php' -o -name '*.inc' -o -name '*.phtml' -o -name '*.phpstub' -o -name composer.json \) -size -2000k -print0 | tar --null -T - -cf - | xz -T0 -3 > ../out/src.tar.xz)

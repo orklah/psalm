@@ -44,6 +44,7 @@ jobs:
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
       - env:
+          ID: ${{ matrix.p.id }}
           REPO: ${{ matrix.p.repo }}
           SHA: ${{ matrix.p.sha }}
         run: bash run.sh "$REPO" "$SHA"

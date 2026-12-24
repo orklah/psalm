@@ -1,0 +1,21 @@
+{
+"001": {"ignore": ["public/admin/presets/classes/manager.php"]},
+"009": {"ignore": ["app/Utils/HtmlEngine.php"]},
+"135": {"ignore": ["includes/sanitizers/class-amp-allowed-tags-generated.php"]},
+"017": {"debug": true},
+"102": {"debug": true},
+"008": {"root": "plugins/woocommerce"},
+"012": {"root": "backend"},
+"021": {"root": "app"},
+"029": {"root": "lhc_web"},
+"049": {"root": "web"},
+"059": {"root": "backend"},
+"070": {"root": "phpBB"},
+"081": {"root": "backend"},
+"108": {"root": "plugins/wp-graphql"},
+"127": {"root": "api"},
+"143": {"root": "server"},
+"148": {"root": "services/api"},
+"152": {"root": "api"},
+"179": {"root": "project"}
+}
