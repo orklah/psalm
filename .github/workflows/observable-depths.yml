@@ -1,0 +1,94 @@
+name: Queue orders of computeObservableDepths()
+
+# Runs several orders of the queue of TaintFlowResolution::computeObservableDepths() on the same taint graph, in the same
+# process: work done, time, and whether the depths are the same (snippets/observable-depths-probe.php).
+
+on:
+  push:
+    paths:
+      - .github/workflows/observable-depths.yml
+      - snippets/observable-depths-probe.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        sha: [33f141fb80747d528dd21c4dee98e19038518749, 04851168ab26adc41b9a4d573ac8994373755998]
+        project: [laravel, symfony, drupal, wordpress, tempest, psl]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      - name: Checkout Psalm
+        uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ${{ matrix.sha }}
+          path: psalm
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+      - name: Install
+        run: |
+          for d in psalm; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+                --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          cat project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          php harness/snippets/observable-depths-probe.php psalm
+          php -l psalm/src/Psalm/Internal/Codebase/TaintFlowResolution.php
+          mapfile -t flags < php-flags.txt
+          mkdir -p out && export DEPTHS_OUT="$PWD/out/depths.jsonl"
+          rc=0
+          (cd project && php -d memory_limit=-1 "${flags[@]}" ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache \
+            --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G) \
+            > psalm.log 2> out/psalm.stderr < /dev/null || rc=$?
+          echo "exit code $rc"
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 out/psalm.stderr psalm.log; exit 1; }
+          cat out/depths.jsonl
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: depths-${{ matrix.project }}-${{ matrix.sha }}
+          path: out
+          retention-days: 30
