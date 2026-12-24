@@ -15,6 +15,11 @@ if [ -f composer.json ]; then
     jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json; rm -f composer.lock
     COMPOSER_ROOT_VERSION=dev-main timeout 600 composer update "${f[@]}" >> ../out/install.log 2>&1 && deps=update
   fi
+  # Dependencies that cannot be installed: the project's own classes only.
+  if [ ! -f vendor/autoload.php ]; then
+    jq 'del(.require, ."require-dev")' composer.json > c.tmp && mv c.tmp composer.json; rm -f composer.lock
+    composer dump-autoload --no-scripts --no-plugins --no-interaction --ignore-platform-reqs >> ../out/install.log 2>&1 && deps=autoloader-only
+  fi
 fi
 php ../config.php "$PWD"; cp psalm-l6.xml ../out/
 start=$SECONDS; rc=0
