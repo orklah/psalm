@@ -3156,15 +3156,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedGlobalVariable",
-            "file": "src/wp-admin/revision.php",
-            "message": "Possibly undefined global variable $post, first seen on line 47",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/wp-admin/site-editor.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
@@ -19281,14 +19272,6 @@
             "project": "symfony"
         },
         {
-            "side": "changed",
-            "type": "PossiblyInvalidCast",
-            "file": "src/Symfony/Component/Security/Http/EventListener/IsGrantedAttributeListener.php",
-            "verdict": "better",
-            "note": "Messages now name real types since ControllerAttributeEvent promoted properties are kept (7fdf3c7625).",
-            "project": "symfony"
-        },
-        {
             "side": "gone",
             "type": "UndefinedPropertyFetch",
             "message_pattern": "/ReflectionFunctionAbstract::\\$class/",
@@ -19776,24 +19759,6 @@
             "type": "MixedAssignment",
             "file": "src/Symfony/Component/Cache/Traits/PdoTrait.php",
             "message": "Unable to determine the type that $code is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Console/Command/TraceableCommand.php",
-            "message": "Unable to determine the type that $processTitle is being assigned to",
-            "verdict": "expected",
-            "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Console/Command/TraceableCommand.php",
-            "message": "Unable to determine the type that $ignoreValidationErrors is being assigned to",
             "verdict": "expected",
             "note": "7.x reports MixedAssignment for each variable destructured from a mixed/array<array-key, mixed> value (`[$url, $options] = self::prepareRequest(...)` with an `array` return), which 6.x skipped (86b6831d5e, #4345). Snippet confirmed.",
             "project": "symfony"
@@ -22532,15 +22497,6 @@
             "message": "string can never be null",
             "verdict": "neutral",
             "note": "Reworded RedundantCondition/TypeDoesNotContainType message (\"can never be null\", \"is always X, so its negation can never be true\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/Notifier/Bridge/SmsFactor/SmsFactorTransport.php",
-            "message": "Argument 1 of Symfony\\Component\\Notifier\\Exception\\TransportException::__construct cannot be mixed|non-falsy-string, expecting string",
-            "verdict": "neutral",
-            "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
             "project": "symfony"
         },
         {
@@ -38096,6 +38052,14 @@
         },
         {
             "project": "laravel",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Illuminate/Validation/Validator.php",
+            "verdict": "expected",
+            "note": "The is_a() check contradicts the docblock class-string, so the value is never in its branch, as after an instanceof or is_string() check that contradicts a docblock (#18171, https://psalm.dev/r/5677ca3c49)."
+        },
+        {
+            "project": "laravel",
             "side": "gone",
             "type": "NoValue",
             "verdict": "fixed-false-positive",
@@ -42379,31 +42343,7 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "UndefinedThisPropertyFetch",
-            "file": "src/Symfony/Component/HttpKernel/Event/ViewEvent.php",
-            "verdict": "false-positive",
-            "note": "`\\Closure::bind(fn () => $this->controllerEvent, $m, ControllerMetadata::class)()`: Psalm does not model Closure::bind rebinding $this; pre-existing (6.x reports the same on a snippet), reached now. Not a 7.x regression."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/Symfony/Component/HttpKernel/Event/ViewEvent.php",
-            "verdict": "expected",
-            "note": "Newly reached code in ViewEvent: controllerArgumentsEvent is @deprecated, Closure::bind() returns ?Closure, the bound arrow fn result is mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyNullFunctionCall",
-            "file": "src/Symfony/Component/HttpKernel/Event/ViewEvent.php",
-            "verdict": "expected",
-            "note": "Newly reached code in ViewEvent: controllerArgumentsEvent is @deprecated, Closure::bind() returns ?Closure, the bound arrow fn result is mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MissingClosureReturnType",
             "file": "src/Symfony/Component/HttpKernel/Event/ViewEvent.php",
             "verdict": "expected",
             "note": "Newly reached code in ViewEvent: controllerArgumentsEvent is @deprecated, Closure::bind() returns ?Closure, the bound arrow fn result is mixed."
@@ -42862,14 +42802,6 @@
             "file": "src/Symfony/Component/Form/Extension/DataCollector/FormDataCollector.php",
             "verdict": "true-positive",
             "note": "$this->data/$this->dataByForm are untyped arrays; mixed stays mixed after offset writes (fd3df073e8)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/Symfony/Component/Form/Extension/Validator/Constraints/FormValidator.php",
-            "verdict": "unsure",
-            "note": "SplObjectStorage<FormInterface, array<int, GroupSequence|...>> template inference against (array) $group / string $groups; not investigated."
         },
         {
             "project": "symfony",
@@ -44582,14 +44514,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "InvalidArrayOffset",
-            "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Symfony/Component/Cache/Traits/RedisTrait.php",
             "verdict": "neutral",
@@ -45971,14 +45895,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "MixedAssignment",
-            "file": "src/Symfony/Component/Console/Command/TraceableCommand.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "MixedOperand",
             "file": "src/Symfony/Component/HttpClient/HttpClientBundle.php",
             "verdict": "neutral",
@@ -46382,22 +46298,6 @@
             "side": "changed",
             "type": "TypeDoesNotContainNull",
             "file": "src/Symfony/Component/HttpFoundation/Session/Storage/Handler/MongoDbSessionHandler.php",
-            "verdict": "better",
-            "note": "The message names the expression instead of an internal temp variable (<tmp coalesce var>, __tmp_nullsafe__) or an empty name."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "RedundantCondition",
-            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
-            "verdict": "better",
-            "note": "The message names the expression instead of an internal temp variable (<tmp coalesce var>, __tmp_nullsafe__) or an empty name."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "TypeDoesNotContainNull",
-            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
             "verdict": "better",
             "note": "The message names the expression instead of an internal temp variable (<tmp coalesce var>, __tmp_nullsafe__) or an empty name."
         },
@@ -60866,15 +60766,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
-            "message": "Argument 2 of array_filter expects callable[impure](array-key):mixed, but parent type Closure[impure](string):bool provided",
-            "verdict": "expected",
-            "note": "`is_array($encodedEnvelope['headers'] ?? null) ? ... : []` now narrows $headers to array<array-key, mixed> (87ce04f925; 6.x: mixed, MixedArgument on arg 1); with ARRAY_FILTER_USE_KEY a string-typed key callback is a real coercion (numeric header names are int keys)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/Symfony/Component/Messenger/Transport/Serialization/Normalizer/MessageStampNormalizer.php",
             "message": "Cannot access array value on mixed variable $stamp",
@@ -73924,15 +73815,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MoreSpecificReturnType",
-            "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
-            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Controller\\ControllerResolver::createController is more specific than the inferred return type 'callable-array{0: object, 1: string}|callable-object|non-falsy-string'",
-            "verdict": "true-positive",
-            "note": "A string, array or object given for a callable (or a string for a numeric) may be one, so it is a coercion since 7.45.0 (#17235); the declared type is wider than the expected one. An Invalid* or PossiblyInvalid* issue up to 7.44.0."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "LessSpecificReturnStatement",
             "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
             "message": "The type 'non-falsy-string' is more general than the declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Controller\\ControllerResolver::createController",
@@ -78195,15 +78077,6 @@
             "note": "Same finding; the inferred return type is mixed because the closure uses a class that is not installed."
         },
         {
-            "project": "symfony",
-            "side": "changed",
-            "type": "MixedOperand",
-            "file": "src/Symfony/Component/Cache/Adapter/AbstractTagAwareAdapter.php",
-            "message": "Right operand cannot be mixed",
-            "verdict": "better",
-            "note": "The left operand is an int since unpack() is typed (#17768); the right one is a private constant read from a closure bound to CacheItem."
-        },
-        {
             "project": "tempest",
             "side": "new",
             "type": "MixedReturnTypeCoercion",
@@ -82447,15 +82320,6 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/ajax-actions.php",
             "message": "Operand of type Psalm\\RecursiveTypes::RequestInput|false contains types array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "neutral",
-            "note": "Same finding on the request value. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/wp-admin/includes/ajax-actions.php",
-            "message": "Operand of type Psalm\\RecursiveTypes::RequestInput|non-empty-array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|non-falsy-string|null contains types array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "neutral",
             "note": "Same finding on the request value. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
         },
@@ -87788,17 +87652,6 @@
             "note": "prefetchStrategy may be null by its docblock. The method returned before when it is null, but Psalm does not keep what is known of a property inside a closure. 6.21.5 reports an InvalidArgument on the same closure."
         },
         {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyUndefinedVariable",
-            "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "text": "$result",
-            "message": "Possibly undefined variable $result defined in try block",
-            "verdict": "false-positive",
-            "note": "The catch either goes back before the try with goto or throws, so $result is always set. Since 7.49.0 a goto whose label is outside the catch counts as reaching the end of the catch (#18148, snippet temp/vd30-a).",
-            "link": "https://github.com/vimeo/psalm/issues/18259"
-        },
-        {
             "project": "doctrine-orm",
             "side": "gone",
             "type": "InvalidNullableReturnType",
@@ -88274,6 +88127,728 @@
             "message": "Type false for $is_schema_array is always falsy",
             "verdict": "neutral",
             "note": "Same finding: the condition is always true after the conditions above. 7.49.0 words it differently (#18185)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainNull",
+            "file": "src/Symfony/Component/DependencyInjection/Argument/ArgumentTrait.php",
+            "text": "null === $v",
+            "message": "array<array-key, mixed|string>|string does not contain null",
+            "verdict": "false-positive",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165). The trait is analysed in each class using it: a final class without a null property makes the check look useless, while other classes need it. A check of a property in a trait has the same limit in 7.49.0 (snippet temp/vd31-c)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainNull",
+            "file": "src/Symfony/Component/DependencyInjection/Argument/ArgumentTrait.php",
+            "text": "null === $v",
+            "message": "string does not contain null",
+            "verdict": "false-positive",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165). The trait is analysed in each class using it: a final class without a null property makes the check look useless, while other classes need it. A check of a property in a trait has the same limit in 7.49.0 (snippet temp/vd31-c)."
+        },
+        {
+            "project": "amphp-amp",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Future/functions.php",
+            "message": "Docblock-defined type non-empty-array<Tk:fn-amp\\future\\awaitanyn as array-key, Throwable> for $errors is always non-empty-array<array-key, Throwable>",
+            "verdict": "expected",
+            "note": "The constructor asserts the type its @param already gives, and 7.50.0 reports assertions of an array type the value already has (#18161)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Configuration.php",
+            "message": "Docblock-defined type class-string<Doctrine\\ORM\\EntityRepository<object>> for $className is always isa-string-Doctrine\\ORM\\EntityRepository",
+            "verdict": "expected",
+            "note": "The docblock says class-string<EntityRepository>, so is_a() is always true: 7.50.0 narrows class-strings in a negated is_a() (#18171)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Internal/Hydration/ObjectHydrator.php",
+            "message": "Argument 1 of Doctrine\\ORM\\PersistentCollection::offsetGet cannot be false, possibly array-key value expected",
+            "verdict": "fixed-false-positive",
+            "note": "$indexIsValid can only be true when $index is not false, and 7.50.0 narrows what a ternary tested when its result is truthy (#18267)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/Mapping/ClassMetadata.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165): the fields read here are strings, no longer mixed."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Mapping/ClassMetadata.php",
+            "message": "Argument 1 of Doctrine\\ORM\\Mapping\\ClassMetadata::mapField expects array<string, mixed>, but parent type array{columnName?: mixed|string, declaredField: string, fieldName: string, originalClass: class-string|mixed, originalField: mixed, ...<array-key, mixed>} provided",
+            "verdict": "fixed-false-positive",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165): the fields read here are strings, no longer mixed."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/Mapping/JoinTableMapping.php",
+            "message": "Closure does not have a return type, expecting array{columnDefinition: null|string, deferrable: bool|null, fieldName: null|string, foreignKeyName: null|string, name: string, onDelete: null|string, options: array<string, mixed>|null, quoted: bool|null, referencedColumnName: string, unique: bool|null}",
+            "verdict": "better",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165), so the type is more precise."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/lib/Drupal/Core/Cache/ChainedFastBackend.php",
+            "message": "Cannot fetch property on mixed var $item",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/search/modules/search_help/src/Plugin/Search/SearchHelpSearch.php",
+            "message": "Cannot fetch property on mixed var $item",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/taxonomy/src/Hook/TaxonomyHooks.php",
+            "message": "Cannot fetch property on mixed var $item",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyNullReference",
+            "file": "core/modules/taxonomy/src/Plugin/views/filter/TaxonomyIndexTid.php",
+            "message": "Cannot call method getConfigDependencyKey on possibly null value",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/taxonomy/taxonomy.module",
+            "message": "Cannot fetch property on mixed var $item",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "core/modules/user/src/Plugin/views/field/Roles.php",
+            "message": "Cannot fetch property on mixed var $role",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "PossiblyNullReference",
+            "file": "core/modules/views/src/Plugin/views/area/View.php",
+            "message": "Cannot call method getConfigDependencyKey on possibly null value",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "changed",
+            "type": "InvalidReturnStatement",
+            "file": "src/Promise.php",
+            "message": "The inferred type '(TReason:GuzzleHttp\\Promise\\Promise as mixed)|(TValue:GuzzleHttp\\Promise\\Promise as mixed)|null' does not match the declared return type 'TValue:GuzzleHttp\\Promise\\Promise as mixed' for GuzzleHttp\\Promise\\Promise::wait",
+            "verdict": "better",
+            "note": "The return is compared with the branch of the conditional return type that $unwrap decides (#18159)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantPropertyInitializationCheck",
+            "file": "src/Illuminate/Queue/Worker.php",
+            "message": "Property $this->resetScope with type callable[impure] should already be set in the constructor",
+            "verdict": "expected",
+            "note": "Same finding as in 7.49.0 with another type: the docblock of $resetScope does not allow null."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "file": "src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php",
+            "message": "Instance property Illuminate\\Foundation\\Exceptions\\Renderer\\Mappers\\BladeMapper::$trace is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "file": "src/Illuminate/JsonSchema/Deserializer.php",
+            "message": "Instance property Illuminate\\JsonSchema\\Deserializer::$default is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "packages/iter/src/Psl/Iter/is_empty.php",
+            "message": "The inferred type 'bool' does not match the declared return type 'true' for Psl\\Iter\\is_empty",
+            "verdict": "true-positive",
+            "note": "The docblock says that anything but a non-empty array gives true, yet a non-empty Countable or Traversable gives false (#18159)."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "FalsableReturnStatement",
+            "file": "packages/iter/src/Psl/Iter/is_empty.php",
+            "message": "The declared return type 'true' for Psl\\Iter\\is_empty does not allow false, but the function returns 'false'",
+            "verdict": "true-positive",
+            "note": "The docblock says that anything but a non-empty array gives true, yet a non-empty Countable or Traversable gives false (#18159)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Coercion from array offset type 'mixed|string' to the expected type 'array-key'",
+            "verdict": "expected",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). The properties of Container are typed, so the finding is more precise than before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TooManyArguments",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Too many arguments for method Symfony\\Component\\DependencyInjection\\Container::load - saw 2",
+            "verdict": "true-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). Container::load() takes one argument; only the dumped containers take two."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Argument 1 of Symfony\\Component\\DependencyInjection\\Container::load cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). The properties of Container are typed, so the finding is more precise than before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Symfony/Bridge/Doctrine/Serializer/Normalizer/CollectionDenormalizer.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "The is_a() check contradicts the docblock class-string, so the value is never in its branch, as after an instanceof or is_string() check that contradicts a docblock (#18171, https://psalm.dev/r/5677ca3c49)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Bundle/SecurityBundle/DependencyInjection/SecurityExtension.php",
+            "message": "Argument 3 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307), and the calls in the key are reported."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullPropertyFetch",
+            "file": "src/Symfony/Component/Console/Command/TraceableCommand.php",
+            "message": "Cannot get property on possibly null variable $r->getclosurescopeclass() of type ReflectionClass<object>|null",
+            "verdict": "true-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). getClosureScopeClass() may return null."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Symfony/Component/DependencyInjection/ReverseContainer.php",
+            "message": "The declared return type 'null|string' for src/symfony/component/dependencyinjection/reversecontainer.php:31:841:-:closure is more specific than the inferred return type 'array-key|null'",
+            "verdict": "expected",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). The properties of Container are typed, so the finding is more precise than before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Symfony/Component/DependencyInjection/ReverseContainer.php",
+            "message": "The type 'array-key|null' is more general than the declared return type 'null|string' for src/symfony/component/dependencyinjection/reversecontainer.php:31:841:-:closure",
+            "verdict": "expected",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). The properties of Container are typed, so the finding is more precise than before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/DependencyInjection/ReverseContainer.php",
+            "message": "Operand of type array-key|false contains type array-key, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157). The properties of Container are typed, so the finding is more precise than before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "src/Symfony/Component/Form/Extension/Validator/Constraints/FormValidator.php",
+            "message": "Argument 2 of SplObjectStorage::offsetSet expects array<int, Symfony\\Component\\Validator\\Constraints\\GroupSequence|array<array-key, string>|string>|false|null, but array<array-key, array<int, Symfony\\Component\\Validator\\Constraints\\GroupSequence|array<array-key, string>|string>|bool|mixed|string> provided",
+            "verdict": "true-positive",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165): a GroupSequence in the group would give an array of its properties, not a list of groups."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/HttpKernel/Controller/ControllerResolver.php",
+            "message": "The declared return type 'callable[impure]' for Symfony\\Component\\HttpKernel\\Controller\\ControllerResolver::createController is more specific than the inferred return type 'callable-list{object, string}|callable-object|non-falsy-string'",
+            "verdict": "expected",
+            "note": "Same finding as in 7.49.0, only the printed type differs."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Type null for $this->queue($queueName)->ack($message->getDeliveryTag()) is always null, so its negation can never be true",
+            "verdict": "expected",
+            "note": "The stub says the method returns void, so the left side of ?? is always null. 6.22.0 reports it with other issue types."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Type null for $this->queue($queueName)->nack($message->getDeliveryTag(), $flags) is always null, so its negation can never be true",
+            "verdict": "expected",
+            "note": "The stub says the method returns void, so the left side of ?? is always null. 6.22.0 reports it with other issue types."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Messenger/Transport/Serialization/SigningSerializer.php",
+            "message": "Argument 2 of array_filter expects callable[impure](array-key):mixed|null, but parent type Closure[impure](string):bool provided",
+            "verdict": "expected",
+            "note": "Same finding as in 7.49.0: the callback of array_filter() may also be null (#18238)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Workflow/DataCollector/WorkflowDataCollector.php",
+            "message": "Cannot determine the type of $workflow when calling method getName",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307), and the calls in the key are reported."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedMethod",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Method Symfony\\Bridge\\Doctrine\\ManagerRegistry::load does not exist",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Instance property Symfony\\Bridge\\Doctrine\\ManagerRegistry::$services is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "file": "src/Symfony/Bridge/Doctrine/ManagerRegistry.php",
+            "message": "Instance property Symfony\\Bridge\\Doctrine\\ManagerRegistry::$privates is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "file": "src/Symfony/Bundle/SecurityBundle/Debug/TraceableFirewallListener.php",
+            "message": "Instance property Symfony\\Bundle\\SecurityBundle\\Debug\\TraceableFirewallListener::$listeners is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InaccessibleMethod",
+            "file": "src/Symfony/Component/Cache/Adapter/AbstractAdapter.php",
+            "message": "Cannot access private method Symfony\\Component\\Cache\\CacheItem::unpack from context Symfony\\Component\\Cache\\Adapter\\AbstractAdapter",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InaccessibleClassConstant",
+            "file": "src/Symfony/Component/Cache/Adapter/AbstractTagAwareAdapter.php",
+            "message": "Constant Symfony\\Component\\Cache\\CacheItem::METADATA_EXPIRY_OFFSET is not visible in this context",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InaccessibleMethod",
+            "file": "src/Symfony/Component/Cache/Adapter/ProxyAdapter.php",
+            "message": "Cannot access private method Symfony\\Component\\Cache\\CacheItem::unpack from context Symfony\\Component\\Cache\\Adapter\\ProxyAdapter",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InaccessibleMethod",
+            "file": "src/Symfony/Component/Cache/Adapter/ProxyAdapter.php",
+            "message": "Cannot access private method Symfony\\Component\\Cache\\CacheItem::pack from context Symfony\\Component\\Cache\\Adapter\\ProxyAdapter",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "UndefinedPropertyAssignment",
+            "file": "src/Symfony/Component/HttpFoundation/RequestStack.php",
+            "message": "Static property Symfony\\Component\\HttpFoundation\\RequestStack::$formats is not defined",
+            "verdict": "fixed-false-positive",
+            "note": "The closure is given to Closure::bind(), bindTo() or call(), and 7.50.0 analyses it in the scope they give it (#18157)."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "src/Symfony/Component/Security/Core/Dumper/MermaidDumper.php",
+            "message": "Redundant cast to string given docblock-provided type",
+            "verdict": "expected",
+            "note": "Same finding, now a RedundantCast."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyInvalidCast",
+            "file": "src/Symfony/Component/Security/Http/EventListener/IsGrantedAttributeListener.php",
+            "message": "Closure cannot be cast to string",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307). The type of $ref came from the call in the value, which runs after the cast: $ref is mixed there."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/HttpFoundation/Request.php",
+            "message": "The declared return type 'resource' for Symfony\\Component\\HttpFoundation\\Request::getContent does not allow false, but the function returns 'false|resource'",
+            "verdict": "better",
+            "note": "The return is compared with the branch of the conditional return type that $asResource decides (#18159)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/HttpFoundation/Request.php",
+            "message": "The declared return type 'string' for Symfony\\Component\\HttpFoundation\\Request::getContent does not allow false, but the function returns 'false|string'",
+            "verdict": "better",
+            "note": "The return is compared with the branch of the conditional return type that $asResource decides (#18159)."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "TooFewArguments",
+            "file": "packages/container/src/GenericContainer.php",
+            "message": "Too few arguments for Tempest\\Container\\DynamicInitializer::initialize - expecting container to be passed",
+            "verdict": "fixed-false-positive",
+            "note": "The object is a DynamicInitializer and an Initializer, whose initialize() only requires the container: a parameter another member makes optional may be left out (#18167)."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "TooFewArguments",
+            "file": "packages/container/src/GenericContainer.php",
+            "message": "Too few arguments for Tempest\\Container\\DynamicInitializer::initialize - expecting tag to be passed",
+            "verdict": "fixed-false-positive",
+            "note": "The object is a DynamicInitializer and an Initializer, whose initialize() only requires the container: a parameter another member makes optional may be left out (#18167)."
+        },
+        {
+            "project": "tempest",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "packages/console/src/Completion/CompletionMetadataParser.php",
+            "message": "Cannot fetch property on mixed var $flag",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Assert.php",
+            "message": "Docblock-defined type T:fn-webmozart\\assert\\assert::propertynotexists as object for $classOrObject is always object",
+            "verdict": "true-positive",
+            "note": "The template is a class-string or an object, so the type check always passes (#18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Assert.php",
+            "message": "Docblock-defined type array<string, T:fn-webmozart\\assert\\assert::isnonemptymap as mixed> for $array is always array<string, T:fn-webmozart\\assert\\assert::isnonemptymap as mixed>",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Assert.php",
+            "message": "Docblock-defined type T:fn-webmozart\\assert\\assert::throws as callable[impure] for $expression is always callable[impure]",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "tests/static-analysis/assert-isNonEmptyMap.php",
+            "message": "Docblock-defined type iterable<mixed, array<string, mixed>|null> for $value is always iterable<mixed, array<string, mixed>|null>",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "tests/static-analysis/assert-upper.php",
+            "message": "Docblock-defined type iterable<mixed, null|string> for $value is always iterable<mixed, null|string>",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "tests/static-analysis/non-return/assert-isNonEmptyMap.php",
+            "message": "Docblock-defined type iterable<mixed, array<string, mixed>|null> for $value is always iterable<mixed, array<string, mixed>|null>",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "webmozarts-assert",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "tests/static-analysis/non-return/assert-upper.php",
+            "message": "Docblock-defined type iterable<mixed, null|string> for $value is always iterable<mixed, null|string>",
+            "verdict": "expected",
+            "note": "The value already has the type the assertion gives. 7.50.0 reports it for arrays, iterables and templates too (#18161, #18242)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Cannot fetch property on mixed var $theme",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): same finding, reported on the first fetch."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/update-core.php",
+            "message": "$_POST['checked'] is isset has already been asserted",
+            "verdict": "true-positive",
+            "note": "Without plugins in $_GET and checked in $_POST, the action was changed to upgrade-core above, so one of the two is always set here."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "ParadoxicalCondition",
+            "file": "src/wp-includes/SimplePie/src/Enclosure.php",
+            "message": "Condition ($width is string(auto)) contradicts a previously-established condition ($width is not string(auto))",
+            "verdict": "true-positive",
+            "note": "The block above replaces $width when it is auto, so it is never auto here (#18155)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/class-wp-comment.php",
+            "message": "Unable to determine the type that $value is being assigned to",
+            "verdict": "expected",
+            "note": "The class allows dynamic properties, so get_object_vars() may give anything."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/class-wp-site.php",
+            "message": "Unable to determine the type that $value is being assigned to",
+            "verdict": "expected",
+            "note": "The class allows dynamic properties, so get_object_vars() may give anything."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/customize/class-wp-customize-nav-menu-item-setting.php",
+            "message": "Unable to determine the type that $value is being assigned to",
+            "verdict": "expected",
+            "note": "The class allows dynamic properties, so get_object_vars() may give anything."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "UndefinedMagicPropertyFetch",
+            "file": "src/wp-includes/taxonomy.php",
+            "message": "Magic instance property WP_Term::$object_id is not defined",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307). WP_Term does not declare object_id, which the query adds."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/taxonomy.php",
+            "message": "Operand of type array<array-key, mixed>|null contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165): the property args is an array or null."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/user.php",
+            "message": "Cannot fetch property on mixed var $site",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): same finding, reported on the first fetch."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Cannot fetch property on mixed var $theme",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key, a few lines above."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.ac3.php",
+            "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
+            "verdict": "fixed-false-positive",
+            "note": "$lin_gain is an int between 16 and 31 divided by 32, so always a float (#18158)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "No return statements were found for method Avifinfo\\Box::parse but return type 'Avifinfo\\Status' was expected",
+            "verdict": "fixed-false-positive",
+            "note": "The method has return statements, the message was wrong. The unknown class Status of the docblock is still reported."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/feed.php",
+            "message": "Argument 2 of date_create_immutable_from_format expects string, but possibly different type array<array-key, mixed>|mixed provided",
+            "verdict": "expected",
+            "note": "max() of an array of mixed values is mixed: now a MixedArgument (#18214)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/user.php",
+            "message": "Cannot fetch property on mixed var $site",
+            "verdict": "expected",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key, a few lines above."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/PHPMailer/PHPMailer.php",
+            "message": "Operand of type non-empty-string|null contains type non-empty-string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "The value is known to be non-empty when it is not null."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/wp-includes/class-wp-block-parser.php",
+            "message": "$this->output with declared type 'array<array-key, WP_Block_Parser_Block>' cannot be assigned type 'non-empty-array<array-key, WP_Block_Parser_Block|array{attrs: array<array-key, mixed>|null, blockName: string, innerBlocks: array<array-key, WP_Block_Parser_Block>, innerContent: array<array-key, mixed>, innerHTML: string, ...<array-key, mixed>}>'",
+            "verdict": "better",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165), so the type is more precise."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/wp-includes/class-wp-block-parser.php",
+            "message": "$parent->block->innerBlocks with declared type 'array<array-key, WP_Block_Parser_Block>' cannot be assigned type 'non-empty-array<array-key, WP_Block_Parser_Block|array{attrs: array<array-key, mixed>|null, blockName: string, innerBlocks: array<array-key, WP_Block_Parser_Block>, innerContent: array<array-key, mixed>, innerHTML: string, ...<array-key, mixed>}>'",
+            "verdict": "better",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165), so the type is more precise."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/wp-includes/class-wp-block-parser.php",
+            "message": "$this->output with declared type 'array<array-key, WP_Block_Parser_Block>' cannot be assigned type 'non-empty-array<array-key, WP_Block_Parser_Block|array{attrs?: array<array-key, mixed>|null, blockName?: string, innerBlocks?: array<array-key, WP_Block_Parser_Block>, innerContent?: array<array-key, mixed>, innerHTML?: string, ...<array-key, mixed>}>'",
+            "verdict": "better",
+            "note": "An object cast to an array has the shape of its properties since 7.50.0 (#18165), so the type is more precise."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-customize-widgets.php",
+            "message": "Argument 1 of key expects array<array-key, mixed>, but possibly different type Psalm\\RecursiveTypes::RequestInput provided",
+            "verdict": "neutral",
+            "note": "Same finding, only the printed type of the request input differs."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-comment-query.php",
+            "message": "Cannot fetch property on mixed var $_c",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/taxonomy.php",
+            "message": "Cannot fetch property on mixed var $row",
+            "verdict": "neutral",
+            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307): the same finding is now on the key."
         }
     ]
 }
