@@ -1,0 +1,1602 @@
+[
+    {
+        "id": "001-moodle__moodle",
+        "worker": 1,
+        "repo": "moodle/moodle",
+        "sha": "a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c",
+        "php_bytes": 325617787,
+        "stars": 7740
+    },
+    {
+        "id": "002-aws__aws-sdk-php",
+        "worker": 2,
+        "repo": "aws/aws-sdk-php",
+        "sha": "e15dab3dc5f113c7089f15a8d298141897c9c817",
+        "php_bytes": 155284405,
+        "stars": 6208
+    },
+    {
+        "id": "003-magento__magento2",
+        "worker": 3,
+        "repo": "magento/magento2",
+        "sha": "8a698c4f04050078bc73ee03877dc550e8522191",
+        "php_bytes": 99880084,
+        "stars": 12250
+    },
+    {
+        "id": "004-dolibarr__dolibarr",
+        "worker": 4,
+        "repo": "Dolibarr/dolibarr",
+        "sha": "b2bca67377c58ec4ee76eb761c7470d88337a5ea",
+        "php_bytes": 85912516,
+        "stars": 8011
+    },
+    {
+        "id": "005-openemr__openemr",
+        "worker": 5,
+        "repo": "openemr/openemr",
+        "sha": "fe5033c2bf8e1ea3190834f9ef8850a742d21bcc",
+        "php_bytes": 76699384,
+        "stars": 5722
+    },
+    {
+        "id": "006-shopware__shopware",
+        "worker": 6,
+        "repo": "shopware/shopware",
+        "sha": "3f854b72188a8471346b2d330459b301403ad43b",
+        "php_bytes": 61912921,
+        "stars": 3492
+    },
+    {
+        "id": "007-easysoft__zentaopms",
+        "worker": 6,
+        "repo": "easysoft/zentaopms",
+        "sha": "e323c407a4f36355e4938ff55f791d5a9c434ee4",
+        "php_bytes": 56457708,
+        "stars": 1742
+    },
+    {
+        "id": "008-woocommerce__woocommerce",
+        "worker": 5,
+        "repo": "woocommerce/woocommerce",
+        "sha": "38b382440d011df7493719a1a5ce56f85824e295",
+        "php_bytes": 51619910,
+        "stars": 10645
+    },
+    {
+        "id": "009-invoiceninja__invoiceninja",
+        "worker": 4,
+        "repo": "invoiceninja/invoiceninja",
+        "sha": "40a67c46068791a36990b208e1f189a3cf83e392",
+        "php_bytes": 47573037,
+        "stars": 10785
+    },
+    {
+        "id": "010-grokability__snipe-it",
+        "worker": 3,
+        "repo": "grokability/snipe-it",
+        "sha": "4e27ccee2afe3e5176ac801b5f4a07dd652be011",
+        "php_bytes": 47444798,
+        "stars": 15425
+    },
+    {
+        "id": "011-automattic__jetpack",
+        "worker": 2,
+        "repo": "Automattic/jetpack",
+        "sha": "63735d4af7e60b51606e9c5c8f55c3b2ab373e4a",
+        "php_bytes": 43430660,
+        "stars": 1865
+    },
+    {
+        "id": "012-metadist__synaplan",
+        "worker": 1,
+        "repo": "metadist/synaplan",
+        "sha": "d0f0153456f45c083dc26b6738416d3f782de41d",
+        "php_bytes": 39953564,
+        "stars": 1561
+    },
+    {
+        "id": "013-wikimedia__mediawiki",
+        "worker": 1,
+        "repo": "wikimedia/mediawiki",
+        "sha": "4341caf17beda655873db0736c089317830a5e92",
+        "php_bytes": 38263807,
+        "stars": 5271
+    },
+    {
+        "id": "014-glpi-project__glpi",
+        "worker": 2,
+        "repo": "glpi-project/glpi",
+        "sha": "6f6364197999996ffe24cfb51a881d4490d88c6a",
+        "php_bytes": 37156647,
+        "stars": 6778
+    },
+    {
+        "id": "015-qloapps__qloapps",
+        "worker": 3,
+        "repo": "Qloapps/QloApps",
+        "sha": "3e218eb0c71dcba34b0b9c1e3ea37b27f546ba4f",
+        "php_bytes": 35079297,
+        "stars": 14699
+    },
+    {
+        "id": "016-prestashop__prestashop",
+        "worker": 4,
+        "repo": "PrestaShop/PrestaShop",
+        "sha": "a5e366a075bb94fd0093e7ad83096867a71b5552",
+        "php_bytes": 30099932,
+        "stars": 9286
+    },
+    {
+        "id": "017-suitecrm__suitecrm",
+        "worker": 5,
+        "repo": "SuiteCRM/SuiteCRM",
+        "sha": "2da3c4684c4a7209522f4065b15296e84fb9f150",
+        "php_bytes": 29488131,
+        "stars": 5932
+    },
+    {
+        "id": "018-nextcloud__server",
+        "worker": 6,
+        "repo": "nextcloud/server",
+        "sha": "44203b7228cc9eb44ba304ed739068aee8457def",
+        "php_bytes": 29185590,
+        "stars": 38019
+    },
+    {
+        "id": "019-nilsteampassnet__teampass",
+        "worker": 6,
+        "repo": "nilsteampassnet/TeamPass",
+        "sha": "00f223b6190cd94124df0123efb1c12e660f79d9",
+        "php_bytes": 28089548,
+        "stars": 1920
+    },
+    {
+        "id": "020-fogproject__fogproject",
+        "worker": 5,
+        "repo": "FOGProject/fogproject",
+        "sha": "cd60b891acadc912b591bd9e91dff9cedbabbe2c",
+        "php_bytes": 27142602,
+        "stars": 1731
+    },
+    {
+        "id": "021-misp__misp",
+        "worker": 4,
+        "repo": "MISP/MISP",
+        "sha": "316ebb14cc6af5c1dff134f94196f765f4d83c21",
+        "php_bytes": 26786740,
+        "stars": 6825
+    },
+    {
+        "id": "022-revive-adserver__revive-adserver",
+        "worker": 3,
+        "repo": "revive-adserver/revive-adserver",
+        "sha": "3bf6d14fc7c620ca00b3e9077d95b5181263206b",
+        "php_bytes": 26202505,
+        "stars": 1528
+    },
+    {
+        "id": "023-unopim__unopim",
+        "worker": 2,
+        "repo": "unopim/unopim",
+        "sha": "73371851bf6a06bf7d75a87f11705d708f248896",
+        "php_bytes": 25726087,
+        "stars": 11313
+    },
+    {
+        "id": "024-coollabsio__coolify",
+        "worker": 1,
+        "repo": "coollabsio/coolify",
+        "sha": "e3e8348ef09fa51fa2ab730847435c3d0d8c5875",
+        "php_bytes": 25085894,
+        "stars": 68642
+    },
+    {
+        "id": "025-wwbn__avideo",
+        "worker": 1,
+        "repo": "WWBN/AVideo",
+        "sha": "b2001aee03f0f32be890d9b61c8b787b0f22c267",
+        "php_bytes": 24583461,
+        "stars": 2112
+    },
+    {
+        "id": "026-matomo-org__matomo",
+        "worker": 2,
+        "repo": "matomo-org/matomo",
+        "sha": "d9520763eb1431ce9c62cf65edefba97747db925",
+        "php_bytes": 23660623,
+        "stars": 22120
+    },
+    {
+        "id": "027-mautic__mautic",
+        "worker": 3,
+        "repo": "mautic/mautic",
+        "sha": "b2c72d0477aa8486931c786a0eca3ff04b2ecdbe",
+        "php_bytes": 22584884,
+        "stars": 11278
+    },
+    {
+        "id": "028-filamentphp__filament",
+        "worker": 4,
+        "repo": "filamentphp/filament",
+        "sha": "f501b186ab75fd18d00ed423c171b45fea6525e8",
+        "php_bytes": 22416365,
+        "stars": 32777
+    },
+    {
+        "id": "029-livehelperchat__livehelperchat",
+        "worker": 5,
+        "repo": "LiveHelperChat/livehelperchat",
+        "sha": "bf053fa371e52c00335c4291b775abe2f07e8e01",
+        "php_bytes": 22412692,
+        "stars": 2262
+    },
+    {
+        "id": "030-yiisoft__yii",
+        "worker": 6,
+        "repo": "yiisoft/yii",
+        "sha": "e335defbfa3c4b1b21dcca8936652a862b63a03f",
+        "php_bytes": 22356601,
+        "stars": 4813
+    },
+    {
+        "id": "031-edusoho__edusoho",
+        "worker": 6,
+        "repo": "edusoho/edusoho",
+        "sha": "0e62b42da7313bf81a23b9b8230056055f74f325",
+        "php_bytes": 22207543,
+        "stars": 1869
+    },
+    {
+        "id": "032-aureuserp__aureuserp",
+        "worker": 5,
+        "repo": "aureuserp/aureuserp",
+        "sha": "4d57fcbf9eb524d1b1ce406109ebf1ff1337a9fe",
+        "php_bytes": 22050812,
+        "stars": 12533
+    },
+    {
+        "id": "033-lycheeorg__lychee",
+        "worker": 4,
+        "repo": "LycheeOrg/Lychee",
+        "sha": "0c32a4e8821b2d04ae092df14e7d259d3d2a6b5c",
+        "php_bytes": 20207988,
+        "stars": 4347
+    },
+    {
+        "id": "034-relaticle__relaticle",
+        "worker": 3,
+        "repo": "relaticle/relaticle",
+        "sha": "5cc0f4216dde8c444eef7469caa9cbb4681bfd8a",
+        "php_bytes": 20151697,
+        "stars": 1986
+    },
+    {
+        "id": "035-giggsey__libphonenumber-for-php",
+        "worker": 2,
+        "repo": "giggsey/libphonenumber-for-php",
+        "sha": "65996d0c9f75a8622b3b843576271e4a4d9db7e5",
+        "php_bytes": 19959547,
+        "stars": 5073
+    },
+    {
+        "id": "036-trypostit__trypost",
+        "worker": 1,
+        "repo": "trypostit/trypost",
+        "sha": "48f59545ef2f12db3eb65113ed29c4ec01de9f38",
+        "php_bytes": 19745404,
+        "stars": 1741
+    },
+    {
+        "id": "037-monicahq__monica",
+        "worker": 1,
+        "repo": "monicahq/monica",
+        "sha": "0908a457d91f1ecb709fc1099905ee8180812f3a",
+        "php_bytes": 19701043,
+        "stars": 26144
+    },
+    {
+        "id": "038-bagisto__bagisto",
+        "worker": 2,
+        "repo": "bagisto/bagisto",
+        "sha": "8b0d2c858a124daefe62b743654434bcac051a0f",
+        "php_bytes": 19339629,
+        "stars": 28624
+    },
+    {
+        "id": "039-ampache__ampache",
+        "worker": 3,
+        "repo": "ampache/ampache",
+        "sha": "aa0900c77a5efb32cd5d355a6889d6bb4f0997f5",
+        "php_bytes": 19260233,
+        "stars": 3854
+    },
+    {
+        "id": "040-yaojingang__geoflow",
+        "worker": 4,
+        "repo": "yaojingang/GEOFlow",
+        "sha": "0a84abf35aa3441295304a9355bef76e902f0f5c",
+        "php_bytes": 18757364,
+        "stars": 4365
+    },
+    {
+        "id": "041-catchpoint__webpagetest",
+        "worker": 5,
+        "repo": "catchpoint/WebPageTest",
+        "sha": "4e157836cdfb51eb7db93fc7b2488a0582ad1a6c",
+        "php_bytes": 18196857,
+        "stars": 3305
+    },
+    {
+        "id": "042-librenms__librenms",
+        "worker": 6,
+        "repo": "librenms/librenms",
+        "sha": "826d2de0cf57e557ae235e0b4f7c6c8885fb0b9a",
+        "php_bytes": 17999682,
+        "stars": 5090
+    },
+    {
+        "id": "043-phacility__phabricator",
+        "worker": 6,
+        "repo": "phacility/phabricator",
+        "sha": "c64f9e461965c838b192bd650baad6b8bdfe9f00",
+        "php_bytes": 17852963,
+        "stars": 12277
+    },
+    {
+        "id": "044-phan__phan",
+        "worker": 5,
+        "repo": "phan/phan",
+        "sha": "81e97df4c47878bd4017281721273d6dfec35157",
+        "php_bytes": 17691575,
+        "stars": 5620
+    },
+    {
+        "id": "045-twilio__twilio-php",
+        "worker": 4,
+        "repo": "twilio/twilio-php",
+        "sha": "db454d04db19f7af749b639eac744867047bcb60",
+        "php_bytes": 17586348,
+        "stars": 1631
+    },
+    {
+        "id": "046-statamic__cms",
+        "worker": 3,
+        "repo": "statamic/cms",
+        "sha": "4acfa1418834870f0ce1c1d5bc07bd4cada2970a",
+        "php_bytes": 16889892,
+        "stars": 4937
+    },
+    {
+        "id": "047-passbolt__passbolt_api",
+        "worker": 2,
+        "repo": "passbolt/passbolt_api",
+        "sha": "c77ea0a8f6b81590a3e5329045334dba3c024118",
+        "php_bytes": 16607998,
+        "stars": 6289
+    },
+    {
+        "id": "048-joomla__joomla-cms",
+        "worker": 1,
+        "repo": "joomla/joomla-cms",
+        "sha": "394c836acc89ccc70b47d1beaa9eeb7e8e0b96da",
+        "php_bytes": 16415324,
+        "stars": 5182
+    },
+    {
+        "id": "049-zoneminder__zoneminder",
+        "worker": 1,
+        "repo": "ZoneMinder/zoneminder",
+        "sha": "f47395b70d9301694da5e79db83dd20bf41e779b",
+        "php_bytes": 16395663,
+        "stars": 6008
+    },
+    {
+        "id": "050-cacti__cacti",
+        "worker": 2,
+        "repo": "Cacti/cacti",
+        "sha": "42efb27ff1e52313b9b70a3ce61d59e60269c429",
+        "php_bytes": 16349077,
+        "stars": 1909
+    },
+    {
+        "id": "051-php-cs-fixer__php-cs-fixer",
+        "worker": 3,
+        "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
+        "sha": "102b915e5b8d1cb9ded44d3ca41bd6d466ab17e7",
+        "php_bytes": 15952367,
+        "stars": 13584
+    },
+    {
+        "id": "052-briannesbitt__carbon",
+        "worker": 4,
+        "repo": "briannesbitt/Carbon",
+        "sha": "34010a22ab90e7d8d909d96562591994fbc0d523",
+        "php_bytes": 15380036,
+        "stars": 16576
+    },
+    {
+        "id": "053-espocrm__espocrm",
+        "worker": 5,
+        "repo": "espocrm/espocrm",
+        "sha": "84e990ee063748cb3958a824dbce07f4bc7daba2",
+        "php_bytes": 15172102,
+        "stars": 3750
+    },
+    {
+        "id": "054-danog__madelineproto",
+        "worker": 6,
+        "repo": "danog/MadelineProto",
+        "sha": "a9e811b2489c029922a5b0add8816fa09a9f27df",
+        "php_bytes": 15026198,
+        "stars": 3583
+    },
+    {
+        "id": "055-elementor__elementor",
+        "worker": 6,
+        "repo": "elementor/elementor",
+        "sha": "36e7c596430a77341238f1156be00719560892f2",
+        "php_bytes": 14974998,
+        "stars": 7138
+    },
+    {
+        "id": "056-humhub__humhub",
+        "worker": 5,
+        "repo": "humhub/humhub",
+        "sha": "1a07a1c445772da0377d969f8e3567e6e3bade21",
+        "php_bytes": 14743072,
+        "stars": 6806
+    },
+    {
+        "id": "057-owncloud__core",
+        "worker": 4,
+        "repo": "owncloud/core",
+        "sha": "585f47da27c83ef59ca48e171f7545a6e4f88438",
+        "php_bytes": 14509523,
+        "stars": 8857
+    },
+    {
+        "id": "058-sylius__sylius",
+        "worker": 3,
+        "repo": "Sylius/Sylius",
+        "sha": "f7e0884f1bb149ea4e3a84097ec377acbb4bad22",
+        "php_bytes": 13849333,
+        "stars": 8587
+    },
+    {
+        "id": "059-hieventsdev__hi.events",
+        "worker": 2,
+        "repo": "HiEventsDev/Hi.Events",
+        "sha": "dd228467c354171054f183990d590ef9dbc5b35d",
+        "php_bytes": 13692600,
+        "stars": 4243
+    },
+    {
+        "id": "060-pimcore__pimcore",
+        "worker": 1,
+        "repo": "pimcore/pimcore",
+        "sha": "3f34a68da42b9312900976ee23e4978106f00970",
+        "php_bytes": 13651449,
+        "stars": 3902
+    },
+    {
+        "id": "061-kalcaddle__kodbox",
+        "worker": 1,
+        "repo": "kalcaddle/kodbox",
+        "sha": "07e1a234c145e31ccd848cfc72fc3809e038efbc",
+        "php_bytes": 13460672,
+        "stars": 3387
+    },
+    {
+        "id": "062-craftcms__cms",
+        "worker": 2,
+        "repo": "craftcms/cms",
+        "sha": "ed1ce05bbf1868b206fcf39c9fe019730cfeb960",
+        "php_bytes": 13385237,
+        "stars": 3637
+    },
+    {
+        "id": "063-cakephp__cakephp",
+        "worker": 3,
+        "repo": "cakephp/cakephp",
+        "sha": "7bf4a32cdd7dc15358e373249049569d1bdc8997",
+        "php_bytes": 12888567,
+        "stars": 8800
+    },
+    {
+        "id": "064-open-web-analytics__open-web-analytics",
+        "worker": 4,
+        "repo": "Open-Web-Analytics/Open-Web-Analytics",
+        "sha": "a3cf7e6140c83329fc87778357307881a97f17f9",
+        "php_bytes": 12848826,
+        "stars": 2711
+    },
+    {
+        "id": "065-roundcube__roundcubemail",
+        "worker": 5,
+        "repo": "roundcube/roundcubemail",
+        "sha": "4abf19382f0fde934549ec517bb72f44eed3192c",
+        "php_bytes": 12412411,
+        "stars": 7344
+    },
+    {
+        "id": "066-pixelfed__pixelfed",
+        "worker": 6,
+        "repo": "pixelfed/pixelfed",
+        "sha": "b8ed3fecea3753d4925e2a75605374ad229b007c",
+        "php_bytes": 12253481,
+        "stars": 7173
+    },
+    {
+        "id": "067-api-platform__core",
+        "worker": 6,
+        "repo": "api-platform/core",
+        "sha": "f115d93ca1e08895e5e881c535101fec347b21d6",
+        "php_bytes": 12152835,
+        "stars": 2583
+    },
+    {
+        "id": "068-magicblack__maccms10",
+        "worker": 5,
+        "repo": "magicblack/maccms10",
+        "sha": "f29bb61e052af248241871a06f30d4d751708a00",
+        "php_bytes": 12087495,
+        "stars": 2950
+    },
+    {
+        "id": "069-fossbilling__fossbilling",
+        "worker": 4,
+        "repo": "FOSSBilling/FOSSBilling",
+        "sha": "ca517d1354ac3352715e42286e893883912b39cb",
+        "php_bytes": 11874507,
+        "stars": 1785
+    },
+    {
+        "id": "070-phpbb__phpbb",
+        "worker": 3,
+        "repo": "phpbb/phpbb",
+        "sha": "3f4b6d95a2fb82d7f363955498211a37d533d3c2",
+        "php_bytes": 11811708,
+        "stars": 2117
+    },
+    {
+        "id": "071-piwigo__piwigo",
+        "worker": 2,
+        "repo": "Piwigo/Piwigo",
+        "sha": "b668009eaa13294725c03bfe4b2eca96231d45b8",
+        "php_bytes": 11722582,
+        "stars": 3901
+    },
+    {
+        "id": "072-leantime__leantime",
+        "worker": 1,
+        "repo": "Leantime/leantime",
+        "sha": "86b041446c852711f7c2408ee80d4f93585dd6e9",
+        "php_bytes": 11281606,
+        "stars": 12256
+    },
+    {
+        "id": "073-phpoffice__phpspreadsheet",
+        "worker": 1,
+        "repo": "PHPOffice/PhpSpreadsheet",
+        "sha": "def352a2654012f85e79c0a77fef1a76d5988a16",
+        "php_bytes": 10602354,
+        "stars": 14013
+    },
+    {
+        "id": "074-flarum__framework",
+        "worker": 2,
+        "repo": "flarum/framework",
+        "sha": "1d35fcba94dbbb4c2f3078bfa8893e37010698e8",
+        "php_bytes": 10580279,
+        "stars": 6776
+    },
+    {
+        "id": "075-hdinnovations__unit3d",
+        "worker": 3,
+        "repo": "HDInnovations/UNIT3D",
+        "sha": "8b88f4c8182eb3d3912ffef425c3224dcfd596f4",
+        "php_bytes": 10282799,
+        "stars": 2450
+    },
+    {
+        "id": "076-jianyan74__rageframe2",
+        "worker": 4,
+        "repo": "jianyan74/rageframe2",
+        "sha": "0486026f49b46cd4871a91d80831b84ed0de98bc",
+        "php_bytes": 9898766,
+        "stars": 1705
+    },
+    {
+        "id": "077-bookstackapp__bookstack",
+        "worker": 5,
+        "repo": "BookStackApp/BookStack",
+        "sha": "173fd868bc41f676d291984c444b8acca4537c36",
+        "php_bytes": 9691883,
+        "stars": 19185
+    },
+    {
+        "id": "078-akaunting__akaunting",
+        "worker": 6,
+        "repo": "akaunting/akaunting",
+        "sha": "3ca1adde3374ab1c761eba3ea5e4c57d762184ab",
+        "php_bytes": 9418058,
+        "stars": 10410
+    },
+    {
+        "id": "079-kanboard__kanboard",
+        "worker": 6,
+        "repo": "kanboard/kanboard",
+        "sha": "f3f336ecc5f9bbd9ff144da54fbc46fa8fdc33b2",
+        "php_bytes": 9288050,
+        "stars": 10026
+    },
+    {
+        "id": "080-infection__infection",
+        "worker": 5,
+        "repo": "infection/infection",
+        "sha": "f3301a5ca362a1c26180fa978605b5bee3ffebf1",
+        "php_bytes": 9111056,
+        "stars": 2291
+    },
+    {
+        "id": "081-crmeb__crmeb",
+        "worker": 4,
+        "repo": "crmeb/CRMEB",
+        "sha": "c8b8817eed1939d870a32a8b68867793f95fa0f7",
+        "php_bytes": 8871428,
+        "stars": 9525
+    },
+    {
+        "id": "082-part-db__part-db-server",
+        "worker": 3,
+        "repo": "Part-DB/Part-DB-server",
+        "sha": "d15df91a4e83cd07354b948a6ba1851db1944330",
+        "php_bytes": 8826767,
+        "stars": 1894
+    },
+    {
+        "id": "083-yiisoft__yii2",
+        "worker": 2,
+        "repo": "yiisoft/yii2",
+        "sha": "c14bc870d42f882a4b34ff3620b138f33a4d1176",
+        "php_bytes": 8543689,
+        "stars": 14270
+    },
+    {
+        "id": "084-phpmyadmin__phpmyadmin",
+        "worker": 1,
+        "repo": "phpmyadmin/phpmyadmin",
+        "sha": "a7cd2a8d255b6eb75cf1f44507b39a04d57d8ab9",
+        "php_bytes": 8499968,
+        "stars": 7997
+    },
+    {
+        "id": "085-hyperf__hyperf",
+        "worker": 1,
+        "repo": "hyperf/hyperf",
+        "sha": "9b65aa498d8de81c1cda812338b1c60ab4164e41",
+        "php_bytes": 8388286,
+        "stars": 6925
+    },
+    {
+        "id": "086-opensourcepos__opensourcepos",
+        "worker": 2,
+        "repo": "opensourcepos/opensourcepos",
+        "sha": "d663c61053ba8e6edf79975bbae012a4df8c56eb",
+        "php_bytes": 8207289,
+        "stars": 4568
+    },
+    {
+        "id": "087-thinkupllc__thinkup",
+        "worker": 3,
+        "repo": "ThinkUpLLC/ThinkUp",
+        "sha": "ac41d11625d9a2421f4edad397a21300f82d2836",
+        "php_bytes": 8191582,
+        "stars": 3256
+    },
+    {
+        "id": "088-dokuwiki__dokuwiki",
+        "worker": 4,
+        "repo": "dokuwiki/dokuwiki",
+        "sha": "d034ea92f657b57078a416acd77331b09a73bb4e",
+        "php_bytes": 8169530,
+        "stars": 4775
+    },
+    {
+        "id": "089-fecshop__yii2_fecshop",
+        "worker": 5,
+        "repo": "fecshop/yii2_fecshop",
+        "sha": "19c5cb8f4848a6ef0194e3b9add050c5853cae94",
+        "php_bytes": 7887055,
+        "stars": 5255
+    },
+    {
+        "id": "090-jqhph__dcat-admin",
+        "worker": 6,
+        "repo": "jqhph/dcat-admin",
+        "sha": "315658a8f9b079a3ff018ad386f3738869cb44bb",
+        "php_bytes": 7884849,
+        "stars": 4005
+    },
+    {
+        "id": "091-elgg__elgg",
+        "worker": 6,
+        "repo": "Elgg/Elgg",
+        "sha": "ef2aa8439b0b7cd379db6c5c6ef01ca94f96d829",
+        "php_bytes": 7823322,
+        "stars": 1683
+    },
+    {
+        "id": "092-zyx0814__dzzoffice",
+        "worker": 5,
+        "repo": "zyx0814/dzzoffice",
+        "sha": "24ebed21b9984aee63c42c668e80231b42dd65dc",
+        "php_bytes": 7586245,
+        "stars": 4058
+    },
+    {
+        "id": "093-octobercms__october",
+        "worker": 4,
+        "repo": "octobercms/october",
+        "sha": "b68d82a28b1df149190abb2612edf21fb0ac956b",
+        "php_bytes": 7520846,
+        "stars": 11149
+    },
+    {
+        "id": "094-codeigniter4__codeigniter4",
+        "worker": 3,
+        "repo": "codeigniter4/CodeIgniter4",
+        "sha": "701cf7ba10b06639d323678ab1fb71d1c8e9b914",
+        "php_bytes": 7516465,
+        "stars": 6042
+    },
+    {
+        "id": "095-firefly-iii__firefly-iii",
+        "worker": 2,
+        "repo": "firefly-iii/firefly-iii",
+        "sha": "0c0fd18ba9ebe6d32bff54971aa283d72324df7e",
+        "php_bytes": 7431740,
+        "stars": 25572
+    },
+    {
+        "id": "096-kimai__kimai",
+        "worker": 1,
+        "repo": "kimai/kimai",
+        "sha": "404369fcb5d32d06639fa7e3b90aff6017b510db",
+        "php_bytes": 7080646,
+        "stars": 5230
+    },
+    {
+        "id": "097-getkirby__kirby",
+        "worker": 1,
+        "repo": "getkirby/kirby",
+        "sha": "f9f66c35c5853b1d015f2c571be80d20be842fc4",
+        "php_bytes": 7046046,
+        "stars": 1551
+    },
+    {
+        "id": "098-getgrav__grav",
+        "worker": 2,
+        "repo": "getgrav/grav",
+        "sha": "b28fc60d6197dc62c92c2274e3490c37a05e200b",
+        "php_bytes": 7014572,
+        "stars": 15753
+    },
+    {
+        "id": "099-pelican__panel",
+        "worker": 3,
+        "repo": "pelican/panel",
+        "sha": "22397aad69be53a0502bdeec0a27112663b2d080",
+        "php_bytes": 6977535,
+        "stars": 2523
+    },
+    {
+        "id": "100-neuron-core__neuron-ai",
+        "worker": 4,
+        "repo": "neuron-core/neuron-ai",
+        "sha": "0d6a0201b5864350ec66f6acafed501fd5f634b3",
+        "php_bytes": 6917714,
+        "stars": 2213
+    },
+    {
+        "id": "101-alextselegidis__easyappointments",
+        "worker": 5,
+        "repo": "alextselegidis/easyappointments",
+        "sha": "b81e68d732db079dea595b3a94cdb3ad2420c340",
+        "php_bytes": 6854133,
+        "stars": 4566
+    },
+    {
+        "id": "102-pfsense__pfsense",
+        "worker": 6,
+        "repo": "pfsense/pfsense",
+        "sha": "9363ac5b8651a1c7a333180425ce7719070f95f9",
+        "php_bytes": 6828170,
+        "stars": 5828
+    },
+    {
+        "id": "103-wintercms__winter",
+        "worker": 6,
+        "repo": "wintercms/winter",
+        "sha": "fdc8f96e74207f10172a695bd02e24674a6009d4",
+        "php_bytes": 6724858,
+        "stars": 1528
+    },
+    {
+        "id": "104-testlinkopensourcetrms__testlink-code",
+        "worker": 5,
+        "repo": "TestLinkOpenSourceTRMS/testlink-code",
+        "sha": "88875c089f243d02f2da65b7e7a20f1c2d362cb8",
+        "php_bytes": 6581586,
+        "stars": 1630
+    },
+    {
+        "id": "105-azuracast__azuracast",
+        "worker": 4,
+        "repo": "AzuraCast/AzuraCast",
+        "sha": "4396f615f584c2cfeb87014ccf140b1a87f0722f",
+        "php_bytes": 6511710,
+        "stars": 4157
+    },
+    {
+        "id": "106-whichbrowser__parser-php",
+        "worker": 3,
+        "repo": "WhichBrowser/Parser-PHP",
+        "sha": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
+        "php_bytes": 6464547,
+        "stars": 1837
+    },
+    {
+        "id": "107-beikeshop__beikeshop",
+        "worker": 2,
+        "repo": "beikeshop/beikeshop",
+        "sha": "6292dce51722310ec2f1dbcb19c9fcb5ee12eddc",
+        "php_bytes": 6433021,
+        "stars": 2011
+    },
+    {
+        "id": "108-wp-graphql__wp-graphql",
+        "worker": 1,
+        "repo": "wp-graphql/wp-graphql",
+        "sha": "898008cc37a3d629f885412b8924f18d2ec2386c",
+        "php_bytes": 6425744,
+        "stars": 3801
+    },
+    {
+        "id": "109-osticket__osticket",
+        "worker": 1,
+        "repo": "osTicket/osTicket",
+        "sha": "c0cb19a46003b4891ee56e54bb01b0ae83a2938d",
+        "php_bytes": 6369083,
+        "stars": 4037
+    },
+    {
+        "id": "110-projectsend__projectsend",
+        "worker": 2,
+        "repo": "projectsend/projectsend",
+        "sha": "9f42dfb8353b153a2af5fefbff28d00b369eacc4",
+        "php_bytes": 6168618,
+        "stars": 2091
+    },
+    {
+        "id": "111-tecnickcom__tc-lib-pdf",
+        "worker": 3,
+        "repo": "tecnickcom/tc-lib-pdf",
+        "sha": "24268ac661f5da6f4274b65aa4a16e26de964bbb",
+        "php_bytes": 6070686,
+        "stars": 1950
+    },
+    {
+        "id": "112-freshrss__freshrss",
+        "worker": 4,
+        "repo": "FreshRSS/FreshRSS",
+        "sha": "92f2fa3b733d564a8f42c011e30bc937747292db",
+        "php_bytes": 5701013,
+        "stars": 16851
+    },
+    {
+        "id": "113-phpcsstandards__php_codesniffer",
+        "worker": 5,
+        "repo": "PHPCSStandards/PHP_CodeSniffer",
+        "sha": "bb83abc76a350a1c6c9d518b16f30d6ac51545a4",
+        "php_bytes": 5695032,
+        "stars": 1581
+    },
+    {
+        "id": "114-kunena__kunena-forum",
+        "worker": 6,
+        "repo": "Kunena/Kunena-Forum",
+        "sha": "0492fae95b3eca26d546e89faf733946eb94d55a",
+        "php_bytes": 5598208,
+        "stars": 1730
+    },
+    {
+        "id": "115-vitodeploy__vito",
+        "worker": 6,
+        "repo": "vitodeploy/vito",
+        "sha": "d015efdc54547c3e2583c79064936c2e321d9837",
+        "php_bytes": 5573269,
+        "stars": 3290
+    },
+    {
+        "id": "116-aimeos__aimeos-core",
+        "worker": 5,
+        "repo": "aimeos/aimeos-core",
+        "sha": "326ef8888c1263e7359ed6e8720ebf50baaf92d0",
+        "php_bytes": 5559406,
+        "stars": 4544
+    },
+    {
+        "id": "117-composer__composer",
+        "worker": 4,
+        "repo": "composer/composer",
+        "sha": "d188823570c1b64623d06a411133076d1ddf38d1",
+        "php_bytes": 5553048,
+        "stars": 29601
+    },
+    {
+        "id": "118-easycorp__easyadminbundle",
+        "worker": 3,
+        "repo": "EasyCorp/EasyAdminBundle",
+        "sha": "738cc79f707bbc22abd376d13a9febd00f1eb4a1",
+        "php_bytes": 5486439,
+        "stars": 4313
+    },
+    {
+        "id": "119-freescout-help-desk__freescout",
+        "worker": 2,
+        "repo": "freescout-help-desk/freescout",
+        "sha": "30dddf7de90a037b56297c5190c243c8e58ef512",
+        "php_bytes": 5368009,
+        "stars": 4743
+    },
+    {
+        "id": "120-phpipam__phpipam",
+        "worker": 1,
+        "repo": "phpipam/phpipam",
+        "sha": "36f4bedc25213f90367e12122ccca0035c28c070",
+        "php_bytes": 5266127,
+        "stars": 2845
+    },
+    {
+        "id": "121-zephir-lang__zephir",
+        "worker": 1,
+        "repo": "zephir-lang/zephir",
+        "sha": "646e96d3b7aa628745bd167688f0651d683d8df3",
+        "php_bytes": 5238924,
+        "stars": 3377
+    },
+    {
+        "id": "122-novik__rutorrent",
+        "worker": 2,
+        "repo": "Novik/ruTorrent",
+        "sha": "c632e7c25bac152c8c3a018369c6182f4cf40446",
+        "php_bytes": 5159957,
+        "stars": 2200
+    },
+    {
+        "id": "123-opencart__opencart",
+        "worker": 3,
+        "repo": "opencart/opencart",
+        "sha": "edca0405343832a989cb67b7a52bd4d421a5feb0",
+        "php_bytes": 5125776,
+        "stars": 8255
+    },
+    {
+        "id": "124-phpactor__phpactor",
+        "worker": 4,
+        "repo": "phpactor/phpactor",
+        "sha": "7edd1c222e4fddbdb3a355a4d0b00538ddaafb2d",
+        "php_bytes": 5124237,
+        "stars": 1940
+    },
+    {
+        "id": "125-stripe__stripe-php",
+        "worker": 5,
+        "repo": "stripe/stripe-php",
+        "sha": "ac9460759495e4530e4172b290060a5ecf41a498",
+        "php_bytes": 5094349,
+        "stars": 4042
+    },
+    {
+        "id": "126-opnsense__core",
+        "worker": 6,
+        "repo": "opnsense/core",
+        "sha": "824668d682f8b02f56530f692468477d4de33e0b",
+        "php_bytes": 5081831,
+        "stars": 4937
+    },
+    {
+        "id": "127-opnform__opnform",
+        "worker": 6,
+        "repo": "OpnForm/OpnForm",
+        "sha": "77ef5b8abad2ab477919577014f205ac141316ff",
+        "php_bytes": 4951225,
+        "stars": 4083
+    },
+    {
+        "id": "128-mantisbt__mantisbt",
+        "worker": 5,
+        "repo": "mantisbt/mantisbt",
+        "sha": "96e4ad40fc60fdd64c0fee81d3df5af567bee9f6",
+        "php_bytes": 4951004,
+        "stars": 1814
+    },
+    {
+        "id": "129-predis__predis",
+        "worker": 4,
+        "repo": "predis/predis",
+        "sha": "855cfb2325d62a544dbefdbcbacd6b1d8b7f70e6",
+        "php_bytes": 4944338,
+        "stars": 7781
+    },
+    {
+        "id": "130-mpdf__mpdf",
+        "worker": 3,
+        "repo": "mpdf/mpdf",
+        "sha": "5ecacf0d81abb58895fadf0dc1a814dd5593c0d2",
+        "php_bytes": 4818627,
+        "stars": 4708
+    },
+    {
+        "id": "131-composer__packagist",
+        "worker": 2,
+        "repo": "composer/packagist",
+        "sha": "45d8def54cd6db4e80012c3311545b72b6b7b4f6",
+        "php_bytes": 4690452,
+        "stars": 1829
+    },
+    {
+        "id": "132-freedns-my__freedns",
+        "worker": 1,
+        "repo": "freedns-my/freedns",
+        "sha": "06b6dd3dbc5440a4060780b0fb60ec1fc4083066",
+        "php_bytes": 4675368,
+        "stars": 2329
+    },
+    {
+        "id": "133-markrogoyski__math-php",
+        "worker": 1,
+        "repo": "markrogoyski/math-php",
+        "sha": "1b53720fca6d21734fec28591fb2623f30d1bc93",
+        "php_bytes": 4617965,
+        "stars": 2416
+    },
+    {
+        "id": "134-invoiceshelf__invoiceshelf",
+        "worker": 2,
+        "repo": "InvoiceShelf/InvoiceShelf",
+        "sha": "59a418750d0869542a9ddc09d04d095de53a8257",
+        "php_bytes": 4462696,
+        "stars": 2150
+    },
+    {
+        "id": "135-ampproject__amp-wp",
+        "worker": 3,
+        "repo": "ampproject/amp-wp",
+        "sha": "81b0540cde9984cac1b6a490aabf43e8158f8420",
+        "php_bytes": 4421364,
+        "stars": 1812
+    },
+    {
+        "id": "136-kuaifan__dootask",
+        "worker": 4,
+        "repo": "kuaifan/dootask",
+        "sha": "690948566c9918934068fbb04c86bb2f79c9a9d7",
+        "php_bytes": 4377733,
+        "stars": 5652
+    },
+    {
+        "id": "137-arabcoders__watchstate",
+        "worker": 5,
+        "repo": "arabcoders/watchstate",
+        "sha": "b4a0921584763fdeee5da2d3a02592d21397cbed",
+        "php_bytes": 4248696,
+        "stars": 1630
+    },
+    {
+        "id": "138-cypht-org__cypht",
+        "worker": 6,
+        "repo": "cypht-org/cypht",
+        "sha": "90aeb84072ceee97e3281d54245c5ca932ba721f",
+        "php_bytes": 4086963,
+        "stars": 1851
+    },
+    {
+        "id": "139-modelcontextprotocol__php-sdk",
+        "worker": 6,
+        "repo": "modelcontextprotocol/php-sdk",
+        "sha": "389d92488bf0800be7712a1e89072588535114cb",
+        "php_bytes": 4036909,
+        "stars": 1701
+    },
+    {
+        "id": "140-rectorphp__rector",
+        "worker": 5,
+        "repo": "rectorphp/rector",
+        "sha": "d9a6d1e1532d325f5eeda23eb3723450d1d75740",
+        "php_bytes": 4025658,
+        "stars": 10531
+    },
+    {
+        "id": "141-lunarphp__lunar",
+        "worker": 4,
+        "repo": "lunarphp/lunar",
+        "sha": "1d6b625d30f9bccc77e99b10fa62a42791e6f663",
+        "php_bytes": 4022881,
+        "stars": 3792
+    },
+    {
+        "id": "142-phpcompatibility__phpcompatibility",
+        "worker": 3,
+        "repo": "PHPCompatibility/PHPCompatibility",
+        "sha": "e006d5f8be60ee7fdb5406af512ddcd5607cb3a0",
+        "php_bytes": 4016243,
+        "stars": 2323
+    },
+    {
+        "id": "143-likeadmin-likeshop__likeshop",
+        "worker": 2,
+        "repo": "likeadmin-likeshop/likeshop",
+        "sha": "7536930c211da0cd9b3e88eb656ed13e4ee2c007",
+        "php_bytes": 4006757,
+        "stars": 1623
+    },
+    {
+        "id": "144-elabftw__elabftw",
+        "worker": 1,
+        "repo": "elabftw/elabftw",
+        "sha": "e8cb8bd01eb310b84c9692847c12d4051c6928bd",
+        "php_bytes": 3924961,
+        "stars": 1523
+    },
+    {
+        "id": "145-phpspec__phpspec",
+        "worker": 1,
+        "repo": "phpspec/phpspec",
+        "sha": "ef83210a35d5cea1bcb56df9b23ba3db6de0c329",
+        "php_bytes": 3906350,
+        "stars": 1904
+    },
+    {
+        "id": "146-spiral__framework",
+        "worker": 2,
+        "repo": "spiral/framework",
+        "sha": "a85fc175389f3a033ba10de79fba19ee479f5f9d",
+        "php_bytes": 3898080,
+        "stars": 2064
+    },
+    {
+        "id": "147-star7th__showdoc",
+        "worker": 3,
+        "repo": "star7th/showdoc",
+        "sha": "e04f8d7593f3539dd6735a638033f9946cd97bc9",
+        "php_bytes": 3806654,
+        "stars": 12882
+    },
+    {
+        "id": "148-andrii-kryvoviaz__slink",
+        "worker": 4,
+        "repo": "andrii-kryvoviaz/slink",
+        "sha": "4af1663bbd5a644e734cddc8ee5f662aea09f111",
+        "php_bytes": 3739883,
+        "stars": 1643
+    },
+    {
+        "id": "149-ellite__wallos",
+        "worker": 5,
+        "repo": "ellite/Wallos",
+        "sha": "5ee4fa7ff436a2f523fd364b6e10e0e76d098c3d",
+        "php_bytes": 3610606,
+        "stars": 9051
+    },
+    {
+        "id": "150-slimkit__plus",
+        "worker": 6,
+        "repo": "slimkit/plus",
+        "sha": "01c87057426d5656e4c667ea228f758dc89e7793",
+        "php_bytes": 3606743,
+        "stars": 2190
+    },
+    {
+        "id": "151-bobthecow__psysh",
+        "worker": 6,
+        "repo": "bobthecow/psysh",
+        "sha": "111c530b15f68e789806765b44a2ae2630ca9e57",
+        "php_bytes": 3528914,
+        "stars": 9826
+    },
+    {
+        "id": "152-causefx__organizr",
+        "worker": 5,
+        "repo": "causefx/Organizr",
+        "sha": "6b27515ff3bc6f4998ed83aca8c08be0998fd118",
+        "php_bytes": 3490605,
+        "stars": 5829
+    },
+    {
+        "id": "153-phpseclib__phpseclib",
+        "worker": 4,
+        "repo": "phpseclib/phpseclib",
+        "sha": "9967c10e86ec2e6347cf344cae8d85df332aa105",
+        "php_bytes": 3447000,
+        "stars": 5612
+    },
+    {
+        "id": "154-phoronix-test-suite__phoronix-test-suite",
+        "worker": 3,
+        "repo": "phoronix-test-suite/phoronix-test-suite",
+        "sha": "30d8c85fe95db91ac830f4cfebf80e1716983578",
+        "php_bytes": 3316347,
+        "stars": 3176
+    },
+    {
+        "id": "155-phalapi__phalapi",
+        "worker": 2,
+        "repo": "phalapi/phalapi",
+        "sha": "ab808441b98d6a0bb4f0de0ed2ce04fbe9d00785",
+        "php_bytes": 3313376,
+        "stars": 1599
+    },
+    {
+        "id": "156-koel__koel",
+        "worker": 1,
+        "repo": "koel/koel",
+        "sha": "54d47d08b09f2498da21621c54d9fc6a57154ee7",
+        "php_bytes": 3312161,
+        "stars": 17395
+    },
+    {
+        "id": "157-rss-bridge__rss-bridge",
+        "worker": 1,
+        "repo": "RSS-Bridge/rss-bridge",
+        "sha": "a4b9b61d4b21e7fd79887cb4ec8fbe851f7d81cc",
+        "php_bytes": 3292049,
+        "stars": 9421
+    },
+    {
+        "id": "158-webonyx__graphql-php",
+        "worker": 2,
+        "repo": "webonyx/graphql-php",
+        "sha": "7ecff1168c1582740666a8c434e5329505e8e953",
+        "php_bytes": 3271475,
+        "stars": 4704
+    },
+    {
+        "id": "159-jez500__pricebuddy",
+        "worker": 3,
+        "repo": "jez500/pricebuddy",
+        "sha": "3863461287b2367f5dedee3c595cf9b0b7db8149",
+        "php_bytes": 3195510,
+        "stars": 1855
+    },
+    {
+        "id": "160-payum__payum",
+        "worker": 4,
+        "repo": "Payum/Payum",
+        "sha": "a85c1762b5e5c38d3ed0d890b7102266dcfe47ac",
+        "php_bytes": 3186700,
+        "stars": 1925
+    },
+    {
+        "id": "161-krayin__laravel-crm",
+        "worker": 5,
+        "repo": "krayin/laravel-crm",
+        "sha": "d8f56150214ac5f89f3f6f5fc10e9254e84ec567",
+        "php_bytes": 3168951,
+        "stars": 24421
+    },
+    {
+        "id": "162-hashtopolis__server",
+        "worker": 6,
+        "repo": "hashtopolis/server",
+        "sha": "94c2709c909da3aa2d0f63ea865a619f46be1f59",
+        "php_bytes": 3142631,
+        "stars": 1851
+    },
+    {
+        "id": "163-livewire__livewire",
+        "worker": 6,
+        "repo": "livewire/livewire",
+        "sha": "46705cf7725d3c19b2154653a868d128d4e0fa43",
+        "php_bytes": 3099100,
+        "stars": 23583
+    },
+    {
+        "id": "164-tirrenotechnologies__tirreno",
+        "worker": 5,
+        "repo": "tirrenotechnologies/tirreno",
+        "sha": "3fe61404cf14a8c025f3a2aa49e01415801c9b49",
+        "php_bytes": 3094588,
+        "stars": 1609
+    },
+    {
+        "id": "165-solidtime-io__solidtime",
+        "worker": 4,
+        "repo": "solidtime-io/solidtime",
+        "sha": "b4ee40a3c727c8a2da05e9f06ead62c4ac3aeeba",
+        "php_bytes": 3087598,
+        "stars": 9197
+    },
+    {
+        "id": "166-outroll__vesta",
+        "worker": 3,
+        "repo": "outroll/vesta",
+        "sha": "765509cae20630e01e9e4688ae4b7c599546d908",
+        "php_bytes": 3083744,
+        "stars": 3086
+    },
+    {
+        "id": "167-doctrine__dbal",
+        "worker": 2,
+        "repo": "doctrine/dbal",
+        "sha": "fd057a9c6c91a20d80cee7da3153b29005bf7491",
+        "php_bytes": 3069217,
+        "stars": 9702
+    },
+    {
+        "id": "168-dreeveapp__dreeve",
+        "worker": 1,
+        "repo": "dreeveapp/dreeve",
+        "sha": "b68f6858c27527e62891c39340926ef7648cb75a",
+        "php_bytes": 3025423,
+        "stars": 2264
+    },
+    {
+        "id": "169-whatcd__gazelle",
+        "worker": 1,
+        "repo": "WhatCD/Gazelle",
+        "sha": "63b337026d49b5cf63ce4be20fdabdc880112fa3",
+        "php_bytes": 2909007,
+        "stars": 1911
+    },
+    {
+        "id": "170-zircote__swagger-php",
+        "worker": 2,
+        "repo": "zircote/swagger-php",
+        "sha": "c7e4e0d2b258cbeccc2fad326a3d819f934196f3",
+        "php_bytes": 2882318,
+        "stars": 5301
+    },
+    {
+        "id": "171-phpoffice__phpword",
+        "worker": 3,
+        "repo": "PHPOffice/PHPWord",
+        "sha": "63339365b9b0c9e3d99b16e8107fc9779c3e0d21",
+        "php_bytes": 2836440,
+        "stars": 7593
+    },
+    {
+        "id": "172-rubixml__ml",
+        "worker": 4,
+        "repo": "RubixML/ML",
+        "sha": "584ce4de20511f0f5001ef3aeb279c9cf2177523",
+        "php_bytes": 2792531,
+        "stars": 2219
+    },
+    {
+        "id": "173-mongodb__mongo-php-library",
+        "worker": 5,
+        "repo": "mongodb/mongo-php-library",
+        "sha": "f2f2433ce30d3bc0920212a834adc85fee647adf",
+        "php_bytes": 2752931,
+        "stars": 1616
+    },
+    {
+        "id": "174-prism-php__prism",
+        "worker": 6,
+        "repo": "prism-php/prism",
+        "sha": "385022b5e0fec9be49a5b8e4a468fdafaa8f1267",
+        "php_bytes": 2729335,
+        "stars": 2430
+    },
+    {
+        "id": "175-guzzle__guzzle",
+        "worker": 6,
+        "repo": "guzzle/guzzle",
+        "sha": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+        "php_bytes": 2706960,
+        "stars": 23445
+    },
+    {
+        "id": "176-david-crty__databasement",
+        "worker": 5,
+        "repo": "David-Crty/databasement",
+        "sha": "5b93c9cf67a622b4f0b59c8ca5bcc84f6d83abba",
+        "php_bytes": 2703895,
+        "stars": 2666
+    },
+    {
+        "id": "177-doctrine-extensions__doctrineextensions",
+        "worker": 4,
+        "repo": "doctrine-extensions/DoctrineExtensions",
+        "sha": "d331cfca2ef170407a4fc210e4715fafbc5a344a",
+        "php_bytes": 2674204,
+        "stars": 4129
+    },
+    {
+        "id": "178-nuwave__lighthouse",
+        "worker": 3,
+        "repo": "nuwave/lighthouse",
+        "sha": "f2508c9b7ebf9906da65d4d822a41e562d5e8d79",
+        "php_bytes": 2631030,
+        "stars": 3489
+    },
+    {
+        "id": "179-jsdecena__laracom",
+        "worker": 2,
+        "repo": "jsdecena/laracom",
+        "sha": "236255ef91d72c255c78e543152617e0bd28a968",
+        "php_bytes": 2604618,
+        "stars": 2039
+    },
+    {
+        "id": "180-yansongda__pay",
+        "worker": 1,
+        "repo": "yansongda/pay",
+        "sha": "33ad654dfac76c791cf1dfc7f8fdd378c61ead08",
+        "php_bytes": 2598472,
+        "stars": 5392
+    },
+    {
+        "id": "181-php-enqueue__enqueue-dev",
+        "worker": 1,
+        "repo": "php-enqueue/enqueue-dev",
+        "sha": "1aa76e9086cd2f8619837666fed9acddae1b3c2e",
+        "php_bytes": 2535490,
+        "stars": 2222
+    },
+    {
+        "id": "182-openai-php__client",
+        "worker": 2,
+        "repo": "openai-php/client",
+        "sha": "593d40dbea1285f42215bf672ddd438f4be167cc",
+        "php_bytes": 2516248,
+        "stars": 5835
+    },
+    {
+        "id": "183-paymenter__paymenter",
+        "worker": 3,
+        "repo": "Paymenter/Paymenter",
+        "sha": "005842ba4b6a7d19ff05257879e41187d86bed34",
+        "php_bytes": 2483377,
+        "stars": 2903
+    },
+    {
+        "id": "184-saleem-hadad__larecipe",
+        "worker": 4,
+        "repo": "saleem-hadad/larecipe",
+        "sha": "c9da4fb0eee43e99d483c904510c1a2c8b64ae65",
+        "php_bytes": 2483101,
+        "stars": 2530
+    },
+    {
+        "id": "185-mochat-cloud__mochat",
+        "worker": 5,
+        "repo": "mochat-cloud/mochat",
+        "sha": "f07d2fd5ac832d5e6f033e920486411f247d7f1c",
+        "php_bytes": 2456061,
+        "stars": 2607
+    },
+    {
+        "id": "186-mpos__php-mpos",
+        "worker": 6,
+        "repo": "MPOS/php-mpos",
+        "sha": "236cccd5d3178e99504bf2665db8bddfed6aa176",
+        "php_bytes": 2426857,
+        "stars": 1521
+    },
+    {
+        "id": "187-dedoc__scramble",
+        "worker": 6,
+        "repo": "dedoc/scramble",
+        "sha": "fe331134f9f7cd8609993ebadffdca95c550f659",
+        "php_bytes": 2412323,
+        "stars": 2244
+    },
+    {
+        "id": "188-mirai-mamori__sakurairo",
+        "worker": 5,
+        "repo": "mirai-mamori/Sakurairo",
+        "sha": "21534bb86cfe061718842ea45c33449ff1331732",
+        "php_bytes": 2347135,
+        "stars": 4089
+    },
+    {
+        "id": "189-sonata-project__sonataadminbundle",
+        "worker": 4,
+        "repo": "sonata-project/SonataAdminBundle",
+        "sha": "5c5e3a302ac605bfe7e260b638ae56761e5fe47b",
+        "php_bytes": 2336960,
+        "stars": 2118
+    },
+    {
+        "id": "190-invoiceplane__invoiceplane",
+        "worker": 3,
+        "repo": "InvoicePlane/InvoicePlane",
+        "sha": "ed5c6aa02bd8c8860e698e3bbc8be7188d8fbd34",
+        "php_bytes": 2314459,
+        "stars": 3333
+    },
+    {
+        "id": "191-cuyz__valinor",
+        "worker": 2,
+        "repo": "CuyZ/Valinor",
+        "sha": "4fbc7a331c46fcdee3125f2ede25c6188a26e182",
+        "php_bytes": 2297198,
+        "stars": 1543
+    },
+    {
+        "id": "192-zoujingli__thinkadmin",
+        "worker": 1,
+        "repo": "zoujingli/ThinkAdmin",
+        "sha": "e695356fbd8c9d26ab75fa3a7dafe4614d589fe1",
+        "php_bytes": 2294574,
+        "stars": 2266
+    },
+    {
+        "id": "193-bubka__2fauth",
+        "worker": 1,
+        "repo": "Bubka/2FAuth",
+        "sha": "22582d06b16c457b5e28521ea01f5df2de036686",
+        "php_bytes": 2282262,
+        "stars": 4478
+    },
+    {
+        "id": "194-simplepie__simplepie",
+        "worker": 2,
+        "repo": "simplepie/simplepie",
+        "sha": "039ece49504eb6d76234f9eab5853376e8bbc6ee",
+        "php_bytes": 2267998,
+        "stars": 1578
+    },
+    {
+        "id": "195-wallabag__wallabag",
+        "worker": 3,
+        "repo": "wallabag/wallabag",
+        "sha": "6ccf5cc91cc0c9cfc908e0e52459e592ffa6dc37",
+        "php_bytes": 2229403,
+        "stars": 13113
+    },
+    {
+        "id": "196-pgyer__codefever",
+        "worker": 4,
+        "repo": "PGYER/codefever",
+        "sha": "5045eab84cfc4bf7565ed9f8b80d940fb46c2a9a",
+        "php_bytes": 2200948,
+        "stars": 2743
+    },
+    {
+        "id": "197-laravel-backpack__crud",
+        "worker": 5,
+        "repo": "Laravel-Backpack/CRUD",
+        "sha": "94c054c8aa92e4b3e571dacd15beab9350de9f72",
+        "php_bytes": 2189027,
+        "stars": 3377
+    },
+    {
+        "id": "198-goaop__framework",
+        "worker": 6,
+        "repo": "goaop/framework",
+        "sha": "0495a41049c852e8cfc7925b6ae3320a13dd7b2d",
+        "php_bytes": 2184544,
+        "stars": 1678
+    },
+    {
+        "id": "199-openmediavault__openmediavault",
+        "worker": 6,
+        "repo": "openmediavault/openmediavault",
+        "sha": "87a33b8d6efa73ec09ec2aeb450cadb18a3d4753",
+        "php_bytes": 2168786,
+        "stars": 7166
+    },
+    {
+        "id": "200-mailcow__mailcow-dockerized",
+        "worker": 5,
+        "repo": "mailcow/mailcow-dockerized",
+        "sha": "2dbcac6c142f57ee4f2e1ebb7f8fade0b1900be4",
+        "php_bytes": 2161102,
+        "stars": 13981
+    }
+]
