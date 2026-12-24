@@ -44,6 +44,7 @@ final class EndOfFunction implements AfterFunctionLikeAnalysisInterface
     {
         $name = $event->getStatementsSource() instanceof ClosureAnalyzer ? '{closure}'
             : ($event->getFunctionlikeStorage()->cased_name ?? '') . '@' . ($event->getContext()->self ?? '');
+        $name = preg_replace('/_\w*somefile_php_\d+_\d+/', 'anonyme', $name);
         self::$vars[$name][json_encode(varTypes($event->getContext()), JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)] = true;
         return null;
     }
@@ -53,11 +54,12 @@ function varTypes(Context $context): array
 {
     $r = [];
     foreach ($context->vars_in_scope as $name => $type) {
-        if (str_starts_with($name, '$zz_') || $name === '$this' || str_starts_with($name, '$_') || $name === '$argv' || $name === '$argc') {
+        // seulement les variables simples : le reste est ce que Psalm retient d'un appel ou d'un élément
+        if (!preg_match('/^\$(?!zz_|this$|_|argv$|argc$)\w+$/', $name)) {
             continue;
         }
         // les noms des fermetures et des classes anonymes contiennent leur position
-        $r[$name] = preg_replace('/(somefile\S*?|closure|anonymous)[:_\-\d]*\d+/i', '$1', $type->getId()) . ($type->possibly_undefined ? '?' : '');
+        $r[$name] = preg_replace('/(somefile\S*?|closure|anonymous)[:_\-\d]*\d+/i', '$1', preg_replace('/_\w*somefile_php_\d+_\d+/', 'anonyme', $type->getId())) . ($type->possibly_undefined ? '?' : '');
     }
     ksort($r);
     return $r;
@@ -166,7 +168,7 @@ function lint(string $code): ?string
     global $tmp;
     file_put_contents("$tmp/lint.php", $code);
     exec(PHP_BINARY . ' -n -d display_errors=1 -d error_reporting=1 -l ' . escapeshellarg("$tmp/lint.php") . ' 2>&1', $o, $status);
-    return $status === 0 ? null : implode(' ', $o);
+    return $status === 0 ? null : implode(' ', array_filter($o, static fn(string $l): bool => !str_starts_with($l, 'Errors parsing')));
 }
 
 /** @return iterable<array{string, string, string, array}> */

@@ -51,7 +51,8 @@ final class FileInfo
                 }
             }
         }
-        $this->no_named = stripos($code, 'no-named-arguments') !== false;
+        // __call() reçoit les noms comme clés : le sens change
+        $this->no_named = preg_match('/no-named-arguments|__call/i', $code) === 1;
         $this->reads_scope = preg_match('/\b(compact|extract|get_defined_vars|func_get_args?|func_num_args|GLOBALS|parse_str|eval|include|require)\b|\$\$|\$\{/i', $code) === 1;
         $this->destructors = preg_match('/__destruct|WeakMap|WeakReference/i', $code) === 1;
     }
@@ -184,7 +185,7 @@ final class FileInfo
             if (isset($info->functions[strtolower($c)])) {
                 return null;
             }
-            if (!str_contains($c, '\\') && function_exists($c)) {
+            if (!str_contains($c, '\\') && function_exists($c) && !in_array(strtolower($c), ['clone', 'exit', 'die'], true)) {
                 $r = new ReflectionFunction($c);
                 return $r->isInternal() ? $r->getName() : null;
             }
