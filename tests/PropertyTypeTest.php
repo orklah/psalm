@@ -8803,6 +8803,31 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'propertySetToAStaticPropertyWithoutDefault' => [
+                'code' => '<?php
+                    final class Locale {
+                        private static string $default;
+
+                        /** @var non-empty-string */
+                        private static $fallback;
+
+                        private string $name;
+
+                        private string $domain;
+
+                        public function __construct(?string $domain) {
+                            self::load();
+                            $this->name = self::$default;
+                            $this->domain = $domain ?? self::$fallback;
+                            echo $this->name . $this->domain;
+                        }
+
+                        private static function load(): void {
+                            self::$default = "en";
+                            self::$fallback = "en_US";
+                        }
+                    }',
+            ],
             'propertyArrayIssetAssertion' => [
                 'code' => '<?php
                     function bar(string $s): void { }

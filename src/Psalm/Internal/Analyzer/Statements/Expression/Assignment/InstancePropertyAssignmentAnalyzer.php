@@ -130,6 +130,11 @@ final class InstancePropertyAssignmentAnalyzer
 
         $stmt->setAttribute(self::STORED_VALUE_TYPE, null);
 
+        // the value may be read from a static property that has no default
+        if ($direct_assignment && !$assignment_value_type->initialized) {
+            $assignment_value_type = $assignment_value_type->setProperties(['initialized' => true]);
+        }
+
         $assigned_properties = self::analyzeRegularAssignment(
             $statements_analyzer,
             $stmt,
