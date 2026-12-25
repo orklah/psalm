@@ -5703,6 +5703,40 @@ final class CapabilitiesTest extends TestCase
                         /** @psalm-check-type-exact $otherText = "" */;
                     }',
             ],
+            'aFunctionCallingABuiltinMethodMayWriteTheNativePropertiesOfItsArgument' => [
+                'code' => '<?php
+                    class Link extends DOMElement {
+                        public ?int $rank = null;
+                    }
+
+                    function addTo(DOMElement $element): void {
+                        $element->appendChild(new DOMText("x"));
+                    }
+
+                    function printName(DOMElement $element): void {
+                        echo $element->nodeName;
+                    }
+
+                    function fill(DOMElement $element): void {
+                        if ($element->firstChild !== null) {
+                            return;
+                        }
+                        addTo($element);
+                        if ($element->firstChild !== null) {
+                            echo "filled";
+                        }
+                    }
+
+                    function keepsWhatIsNotWritten(DOMElement $element, Link $link): void {
+                        if ($element->firstChild === null || $link->rank === null) {
+                            return;
+                        }
+                        printName($element);
+                        echo $element->firstChild->nodeName;
+                        addTo($link);
+                        echo $link->rank + 1;
+                    }',
+            ],
             'anElementOfAnArrayAccessPropertyIsWrittenByItsOffsetMethodsOnly' => [
                 'code' => '<?php
                     /** @implements ArrayAccess<string, int> */
