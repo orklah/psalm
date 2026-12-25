@@ -266,11 +266,11 @@ final class MethodCallReturnTypeFetcher
         }
 
         if (!$return_type) {
-            $call_map_id = (string) ($declaring_method_id ?? $method_id);
+            $call_map_id = $declaring_method_id ?? $method_id;
             $method_name = $method_id->method_name;
 
             // Enum factories and cases() need value-dependent resolution, not the interface's generic static type.
-            if (InternalCallMapHandler::inCallMap($call_map_id)
+            if ($codebase->methods->isInCallMap($call_map_id)
                 && !(($method_name === 'cases' || $method_name === 'from' || $method_name === 'tryfrom')
                     && $codebase->classlike_storage_provider->get($method_id->fq_class_name)->is_enum)
             ) {
@@ -278,7 +278,7 @@ final class MethodCallReturnTypeFetcher
                     $statements_analyzer,
                     $stmt,
                     $method_id,
-                    $call_map_id,
+                    (string) $call_map_id,
                     $template_result->lower_bounds || $class_storage->stubbed ? $method_storage?->return_type : null,
                     $static_type,
                     $template_result,
