@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
 use PhpParser\Node\Name;
 use Psalm\Aliases;
 use Psalm\Codebase;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
@@ -125,6 +126,8 @@ final class Functions
             $function_id = substr($function_id, 1);
         }
 
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
+
         if (isset(self::$stubbed_functions[$function_id])) {
             return self::$stubbed_functions[$function_id];
         }
@@ -200,6 +203,7 @@ final class Functions
     public function isNameOfAFunction(string $name, ?string $file_path): bool
     {
         $function_id = strtolower(ltrim($name, '\\'));
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
 
         if (isset(self::$stubbed_functions[$function_id]) || InternalCallMapHandler::inCallMap($function_id)) {
             return true;
@@ -366,6 +370,8 @@ final class Functions
         StatementsAnalyzer $statements_analyzer,
         string $function_id,
     ): bool {
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
+
         if ($this->existence_provider->has($function_id)) {
             $function_exists = $this->existence_provider->doesFunctionExist($statements_analyzer, $function_id);
 
