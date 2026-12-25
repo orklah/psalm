@@ -3123,6 +3123,44 @@ final class ReturnTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'mixedValueWithACheckedKeyMayBeTheDeclaredArray' => [
+                'code' => '<?php
+                    /** @param array<mixed> $blocks */
+                    function find(array $blocks): ?array {
+                        foreach ($blocks as $block) {
+                            if (isset($block["name"]) && $block["name"] === "x") {
+                                return $block;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    /** @param mixed $value */
+                    function guarded($value): array {
+                        if (!is_array($value) || !array_key_exists("a", $value)) {
+                            return [];
+                        }
+
+                        return $value;
+                    }
+
+                    function takesArray(array $x): void {}
+
+                    /** @param mixed $value */
+                    function pass($value): void {
+                        if (isset($value["a"]) && $value["a"] === 1) {
+                            takesArray($value);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'MixedArgumentTypeCoercion',
+                    'MixedArrayAccess',
+                    'MixedAssignment',
+                    'MixedReturnTypeCoercion',
+                ],
+            ],
             'returnsNullSometimes' => [
                 'code' => '<?php
                     /** @return null */
@@ -4464,6 +4502,27 @@ final class ReturnTypeTest extends TestCase
                         public function m(): void {}
                     }',
                 'error_message' => 'MismatchingDocblockReturnType',
+            ],
+            'mixedValueWithACheckedKeyMayBeAnObject' => [
+                'code' => '<?php
+                    /** @param mixed $value */
+                    function f($value): array {
+                        /** @psalm-suppress MixedArrayAccess */
+                        if (isset($value["name"]) && $value["name"] === "x") {
+                            return $value;
+                        }
+
+                        return [];
+                    }',
+                'error_message' => 'MixedReturnTypeCoercion',
+            ],
+            'arrayAccessIsNotTheDeclaredArray' => [
+                'code' => '<?php
+                    /** @param ArrayAccess<string, mixed>|array{name: string} $value */
+                    function f($value): array {
+                        return $value;
+                    }',
+                'error_message' => 'InvalidReturnStatement',
             ],
             'mixedDocblockOfANeverFunctionIsMismatching' => [
                 'code' => '<?php
