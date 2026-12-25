@@ -68,6 +68,7 @@ use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_search;
+use function array_slice;
 use function array_values;
 use function count;
 use function explode;
@@ -552,7 +553,9 @@ final class TypeChecker extends TypeVisitor
         $purity_template_count = count($expected_type_params) - $type_template_count;
 
         // trailing templates with a default need not be given
-        if ($class_storage->getRequiredTemplateParamCount() > $template_param_count) {
+        if ($class_storage->getRequiredTemplateParamCount() > $template_param_count
+            || TemplateDefaults::hasLeftOutKey($atomic)
+        ) {
             IssueBuffer::maybeAdd(
                 new MissingTemplateParam(
                     $atomic->value . ' has missing template params, expecting '
@@ -580,6 +583,11 @@ final class TypeChecker extends TypeVisitor
         }
 
         $template_names = PurityArguments::getTemplateNames($atomic->type_params, $class_storage);
+
+        if (TemplateDefaults::leavesOutKey($atomic->type_params, $class_storage)) {
+            $template_names = array_slice(array_keys($expected_type_params), 1, 1) + $template_names;
+        }
+
         $template_offsets = array_flip(array_keys($expected_type_params));
         $template_result = new TemplateResult($expected_type_params, []);
 
