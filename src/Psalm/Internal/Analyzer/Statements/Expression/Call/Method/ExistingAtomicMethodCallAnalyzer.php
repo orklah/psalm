@@ -539,6 +539,8 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
                     $result,
                     $template_result,
                     $purity_class_template_params,
+                    $runs_on_mixin,
+                    $purity_receiver_type,
                 );
             } else {
                 MethodCallPurityAnalyzer::analyze(
