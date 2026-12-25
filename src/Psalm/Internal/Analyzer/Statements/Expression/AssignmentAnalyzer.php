@@ -118,6 +118,7 @@ use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TFalse;
 use Psalm\Type\Atomic\TGenericObject;
 use Psalm\Type\Atomic\TKeyedArray;
+use Psalm\Type\Atomic\TLiteralFloat;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TMixed;
@@ -126,6 +127,7 @@ use Psalm\Type\Atomic\TNonEmptyArray;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Atomic\TTemplateParam;
+use Psalm\Type\Atomic\TTrue;
 use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 use UnexpectedValueException;
@@ -2140,6 +2142,100 @@ final class AssignmentAnalyzer
     }
 
     /**
+     * `$$name = ...` may change any variable, or only the ones a known `$name` may give
+     *
+     * @param Union|null $type what is written, null when it is only an item of the variable
+     */
+    public static function handleWriteOfVariableVariable(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        PhpParser\Node\Expr\Variable $variable,
+        ?Union $type = null,
+    ): void {
+        if (is_string($variable->name)) {
+            return;
+        }
+
+        $name_type = $statements_analyzer->node_data->getType($variable->name);
+
+        if ($name_type === null || !$name_type->allStringLiterals()) {
+            self::forgetValuesPossiblyWritten($context, $variable, $type === null);
+
+            return;
+        }
+
+        foreach ($name_type->getLiteralStrings() as $name) {
+            $var_id = '$' . $name->value;
+
+            if (isset($context->vars_in_scope[$var_id]) && $var_id !== '$this') {
+                self::writeVariablePossibly(
+                    $context,
+                    $variable,
+                    $var_id,
+                    $type
+                        ? Type::combineUnionTypes(
+                            $context->vars_in_scope[$var_id],
+                            $type,
+                            $statements_analyzer->codebase,
+                        )
+                        : Type::getMixed(),
+                );
+            }
+        }
+    }
+
+    /**
+     * After a write of any variable (`$$name = ...`, `eval()`), the variables known by their value only may hold
+     * another one. The others keep their type, like the key of a loop over literals and the references.
+     *
+     * @param bool $of_an_item whether only an item of the variable is written
+     */
+    public static function forgetValuesPossiblyWritten(
+        Context $context,
+        PhpParser\Node\Expr $stmt,
+        bool $of_an_item = false,
+    ): void {
+        foreach ($context->vars_in_scope as $var_id => $type) {
+            $has_one_type = count($type->getAtomicTypes()) === 1;
+
+            // only variables: no constant, call, item, property or static property
+            if (preg_match('/^\$[\w\x80-\xff]+$/D', $var_id) === 1
+                && !isset($context->references_in_scope[$var_id])
+                && !isset($context->references_to_external_scope[$var_id])
+                && array_all(
+                    $type->getAtomicTypes(),
+                    static fn(Atomic $atomic): bool => $atomic instanceof TNull
+                        || $atomic instanceof TFalse
+                        || $atomic instanceof TTrue
+                        || ($has_one_type
+                            && ($atomic instanceof TLiteralInt
+                                || $atomic instanceof TLiteralFloat
+                                || $atomic instanceof TLiteralString))
+                        || ($atomic instanceof TArray && $atomic->isEmptyArray())
+                        || ($of_an_item && $atomic instanceof TKeyedArray),
+                )
+            ) {
+                self::writeVariablePossibly($context, $stmt, $var_id, Type::getMixed());
+            }
+        }
+    }
+
+    private static function writeVariablePossibly(
+        Context $context,
+        PhpParser\Node\Expr $stmt,
+        string $var_id,
+        Union $type,
+    ): void {
+        $old_type = $context->vars_in_scope[$var_id];
+        $type = $type->addParentNodes($old_type->parent_nodes);
+
+        $context->removeDescendents($var_id, $old_type, $type);
+        $context->vars_in_scope[$var_id] = $type;
+        $context->assigned_var_ids[$var_id] = (int) $stmt->getAttribute('startFilePos');
+        $context->possibly_assigned_var_ids[$var_id] = true;
+    }
+
+    /**
      * Analyzes a static property that is written, by a regular assignment or by binding a reference to it.
      */
     private static function analyzeStaticPropertyTarget(
@@ -3115,6 +3211,10 @@ final class AssignmentAnalyzer
                 $context,
                 is_indirect: true,
             );
+        }
+
+        if ($stmt instanceof PhpParser\Node\Expr\Variable) {
+            self::handleWriteOfVariableVariable($statements_analyzer, $context, $stmt, $by_ref_out_type);
         }
 
         $var_id = ExpressionIdentifier::getVarId(
@@ -4456,6 +4556,7 @@ final class AssignmentAnalyzer
             }
 
             $context->inside_general_use = $was_inside_general_use;
+            self::handleWriteOfVariableVariable($statements_analyzer, $context, $assign_var, $assign_value_type);
 
             if ($statements_analyzer->data_flow_graph
                 && $assign_value_type->parent_nodes
