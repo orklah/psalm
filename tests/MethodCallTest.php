@@ -7948,6 +7948,42 @@ final class MethodCallTest extends TestCase
                     '$namespaces===' => 'array<string, string>|false',
                 ],
             ],
+            'methodsOfAnOwnClassNamedAsAnExtensionClass' => [
+                'code' => '<?php
+                    class OAuth {
+                        public function __construct() {}
+
+                        public function fetch(string $path): int {
+                            return strlen($path);
+                        }
+
+                        public function setToken(int $token): ?string {
+                            return $token > 0 ? "a" : null;
+                        }
+                    }
+
+                    final class Client extends OAuth {
+                        public function __construct() {
+                            parent::__construct();
+                        }
+
+                        public function setToken(int $token): string {
+                            return "b";
+                        }
+                    }
+
+                    $auth = new OAuth();
+                    $length = $auth->fetch(path: "a");
+                    $token = $auth->setToken(1);
+                    $client_length = (new Client())->fetch("a");',
+                'assertions' => [
+                    '$length' => 'int',
+                    '$token' => 'null|string',
+                    '$client_length' => 'int',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'callMapMethodsThatFailCanReturnFalse' => [
                 'code' => '<?php
                     function path(DirectoryIterator $file): string {

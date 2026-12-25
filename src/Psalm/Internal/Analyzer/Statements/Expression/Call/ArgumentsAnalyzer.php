@@ -3641,7 +3641,9 @@ final class ArgumentsAnalyzer
         ?ClassLikeStorage $called_class_storage = null,
     ): void {
         $method_id_string = (string) $method_id;
-        $in_call_map = $method_id ? InternalCallMapHandler::inCallMap($method_id_string) : false;
+        $in_call_map = $method_id instanceof MethodIdentifier
+            ? $statements_analyzer->getCodebase()->methods->isInCallMap($method_id)
+            : $method_id && InternalCallMapHandler::inCallMap($method_id);
 
         $variadic_collects_named_args = !$in_call_map
             || isset(self::NATIVE_VARIADICS_WITH_NAMED_ARGS[strtolower($method_id_string)]);

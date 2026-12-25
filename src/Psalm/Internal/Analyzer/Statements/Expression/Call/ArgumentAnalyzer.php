@@ -2050,7 +2050,7 @@ final class ArgumentAnalyzer
     /**
      * Whether a native function or method calls the callback, which it does in the scope of its caller
      *
-     * @psalm-capabilities read-props|write-this-props|write-refs
+     * @psalm-capabilities read-props|write-this-props|write-props|write-refs
      */
     private static function isCalledByNativeCode(
         Codebase $codebase,
@@ -2058,8 +2058,8 @@ final class ArgumentAnalyzer
         ?MethodIdentifier $method_id,
     ): bool {
         if ($method_id) {
-            return InternalCallMapHandler::inCallMap(
-                (string) ($codebase->methods->getDeclaringMethodId($method_id) ?? $method_id),
+            return $codebase->methods->isInCallMap(
+                $codebase->methods->getDeclaringMethodId($method_id) ?? $method_id,
             );
         }
 
@@ -2070,7 +2070,7 @@ final class ArgumentAnalyzer
      * Whether the function that calls the callback does not run in the scope of the class of the method
      * (a function or method of another user class, or a user function), so only a public callback is reachable.
      *
-     * @psalm-capabilities read-props|write-this-props|write-refs
+     * @psalm-capabilities read-props|write-this-props|write-props|write-refs
      */
     private static function isCalledOutsideOfTheClassScope(
         Codebase $codebase,
