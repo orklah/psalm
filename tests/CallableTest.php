@@ -6445,6 +6445,44 @@ final class CallableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'firstClassCallableOfAGlobalFunctionInANamespace' => [
+                'code' => '<?php
+                    namespace N;
+
+                    /**
+                     * @template A
+                     * @template B
+                     * @param A $value
+                     * @param callable(A): B $f
+                     * @return B
+                     */
+                    function apply($value, callable $f) {
+                        return $f($value);
+                    }
+
+                    /**
+                     * @template T
+                     * @param T $value
+                     * @return list<T>
+                     */
+                    function wrap($value): array {
+                        return [$value];
+                    }
+
+                    /** @param list<list<int>> $lists */
+                    function f(array $lists): array {
+                        return array_reduce($lists, array_merge(...), []);
+                    }
+
+                    $global = apply([1, 2], array_values(...));
+                    $own = apply(1, wrap(...));',
+                'assertions' => [
+                    '$global===' => 'non-empty-list<1|2>',
+                    '$own===' => 'list<1>',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'inferPipelineWithPartiallyAppliedFunctions' => [
                 'code' => '<?php
                     /**
