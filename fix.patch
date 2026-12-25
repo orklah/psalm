@@ -1,0 +1,123 @@
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
+index c35e1df220..62979b7a14 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
+@@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
+ use Psalm\Internal\Type\TemplateResult;
+ use Psalm\Internal\Type\TypeCombiner;
+ use Psalm\Internal\TypeVisitor\DisjointShapeCollapser;
++use Psalm\Internal\TypeVisitor\ItemNodesGatherer;
+ use Psalm\Issue\ImpurePropertyAssignment;
+ use Psalm\Issue\InvalidArrayAssignment;
+ use Psalm\IssueBuffer;
+@@ -343,6 +344,8 @@ final class ArrayAssignmentAnalyzer
+             $root_type = $root_type->setFromTypeVariable(true);
+         }
+ 
++        self::gatherItemNodes($statements_analyzer, $stmt, $root_type);
++
+         $statements_analyzer->node_data->setType($root_array_expr, $root_type);
+ 
+         // an element of an object (an ArrayAccess) is written by its offsetSet(), charged as that call: the
+@@ -424,6 +427,19 @@ final class ArrayAssignmentAnalyzer
+         return null;
+     }
+ 
++    private static function gatherItemNodes(
++        StatementsAnalyzer $statements_analyzer,
++        PhpParser\Node\Expr\ArrayDimFetch $stmt,
++        Union &$array_type,
++    ): void {
++        if ($statements_analyzer->data_flow_graph) {
++            (new ItemNodesGatherer(
++                $statements_analyzer->data_flow_graph,
++                new CodeLocation($statements_analyzer, $stmt),
++            ))->traverse($array_type);
++        }
++    }
++
+     /**
+      * @param list<PhpParser\Node\Expr\ArrayDimFetch> $child_stmts
+      */
+@@ -3497,6 +3513,7 @@ final class ArrayAssignmentAnalyzer
+                 $new_child_type->possibly_missing_offset = false;
+                 $new_child_type = $new_child_type->freeze();
+             }
++            self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
+             // an object that may be missing is replaced by an array where it is, as one that may be null, unless the
+             // key is an object, which an array doesn't take
+             $child_stmt_type = self::writeMakesAnArrayOf($child_stmt_type)
+diff --git a/src/Psalm/Internal/PreloaderList.php b/src/Psalm/Internal/PreloaderList.php
+index 7dc6e417b4..695c723c27 100644
+--- a/src/Psalm/Internal/PreloaderList.php
++++ b/src/Psalm/Internal/PreloaderList.php
+@@ -1241,6 +1241,7 @@ final class PreloaderList {
+         \Psalm\Internal\TypeVisitor\GeneratedParamNamer::class,
+         \Psalm\Internal\TypeVisitor\IndexedAccessOffsetExpander::class,
+         \Psalm\Internal\TypeVisitor\IntersectedTemplateNarrower::class,
++        \Psalm\Internal\TypeVisitor\ItemNodesGatherer::class,
+         \Psalm\Internal\TypeVisitor\KeyOfListFinder::class,
+         \Psalm\Internal\TypeVisitor\KeyOfListReleaser::class,
+         \Psalm\Internal\TypeVisitor\LiteralStringHasher::class,
+diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
+new file mode 100644
+index 0000000000..6bad145dc3
+--- /dev/null
++++ b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
+@@ -0,0 +1,56 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\Internal\TypeVisitor;
++
++use Override;
++use Psalm\CodeLocation;
++use Psalm\Internal\Codebase\DataFlowGraph;
++use Psalm\Internal\DataFlow\DataFlowNode;
++use Psalm\Type\MutableTypeVisitor;
++use Psalm\Type\TypeNode;
++use Psalm\Type\Union;
++
++use function array_keys;
++use function count;
++use function implode;
++use function md5;
++
++/**
++ * Makes the data flow nodes of the items of an array flow into a single one where there are many: the type of the
++ * items has those of every value written, and each write to the array makes a new type
++ *
++ * @internal
++ */
++final class ItemNodesGatherer extends MutableTypeVisitor
++{
++    private const MAX_NODES = 16;
++
++    public function __construct(
++        private readonly DataFlowGraph $graph,
++        private readonly CodeLocation $location,
++    ) {
++    }
++
++    #[Override]
++    protected function enterNode(TypeNode &$type): ?int
++    {
++        if ($type instanceof Union && count($type->parent_nodes) > self::MAX_NODES) {
++            $node = DataFlowNode::getForAssignment(
++                'array items ' . md5(implode("\n", array_keys($type->parent_nodes))),
++                $this->location,
++                label: 'array items',
++            );
++            $this->graph->addNode($node);
++
++            foreach ($type->parent_nodes as $parent_node) {
++                $this->graph->addPath($parent_node, $node, '=');
++            }
++
++            $type = $type->setParentNodes([$node->id => $node]);
++        }
++
++        return null;
++    }
++}

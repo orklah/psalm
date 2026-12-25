@@ -44,6 +44,19 @@ if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
 # The kernel kills Psalm before the runner when the memory is full.
 run() { rc=0; rm -f ../report.json; (echo 1000 > /proc/self/oom_score_adj; export PSALM_ALLOW_XDEBUG=1; exec /usr/bin/time -v -o ../psalm.time timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --memory-limit=14G \
   "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null) || rc=$?; { echo "run$retry exit $rc"; grep -aE 'files|graph|took|thread results' ../psalm.stderr; grep -E 'Maximum resident|Elapsed' ../psalm.time; } >> ../out/phases.txt; }
+# Base and fix alternated on the same runner
+cp -R ../psalm ../psalm-fix && git -C ../psalm-fix apply "$PWD/../fix.patch" || exit 1
+rounds=2; [ "${ID:0:3}" != 005 ] || rounds=1
+for round in $(seq $rounds); do for v in psalm psalm-fix; do
+  rm -f ../report.json
+  (echo 1000 > /proc/self/oom_score_adj; export PSALM_ALLOW_XDEBUG=1; exec /usr/bin/time -v -o ../psalm.time timeout -k 30 3000 php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../$v/psalm --root="$PWD" -c psalm-l6.xml --no-cache --memory-limit=14G \
+    "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null); rc=$?
+  { echo "W2 $ID $v round $round exit $rc"; grep -aE 'took|graph' ../psalm.stderr; grep -E 'Maximum resident|Elapsed' ../psalm.time; } | tee -a ../out/phases.txt
+  php -d memory_limit=-1 ../taints.php ../report.json ../out/$v-$round.json "$PWD" | tee -a ../out/phases.txt
+done; done
+cd ..; for r in $(seq $rounds); do for v in psalm psalm-fix; do php -r '$a=array_column(json_decode(file_get_contents($argv[1]),true),null); $o=[]; foreach($a as $p)$o[]=$p["type"]." ".$p["at"]; sort($o); echo implode("\n",$o),"\n";' out/$v-$r.json > out/$v-$r.txt; done; echo "W2 places that differ, round $r: $(diff out/psalm-$r.txt out/psalm-fix-$r.txt | grep -c '^[<>]')"; diff out/psalm-$r.txt out/psalm-fix-$r.txt | head -40; done | tee -a out/phases.txt
+[ $rounds = 1 ] || echo "W2 places that differ between the two base runs: $(diff out/psalm-1.txt out/psalm-2.txt | grep -c '^[<>]')" | tee -a out/phases.txt
+exit 0
 # The memory over time, in the log of the job: it stays there when the runner is lost.
 (while sleep 30; do echo "$(date +%T) free $(awk "/MemAvailable|SwapFree/{printf \"%d \", \$2/1024}" /proc/meminfo)MB, $(ps -C php -o rss= | sort -rn | head -5 | awk "{printf \"%d \", \$1/1024}"), $(grep -aoE "^(Scanning|Analyzing|Merging|Resolving)[a-z ]*|[0-9]+ / [0-9]+" ../psalm.stderr | tail -n 1)"; done) & mon=$!
 retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=1500

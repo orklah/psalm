@@ -1,7 +1,7 @@
-name: Psalm taint analysis on large open source projects
+name: W2 projects base and fix
 on:
   push:
-    branches: [taint-scan]
+    branches: ["perf-probe/w2-projects"]
     paths-ignore: ["repro/**", ".github/workflows/taint-repro.yml", "**/*.md"]
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
     name: ${{ matrix.p.id }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
