@@ -310,6 +310,11 @@ final class AlgebraAnalyzer
     ): void {
         self::reportRepeatedClauses($formula_1, $formula_2, $statements_analyzer, $stmt, $new_assigned_var_ids);
 
+        // the null check of a `?->` is not a condition the user wrote: where it never holds, `?->` is only redundant
+        if ($stmt->getAttribute('nullsafeCheck') === true) {
+            return;
+        }
+
         // the operands of an || before one are false where it is evaluated
         if (!self::canImplyNegationOf($formula_1, $formula_2) && self::getOrOperands($stmt) === []) {
             return;
