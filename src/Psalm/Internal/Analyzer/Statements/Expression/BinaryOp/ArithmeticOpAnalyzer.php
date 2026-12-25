@@ -214,7 +214,8 @@ final class ArithmeticOpAnalyzer
     }
 
     /**
-     * The types the operation is computed with: an operand that is never takes the type of the other one
+     * The types the operation is computed with: an operand that is never takes the type of the other one, except the
+     * item of an empty array added to or subtracted from in place (`$counts[$key]++`), which counts as 0
      *
      * @return array{?Union, ?Union}
      */
@@ -226,7 +227,10 @@ final class ArithmeticOpAnalyzer
         }
 
         if ($left_type && $left_type->isNever()) {
-            return [$right_type, $right_type];
+            return [
+                $right_type && ($right_type->isInt() || $right_type->isFloat()) ? Type::getInt(false, 0) : $right_type,
+                $right_type,
+            ];
         }
 
         if ($right_type && $right_type->isNever()) {

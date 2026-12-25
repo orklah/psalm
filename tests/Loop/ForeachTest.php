@@ -1325,6 +1325,50 @@ final class ForeachTest extends TestCase
                     '$i===' => '1',
                 ],
             ],
+            'foreachItemsOfAnEmptyArrayIncrementedInAnIfAreKept' => [
+                'code' => '<?php
+                    /** @var list<string> $keys */
+                    $keys = [];
+                    $counts = [];
+                    $drops = [];
+                    $seen = [];
+                    foreach ($keys as $key) {
+                        if ($key !== "") {
+                            $counts[$key]++;
+                            $drops[$key]--;
+                            $seen[] = $key;
+                        }
+                    }',
+                'assertions' => [
+                    '$counts===' => 'array<non-empty-string, int<1, max>>',
+                    '$drops===' => 'array<non-empty-string, int<min, -1>>',
+                    '$seen' => 'list<string>',
+                ],
+            ],
+            'foreachItemsOfAnEmptyArrayAreCountedFromZero' => [
+                'code' => '<?php
+                    /** @var list<string> $keys */
+                    $keys = [];
+                    $counts = [];
+                    $totals = [];
+                    $lists = [];
+                    foreach ($keys as $key) {
+                        $counts[$key]++;
+                        $totals[$key] += 1.5;
+                        $lists[$key] += ["a" => 1];
+                    }
+
+                    foreach ($counts as $key => $count) {
+                        if ($count === 1) {
+                            echo $key;
+                        }
+                    }',
+                'assertions' => [
+                    '$counts===' => 'array<string, int<1, max>>',
+                    '$totals' => 'array<string, float>',
+                    '$lists===' => 'array<string, array{a: 1}>',
+                ],
+            ],
             'foreachCounterIncrementedThroughAReferenceIsWidened' => [
                 'code' => <<<'PHP'
                     <?php
