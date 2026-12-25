@@ -157,7 +157,11 @@ final class ReturnAnalyzer
             $stmt_type = Type::getVoid();
         }
 
-        $statements_analyzer->node_data->setType($stmt, $stmt_type);
+        // the analysed class never returns there
+        $statements_analyzer->node_data->setType(
+            $stmt,
+            $statements_analyzer->analyzes_for_another_user_of_the_trait ? Type::getNever() : $stmt_type,
+        );
 
         $context->try_scope?->addChanges($context->parent_remove_vars);
 
