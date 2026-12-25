@@ -65,6 +65,7 @@ final class AssignmentMapVisitorTest extends TestCase
             => ['while ($a) {} for (; $b;) {} do {} while ($c); $a = 1; $b = 1; $c = 1;', ['$a', '$b', '$c']];
         yield 'variableReadByAStatementBeforeItsWriteFeeds'
             => ['if (f()) { return $a; } echo $b; f($c); $a = $b = $c = 1;', ['$a', '$b', '$c']];
+        yield 'itemOfACompoundWriteFeeds' => ['$a["k"] .= "s"; $b[1]++; --$c[1][2]; $d["k"] = 1;', ['$a', '$b', '$c']];
         yield 'variableOnlyWrittenDoesNotFeed' => ['$a = 1; $b[] = 1; $c .= "s"; [$d, $e[0]] = f(); $i++;', []];
         yield 'variableNestedInItselfDoesNotFeed'
             => ['$a = f() ? ["a" => $a] : [[$a["b"] ?? null]]; $b[1] = [$b[1] ?? $b];'

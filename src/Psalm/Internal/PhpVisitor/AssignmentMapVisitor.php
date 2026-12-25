@@ -237,17 +237,19 @@ final class AssignmentMapVisitor extends PhpParser\NodeVisitorAbstract
                 $this->assignment_map[$var_id][$var_id] = true;
             }
         } elseif ($node instanceof PhpParser\Node\Stmt\Expression) {
-            // what is written only goes elsewhere where the result is used (`$b = $a++`, `$b = ($a = [$a])`)
+            // what is written only goes elsewhere where the result is used (`$b = $a++`, `$b = ($a = [$a])`), but an
+            // item another branch writes (`$a[$k] .= $b`) may be missing from the array of an earlier iteration
             if ($node->expr instanceof PhpParser\Node\Expr\Assign) {
                 $this->ignoreNestingInItself(
                     $node->expr->expr,
                     ExpressionIdentifier::getRootVarId($node->expr->var, $this->this_class_name),
                 );
-            } elseif ($node->expr instanceof PhpParser\Node\Expr\AssignOp
-                || $node->expr instanceof PhpParser\Node\Expr\PostInc
-                || $node->expr instanceof PhpParser\Node\Expr\PostDec
-                || $node->expr instanceof PhpParser\Node\Expr\PreInc
-                || $node->expr instanceof PhpParser\Node\Expr\PreDec
+            } elseif (($node->expr instanceof PhpParser\Node\Expr\AssignOp
+                    || $node->expr instanceof PhpParser\Node\Expr\PostInc
+                    || $node->expr instanceof PhpParser\Node\Expr\PostDec
+                    || $node->expr instanceof PhpParser\Node\Expr\PreInc
+                    || $node->expr instanceof PhpParser\Node\Expr\PreDec)
+                && !$node->expr->var instanceof PhpParser\Node\Expr\ArrayDimFetch
             ) {
                 $this->addWrittenNode($node->expr->var);
             }

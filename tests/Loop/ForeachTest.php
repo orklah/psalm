@@ -1558,6 +1558,40 @@ final class ForeachTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'foreachItemWrittenInABranchIsChangedInTheBranchOfTheNextState' => [
+                'code' => '<?php
+                    /**
+                     * @param list<string> $lines
+                     * @return array{array<string, string>, array<string, int>, array<string, int>}
+                     */
+                    function parse(array $lines): array {
+                        $state = 0;
+                        $key = "";
+                        $texts = [];
+                        $sizes = [];
+                        $counts = [];
+
+                        foreach ($lines as $line) {
+                            if ($line === "id") {
+                                $state = 1;
+                                $key = "z";
+                            } elseif ($line === "str" && $key) {
+                                $state = 4;
+                                $texts[$key] = $line;
+                                $sizes[$key] = 1;
+                                $counts[$key] = 1;
+                            } elseif ($state === 4 && $key) {
+                                $texts[$key] .= $line;
+                                $sizes[$key] += 2;
+                                $counts[$key]++;
+                            }
+                        }
+
+                        return [$texts, $sizes, $counts];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyUndefinedStringArrayOffset', 'PossiblyUndefinedArrayOffset'],
+            ],
             'foreachIntRangeSummedInArrayValuesIsWidened' => [
                 'code' => '<?php
                     /**
