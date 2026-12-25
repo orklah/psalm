@@ -37,6 +37,7 @@ use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TypeExpander;
 use Psalm\Issue\ImpureMethodCall;
 use Psalm\Issue\MixedMethodCall;
+use Psalm\Issue\PossiblyUndefinedMethod;
 use Psalm\Issue\UndefinedClass;
 use Psalm\Issue\UndefinedMethod;
 use Psalm\IssueBuffer;
@@ -87,6 +88,7 @@ final class AtomicStaticCallAnalyzer
         bool &$args_analyzed,
         ?TemplateResult $inferred_template_result = null,
         bool &$class_is_missing = false,
+        bool $another_target_has_method = false,
     ): void {
         // A literal class name is not just an opaque string when the option allows it.
         // Analyze the actual target so method existence, visibility and arguments are checked.
@@ -308,6 +310,7 @@ final class AtomicStaticCallAnalyzer
                 $has_existing_method,
                 $args_analyzed,
                 $inferred_template_result,
+                $another_target_has_method,
             );
 
             if (!$has_existing_method) {
@@ -383,7 +386,8 @@ final class AtomicStaticCallAnalyzer
         bool &$moved_call,
         bool &$has_existing_method,
         bool &$args_analyzed,
-        ?TemplateResult $inferred_template_result = null,
+        ?TemplateResult $inferred_template_result,
+        bool $another_target_has_method,
     ): bool {
         $codebase = $statements_analyzer->codebase;
 
@@ -790,12 +794,13 @@ final class AtomicStaticCallAnalyzer
                         ? $codebase->methods->getStorage($call_static_declaring_id)->template_types ?? []
                         : [];
                 } else {
+                    $message = 'Method ' . $method_id . ' does not exist';
+                    $location = new CodeLocation($statements_analyzer, $stmt);
+
                     if (IssueBuffer::acceptsOrRecords(
-                        new UndefinedMethod(
-                            'Method ' . $method_id . ' does not exist',
-                            new CodeLocation($statements_analyzer, $stmt),
-                            (string) $method_id,
-                        ),
+                        $another_target_has_method
+                            ? new PossiblyUndefinedMethod($message, $location, (string) $method_id)
+                            : new UndefinedMethod($message, $location, (string) $method_id),
                         $statements_analyzer->getSuppressedIssues(),
                     )) {
                         return false;
@@ -1159,6 +1164,7 @@ final class AtomicStaticCallAnalyzer
                 // at the name, like the check of $naive_method_exists: a reference at the whole call too would list
                 // each call twice
                 new CodeLocation($statements_analyzer, $stmt_name),
+                $another_target_has_method,
             );
         } else {
             $does_method_exist = null;

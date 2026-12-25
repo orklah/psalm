@@ -531,6 +531,8 @@ final class StaticCallAnalyzer extends CallAnalyzer
         $lhs_type_parts = self::expandUnionBounds($lhs_type_parts, $statements_analyzer->getTemplateTypeMap());
 
         $target_count = count($lhs_type_parts) * count($method_names);
+        $any_target_has_method = $target_count > 1
+            && self::hasAnyMethod($statements_analyzer->codebase, $lhs_type_parts, $method_names);
 
         $union_receiver_assertions = UnionReceiverAssertions::startCall($stmt, $context, $target_count);
         $targets_vars = CallTargetsVars::startCall($context, $target_count, static: true);
@@ -564,6 +566,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
                         $args_analyzed,
                         $template_result,
                         $class_is_missing,
+                        $any_target_has_method,
                     );
                 } finally {
                     $stmt->name = $name;
@@ -589,12 +592,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
                     $all_targets_exited = false;
                 }
 
-                $fq_class_name = match (true) {
-                    $lhs_type_part instanceof TNamedObject => $lhs_type_part->value,
-                    $lhs_type_part instanceof TLiteralClassString => $lhs_type_part->value,
-                    $lhs_type_part instanceof TClassString => $lhs_type_part->as_type?->value,
-                    default => null,
-                };
+                $fq_class_name = self::getClassOfTarget($lhs_type_part);
 
                 // a method that never returns leaves what the other classes assert
                 $never_returns = $target_exited || ($found_method
@@ -642,6 +640,50 @@ final class StaticCallAnalyzer extends CallAnalyzer
             $targets_if_true_assertions,
             $targets_if_false_assertions,
         );
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function getClassOfTarget(Atomic $lhs_type_part): ?string
+    {
+        return match (true) {
+            $lhs_type_part instanceof TNamedObject => $lhs_type_part->value,
+            $lhs_type_part instanceof TLiteralClassString => $lhs_type_part->value,
+            $lhs_type_part instanceof TClassString => $lhs_type_part->as_type?->value,
+            default => null,
+        };
+    }
+
+    /**
+     * Whether one of the classes a call can be made on has one of the methods its name can be
+     *
+     * @param array<Atomic> $lhs_type_parts
+     * @param list<PhpParser\Node\Identifier|PhpParser\Node\Expr> $method_names
+     */
+    private static function hasAnyMethod(Codebase $codebase, array $lhs_type_parts, array $method_names): bool
+    {
+        foreach ($lhs_type_parts as $lhs_type_part) {
+            $fq_class_name = self::getClassOfTarget($lhs_type_part);
+
+            if ($fq_class_name === null || !$codebase->classOrInterfaceOrEnumExists($fq_class_name)) {
+                continue;
+            }
+
+            foreach ($method_names as $method_name) {
+                if ($method_name instanceof PhpParser\Node\Identifier
+                    && $codebase->methodExists(
+                        new MethodIdentifier($fq_class_name, $method_name->toLowerString()),
+                        is_used: false,
+                        with_pseudo: true,
+                    )
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
