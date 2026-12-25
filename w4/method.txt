@@ -1,0 +1,111 @@
+    /** Which taints some sink reachable from each node takes, whatever the contexts */
+    private function w4Wanted(): array
+    {
+        $into = $wanted = $queue = [];
+        foreach ($this->forward_edges as $from => $destinations) {
+            foreach ($destinations as $to => $path) {
+                $into[$to][] = [$from, $path];
+                if (isset($this->sinks[$to])) {
+                    $wanted[$to] = $this->sink_taints[$to];
+                    $queue[$to] = true;
+                }
+            }
+        }
+        $input = $this->input_taints_and_shadows | TaintKind::ENCODED_INPUT;
+        while ($queue) {
+            $round = $queue;
+            $queue = [];
+            foreach ($round as $id => $_) {
+                $id = (string) $id;
+                $w = $wanted[$id];
+                $next = [];
+                foreach ($into[$id] ?? [] as [$from, $path]) {
+                    $needed = $w & ~$path->removed_taints;
+                    if ($path->restored_taints !== 0) {
+                        $needed |= $path->restored_taints & TaintShadows::ALL;
+                    }
+                    if (($path->added_taints & $w) !== 0 || isset($this->decoded_taints[$this->getPathTypeId($path->type)])) {
+                        $needed |= $input;
+                    }
+                    $next[] = [$from, $needed];
+                }
+                foreach ((array) ($this->specialization_links[$id] ?? []) as $linked) {
+                    $next[] = [$linked, $w];
+                }
+                foreach ($next as [$from, $needed]) {
+                    if (($needed & ~($wanted[$from] ?? 0)) !== 0) {
+                        $wanted[$from] = ($wanted[$from] ?? 0) | $needed;
+                        $queue[$from] = true;
+                    }
+                }
+            }
+        }
+        return $wanted;
+    }
+
+    private function w4Dump(array $times, array $wanted, int $walks, array $rounds): void
+    {
+        $n = count($this->state_nodes);
+        $kind = ['outside' => 0, 'call' => 0, 'call_filter' => 0, 'convergence' => 0, 'convergence_filter' => 0];
+        $unwanted = $kind;
+        $nodes = $entries = [];
+        $useful = [];
+        foreach ($this->flows as [, $state]) $useful[$state] = true;
+        foreach ($this->entry_sinks as $sinks) foreach ($sinks as [, , , $reaches]) foreach ($reaches as [$state]) $useful[$state] = true;
+        $sinking = count($useful);
+        foreach (array_keys($useful) as $state) {
+            while (($state = ($this->state_firsts[$state] >> 32) - 1) >= 0 && !isset($useful[$state])) $useful[$state] = true;
+        }
+        $useful_kind = $kind;
+        for ($s = 0; $s < $n; $s++) {
+            $context = ($this->state_keys[$s] >> 32) - 1;
+            $k = 'outside';
+            if ($context >= 0) {
+                $base = $this->entry_bases[$context];
+                $k = ($this->entry_kinds[$context] === self::ENTRY_CALL ? 'call' : 'convergence') . ($base === $context ? '' : '_filter');
+                $entries[$base] = ($entries[$base] ?? 0) + 1;
+            }
+            $kind[$k]++;
+            if (isset($useful[$s])) $useful_kind[$k]++;
+            $id = $this->state_nodes[$s];
+            $nodes[$id] = ($nodes[$id] ?? 0) + 1;
+            $t = $this->state_added[$s];
+            if ($context >= 0) $t |= $this->state_kept[$s] & ($this->entry_taints[$context] ?? 0);
+            if (($t & ($wanted[$id] ?? 0)) === 0) $unwanted[$k]++;
+        }
+        arsort($nodes);
+        arsort($entries);
+        $histogram = [];
+        foreach ($nodes as $c) { $b = 1 << (int) ceil(log($c, 2)); $histogram[$b] = ($histogram[$b] ?? 0) + $c; }
+        ksort($histogram);
+        $caller_total = 0; $filters = 0; $capped = 0; $callers_of = [];
+        foreach ($this->entry_caller_states as $e => $packed) { $caller_total += $c = intdiv(strlen($packed), 4); $filters += $this->entry_bases[$e] === $e ? 0 : 1; $callers_of[$e] = $c; }
+        foreach ($this->entry_filter_counts as $c) $capped += $c >= self::MAX_FILTERS ? 1 : 0;
+        arsort($callers_of);
+        $exits = 0; $exit_calls = 0; $exit_by = [];
+        foreach ($this->entry_exits as $e => $x) { foreach ($x as [, , , , $r]) { $exits += count($r); $exit_by[$e] = ($exit_by[$e] ?? 0) + count($r) * $callers_of[$e]; } $exit_calls += $exit_by[$e]; }
+        arsort($exit_by);
+        $sink_by = []; $sink_calls = 0;
+        foreach ($this->entry_sinks as $e => $x) { foreach ($x as [, , , $r]) $sink_by[$e] = ($sink_by[$e] ?? 0) + count($r) * $callers_of[$e]; $sink_calls += $sink_by[$e]; }
+        arsort($sink_by);
+        $per_sink = [];
+        foreach ($this->flows as [$sink]) $per_sink[$sink] = ($per_sink[$sink] ?? 0) + 1;
+        arsort($per_sink);
+        $name = fn(int $e): string => ($this->entry_kinds[$e] === self::ENTRY_CALL ? 'call ' : 'conv ') . ($this->entry_bases[$e] === $e ? '' : 'filter ') . $this->entry_nodes[$e];
+        $top = static function (array $a, ?callable $f = null) { $r = []; foreach (array_slice($a, 0, 40, true) as $k => $v) $r[] = "$v " . ($f ? $f($k) : $k); return $r; };
+        $data = [
+            'times' => $times, 'graph_nodes' => count($this->nodes), 'sources' => count($this->sources), 'sinks' => count($this->sinks),
+            'states' => $n, 'nodes_with_states' => count($nodes), 'walks' => $walks, 'sequence' => $this->sequence, 'rounds' => $rounds,
+            'open_assignments' => count($this->open_assignments),
+            'states_by_kind' => $kind, 'unwanted_by_kind' => $unwanted, 'on_first_path_to_sink_by_kind' => $useful_kind, 'sinking_states' => $sinking,
+            'entries' => count($this->entry_nodes), 'filters' => $filters, 'entries_at_filter_cap' => $capped, 'callers' => $caller_total,
+            'exits' => $exits, 'exit_times_callers' => $exit_calls, 'sinks_times_callers' => $sink_calls,
+            'flows' => count($this->flows), 'links' => count($this->links),
+            'histogram_states_by_node_size' => $histogram,
+            'top_nodes' => $top($nodes), 'top_entries_states' => $top($entries, $name), 'top_entries_callers' => $top($callers_of, $name),
+            'top_exit_replays' => $top($exit_by, $name), 'top_sink_replays' => $top($sink_by, $name), 'top_sinks_flows' => $top($per_sink),
+        ];
+        $GLOBALS['w4_n'] = ($GLOBALS['w4_n'] ?? 0) + 1;
+        \file_put_contents(\getenv('W4_OUT') . '/graph-' . $GLOBALS['w4_n'] . '.json', \json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+

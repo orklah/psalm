@@ -1,8 +1,7 @@
-name: Psalm taint analysis on large open source projects
+name: Taint graph resolution probe
 on:
   push:
-    branches: [taint-scan]
-    paths-ignore: ["repro/**", ".github/workflows/taint-repro.yml", "**/*.md"]
+    branches: [perf-probe/w4-taint]
 permissions:
   contents: read
 defaults:
@@ -14,16 +13,14 @@ jobs:
     outputs:
       sha: ${{ steps.p.outputs.sha }}
       matrix: ${{ steps.p.outputs.matrix }}
-      parallel: ${{ steps.p.outputs.parallel }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - id: p
         run: |
           echo "sha=$(cat psalm.sha)" >> "$GITHUB_OUTPUT"
-          echo "parallel=$(cat parallel.txt)" >> "$GITHUB_OUTPUT"
           ids="$(tr -d ' \n\r' < only.json)"
-          echo "matrix=$(jq -c --argjson only "$ids" '[.[] | select(.id[0:3] != "655") | select(($only | length) == 0 or (.id[0:3] | IN($only[]))) | {id, repo, sha}]' projects.json)" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(jq -c --argjson only "$ids" '[.[] | select(.id[0:3] | IN($only[])) | {id, repo, sha}]' projects.json)" >> "$GITHUB_OUTPUT"
   psalm:
     name: ${{ matrix.p.id }}
     needs: plan
@@ -31,7 +28,7 @@ jobs:
     timeout-minutes: 130
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
+      max-parallel: 5
       matrix:
         p: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
@@ -45,17 +42,20 @@ jobs:
           ini-file: production
           tools: composer:v2
           coverage: none
-          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+      - run: php w4/probe.php psalm && mkdir -p out
       - env:
           ID: ${{ matrix.p.id }}
           REPO: ${{ matrix.p.repo }}
           SHA: ${{ matrix.p.sha }}
+          W4_OUT: ${{ github.workspace }}/out
         run: bash run.sh "$REPO" "$SHA"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: taint-${{ matrix.p.id }}
-          path: out
-          compression-level: 0
+          name: w4-${{ matrix.p.id }}
+          path: |
+            out
+            !out/src.tar.xz
           retention-days: 30
