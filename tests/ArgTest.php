@@ -3061,7 +3061,7 @@ final class ArgTest extends TestCase
                     function takesKey($k): void {}
                     /** @param numeric $n */
                     function a($n): void { takesKey($n); }',
-                'error_message' => 'Argument 1 of takesKey expects array-key, but numeric provided',
+                'error_message' => 'Argument 1 of takesKey expects array-key, but possibly different type numeric provided',
             ],
             'numericReturnedAsAnArrayKeyIsInvalid' => [
                 'code' => '<?php
@@ -3210,6 +3210,39 @@ final class ArgTest extends TestCase
                 'error_message' => 'PossiblyInvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.2',
+            ],
+            'numericMakesItPossiblyValidForAnIntOrStringParameter' => [
+                'code' => '<?php
+                    /** @param int|string $id */
+                    function takes($id): void {}
+
+                    /** @param mixed $value */
+                    function f($value): void {
+                        if (is_numeric($value)) {
+                            takes($value);
+                        }
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['MixedAssignment'],
+            ],
+            'arrayKeyMakesItPossiblyValidForANumericParameter' => [
+                'code' => '<?php
+                    /** @param numeric $number */
+                    function takes($number): void {}
+
+                    /** @param array-key $key */
+                    function f($key): void {
+                        takes($key);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'numericDoesNotFitAnArrayParameter' => [
+                'code' => '<?php
+                    /** @param numeric $value */
+                    function f($value): void {
+                        array_values($value);
+                    }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:38',
             ],
             'arrayObjectNamedArgumentsOfPhp7AreRejected' => [
                 'code' => '<?php
