@@ -3192,15 +3192,19 @@ final class AssertionFinder
     }
 
     /**
-     * The id of `$a` in `$a ?? null`, which is null exactly where `isset($a)` doesn't hold
+     * The id of `$a` in `$a ?? null`, and of `$a->b` in `$a?->b`, which are null exactly where `isset($a)` and
+     * `isset($a->b)` don't hold
      */
     private static function getNullCoalescedVarId(
         PhpParser\Node\Expr $expr,
         ?string $this_class_name,
         FileSource $source,
     ): ?string {
-        if (!$expr instanceof PhpParser\Node\Expr\BinaryOp\Coalesce
-            || !$expr->right instanceof PhpParser\Node\Expr\ConstFetch
+        if (!$expr instanceof PhpParser\Node\Expr\BinaryOp\Coalesce) {
+            return self::getIdOfSetNullsafeChain($expr, $this_class_name, $source);
+        }
+
+        if (!$expr->right instanceof PhpParser\Node\Expr\ConstFetch
             || $expr->right->name->toLowerString() !== 'null'
         ) {
             return null;
@@ -3738,6 +3742,7 @@ final class AssertionFinder
                 $negated,
             )]];
         } elseif ($strict
+            && $base_conditional instanceof PhpParser\Node\Expr\BinaryOp\Coalesce
             && ($coalesced_var_name = self::getNullCoalescedVarId(
                 $base_conditional,
                 $this_class_name,
@@ -6208,11 +6213,14 @@ final class AssertionFinder
                         }
                     }
                 }
-            } elseif (($coalesced_var_name = self::getNullCoalescedVarId(
-                $conditional->expr,
-                $this_class_name,
-                $source,
-            )) !== null
+            } elseif (($conditional->class instanceof PhpParser\Node\Name
+                    // another expression may write the variable that was read
+                    || $conditional->class instanceof PhpParser\Node\Expr\Variable)
+                && ($coalesced_var_name = self::getNullCoalescedVarId(
+                    $conditional->expr,
+                    $this_class_name,
+                    $source,
+                )) !== null
                 && ($coalesced_assertions = self::getNullCoalescedAssertions(
                     $source instanceof StatementsAnalyzer ? $source->node_data->getType($conditional->expr) : null,
                     $instanceof_assertions,
