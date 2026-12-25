@@ -468,6 +468,36 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '8.0',
         ];
 
+        yield 'constantPolyfilledInTheFunctionUsingItBelowItsVersion' => [
+            'code' => '<?php
+                namespace Images;
+
+                function or_define(): int {
+                    defined("IMAGETYPE_SVG") or define("IMAGETYPE_SVG", 21);
+
+                    return IMAGETYPE_SVG;
+                }
+
+                function define_in_if(): int {
+                    if (!defined("IMAGETYPE_SVG")) {
+                        define("IMAGETYPE_SVG", 21);
+                    }
+
+                    return \IMAGETYPE_SVG;
+                }
+
+                final class Image {
+                    public function type(): int {
+                        define("IMAGETYPE_SVG", 21);
+
+                        return IMAGETYPE_SVG;
+                    }
+                }',
+            'assertions' => [],
+            'ignored_issues' => [],
+            'php_version' => '8.3',
+        ];
+
         yield 'constantPolyfilledBelowItsVersion' => [
             'code' => '<?php
                 if (!defined("IMAGETYPE_SVG")) {
@@ -1278,6 +1308,20 @@ final class NativeSymbolAvailabilityTest extends TestCase
                 . ' the analysed PHP version',
             'error_levels' => [],
             'php_version' => '8.1',
+        ];
+
+        yield 'constantReadBelowItsVersionBeforeTheFunctionDefinesIt' => [
+            'code' => '<?php
+                function type(): int {
+                    $type = IMAGETYPE_SVG;
+                    define("IMAGETYPE_SVG", 21);
+
+                    return $type;
+                }',
+            'error_message' => 'UndefinedConstant - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:29 - Constant'
+                . ' IMAGETYPE_SVG is not defined for the analysed PHP version 8.3',
+            'error_levels' => [],
+            'php_version' => '8.3',
         ];
 
         yield 'windowsOnlyConstantBelowItsVersion' => [
