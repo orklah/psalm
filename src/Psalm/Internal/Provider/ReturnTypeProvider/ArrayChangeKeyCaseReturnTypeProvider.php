@@ -61,7 +61,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
         $case_arg = ArgumentsAnalyzer::getArgByPositionOrName($call_args, 1, 'case');
 
         $array_type = $array_arg ? $statements_source->node_data->getType($array_arg->value) : null;
-        if (!$array_type || !$array_type->isArray()) {
+        if (!$array_type || !$array_type->hasArray()) {
             return null;
         }
 
@@ -75,6 +75,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
             $cases = [$case_type->getSingleIntLiteral()->value === CASE_LOWER];
         }
 
+        // the call throws a TypeError for the other members
         $array = $array_type->getArray();
         if (!$array instanceof TArray && !$array instanceof TKeyedArray) {
             return null;
