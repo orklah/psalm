@@ -81,6 +81,12 @@ This asserts that `$bar` is not `false`:
 /** @psalm-assert !false $bar  */
 ```
 
+This asserts that `$bar` is neither `null` nor `false`:
+```php
+<?php
+/** @psalm-assert !null|false $bar  */
+```
+
 ## Equality assertions
 
 Psalm also supports the equivalent of `assert($some_int === $other_int)` in the form
