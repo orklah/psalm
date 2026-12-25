@@ -6569,6 +6569,27 @@ final class ArrayAccessTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'valueAssignedToAnItemOfAnArrayAccessIsEvaluatedOnce' => [
+                'code' => '<?php
+                    /**
+                     * @param ArrayObject<string, int> $ints
+                     * @param ArrayObject<string, string> $strings
+                     * @param ArrayObject<string, Closure(int): int> $closures
+                     */
+                    function f(ArrayObject $ints, ArrayObject $strings, ArrayObject $closures, string $value): void {
+                        $count = 0;
+                        $ints["count"] = ++$count;
+                        /** @psalm-check-type-exact $count = 1 */;
+
+                        $ints["length"] = $value = strlen($value);
+
+                        $names = ["a", "b"];
+                        $strings["name"] = array_shift($names);
+                        /** @psalm-check-type-exact $names = list{\'b\'} */;
+
+                        $closures["next"] = fn(int $n): int => $n + 1;
+                    }',
+            ],
             'coalesceOnArrayFetchWithFunctionCallKeyDropsNullFromValue' => [
                 'code' => '<?php
                     function bar(string $key): string {
@@ -7890,6 +7911,14 @@ final class ArrayAccessTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'valueOfAnotherTypeAssignedToAnItemOfAnArrayAccess' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, int> $ints */
+                    function f(ArrayObject $ints, string $value): void {
+                        $ints["a"] = trim($value);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'isArrayClauseOfAVariableTheLoopChangesIsDroppedAfterTheLoop' => [
                 'code' => '<?php
