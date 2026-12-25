@@ -364,6 +364,23 @@ final class CoreStubsTest extends TestCase
             'ignored_issues' => [],
             'php_version' => '8.1',
         ];
+        yield 'negatedFilterOfReflectionClass' => [
+            'code' => '<?php
+            /**
+             * @param ReflectionClass<object> $class
+             * @return list<ReflectionProperty>
+             */
+            function f(ReflectionClass $class): array {
+                $class->getMethods(~ReflectionMethod::IS_STATIC);
+                $class->getConstants(~ReflectionClassConstant::IS_PRIVATE);
+                $class->getReflectionConstants(~ReflectionClassConstant::IS_PRIVATE);
+
+                return $class->getProperties(~ReflectionProperty::IS_STATIC);
+            }',
+            'assertions' => [],
+            'ignored_issues' => ['UnusedMethodCall'],
+            'php_version' => '8.0',
+        ];
         yield 'DOMElement::getAttributeNodeNS() of an attribute that is not there' => [
             'code' => '<?php
             function hasLang(DOMElement $element): bool {
