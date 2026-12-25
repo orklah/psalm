@@ -348,6 +348,10 @@ final class AtomicTypeComparator
             || ($input_type_part instanceof TTemplateParam
                 && $input_type_part->as->isMixed()
                 && !$input_type_part->extra_types)
+            // the object a mixed value with an offset may be, next to the array it may be
+            || ($input_type_part instanceof TNamedObject
+                && $input_type_part->from_mixed
+                && ($container_type_part instanceof TArray || $container_type_part instanceof TKeyedArray))
         ) {
             if ($atomic_comparison_result) {
                 $atomic_comparison_result->type_coerced = true;
