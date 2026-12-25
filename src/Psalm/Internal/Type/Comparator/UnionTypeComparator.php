@@ -1634,6 +1634,16 @@ final class UnionTypeComparator
                 }
             }
 
+            // some of the kinds of a numeric or an array-key can fit when the type as a whole does not
+            if ($coerced_parts_match && ($kinds = AtomicParts::getKindParts($input_type_part)) !== null) {
+                foreach ($kinds as $kind) {
+                    if (self::isContainedBy($codebase, new Union([$kind]), $container_type)) {
+                        $matching_input_keys[$input_type_part->getKey()] = true;
+                        continue 2;
+                    }
+                }
+            }
+
             $input_type_parts[] = $input_type_part;
         }
 
