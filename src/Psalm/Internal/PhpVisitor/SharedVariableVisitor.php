@@ -126,7 +126,12 @@ final class SharedVariableVisitor extends PhpParser\NodeVisitorAbstract
             return [$node->getArgs()[0]->value];
         }
 
-        if ($node instanceof Expr\BooleanNot || $node instanceof Expr\Instanceof_ || $node instanceof Expr\Empty_) {
+        // the body only runs for an array that is not empty
+        if ($node instanceof Stmt\Foreach_
+            || $node instanceof Expr\BooleanNot
+            || $node instanceof Expr\Instanceof_
+            || $node instanceof Expr\Empty_
+        ) {
             return [$node->expr];
         }
 

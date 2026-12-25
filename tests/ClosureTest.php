@@ -3102,6 +3102,32 @@ final class ClosureTest extends TestCase
                         return $count();
                     }',
             ],
+            'emptyArrayCapturedByRefThenLoopedOver' => [
+                'code' => '<?php
+                    /** @param list<string> $rows */
+                    function f(array $rows): void {
+                        $group = [];
+                        $flush = function () use (&$group): void {
+                            $lines = [];
+                            foreach ($group as $row) {
+                                $lines[] = $row;
+                            }
+                            if ($lines !== []) {
+                                echo implode(",", $lines);
+                            }
+                            $group = [];
+                        };
+
+                        foreach ($rows as $row) {
+                            $group[] = $row;
+                            if ($row === "") {
+                                $flush();
+                            }
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment', 'MixedArgumentTypeCoercion'],
+            ],
             'emptyArrayCapturedByRefThenGivenAnOffsetReference' => [
                 'code' => '<?php
                     function total(): int {
