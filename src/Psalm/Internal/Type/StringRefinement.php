@@ -22,6 +22,7 @@ use Psalm\Type\Atomic\TNonFalsyNumericString;
 use Psalm\Type\Atomic\TNonFalsyString;
 use Psalm\Type\Atomic\TNonspecificLiteralString;
 use Psalm\Type\Atomic\TNumericString;
+use Psalm\Type\Atomic\TSingleLetter;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Atomic\TTraitString;
 
@@ -216,6 +217,28 @@ final class StringRefinement
             && !self::isNumeric($type_2)
                 ? $type_1
                 : null;
+    }
+
+    /**
+     * A type containing the single letters of another string type, as Psalm has no type for both: e.g. a single letter
+     * and lowercase-string are non-empty-lowercase-string
+     *
+     * @psalm-pure
+     */
+    public static function intersectSingleLetter(Atomic $type_1, Atomic $type_2): ?TString
+    {
+        $type = $type_1 instanceof TSingleLetter ? $type_2 : $type_1;
+
+        if ((!$type_1 instanceof TSingleLetter && !$type_2 instanceof TSingleLetter)
+            || !$type instanceof TString
+            || $type instanceof TLiteralString
+        ) {
+            return null;
+        }
+
+        $refinements = self::get($type);
+
+        return $refinements === null ? null : self::getType($refinements | self::NON_EMPTY);
     }
 
     /**
