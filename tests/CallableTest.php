@@ -1826,6 +1826,20 @@ final class CallableTest extends TestCase
                         return array_map([$x, "bar"], [1]);
                     }',
             ],
+            'sessionGcCallbackTakesAnInt' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    /** @psalm-suppress DeprecatedFunction */
+                    session_set_save_handler(
+                        static fn(string $path, string $name): bool => $path !== $name,
+                        static fn(): bool => true,
+                        static fn(string $id): string => $id,
+                        static fn(string $id, string $data): bool => $id !== $data,
+                        static fn(string $id): bool => $id !== "",
+                        static fn(int $max_lifetime): int => $max_lifetime,
+                    );',
+            ],
             'nonPublicCallbackOfANativeFunctionWrittenInAnotherCase' => [
                 'code' => '<?php
                     final class A {
