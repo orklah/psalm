@@ -3373,8 +3373,8 @@ final class ArrayFetchAnalyzer
     }
 
     /**
-     * Unknown classlikes (traits included) are left to the method calls, which report them. The DOM collections are
-     * indexable for reads only: PHP throws for a write or an unset of an offset.
+     * Unknown classlikes (traits included), and those with an unknown parent, are left to the method calls, which
+     * report them. The DOM collections are indexable for reads only: PHP throws for a write or an unset of an offset.
      */
     public static function isIndexableObject(Codebase $codebase, TNamedObject $type, bool $is_read): bool
     {
@@ -3386,6 +3386,7 @@ final class ArrayFetchAnalyzer
                 || $codebase->classExtendsOrImplements($part->value, 'ArrayAccess')
                 || $codebase->classExtendsOrImplements($part->value, 'SimpleXMLElement')
                 || $codebase->interfaceExtends($part->value, 'ArrayAccess')
+                || $codebase->classlike_storage_provider->get($part->value)->invalid_dependencies !== []
             ) {
                 return true;
             }
