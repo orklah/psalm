@@ -1819,6 +1819,11 @@ final class InstancePropertyAssignmentAnalyzer
                 $statements_analyzer->getSuppressedIssues(),
             );
 
+            // the value replaces what a condition said of the property
+            if ($var_id !== null) {
+                $context->remove($var_id);
+            }
+
             return [];
         }
 
