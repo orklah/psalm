@@ -1663,6 +1663,28 @@ final class ReturnTypeTest extends TestCase
                         }
                     }',
             ],
+            'mixedDocblockReturnWithoutReturnStatements' => [
+                'code' => '<?php
+                    abstract class Base {
+                        /**
+                         * @return mixed
+                         */
+                        abstract public function handle();
+                    }
+
+                    final class Command extends Base {
+                        public function handle() {
+                            echo "done";
+                        }
+                    }
+
+                    /**
+                     * @return mixed
+                     */
+                    function foo() {
+                        echo "hello";
+                    }',
+            ],
             'nativeArrayReturnTypeTakesTheInheritedIterableDocblock' => [
                 'code' => '<?php
                     abstract class Base {
@@ -5986,6 +6008,40 @@ final class ReturnTypeTest extends TestCase
                         return 5;
                     }',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'noReturnStatementsForANativeMixed' => [
+                'code' => '<?php
+                    /**
+                     * @return mixed
+                     */
+                    function foo(): mixed {
+                        echo "hello";
+                    }',
+                'error_message' => 'InvalidReturnType - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:32',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'noReturnStatementsForANonEmptyMixed' => [
+                'code' => '<?php
+                    /**
+                     * @return non-empty-mixed
+                     */
+                    function foo() {
+                        echo "hello";
+                    }',
+                'error_message' => 'InvalidReturnType',
+            ],
+            'noReturnStatementsForATemplate' => [
+                'code' => '<?php
+                    /**
+                     * @template T
+                     * @param T $t
+                     * @return T
+                     */
+                    function foo($t) {
+                        echo "hello";
+                    }',
+                'error_message' => 'InvalidReturnType',
             ],
             'invalidReturnTypeCorrectLine' => [
                 'code' => '<?php
