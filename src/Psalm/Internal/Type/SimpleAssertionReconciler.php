@@ -1319,8 +1319,11 @@ final class SimpleAssertionReconciler extends Reconciler
             return $existing_var_type;
         }
 
+        // a property that is not set stays uninitialized where it is null
+        $properties = ['initialized' => !$kind instanceof TNull || $existing_var_type->initialized];
+
         if ($existing_var_type->hasMixed()) {
-            return $is_juggled ? $existing_var_type : new Union([$kind]);
+            return $is_juggled ? $existing_var_type : new Union([$kind], $properties);
         }
 
         $types = [];
@@ -1378,7 +1381,7 @@ final class SimpleAssertionReconciler extends Reconciler
         }
 
         return self::finishReconciliation(
-            $types !== [] ? new Union($types) : null,
+            $types !== [] ? new Union($types, $properties) : null,
             $redundant,
             // strings that are never numeric can't be loosely equal to an int
             !$is_equality || ($is_juggled && $kind instanceof TInt && !$types && $existing_var_type->isString()),

@@ -11633,6 +11633,40 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'propertyWithoutNativeTypeIsComparedToNullInTheConstructor' => [
+                'code' => '<?php
+                    abstract class A {
+                        /** @var string */
+                        protected $a;
+
+                        /** @var string */
+                        protected $b;
+
+                        /** @var string */
+                        protected $c;
+
+                        /** @var string */
+                        protected $d;
+
+                        public function __construct() {
+                            if (null === $this->a) {
+                                $this->a = "a";
+                            }
+                            if ($this->b !== null) {
+                                echo strlen($this->b);
+                            } else {
+                                $this->b = "b";
+                            }
+                            $this->c = $this->c === null ? "c" : $this->c;
+                            if (is_null($this->d)) {
+                                $this->d = "d";
+                            }
+                            echo $this->a . $this->b . $this->c . $this->d;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DocblockTypeContradiction', 'RedundantConditionGivenDocblockType'],
+            ],
             'uninitializedPropertyWithANativeTypeIsNotNull' => [
                 'code' => '<?php
                     final class A {
@@ -16945,6 +16979,19 @@ final class PropertyTypeTest extends TestCase
                         public function __construct() {
                             echo strlen($this->foo);
                             $this->foo = "foo";
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'uninitializedPropertyWithANativeTypeComparedToNull' => [
+                'code' => '<?php
+                    class A {
+                        public ?string $foo;
+
+                        public function __construct() {
+                            if ($this->foo === null) {
+                                $this->foo = "foo";
+                            }
                         }
                     }',
                 'error_message' => 'UninitializedProperty',

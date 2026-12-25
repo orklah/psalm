@@ -721,6 +721,9 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
             unset($types['null']);
         }
 
+        // a property that is not set and may be read is null
+        $existing_var_type = $existing_var_type->setProperties(['initialized' => true]);
+
         foreach ($types as $type_key => $type) {
             if ($type instanceof TTemplateParam) {
                 // a bound that holds nothing but null drops the template
