@@ -842,7 +842,13 @@ final class TemplateInferredTypeReplacer
         $template_collector->traverse($offset);
 
         if ($template_collector->getTemplateTypes()) {
-            return null;
+            // the array is known, not the template of the offset
+            $template_collector = new TemplateTypeCollector(true);
+            $template_collector->traverse($array_type);
+
+            return $template_collector->getTemplateTypes()
+                ? null
+                : new Union([new TIndexedAccess($array_type, $offset, $atomic_type->from_docblock)]);
         }
 
         $type = self::getIndexedAccessType($array_type, $offset, $codebase);

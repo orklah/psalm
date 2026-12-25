@@ -8971,6 +8971,59 @@ final class ClassTemplateTest extends TestCase
                         }
                     }',
             ],
+            'inheritedReturnTypeIndexedAccessOfATemplateTheClassBinds' => [
+                'code' => '<?php
+                    /** @template TArray of array */
+                    interface Response {
+                        /** @return TArray */
+                        public function toArray(): array;
+
+                        /**
+                         * @template K of key-of<TArray>
+                         * @param K $offset
+                         * @return TArray[K]
+                         */
+                        public function get($offset);
+
+                        /**
+                         * @template K of key-of<TArray>
+                         * @param K $offset
+                         * @return list<TArray[K]>|null
+                         */
+                        public function many($offset): ?array;
+                    }
+
+                    /** @template TArray of array */
+                    trait Accessible {
+                        /** @return TArray */
+                        abstract public function toArray(): array;
+
+                        public function many($offset): ?array {
+                            return [$this->toArray()[$offset]];
+                        }
+                    }
+
+                    /** @implements Response<array{id: string, n: int}> */
+                    final class Created implements Response {
+                        /** @use Accessible<array{id: string, n: int}> */
+                        use Accessible;
+
+                        public function toArray(): array {
+                            return ["id" => "a", "n" => 1];
+                        }
+
+                        public function get($offset) {
+                            return $this->toArray()[$offset];
+                        }
+                    }
+
+                    $id = (new Created())->get("id");
+                    $n = (new Created())->many("n");',
+                'assertions' => [
+                    '$id===' => 'string',
+                    '$n===' => 'list<int>|null',
+                ],
+            ],
             'indexedAccessOfClassTemplatesIsWithinTheValuesOfTheBound' => [
                 'code' => '<?php
                     /**
@@ -11978,6 +12031,26 @@ final class ClassTemplateTest extends TestCase
                     /** @extends Base<string, A<int>> */
                     class Child extends Base {}',
                 'error_message' => 'InvalidTemplateParam',
+            ],
+            'inheritedReturnTypeIndexedAccessOfATemplateTheClassBindsIsChecked' => [
+                'code' => '<?php
+                    /** @template TArray of array */
+                    interface Response {
+                        /**
+                         * @template K of key-of<TArray>
+                         * @param K $offset
+                         * @return TArray[K]
+                         */
+                        public function get($offset);
+                    }
+
+                    /** @implements Response<array{id: string, n: int}> */
+                    final class Created implements Response {
+                        public function get($offset) {
+                            return 1.5;
+                        }
+                    }',
+                'error_message' => "does not match the declared return type 'int|string",
             ],
             'indexedAccessOfClassTemplatesIsNotWithinAnotherType' => [
                 'code' => '<?php
