@@ -166,20 +166,30 @@ final class AtomicTypeComparator
                 || ($input_type_part instanceof TNamedObject
                     && $input_type_part->extra_types))
         ) {
-            return ObjectComparator::isShallowlyContainedBy(
+            if (ObjectComparator::isShallowlyContainedBy(
                 $codebase,
                 $input_type_part,
                 $container_type_part,
                 $allow_interface_equality,
                 $atomic_comparison_result,
-            ) && self::areTypeParamsContainedBy(
-                $codebase,
-                $input_type_part,
-                $container_type_part,
-                $allow_interface_equality,
-                $atomic_comparison_result,
-                $allow_float_int_equality,
-            );
+            )) {
+                return self::areTypeParamsContainedBy(
+                    $codebase,
+                    $input_type_part,
+                    $container_type_part,
+                    $allow_interface_equality,
+                    $atomic_comparison_result,
+                    $allow_float_int_equality,
+                );
+            }
+
+            if ($atomic_comparison_result
+                && self::isPartOfIntersection($codebase, $input_type_part, $container_type_part)
+            ) {
+                $atomic_comparison_result->type_coerced = true;
+            }
+
+            return false;
         }
 
         if ($container_type_part instanceof TIntersection) {
@@ -1015,7 +1025,30 @@ final class AtomicTypeComparator
             return false;
         }
 
+        if ($atomic_comparison_result
+            && self::isPartOfIntersection($codebase, $input_type_part, $container_type_part)
+        ) {
+            $atomic_comparison_result->type_coerced = true;
+
+            return false;
+        }
+
         return $input_type_part->getKey() === $container_type_part->getKey();
+    }
+
+    /**
+     * Whether the input has a part of the types of an intersection (`Foo` for `Foo&Bar`): it may have the others, as an
+     * object of a parent class may be one of the child
+     */
+    private static function isPartOfIntersection(
+        Codebase $codebase,
+        Atomic $input_type_part,
+        Atomic $container_type_part,
+    ): bool {
+        return $input_type_part instanceof TNamedObject
+            && $container_type_part instanceof TNamedObject
+            && $container_type_part->extra_types
+            && self::isContainedBy($codebase, $container_type_part, $input_type_part);
     }
 
     /**
