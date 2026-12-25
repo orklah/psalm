@@ -20,3 +20,4 @@ jobs:
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
           cp -a psalm-base psalm-abc; for p in A B C; do git -C psalm-abc apply ../h/$p.patch; done
           bash h/repro.sh
+# second trigger
