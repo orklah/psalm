@@ -49,6 +49,7 @@ use Psalm\Issue\MissingPropertyType;
 use Psalm\Issue\ParseError;
 use Psalm\Issue\PrivateFinalMethod;
 use Psalm\IssueBuffer;
+use Psalm\Storage\Assertion;
 use Psalm\Storage\AttributeStorage;
 use Psalm\Storage\Capabilities;
 use Psalm\Storage\ClassLikeStorage;
@@ -63,6 +64,7 @@ use Psalm\Storage\PropertyStorage;
 use Psalm\Type;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TCallable;
+use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Union;
 use ReflectionFunction;
@@ -72,6 +74,7 @@ use function array_all;
 use function array_any;
 use function array_fill_keys;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function array_pop;
 use function array_values;
@@ -1139,7 +1142,10 @@ final class FunctionLikeNodeScanner
                         // one of several assertions is true, but not which one
                         $is_understood = false;
                     } else {
-                        $new_assertions[$var_id][] = new Possibilities($param_offset ?? $var_id, $rule_part);
+                        $new_assertions[$var_id][] = new Possibilities(
+                            $param_offset ?? $var_id,
+                            array_map(self::keepLateStatic(...), $rule_part),
+                        );
                     }
                 }
             }
@@ -1157,6 +1163,20 @@ final class FunctionLikeNodeScanner
         }
 
         return array_merge(...array_values($assertions));
+    }
+
+    /**
+     * `instanceof static` names the class the method is called on, not the one that declares it
+     *
+     * @psalm-mutation-free
+     */
+    private static function keepLateStatic(Assertion $assertion): Assertion
+    {
+        $type = $assertion->getAtomicType();
+
+        return $type instanceof TNamedObject && $type->is_static
+            ? $assertion->setAtomicType(new TNamedObject('static'))
+            : $assertion;
     }
 
     /**

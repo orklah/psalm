@@ -3890,6 +3890,45 @@ final class AssertAnnotationTest extends TestCase
                         return $a;
                     }',
             ],
+            'inferredAssertionOfInstanceofStatic' => [
+                'code' => '<?php
+                    class Node {
+                        public static function assertOne(self $node): void {
+                            if (!$node instanceof static) {
+                                throw new Exception();
+                            }
+                        }
+
+                        public function assertSame(self $node): void {
+                            if (!$node instanceof static) {
+                                throw new Exception();
+                            }
+                        }
+
+                        public static function cast(self $node): static {
+                            self::assertOne($node);
+
+                            return $node;
+                        }
+                    }
+
+                    final class Fenced extends Node {
+                        public function getFence(): string {
+                            return "```";
+                        }
+                    }
+
+                    function f(Node $a, Node $b, Fenced $fenced): void {
+                        Fenced::assertOne($a);
+                        echo $a->getFence();
+
+                        $fenced->assertSame($b);
+                        echo $b->getFence();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'inferredAssertionOfAnIfWithOtherBranches' => [
                 'code' => '<?php
                     function assertFirst(?int $a, ?int $b): void {
@@ -10010,6 +10049,28 @@ final class AssertAnnotationTest extends TestCase
                         return $b;
                     }',
                 'error_message' => 'NullableReturnStatement',
+            ],
+            'inferredAssertionOfInstanceofStaticOfTheParent' => [
+                'code' => '<?php
+                    class Node {
+                        public static function assertOne(self $node): void {
+                            if (!$node instanceof static) {
+                                throw new Exception();
+                            }
+                        }
+                    }
+
+                    final class Fenced extends Node {
+                        public function getFence(): string {
+                            return "```";
+                        }
+                    }
+
+                    function f(Node $a): void {
+                        Node::assertOne($a);
+                        echo $a->getFence();
+                    }',
+                'error_message' => 'UndefinedMethod',
             ],
             'noInferredAssertionAboutAReferenceTheNextConditionChanges' => [
                 'code' => '<?php
