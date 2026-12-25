@@ -63,7 +63,7 @@
         "root": "project"
     },
     "211": {
-        "debug": true,
+        "pre": "rm -r libs/TCPDF libs/htmlpurifier",
         "once": true
     },
     "258": {
