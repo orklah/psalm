@@ -284,11 +284,14 @@ final class HighOrderFunctionArgHandler
 
         try {
             if ($input_arg_expr instanceof PhpParser\Node\Expr\FuncCall) {
-                $function_id = strtolower((string) $input_arg_expr->name->getAttribute('resolvedName'));
-
-                if (empty($function_id)) {
+                if (!$input_arg_expr->name instanceof PhpParser\Node\Name) {
                     return null;
                 }
+
+                $function_id = $codebase->functions->getCalledFunctionId(
+                    $input_arg_expr->name,
+                    $statements_analyzer,
+                );
 
                 $dynamic_storage = !$input_arg_expr->isFirstClassCallable()
                     ? $codebase->functions->dynamic_storage_provider->getFunctionStorage(
