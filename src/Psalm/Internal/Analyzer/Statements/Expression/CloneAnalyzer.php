@@ -399,6 +399,12 @@ final class CloneAnalyzer
             );
         }
 
+        if ($clone_type->isNever()) {
+            ExpressionAnalyzer::reportNoValue($statements_analyzer, $clone_type, $stmt, 'clone');
+
+            return null;
+        }
+
         if ($invalid_clone !== null) {
             $message = 'Cannot clone ' . $invalid_clone;
 
