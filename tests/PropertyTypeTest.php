@@ -2706,6 +2706,23 @@ final class PropertyTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'offsetWriteInitializesAnUninitializedPropertyWithoutType' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var mixed */
+                        public $documented;
+                        public $list;
+                        public $nested;
+
+                        public function __construct() {
+                            $this->documented["a"] = 1;
+                            $this->list[] = 1;
+                            $this->nested["a"]["b"] = 1;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingPropertyType', 'MixedArrayAccess', 'MixedArrayAssignment'],
+            ],
             'appendInitializesAnUninitializedPropertyOfAUnionWithArray' => [
                 'code' => '<?php
                     final class Executor
@@ -13530,6 +13547,30 @@ final class PropertyTypeTest extends TestCase
                 'error_message' => 'UninitializedProperty',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'offsetWriteToAnUninitializedPropertyWithoutNativeTypeDocumentedAsAnObject' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var ArrayObject<int, int> */
+                        public $object;
+
+                        public function __construct() {
+                            $this->object[] = 1;
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'compoundWriteToAnUninitializedPropertyWithoutType' => [
+                'code' => '<?php
+                    final class A {
+                        public $text;
+
+                        public function __construct() {
+                            $this->text .= "a";
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+                'error_levels' => ['MissingPropertyType', 'MixedOperand'],
             ],
             'compoundOffsetWriteToAnUninitializedPropertyOfAUnionWithArray' => [
                 'code' => '<?php
