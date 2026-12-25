@@ -11,7 +11,7 @@ $walk = function (string $dir) use (&$walk, &$ignored, $skip, $root): void {
     }
 };
 $walk($root);
-$x = '<?xml version="1.0"?>' . "\n" . '<psalm errorLevel="6" runTaintAnalysis="false" findUnusedCode="false" findUnusedBaselineEntry="false" findUnusedPsalmSuppress="false" ensureOverrideAttribute="false" loadLibraryPlugins="false" resolveFromConfigFile="true" xmlns="https://getpsalm.org/schema/config">' . "\n<projectFiles><directory name=\".\"/><ignoreFiles allowMissingFiles=\"true\">\n";
+$x = '<?xml version="1.0"?>' . "\n" . '<psalm errorLevel="8" runTaintAnalysis="true" findUnusedCode="false" findUnusedBaselineEntry="false" findUnusedPsalmSuppress="false" ensureOverrideAttribute="false" loadLibraryPlugins="false" resolveFromConfigFile="true" xmlns="https://getpsalm.org/schema/config">' . "\n<projectFiles><directory name=\".\"/><ignoreFiles allowMissingFiles=\"true\">\n";
 foreach ($ignored as $d) $x .= '<directory name="' . htmlspecialchars($d, ENT_XML1 | ENT_QUOTES) . "\"/>\n";
 foreach (array_slice($argv, 2) as $f) $x .= '<file name="' . $f . "\"/>\n";
 file_put_contents("$root/psalm-l6.xml", $x . "</ignoreFiles></projectFiles>\n<fileExtensions><extension name=\".php\"/><extension name=\".inc\"/></fileExtensions>\n</psalm>\n");

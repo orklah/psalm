@@ -57,7 +57,7 @@ fi
 secs=$((SECONDS - start)); cd ..
 tail -c 20000 psalm.stderr > out/stderr.txt; [ -z "$debug" ] || { tail -c 200000 psalm.log > out/debug-tail.txt; grep -aE "^(Analyzing|Getting|Scanning|Deep)" psalm.log | tail -n 5; }
 tail -c 5000 psalm.log > out/stdout-tail.txt
-if [ -s report.json ] && { [ $rc = 0 ] || [ $rc = 2 ]; }; then php -d memory_limit=-1 compact.php report.json out/issues.tsv && st ok; else st psalm-failed; tail -n 25 psalm.stderr; fi
-[ ! -f out/issues.tsv ] || xz -T0 out/issues.tsv
+if [ -s report.json ] && { [ $rc = 0 ] || [ $rc = 2 ]; }; then php -d memory_limit=-1 taints.php report.json out/taints.json "$PWD/project" && st ok; else st psalm-failed; tail -n 25 psalm.stderr; fi
+[ ! -f out/taints.json ] || xz -T0 out/taints.json
 (cd project && find . -name .git -prune -o -type f \( -name '*.php' -o -name '*.inc' -o -name '*.phtml' -o -name '*.phpstub' -o -name composer.json \) -size -2000k -print0 | tar --null -T - -cf - | xz -T0 -3 > ../out/src.tar.xz)
 ls -la out
