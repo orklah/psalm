@@ -56,6 +56,7 @@ use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TemplateStandinTypeReplacer;
 use Psalm\Internal\Type\TypeArgumentProjection;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\TypeVisitor\ClasslikeReplacer;
 use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Internal\TypeVisitor\TemplateTypeCollector;
 use Psalm\Internal\TypeVisitor\TypeVariableResolver;
@@ -2300,6 +2301,11 @@ final class ArgumentsAnalyzer
             $arg,
             $param->type,
         );
+
+        // the types of a trait keep `self`, which is the class using it
+        if ($declaring_class !== null) {
+            (new ClasslikeReplacer('self', $declaring_class))->traverse($replaced_type);
+        }
 
         // the callable of an imported type alias is what types the closure's params
         if ($replaced_type->hasTypeAlias()) {
