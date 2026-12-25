@@ -8244,6 +8244,58 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'propertyAMethodCalledByTheConstructorWritesMayHaveAnotherValueAfterIt' => [
+                'code' => '<?php
+                    abstract class Page {
+                        /** @var list<int> */
+                        protected array $rows;
+                        /** @var string|false */
+                        protected $title;
+                        private ?string $path;
+                        protected string $late;
+
+                        public function __construct() {
+                            $this->rows = [];
+                            $this->title = false;
+                            $this->path = null;
+                            $this->load();
+                            $this->open();
+                            echo $this->rows[0];
+
+                            if ($this->title === "a") {
+                                echo "title";
+                            }
+
+                            if ($this->path !== null) {
+                                echo "path";
+                            }
+
+                            $this->late = "a";
+                        }
+
+                        protected function load(): void {
+                            $this->rows = [1];
+                            $this->title = "a";
+                        }
+
+                        private function open(): void {
+                            $this->path = "/";
+                        }
+                    }
+
+                    final class HomePage extends Page {
+                        private string $name;
+
+                        public function __construct() {
+                            parent::__construct();
+                            $this->rows = [];
+                            parent::load();
+                            echo $this->rows[0];
+                            $this->name = "home";
+                            echo $this->name;
+                        }
+                    }',
+            ],
             'constructorAssignsSomePropertiesFirstAndAPrivateMethodTheOthers' => [
                 'code' => '<?php
                     final class A {
@@ -16958,6 +17010,54 @@ final class PropertyTypeTest extends TestCase
                             echo $this->a;
                             $this->a = 5;
                         }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'propertyAnOverridableMethodCalledByTheConstructorWritesIsStillNotSet' => [
+                'code' => '<?php
+                    class Page {
+                        /** @var list<int> */
+                        protected array $rows;
+                        protected string $title;
+
+                        public function __construct() {
+                            $this->rows = [];
+                            $this->load();
+                        }
+
+                        protected function load(): void {
+                            $this->rows = [1];
+                            $this->title = "a";
+                        }
+                    }
+
+                    final class HomePage extends Page {
+                        protected function load(): void {}
+                    }',
+                'error_message' => 'PropertyNotSetInConstructor',
+            ],
+            'propertyAnOverridableMethodCalledByTheConstructorWritesIsStillUninitialized' => [
+                'code' => '<?php
+                    class Page {
+                        /** @var list<int> */
+                        protected array $rows;
+                        protected string $title;
+
+                        public function __construct() {
+                            $this->rows = [];
+                            $this->load();
+                            echo $this->title;
+                            $this->title = "b";
+                        }
+
+                        protected function load(): void {
+                            $this->rows = [1];
+                            $this->title = "a";
+                        }
+                    }
+
+                    final class HomePage extends Page {
+                        protected function load(): void {}
                     }',
                 'error_message' => 'UninitializedProperty',
             ],

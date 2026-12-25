@@ -760,11 +760,6 @@ final class MethodCallPurityAnalyzer
             false,
         );
 
-        // the initialization pass follows the writes to the properties of `$this` itself
-        if ($context->collect_initializations) {
-            return;
-        }
-
         // a builtin given `$this` changes what the methods return, not the properties user code declares
         unset($this_property_mutations[ParamPropertyMutationResolver::UNKNOWN_PROPERTY]);
 
@@ -803,14 +798,38 @@ final class MethodCallPurityAnalyzer
             return;
         }
 
+        $result = new AtomicMethodCallAnalysisResult();
+        $mutations_of_calls = ParamPropertyMutationResolver::getThisPropertyMutationsOfCalls(
+            $statements_analyzer,
+            $method_storage,
+        );
+
+        if ($context->collect_initializations) {
+            self::resetInitializedProperties(
+                $codebase,
+                $context,
+                $result,
+                '$this',
+                $method_storage,
+                $this_property_mutations,
+                $mutations_of_calls,
+                $class_storage,
+                [],
+                null,
+                false,
+            );
+
+            return;
+        }
+
         self::resetWrittenProperties(
             $codebase,
             $context,
-            new AtomicMethodCallAnalysisResult(),
+            $result,
             '$this',
             $method_storage,
             $this_property_mutations,
-            ParamPropertyMutationResolver::getThisPropertyMutationsOfCalls($statements_analyzer, $method_storage),
+            $mutations_of_calls,
             $class_storage,
             [],
             null,
@@ -860,8 +879,8 @@ final class MethodCallPurityAnalyzer
     }
 
     /**
-     * What analyze() tells about the memoized calls, for the initialization pass, which reports no impurity and
-     * follows the writes to the properties of `$this` itself
+     * What analyze() tells about the memoized calls and the properties the method writes, for the initialization pass,
+     * which reports no impurity
      *
      * @param array<string, array<string, Union>> $class_template_params
      */
@@ -876,8 +895,10 @@ final class MethodCallPurityAnalyzer
         Context $context,
         Config $config,
         AtomicMethodCallAnalysisResult $result,
-        ?TemplateResult $template_result = null,
-        array $class_template_params = [],
+        ?TemplateResult $template_result,
+        array $class_template_params,
+        bool $runs_on_mixin,
+        ?TGenericObject $receiver_type,
     ): void {
         $callee_capabilities = self::getCalleeCapabilities(
             $statements_analyzer,
@@ -913,16 +934,101 @@ final class MethodCallPurityAnalyzer
             Capabilities::allowsAnyOf(Capabilities::MUTATION_FREE, $method_capabilities),
         );
 
+        $this_property_mutations = ParamPropertyMutationResolver::getThisPropertyMutations(
+            $statements_analyzer,
+            $method_storage,
+        ) ?? self::getBuiltinPropertyMutations($method_storage, $class_storage, $callee_capabilities);
+
         self::forgetMemoizedCalls(
             $codebase,
             $context,
             $lhs_var_id,
             $method_storage,
             $class_storage,
-            ParamPropertyMutationResolver::getThisPropertyMutations($statements_analyzer, $method_storage)
-                ?? self::getBuiltinPropertyMutations($method_storage, $class_storage, $callee_capabilities),
+            $this_property_mutations,
             $callee_capabilities,
         );
+
+        unset($this_property_mutations[ParamPropertyMutationResolver::UNKNOWN_PROPERTY]);
+
+        if ($lhs_var_id === null || $this_property_mutations === null || $this_property_mutations === []) {
+            return;
+        }
+
+        self::resetInitializedProperties(
+            $codebase,
+            $context,
+            $result,
+            $lhs_var_id,
+            $method_storage,
+            $this_property_mutations,
+            ParamPropertyMutationResolver::getThisPropertyMutationsOfCalls($statements_analyzer, $method_storage),
+            $class_storage,
+            $class_template_params,
+            $receiver_type,
+            $runs_on_mixin,
+        );
+    }
+
+    /**
+     * {@see self::resetWrittenProperties()} for the initialization pass: a property that has no value before the call
+     * is left to the check of the uninitialized properties, and one that has a value keeps it
+     *
+     * @param array<string, bool> $this_property_mutations
+     * @param array<string, bool> $mutations_of_calls
+     * @param array<string, array<string, Union>> $class_template_params
+     */
+    private static function resetInitializedProperties(
+        Codebase $codebase,
+        Context $context,
+        AtomicMethodCallAnalysisResult $result,
+        string $lhs_var_id,
+        MethodStorage $method_storage,
+        array $this_property_mutations,
+        array $mutations_of_calls,
+        ClassLikeStorage $class_storage,
+        array $class_template_params,
+        ?TGenericObject $receiver_type,
+        bool $runs_on_mixin,
+    ): void {
+        $initialized_classes = [];
+
+        foreach ($this_property_mutations as $path => $_) {
+            $property_id = $lhs_var_id . '->' . explode('->', $path, 2)[0];
+            $type = $context->vars_in_scope[$property_id] ?? null;
+
+            if ($type === null || !$type->initialized) {
+                unset($this_property_mutations[$path]);
+            } else {
+                $initialized_classes[$property_id] = $type->initialized_class;
+            }
+        }
+
+        if ($this_property_mutations === []) {
+            return;
+        }
+
+        self::resetWrittenProperties(
+            $codebase,
+            $context,
+            $result,
+            $lhs_var_id,
+            $method_storage,
+            $this_property_mutations,
+            $mutations_of_calls,
+            $class_storage,
+            $class_template_params,
+            $receiver_type,
+            $runs_on_mixin,
+        );
+
+        foreach ($initialized_classes as $property_id => $initialized_class) {
+            if ($initialized_class !== null && isset($context->vars_in_scope[$property_id])) {
+                $context->vars_in_scope[$property_id] = $context->vars_in_scope[$property_id]->setProperties([
+                    'initialized_class' => $initialized_class,
+                ]);
+            }
+        }
     }
 
     /**
