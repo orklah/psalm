@@ -10,6 +10,7 @@ use Psalm\Context;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Type\Comparator\CallableTypeComparator;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
+use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Issue\CodeIssue;
 use Psalm\Issue\FalsableReturnStatement;
 use Psalm\Issue\InvalidReturnStatement;
@@ -17,7 +18,11 @@ use Psalm\Issue\LessSpecificReturnStatement;
 use Psalm\Issue\MixedReturnStatement;
 use Psalm\Issue\MixedReturnTypeCoercion;
 use Psalm\Issue\NullableReturnStatement;
+use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\TMixed;
 use Psalm\Type\Union;
+
+use function array_any;
 
 /**
  * Reports how the value of a return statement fits the declared return type
@@ -104,6 +109,11 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
     #[Override]
     protected function mismatch(TypeComparisonResult $result): ?CodeIssue
     {
+        // the mixed part is reported as such
+        if ($this->value_type->hasMixed() && $this->isAKnownPartAccepted()) {
+            return null;
+        }
+
         $after = '\' does not match the declared return type \'' . $this->expected_type->getId()
             . '\' for ' . $this->cased_method_id;
         $explanation = $this->explain();
@@ -113,6 +123,22 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
             $this->location,
         );
         return self::explained($issue, $explanation, 'The inferred type \'', $after);
+    }
+
+    /**
+     * Whether a part of the value that is not mixed fits the declared return type
+     */
+    private function isAKnownPartAccepted(): bool
+    {
+        return array_any(
+            $this->value_type->getAtomicTypes(),
+            fn(Atomic $atomic): bool => !$atomic instanceof TMixed
+                && UnionTypeComparator::isContainedBy(
+                    $this->statements_analyzer->getCodebase(),
+                    new Union([$atomic]),
+                    $this->expected_type,
+                ),
+        );
     }
 
     #[Override]
