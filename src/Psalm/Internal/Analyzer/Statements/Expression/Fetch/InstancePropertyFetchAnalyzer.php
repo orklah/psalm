@@ -777,14 +777,16 @@ final class InstancePropertyFetchAnalyzer
             return $stmt_type->setProperties(['initialized' => true, 'ignore_isset' => true]);
         }
 
-        IssueBuffer::maybeAdd(
-            new UninitializedProperty(
-                'Cannot use uninitialized property ' . $var_id,
-                new CodeLocation($statements_analyzer, $stmt),
-                $var_id,
-            ),
-            $statements_analyzer->getSuppressedIssues(),
-        );
+        if ($context->constructor_exits?->assigned_unknown_property !== true) {
+            IssueBuffer::maybeAdd(
+                new UninitializedProperty(
+                    'Cannot use uninitialized property ' . $var_id,
+                    new CodeLocation($statements_analyzer, $stmt),
+                    $var_id,
+                ),
+                $statements_analyzer->getSuppressedIssues(),
+            );
+        }
 
         // reading a property with a native type throws, only one without starts as null
         return $codebase->properties->findStorage($property_id)?->signature_type === null
