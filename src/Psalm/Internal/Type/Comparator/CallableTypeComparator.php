@@ -452,7 +452,9 @@ final class CallableTypeComparator
                 return true;
             }
 
-            if (self::getDeclaringMethodId($codebase, $method_id) === null) {
+            if (self::getDeclaringMethodId($codebase, $method_id) === null
+                && self::getMagicCallable($codebase, $method_id, $input_type_part) === null
+            ) {
                 return false;
             }
         }
@@ -920,7 +922,7 @@ final class CallableTypeComparator
                     $container_type_part,
                     new TNamedObject($callable_id->fq_class_name),
                     true,
-                );
+                ) ?? self::getMagicCallable($codebase, $callable_id, null);
 
                 if ($callable) {
                     return $callable;
@@ -1051,7 +1053,7 @@ final class CallableTypeComparator
                         ? new TNamedObject($method_id->fq_class_name)
                         : self::getReceiverOfPair($codebase, $callable_object, $method_id->method_name),
                     $callable_object instanceof TLiteralClassString,
-                );
+                ) ?? self::getMagicCallable($codebase, $method_id, $input_type_part);
             }
         } elseif ($input_type_part instanceof TNamedObject
             && $input_type_part->value === 'Closure'
@@ -1073,6 +1075,48 @@ final class CallableTypeComparator
         }
 
         return null;
+    }
+
+    /**
+     * The callable of a method the class does not declare that `__call()` answers for an object, or `__callStatic()`
+     * for a class: it takes any arguments
+     */
+    private static function getMagicCallable(
+        Codebase $codebase,
+        MethodIdentifier $method_id,
+        ?TKeyedArray $pair,
+    ): ?TCallable {
+        $is_object = $pair !== null
+            && isset($pair->properties[0])
+            && array_all(
+                $pair->properties[0]->getAtomicTypes(),
+                static fn(Atomic $type): bool => $type instanceof TNamedObject || $type instanceof TTemplateParam,
+            );
+        $class_name = $codebase->classlikes->getUnAliasedName($method_id->fq_class_name);
+
+        if (!$codebase->classlike_storage_provider->has($class_name)
+            // PHP looks for the class before the separator
+            || str_contains($method_id->method_name, '::')
+            || self::getDeclaringMethodId($codebase, $method_id) !== null
+        ) {
+            return null;
+        }
+
+        $callable = self::getCallableFromMethodId(
+            $codebase,
+            new MethodIdentifier($class_name, $is_object ? '__call' : '__callstatic'),
+            null,
+            null,
+            !$is_object,
+        );
+
+        if ($callable === null) {
+            return null;
+        }
+
+        $arguments = new FunctionLikeParameter('arguments', false, Type::getMixed(), is_variadic: true);
+
+        return new TCallable([$arguments], $callable->return_type, $callable->purity);
     }
 
     /**
