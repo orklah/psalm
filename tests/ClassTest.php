@@ -811,6 +811,20 @@ final class ClassTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'polyfillOfANativeClassWithoutAStubIsNotAnalysed' => [
+                'code' => '<?php
+                    if (!class_exists("Directory")) {
+                        class Directory {
+                            private string $opened;
+                            public function __construct(string $opened) {
+                                $this->opened = $opened;
+                            }
+                            public function getOpened(): string {
+                                return $this->opened;
+                            }
+                        }
+                    }',
+            ],
             'classDeclaredUnderADefinedCheckOfAClassConstantIsTheOneItSelects' => [
                 'code' => '<?php
                     namespace App;
@@ -4185,6 +4199,26 @@ final class ClassTest extends TestCase
                     }',
                 'error_message' => 'InvalidReturnStatement - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:40'
                     . ' - The inferred type \'1\' does not match the declared return type \'string\' for App\C::f',
+            ],
+            'projectClassWithTheNameOfANativeOneIsAnalysed' => [
+                'code' => '<?php
+                    class Directory {
+                        public function getOpened(): string {
+                            return 1;
+                        }
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+            ],
+            'polyfillOfAMissingClassIsAnalysed' => [
+                'code' => '<?php
+                    if (!class_exists("DirectoryThatIsMissing")) {
+                        class DirectoryThatIsMissing {
+                            public function getOpened(): string {
+                                return 1;
+                            }
+                        }
+                    }',
+                'error_message' => 'InvalidReturnStatement',
             ],
             'functionUnderAGuardOfAnInterfaceDeclaredEarlierInTheFileIsAnalysed' => [ // #15198
                 'code' => '<?php
