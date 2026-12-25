@@ -3656,6 +3656,17 @@ final class ArrayFetchAnalyzer
                 ],
             );
 
+            // the value was analysed before the assignment: its side effects happen once. The parameter types the
+            // closures of the value, which are analysed again
+            $evaluated_values = $assign_value !== null
+                && $assign_value_type !== null
+                && !$assign_value instanceof PhpParser\Node\Expr\Closure
+                && !$assign_value instanceof PhpParser\Node\Expr\ArrowFunction
+                && !$assign_value instanceof PhpParser\Node\Expr\Array_
+                    ? [$assign_value]
+                    : [];
+            $statements_analyzer->node_data->markEvaluated($evaluated_values);
+
             self::analyzeOffsetCall(
                 $statements_analyzer,
                 $offset_set_call,
@@ -3663,6 +3674,8 @@ final class ArrayFetchAnalyzer
                 $real_method_call,
                 $non_virtual_args,
             );
+
+            $statements_analyzer->node_data->unmarkEvaluated($evaluated_values);
         }
 
         // an item written directly is only passed to offsetSet()
