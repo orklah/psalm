@@ -2347,7 +2347,9 @@ final class ArrayFetchAnalyzer
                         $codebase,
                         $offset_type,
                         $expected_offset_type,
-                    )) {
+                    )
+                        || self::mayReadAsAnIntKey($codebase, $offset_type, $expected_offset_type)
+                    ) {
                         $has_valid_offset = true;
                     }
                 } else {
@@ -2509,7 +2511,7 @@ final class ArrayFetchAnalyzer
     }
 
     /**
-     * Whether isset() of the offset can find an int key: the strings it may be are numeric ones, read as ints
+     * Whether the offset can find an int key: the strings it may be are numeric ones, read as ints
      */
     private static function mayReadAsAnIntKey(Codebase $codebase, Union $offset_type, Union $key_type): bool
     {
@@ -3119,11 +3121,9 @@ final class ArrayFetchAnalyzer
                 }
 
                 // an offset that may be one of the keys is possibly valid, and reads a value of the array where it is
-                if (UnionTypeComparator::canExpressionTypesBeIdentical(
-                    $codebase,
-                    $offset_type,
-                    $key_type,
-                )) {
+                if (UnionTypeComparator::canExpressionTypesBeIdentical($codebase, $offset_type, $key_type)
+                    || self::mayReadAsAnIntKey($codebase, $offset_type, $key_type)
+                ) {
                     $has_valid_offset = true;
 
                     $array_access_type = Type::combineUnionTypes(

@@ -3227,6 +3227,24 @@ final class ArrayAccessTest extends TestCase
                         return "";
                     }',
             ],
+            'stringOffsetOfIntKeysReadsAValue' => [
+                'code' => '<?php
+                    /**
+                     * @param array<int, int> $ints
+                     * @param non-empty-list<bool> $list
+                     */
+                    function f(string $code, array $ints, array $list): void {
+                        $codes = ["400" => "a", "401" => "b"];
+                        $name = $codes[$code];
+                        $int = $ints[$code];
+                        $bool = $list[$code];
+                        /** @psalm-check-type-exact $name = "a"|"b" */;
+                        /** @psalm-check-type-exact $int = int */;
+                        /** @psalm-check-type-exact $bool = bool */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyInvalidArrayOffset'],
+            ],
             'appendToATypedArrayObjectOrArrayIterator' => [
                 'code' => '<?php
                     final class Bag {
@@ -7548,6 +7566,23 @@ final class ArrayAccessTest extends TestCase
                 'error_message' => 'InvalidArrayOffset',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'stringOffsetOfIntKeysMayBeInvalid' => [
+                'code' => '<?php
+                    function f(string $code): string {
+                        $codes = ["400" => "a", "401" => "b"];
+                        return $codes[$code];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset',
+            ],
+            'classStringOffsetOfIntKeys' => [
+                'code' => '<?php
+                    /** @param class-string $class */
+                    function f(string $class): string {
+                        $codes = ["400" => "a", "401" => "b"];
+                        return $codes[$class];
+                    }',
+                'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:5:32 - Cannot access value on variable $codes using a class-string offset',
             ],
             'issetOfASealedArrayWithATemplateOffsetBoundedByATypeOfNoKey' => [
                 'code' => '<?php
