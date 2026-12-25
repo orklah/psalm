@@ -730,6 +730,36 @@ final class AssertionFinder
     }
 
     /**
+     * Whether an argument of the isset(), such as `f()['a']`, has no id, nor does an array it reads: the assertions of
+     * the isset() then leave that argument out
+     */
+    public static function hasIssetArgumentWithoutId(
+        PhpParser\Node\Expr\Isset_ $conditional,
+        ?string $this_class_name,
+        FileSource $source,
+    ): bool {
+        foreach ($conditional->vars as $isset_var) {
+            if (self::getIdOfSetNullsafeChain($isset_var, $this_class_name, $source) !== null) {
+                continue;
+            }
+
+            $array_root = $isset_var;
+
+            while (($var_id = ExpressionIdentifier::getExtendedVarId($array_root, $this_class_name, $source)) === null
+                && $array_root instanceof PhpParser\Node\Expr\ArrayDimFetch
+            ) {
+                $array_root = $array_root->var;
+            }
+
+            if ($var_id === null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param Identical|Equal|NotIdentical|NotEqual $conditional
      * @param bool $negated whether the comparison is `!==` or `!=`
      * @return list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>
