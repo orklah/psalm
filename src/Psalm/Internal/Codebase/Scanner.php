@@ -48,17 +48,23 @@ use function enum_exists;
 use function error_reporting;
 use function explode;
 use function file_exists;
+use function file_get_contents;
 use function hash;
 use function interface_exists;
+use function is_file;
 use function is_numeric;
+use function is_string;
 use function ksort;
 use function ltrim;
 use function min;
+use function preg_match;
+use function preg_quote;
 use function realpath;
 use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
 use function strlen;
+use function strrpos;
 use function strtolower;
 use function substr;
 use function trait_exists;
@@ -1273,6 +1279,20 @@ final class Scanner
 
         $composer_file_path = $this->config->getComposerFilePathForClassLike($fq_class_name);
 
+        // Composer only knows the file that made the alias, whose class_alias() may be under a condition or in a loop
+        if (class_exists($fq_class_name, false) || interface_exists($fq_class_name, false)) {
+            $loaded_class = new ReflectionClass($fq_class_name);
+
+            if (strtolower($loaded_class->getName()) !== $fq_class_name_lc
+                && !self::isDeclaredIn($composer_file_path, $fq_class_name)
+                && self::addReflectedClass($classlikes, $fq_class_name, $loaded_class)
+            ) {
+                $this->progress->debug('Using the loaded alias to locate file for ' . $fq_class_name . "\n");
+
+                return true;
+            }
+        }
+
         if ($composer_file_path && file_exists($composer_file_path)) {
             $this->progress->debug('Using composer to locate file for ' . $fq_class_name . "\n");
 
@@ -1314,10 +1334,39 @@ final class Scanner
             },
         );
 
-        if (null === $reflected_class) {
+        return $reflected_class !== null && self::addReflectedClass($classlikes, $fq_class_name, $reflected_class);
+    }
+
+    /**
+     * Whether the file also declares the class-like under the name of the alias, mostly in an `if (false)` made for
+     * tools, with its docblock
+     */
+    private static function isDeclaredIn(string|bool $file_path, string $fq_class_name): bool
+    {
+        if (!is_string($file_path) || !is_file($file_path)) {
             return false;
         }
 
+        $contents = (string) file_get_contents($file_path);
+        $divider = strrpos($fq_class_name, '\\');
+        $short_name = $divider === false ? $fq_class_name : substr($fq_class_name, $divider + 1);
+        $namespace = $divider === false ? null : substr($fq_class_name, 0, $divider);
+
+        return preg_match('/\b(?:class|interface)\s+' . preg_quote($short_name, '/') . '\b/i', $contents) === 1
+            && ($namespace === null
+                || preg_match('/\bnamespace\s+' . preg_quote($namespace, '/') . '\s*[;{]/i', $contents) === 1);
+    }
+
+    /**
+     * Records the file of a class, and the alias when it was asked for by another name
+     *
+     * @param ReflectionClass<*> $reflected_class
+     */
+    private static function addReflectedClass(
+        ClassLikes $classlikes,
+        string $requested_name,
+        ReflectionClass $reflected_class,
+    ): bool {
         $file_path = (string)$reflected_class->getFileName();
 
         // if the file was autoloaded but exists in evaled code only, return false
@@ -1325,13 +1374,11 @@ final class Scanner
             return false;
         }
 
-        $new_fq_class_name = $reflected_class->getName();
+        $fq_class_name = $reflected_class->getName();
 
-        if (strtolower($new_fq_class_name) !== $fq_class_name_lc) {
-            $classlikes->addClassAlias($new_fq_class_name, $fq_class_name);
+        if (strtolower($fq_class_name) !== strtolower($requested_name)) {
+            $classlikes->addClassAlias($fq_class_name, $requested_name);
         }
-
-        $fq_class_name = $new_fq_class_name;
 
         if ($reflected_class->isInterface()) {
             $classlikes->addFullyQualifiedInterfaceName($fq_class_name, $file_path);
