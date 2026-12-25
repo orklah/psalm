@@ -1791,6 +1791,33 @@ final class ArrayAssignmentTest extends TestCase
                     '$x===' => 'array{B::class: 2}',
                 ],
             ],
+            'ignoredFalseOrNullOfAKeyIsNotInTheArray' => [
+                'code' => '<?php
+                    /**
+                     * @param array<string, int> $times
+                     * @return array<int|string, int>
+                     */
+                    function f(array $times, string $s): array {
+                        $times[strtotime($s)] = 1;
+                        uksort($times, fn($a, $b): int => 0);
+
+                        return $times;
+                    }
+
+                    /** @return array<string, string> */
+                    function g(string $s): array {
+                        return [
+                            file_get_contents($s) => "a",
+                            preg_replace("/a/", "b", $s) => "b",
+                        ];
+                    }
+
+                    $files = [];
+                    $files[file_get_contents("a")] = 1;',
+                'assertions' => [
+                    '$files===' => 'non-empty-array<string, 1>',
+                ],
+            ],
             'appendAfterUnsetOfTheLastItemOfAListSkipsItsKey' => [
                 'code' => '<?php
                     $days = ["friday", "saturday", "monday"];
