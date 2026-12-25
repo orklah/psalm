@@ -116,6 +116,7 @@ final class IncludeAnalyzer
             $statements_analyzer->node_data,
             $statements_analyzer->getFilePath(),
             $config,
+            $statements_analyzer->getRootFilePath(),
         );
 
         $project_analyzer = $statements_analyzer->getFileAnalyzer()->project_analyzer;
@@ -396,12 +397,14 @@ final class IncludeAnalyzer
      * The scan, the analysis of the include and the checks before it (`is_file()`) have to agree on it.
      *
      * @param ?NodeDataProvider $type_provider null during the scan, which knows no type
+     * @param ?string $entry_path the file whose analysis includes the others, null during the scan
      */
     public static function getIncludedFilePath(
         PhpParser\Node\Expr $path_expr,
         ?NodeDataProvider $type_provider,
         string $includer_path,
         Config $config,
+        ?string $entry_path = null,
     ): ?string {
         $path_to_file = self::getPathTo($path_expr, $type_provider, $includer_path);
 
@@ -410,7 +413,10 @@ final class IncludeAnalyzer
         }
 
         if (Path::isRelative($path_to_file)) {
-            $path_to_file = self::resolveIncludePath($path_to_file, dirname($includer_path)) ?? $path_to_file;
+            // a web server runs the entry script in its own directory
+            $path_to_file = self::resolveIncludePath($path_to_file, dirname($includer_path))
+                ?? ($entry_path !== null ? self::resolveIncludePath($path_to_file, dirname($entry_path)) : null)
+                ?? $path_to_file;
         }
 
         // the include_path may have relative directories
