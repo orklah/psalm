@@ -18,6 +18,7 @@ use Psalm\Internal\Analyzer\Statements\Block\IfElse\IfAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\GuardedClasses;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\OrAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
+use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Codebase\VariableUseGraph;
@@ -757,10 +758,7 @@ final class IfElseAnalyzer
         $unsettled_vars = array_diff_key($vars_before_redefinitions + $context->vars_in_scope, $settled_vars);
 
         foreach ($unsettled_vars as $var_id => $_) {
-            if (!str_contains($var_id, '[')
-                && !str_contains($var_id, '->')
-                && !ExpressionIdentifier::isFunctionCallId($var_id)
-            ) {
+            if (!ExpressionIdentifier::canBeForgotten($var_id) && !ExpressionIdentifier::isFunctionCallId($var_id)) {
                 continue;
             }
 
@@ -944,7 +942,7 @@ final class IfElseAnalyzer
         foreach ($stamps as $changed_var_id => $stamp) {
             if ($stamp !== ($parent_remove_vars[$changed_var_id] ?? null)
                 && ($changed_var_id === $var_id
-                    ? $is_possibly_in_scope
+                    ? $is_possibly_in_scope || VariableFetchAnalyzer::isSuperGlobal($var_id)
                     : ExpressionIdentifier::dependsOnVar($var_id, $changed_var_id))
             ) {
                 return true;
