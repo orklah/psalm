@@ -3022,6 +3022,24 @@ final class ConditionalReturnTypeTest extends TestCase
                         }
                     }',
             ],
+            'defaultOfATemplatedParamThatTheConditionNames' => [
+                'code' => '<?php
+                    /**
+                     * @template TValue
+                     * @param TValue $value
+                     * @return ($value is null ? null : list<TValue>)
+                     */
+                    function optional($value = null) {
+                        return $value === null ? null : [$value];
+                    }
+
+                    $nothing = optional();
+                    $list = optional(5);',
+                'assertions' => [
+                    '$nothing===' => 'null',
+                    '$list===' => 'list<5>',
+                ],
+            ],
             'classConstantDefault' => [
                 'code' => '<?php
                     class Request {
