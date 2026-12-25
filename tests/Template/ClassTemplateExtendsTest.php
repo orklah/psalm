@@ -6690,6 +6690,34 @@ final class ClassTemplateExtendsTest extends TestCase
                         }
                     }',
             ],
+            'parentConstructorABuiltinGenericClassGivesTheMiddleClass' => [
+                'code' => '<?php
+                    /** @extends ArrayIterator<int, string> */
+                    class Names extends ArrayIterator {}
+
+                    final class SortedNames extends Names {
+                        /** @param list<string> $names */
+                        public function __construct(array $names) {
+                            parent::__construct($names);
+                        }
+                    }
+
+                    /**
+                     * @template T
+                     * @extends ArrayObject<int, T>
+                     */
+                    class Items extends ArrayObject {}
+
+                    /** @extends Items<string> */
+                    final class NamedItems extends Items {
+                        /** @param list<string> $names */
+                        public function __construct(array $names) {
+                            parent::__construct($names);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['ImmutableDependency'],
+            ],
             'annotationDefinedInInheritedInterface' => [
                 'code' => '<?php
                     /**
@@ -11919,6 +11947,19 @@ final class ClassTemplateExtendsTest extends TestCase
                     /** @param callable(int): void $callback */
                     function takesCallback(callable $callback): void {}',
                 'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:43 - Argument 1 of takesCallback expects callable[impure](int):void, but callable[impure](T:Base as mixed):void provided',
+            ],
+            'wrongArgumentOfTheParentConstructorABuiltinGenericClassGivesTheMiddleClass' => [
+                'code' => '<?php
+                    /** @extends ArrayIterator<int, string> */
+                    class Names extends ArrayIterator {}
+
+                    final class SortedNames extends Names {
+                        public function __construct() {
+                            parent::__construct(["a" => 5]);
+                        }
+                    }',
+                'error_message' => 'expects array<int, string>|object, but array{a: 5} provided',
+                'error_levels' => ['ImmutableDependency'],
             ],
             'nonGenericChildBindsTheIntersectionMemberThatHasTheMethodToItsArguments' => [
                 'code' => '<?php
