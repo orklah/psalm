@@ -974,6 +974,51 @@ final class IncludeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'valueToStartFromMayBeReplacedByAnUnresolvableInclude' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
+                        /** @psalm-suppress UnresolvableInclude */
+                        function lang(string $file): int {
+                            $lang = null;
+                            $debug = false;
+                            $title = "";
+                            require $file;
+                            if ($title !== "") {
+                                echo $title;
+                            }
+                            if ($debug) {
+                                echo "debug";
+                            }
+                            if ($lang === null) {
+                                return 0;
+                            }
+                            return is_array($lang) ? count($lang) : 1;
+                        }
+
+                        /** @psalm-suppress UnresolvableInclude */
+                        function inABranch(string $file): bool {
+                            $class = null;
+                            if (rand(0, 1)) {
+                                include $file;
+                            }
+                            return is_string($class) && class_exists($class);
+                        }
+
+                        /**
+                         * @return array<array-key, string>
+                         * @psalm-suppress UnresolvableInclude
+                         */
+                        function castToArray(string $file): array {
+                            $cfg = [];
+                            include $file;
+                            $cfg = (array) $cfg;
+                            return array_map(fn($r) => trim((string) $r), (array) ($cfg["requires"] ?? []));
+                        }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php',
+                ],
+            ],
             'emptyArrayAfterAnIncludeOfAMissingFileMayBeFilled' => [
                 'files' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php

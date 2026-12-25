@@ -268,10 +268,16 @@ final class CastAnalyzer
                 $statements_analyzer,
                 $stmt,
                 $stmt_expr_type,
-                $stmt_expr_type !== null && $stmt_expr_type->isArray(),
+                $stmt_expr_type !== null
+                    && $stmt_expr_type->isArray()
+                    && !$stmt_expr_type->possibly_filled_by_include,
             );
 
             $type = self::getArrayCastType($statements_analyzer, $stmt_expr_type, $stmt);
+
+            if ($stmt_expr_type?->possibly_filled_by_include) {
+                $type = $type->setProperties(['possibly_filled_by_include' => true]);
+            }
 
             if (self::cantExist($stmt_expr_type)) {
                 $type = self::getNeverFrom($stmt_expr_type)->setParentNodes($type->parent_nodes);
