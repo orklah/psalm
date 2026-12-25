@@ -25,7 +25,7 @@ jobs:
     name: ${{ matrix.p.id }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -51,7 +51,7 @@ jobs:
           SHA: ${{ matrix.p.sha }}
           W4_OUT: ${{ github.workspace }}/out
           W4_DIR: ${{ github.workspace }}/w4
-          W4_ORDER: "base secret bodies bodies secret base"
+          W4_ORDER: "base secret bodies report report2 report2 report bodies secret base"
         run: bash run.sh "$REPO" "$SHA"
       - if: always()
         uses: actions/upload-artifact@v4

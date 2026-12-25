@@ -37,7 +37,7 @@ fi
 # Known crashes of Psalm that no option avoids: what triggers them is changed first.
 pre=$(cd .. && o pre); [ -z "$pre" ] || bash -c "$pre"
 php ../config.php "$PWD" $ignore; [ -z "$(cd .. && o once)" ] || sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml; cp psalm-l6.xml ../out/
-start=$SECONDS; rc=0; limit=5400; extra=()
+start=$SECONDS; rc=0; limit=8000; extra=()
 threads=$(cd .. && o threads); if [ -n "$threads" ]; then extra=(--threads="$threads"); sudo fallocate -l 12G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 && sudo swapon /mnt/swap2; free -g; fi
 # Which file never ends: one process, names printed.
 if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
@@ -46,7 +46,7 @@ run() { rc=0; rm -f ../report.json; (echo 1000 > /proc/self/oom_score_adj; expor
   "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null) || rc=$?; { echo "run$retry exit $rc"; grep -aE 'files|graph|took|thread results' ../psalm.stderr; grep -E 'Maximum resident|Elapsed' ../psalm.time; } >> ../out/phases.txt; }
 # The memory over time, in the log of the job: it stays there when the runner is lost.
 (while sleep 30; do echo "$(date +%T) free $(awk "/MemAvailable|SwapFree/{printf \"%d \", \$2/1024}" /proc/meminfo)MB, $(ps -C php -o rss= | sort -rn | head -5 | awk "{printf \"%d \", \$1/1024}"), $(grep -aoE "^(Scanning|Analyzing|Merging|Resolving)[a-z ]*|[0-9]+ / [0-9]+" ../psalm.stderr | tail -n 1)"; done) & mon=$!
-retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=5400
+retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=8000
 run
 # Known problems of Psalm that would hide the whole project: class-alias-string-property-read, then include-once-cycles-exponential.
 if ! [ -s ../report.json ] && grep -q 'Could not get class storage' ../psalm.stderr ../psalm.log; then cp ../psalm.stderr ../out/stderr-1.txt; php ../alias.patch.php ../psalm && retry=alias && run; fi
