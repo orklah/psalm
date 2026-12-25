@@ -552,7 +552,9 @@ final class TypeChecker extends TypeVisitor
         $purity_template_count = count($expected_type_params) - $type_template_count;
 
         // trailing templates with a default need not be given
-        if ($class_storage->getRequiredTemplateParamCount() > $template_param_count) {
+        if ($class_storage->getRequiredTemplateParamCount() > $template_param_count
+            || TemplateDefaults::hasLeftOutKey($atomic)
+        ) {
             IssueBuffer::maybeAdd(
                 new MissingTemplateParam(
                     $atomic->value . ' has missing template params, expecting '
@@ -580,6 +582,11 @@ final class TypeChecker extends TypeVisitor
         }
 
         $template_names = PurityArguments::getTemplateNames($atomic->type_params, $class_storage);
+
+        if (TemplateDefaults::leavesOutKey($atomic->type_params, $class_storage)) {
+            $template_names[0] = array_keys($expected_type_params)[1];
+        }
+
         $template_offsets = array_flip(array_keys($expected_type_params));
         $template_result = new TemplateResult($expected_type_params, []);
 
