@@ -44,6 +44,8 @@ use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TemplateStandinTypeReplacer;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\TypeVisitor\LiteralValueGeneralizer;
+use Psalm\Internal\TypeVisitor\WrittenShapePropertyWidener;
 use Psalm\Issue\DynamicPropertyAssignment;
 use Psalm\Issue\ImpurePropertyAssignment;
 use Psalm\Issue\InaccessibleProperty;
@@ -145,6 +147,17 @@ final class InstancePropertyAssignmentAnalyzer
         $assigned_var_id = $stmt->getAttribute(self::CLONE_WITH) === true
             ? null
             : ExpressionIdentifier::getExtendedVarId($stmt, $context->self, $statements_analyzer);
+
+        if ($stmt->getAttribute(self::CLONE_WITH) !== true) {
+            self::addAssignedTypeToShapesOfTheObject(
+                $statements_analyzer,
+                $context,
+                $stmt,
+                $prop_name,
+                $assigned_var_id,
+                $assignment_value_type,
+            );
+        }
 
         if ($assigned_var_id !== null) {
             $context->forgetNarrowedShapeProperty($assigned_var_id);
@@ -779,6 +792,65 @@ final class InstancePropertyAssignmentAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * An object `(object) [...]` gave is known by the types its properties had: the other variables, arrays and objects
+     * that may hold it have the assigned type for the property too
+     */
+    private static function addAssignedTypeToShapesOfTheObject(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        PropertyFetch $stmt,
+        string $prop_name,
+        ?string $assigned_var_id,
+        Union $assigned_type,
+    ): void {
+        $codebase = $statements_analyzer->codebase;
+        $object_type = $statements_analyzer->node_data->getType($stmt->var);
+        $written_shape = $object_type === null
+            ? null
+            : WrittenShapePropertyWidener::getCreationShape($codebase, $object_type, $prop_name);
+
+        if ($written_shape === null) {
+            return;
+        }
+
+        $object_id = ExpressionIdentifier::getExtendedVarId($stmt->var, $context->self, $statements_analyzer);
+
+        if (isset($context->vars_in_scope[$assigned_var_id ?? ''])) {
+            $context->vars_in_scope[$assigned_var_id] = $assigned_type;
+        }
+
+        if (isset($context->vars_in_scope[$object_id ?? ''])) {
+            $context->vars_in_scope[$object_id] = CallAnalyzer::replacePropertyInCreationShape(
+                $codebase,
+                $context->vars_in_scope[$object_id],
+                $prop_name,
+                $assigned_type,
+            );
+        }
+
+        // the next iterations may assign other values
+        if ($context->inside_loop) {
+            (new LiteralValueGeneralizer($codebase))->traverse($assigned_type);
+        }
+
+        $widener = new WrittenShapePropertyWidener($codebase, $written_shape, $prop_name, $assigned_type);
+
+        foreach ($context->vars_in_scope as $var_id => $type) {
+            if ($var_id === $object_id) {
+                continue;
+            }
+
+            $widened_type = $type;
+            $widener->traverse($widened_type);
+
+            if ($widened_type !== $type) {
+                $context->vars_in_scope[$var_id] = $widened_type;
+                $context->possibly_assigned_var_ids[$var_id] = true;
+            }
+        }
     }
 
     /**
