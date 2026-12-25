@@ -2941,6 +2941,27 @@ final class TryCatchTest extends TestCase
                         throw $e;
                     }',
             ],
+            'exceptionWithAMissingParentIsThrownAndCaught' => [
+                'code' => '<?php
+                    class EngineException extends Vendor\BuildException {}
+                    final class ParserException extends EngineException {}
+
+                    function f(bool $b): void {
+                        try {
+                            if ($b) {
+                                throw new ParserException();
+                            }
+
+                            throw new EngineException();
+                        } catch (ParserException $e) {
+                            throw $e;
+                        } catch (EngineException) {
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass', 'MissingDependency'],
+                'php_version' => '8.0',
+            ],
             'tryCatchVar' => [
                 'code' => '<?php
                     try {
