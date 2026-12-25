@@ -3258,6 +3258,78 @@ final class ReturnTypeTest extends TestCase
                     }
                 ',
             ],
+            'valueOfAMissingClassReturnedForAnInterface' => [
+                'code' => '<?php
+                    interface Dir {}
+                    final class Local implements Dir {}
+
+                    final class A {
+                        /** @var MissingDir|Local */
+                        private $dir;
+
+                        public function __construct() {
+                            $this->dir = new Local();
+                        }
+
+                        public function getDir(): Dir {
+                            return $this->dir;
+                        }
+
+                        /** @return list<Dir> */
+                        public function getDirs(): array {
+                            return [$this->dir];
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedDocblockClass'],
+            ],
+            'valueReturnedForAMissingClass' => [
+                'code' => '<?php
+                    final class Local {}
+
+                    final class A {
+                        /** @return MissingDir */
+                        public function getDir() {
+                            return new Local();
+                        }
+
+                        /** @return integer_ */
+                        public function getSize() {
+                            return 5;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedDocblockClass'],
+            ],
+            'valueOfAMissingClassPassedAndAssigned' => [
+                'code' => '<?php
+                    interface Dir {}
+
+                    final class A {
+                        public ?Dir $dir = null;
+
+                        /** @var MissingDir|null */
+                        public $missing_dir = null;
+                    }
+
+                    function takesDir(Dir $dir): void {}
+
+                    /** @param Dir&MissingDir $dir */
+                    function takesMissingDir($dir): void {}
+
+                    function f(Dir $dir): void {
+                        $missing = MissingDir::open();
+                        if ($missing instanceof MissingDir) {
+                            $a = new A();
+                            $a->dir = $missing;
+                            $a->missing_dir = $dir;
+                            takesDir($missing);
+                        }
+                        takesMissingDir($dir);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedDocblockClass', 'UndefinedClass', 'MixedAssignment'],
+            ],
             'docblockNeverReturn' => [
                 'code' => '<?php
                     /** @return never */
