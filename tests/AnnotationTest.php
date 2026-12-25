@@ -1095,6 +1095,45 @@ final class AnnotationTest extends TestCase
                         return $a;
                     }',
             ],
+            'thisWrittenBeforeItsClassDoesNotTypeTheNextAssignment' => [
+                'code' => '<?php
+                    /** @return list<string> */
+                    function names(): array {
+                        return [];
+                    }
+
+                    /** @var $this View */
+                    $a = names();
+
+                    /** @var $this \yii\web\View */
+                    $b = names();
+
+                    echo count($a) + count($b);',
+                'assertions' => [
+                    '$a===' => 'list<string>',
+                    '$b===' => 'list<string>',
+                ],
+                'ignored_issues' => ['MissingDocblockType'],
+            ],
+            'thisWithADescriptionTypesTheNextAssignment' => [
+                'code' => '<?php
+                    final class C {
+                        public function me(): mixed {
+                            return $this;
+                        }
+
+                        public function f(): self {
+                            /** @var $this fluent */
+                            $a = $this->me();
+                            /** @var $this The same object */
+                            $b = $this->me();
+                            return rand(0, 1) ? $a : $b;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'callableParamsWithTheSameInnerParameterNameAreNotDuplicated' => [
                 'code' => '<?php
                     /**
@@ -5285,6 +5324,13 @@ final class AnnotationTest extends TestCase
                         }
                     }',
                 'error_message' => 'MissingDocblockType',
+            ],
+            'thisWrittenBeforeItsClassIsAMisplacedVariable' => [
+                'code' => '<?php
+                    /** @var $this View */
+                    $a = 1;
+                    echo $a;',
+                'error_message' => 'MissingDocblockType - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:21 - Misplaced variable',
             ],
             'variableArrayReturnIsAMisplacedVariable' => [
                 'code' => '<?php
