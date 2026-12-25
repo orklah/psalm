@@ -2040,8 +2040,8 @@ final class ArgumentAnalyzer
         ?MethodIdentifier $method_id,
     ): bool {
         if ($method_id) {
-            return InternalCallMapHandler::inCallMap(
-                (string) ($codebase->methods->getDeclaringMethodId($method_id) ?? $method_id),
+            return $codebase->methods->isInCallMap(
+                $codebase->methods->getDeclaringMethodId($method_id) ?? $method_id,
             );
         }
 
