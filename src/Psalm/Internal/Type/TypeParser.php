@@ -1209,8 +1209,11 @@ final class TypeParser
                     continue;
                 }
 
-                // PHP casts a decimal int string key to an int
-                if ($atomic_type instanceof TDecimalIntString) {
+                // PHP casts a decimal int string key to an int, and a class can't be a key: `Integer` is an int
+                if ($atomic_type instanceof TDecimalIntString
+                    || ($atomic_type instanceof TNamedObject
+                        && strtolower($atomic_type->text ?? $atomic_type->value) === 'integer')
+                ) {
                     $builder = $generic_params[0]->getBuilder();
                     $builder->removeType($key);
                     $generic_params[0] = $builder->addType(new TInt($from_docblock))->freeze();
