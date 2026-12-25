@@ -460,9 +460,17 @@ final class InstancePropertyAssignmentAnalyzer
     public static function checkAssignmentUnderUnknownName(
         StatementsAnalyzer $statements_analyzer,
         PropertyFetch $stmt,
+        Context $context,
     ): void {
         if ($stmt->name instanceof PhpParser\Node\Identifier) {
             return;
+        }
+
+        if ($context->constructor_exits !== null
+            && $stmt->var instanceof PhpParser\Node\Expr\Variable
+            && $stmt->var->name === 'this'
+        ) {
+            $context->constructor_exits->assigned_unknown_property = true;
         }
 
         $object_type = $statements_analyzer->node_data->getType($stmt->var);

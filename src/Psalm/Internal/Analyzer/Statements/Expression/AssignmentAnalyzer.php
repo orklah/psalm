@@ -4365,6 +4365,7 @@ final class AssignmentAnalyzer
                 InstancePropertyAssignmentAnalyzer::checkAssignmentUnderUnknownName(
                     $statements_analyzer,
                     $assign_var,
+                    $context,
                 );
             }
 
