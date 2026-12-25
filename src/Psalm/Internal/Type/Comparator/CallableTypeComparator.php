@@ -1368,7 +1368,7 @@ final class CallableTypeComparator
                 }
             } elseif ($lhs_atomic_type instanceof TTemplateParamClass) {
                 $class_name = self::getSingleTemplateParamClassName($lhs_atomic_type);
-            } elseif ($lhs_atomic_type instanceof TClassString) {
+            } elseif ($lhs_atomic_type instanceof TClassString && $lhs_atomic_type->as !== 'object') {
                 $class_name = $lhs_atomic_type->as;
             }
         }
