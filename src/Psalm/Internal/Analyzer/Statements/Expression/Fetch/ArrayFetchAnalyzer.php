@@ -1453,6 +1453,13 @@ final class ArrayFetchAnalyzer
                 }
 
                 $has_array_access = true;
+
+                // the object checks the offsets it takes by itself, and gives the value an array without the key lacks
+                if ($expected_offset_types !== [] && $array_access_type?->isMixed()) {
+                    $array_access_type = null;
+                }
+
+                $has_valid_expected_offset = true;
                 $array_access_type = self::handleArrayAccessOnNamedObject(
                     $statements_analyzer,
                     $stmt,
