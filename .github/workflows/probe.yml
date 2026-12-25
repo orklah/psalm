@@ -1,0 +1,34 @@
+name: Perf probe
+on:
+  push:
+    branches: ["perf-probe/w5-*"]
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {matrix: "${{ steps.p.outputs.matrix }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: p
+        run: echo "matrix=$(jq -c --slurpfile o only.json '[.[] | select($o[0][.id[0:3]]) | {id, repo, sha, modes:$o[0][.id[0:3]]}]' projects.json)" >> "$GITHUB_OUTPUT"
+  probe:
+    name: ${{ matrix.p.id }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, max-parallel: 8, matrix: {p: "${{ fromJSON(needs.plan.outputs.matrix) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: 552d23eac41becaacb1a5c5dae0e819f7c793346, path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache, igbinary"}
+      - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+      - env: {ID: "${{ matrix.p.id }}", MODES: "${{ matrix.p.modes }}"}
+        run: bash run2.sh "${{ matrix.p.repo }}" "${{ matrix.p.sha }}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "probe-${{ matrix.p.id }}", path: out, retention-days: 14}
