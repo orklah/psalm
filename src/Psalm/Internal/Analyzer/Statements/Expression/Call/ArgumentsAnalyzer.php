@@ -509,7 +509,7 @@ final class ArgumentsAnalyzer
         }
 
         if ($method_id === 'array_map') {
-            $args = array_reverse($args, true);
+            $args = self::withArrayMapCallbackLast($args);
         } elseif ($function_params !== null
             && $template_result !== null
             && ($template_result->template_types !== [] || $template_result->constructed_class !== null)
@@ -1180,6 +1180,26 @@ final class ArgumentsAnalyzer
         }
 
         return $final_bounds;
+    }
+
+    /**
+     * The elements of the arrays given to array_map() type the parameters of its callback
+     *
+     * @param list<PhpParser\Node\Arg> $args
+     * @return array<int, PhpParser\Node\Arg>
+     * @psalm-mutation-free
+     */
+    private static function withArrayMapCallbackLast(array $args): array
+    {
+        $callback_offset = array_search(self::getArgByPositionOrName($args, 0, 'callback'), $args, true);
+
+        if ($callback_offset !== false) {
+            $callback_arg = $args[$callback_offset];
+            unset($args[$callback_offset]);
+            $args[$callback_offset] = $callback_arg;
+        }
+
+        return $args;
     }
 
     /**
@@ -2107,8 +2127,6 @@ final class ArgumentsAnalyzer
                 foreach ($template_result->lower_bounds as $template_name => $_) {
                     $function_like_params[] = self::getTemplatedCallableParam($template_name, $method_id);
                 }
-
-                $function_like_params = array_reverse($function_like_params);
             } else {
                 // the callback receives the value, then the key (except for array_filter without a mode)
                 foreach (['ArrayValue0', 'ArrayKey0'] as $template_name) {
