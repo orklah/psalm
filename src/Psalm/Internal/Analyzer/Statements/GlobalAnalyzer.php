@@ -10,6 +10,7 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
@@ -144,6 +145,8 @@ final class GlobalAnalyzer
 
             $declared_type = $comment_type
                 ?? self::getDeclaredType($statements_analyzer, $context, $function_storage, $var_id);
+
+            IncludedBodies::ask('g', $var_id);
 
             // at file scope, the variable already is the global
             $scope_context = $context->is_global ? $context : $global_context;

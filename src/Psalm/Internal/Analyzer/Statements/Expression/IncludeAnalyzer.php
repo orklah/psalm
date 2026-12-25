@@ -12,6 +12,7 @@ use Psalm\Context;
 use Psalm\Exception\FileIncludeException;
 use Psalm\Exception\UnpreparedAnalysisException;
 use Psalm\Internal\Analyzer\FileAnalyzer;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
@@ -152,6 +153,10 @@ final class IncludeAnalyzer
         $is_include_once = $stmt->type === PhpParser\Node\Expr\Include_::TYPE_INCLUDE_ONCE
             || $stmt->type === PhpParser\Node\Expr\Include_::TYPE_REQUIRE_ONCE;
 
+        // the included code runs in the process of the code including it
+        $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
+        IncludedBodies::ask('i', (int) $is_include_once . (int) $cli_only . $path_to_file);
+
         if ($statements_analyzer->hasParentFilePath($path_to_file)) {
             // a file including itself, as a recursive template does, runs again with the variables it has here
             if (!$is_include_once) {
@@ -162,9 +167,6 @@ final class IncludeAnalyzer
         }
 
         $file_analyzer = $statements_analyzer->getFileAnalyzer();
-
-        // the included code runs in the process of the code including it
-        $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
 
         if ($statements_analyzer->hasAlreadyRequiredFilePath($path_to_file)
             && (!$codebase->file_storage_provider->get($path_to_file)->has_extra_statements
@@ -210,7 +212,13 @@ final class IncludeAnalyzer
         $context->strict_types = false;
 
         try {
-            $include_file_analyzer->analyze($context, $statements_analyzer->global_context);
+            $recorded_body = IncludedBodies::suspend();
+
+            try {
+                $include_file_analyzer->analyze($context, $statements_analyzer->global_context);
+            } finally {
+                IncludedBodies::resume($recorded_body);
+            }
 
             if ($include_file_analyzer->analysis_stopped) {
                 // the code that isn't analysed may define any variable

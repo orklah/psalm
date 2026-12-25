@@ -117,6 +117,13 @@ final class FunctionAnalyzer extends FunctionLikeAnalyzer
             $function_analyzer = $statements_analyzer->getFunctionAnalyzer($fq_function_name);
 
             if ($function_analyzer && $function_analyzer->getFunctionLikeNode() === $stmt) {
+                $body_id = $statements_analyzer->getFilePath() . "\0" . $fq_function_name . "\0" . $stmt->getStartFilePos();
+                $is_in_recorded_body = IncludedBodies::isRecording();
+
+                if (!IncludedBodies::start($body_id, $function_analyzer, $function_context, $context)) {
+                    return;
+                }
+
                 $function_analyzer->analyze(
                     $function_context,
                     $statements_analyzer->node_data,
@@ -141,6 +148,8 @@ final class FunctionAnalyzer extends FunctionLikeAnalyzer
                     $return_type_location,
                     $function_context->has_returned,
                 );
+
+                IncludedBodies::end($body_id, !$is_in_recorded_body);
             }
         }
     }
