@@ -1819,6 +1819,13 @@ final class InstancePropertyAssignmentAnalyzer
                 $statements_analyzer->getSuppressedIssues(),
             );
 
+            // the value replaces what a condition said of the property, but the calls that may change it are unknown
+            if ($var_id !== null && isset($context->vars_in_scope[$var_id])) {
+                $context->remove($var_id);
+                $context->vars_in_scope[$var_id] = Type::getMixed()
+                    ->setParentNodes($assignment_value_type->parent_nodes);
+            }
+
             return [];
         }
 
