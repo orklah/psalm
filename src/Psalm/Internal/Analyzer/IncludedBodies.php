@@ -46,6 +46,8 @@ final class IncludedBodies
     private static bool $is_reusable = true;
 
     private static string $scope = '';
+    public static string $why = '';
+    public static function log(string $id, string $why): void { file_put_contents(getenv("W5_WHY") . "." . getmypid(), str_replace("\0", "|", $id) . "\t" . $why . "\n", FILE_APPEND); }
 
     private static string $root_file_path = '';
 
@@ -69,7 +71,9 @@ final class IncludedBodies
     {
         $codebase = $source->getCodebase();
 
-        if (self::$read !== null
+        if (self::$read !== null) { return true; }
+        if ($context->collect_initializations) { self::log($id, "initializations"); }
+        if (false
             || $codebase->alter_code
             || $codebase->store_node_types
             || $context->collect_initializations
@@ -88,7 +92,7 @@ final class IncludedBodies
             return false;
         }
 
-        // recorded issues may be discarded
+        if (self::$root_file_path !== $source->getFilePath()) { self::log($id, IssueBuffer::isRecording() ? "recording" : (self::$analyses[$id] ?? null ? (self::$why !== "" ? self::$why : "scope") : "no reusable analysis")); }
         if (IssueBuffer::isRecording()) {
             return true;
         }
@@ -113,6 +117,7 @@ final class IncludedBodies
             return;
         }
 
+        if (!self::$is_reusable) { self::log($id, "refused"); }
         if (self::$is_reusable) {
             $answers = [];
 
@@ -180,6 +185,7 @@ final class IncludedBodies
 
     private static function isAnswered(string $id): bool
     {
+        self::$why = "";
         foreach (self::$analyses[$id] ?? [] as [$scope, $answers]) {
             if ($scope !== self::$scope || !self::hasSameAnswers($answers)) {
                 continue;
@@ -212,6 +218,8 @@ final class IncludedBodies
                     ? !self::isSameType($answer, $new_answer, $kind !== self::GLOBAL)
                     : $answer !== $new_answer
                 ) {
+                    self::$why = $kind . " " . ($kind === self::GLOBAL ? $name . ($answer instanceof Union && $new_answer instanceof Union && $answer->getId() === $new_answer->getId() ? " same id" : " other type") : $name);
+
                     return false;
                 }
             }
