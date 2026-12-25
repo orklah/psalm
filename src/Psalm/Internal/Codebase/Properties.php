@@ -11,10 +11,13 @@ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\PropertyExistenceProvider;
 use Psalm\Internal\Provider\PropertyTypeProvider;
 use Psalm\Internal\Provider\PropertyVisibilityProvider;
+use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+use Psalm\Internal\Type\TypeExpander;
 use Psalm\StatementsSource;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\PropertyStorage;
@@ -279,7 +282,12 @@ final class Properties
         }
 
         if ($storage->type) {
-            $pseudo_property_type = $this->getPseudoTypeOfProperty($class_storage, $property_name, $property_set);
+            $pseudo_property_type = $this->getPseudoTypeOfProperty(
+                ProjectAnalyzer::getInstance()->getCodebase(),
+                $class_storage,
+                $property_name,
+                $property_set,
+            );
 
             if ($pseudo_property_type !== null) {
                 return $pseudo_property_type;
@@ -321,10 +329,9 @@ final class Properties
      * magic property that `__get()` or `__set()` serves where the property is inaccessible, or the magic property of
      * the ancestor or trait. It doesn't replace the type of the property where the property is accessible. A
      * `@property` of a subclass of that class narrows the type of the property.
-     *
-     * @psalm-capabilities read-props
      */
     public function getPseudoTypeOfProperty(
+        Codebase $codebase,
         ClassLikeStorage $class_storage,
         string $property_name,
         bool $property_set,
@@ -345,14 +352,36 @@ final class Properties
         [$appearing_class] = explode('::$', $appearing_property_id);
         $appearing_class_storage = $this->classlike_storage_provider->get($appearing_class);
 
-        if (!isset(self::getPseudoPropertyTypes($appearing_class_storage, $property_set)[$key])) {
-            return $pseudo_property_type;
-        }
-
         $declaring_class_storage = $this->classlike_storage_provider->get(
             $class_storage->declaring_property_ids[$property_name] ?? $appearing_class,
         );
         $property_storage = $declaring_class_storage->properties[$property_name] ?? null;
+
+        if (!isset(self::getPseudoPropertyTypes($appearing_class_storage, $property_set)[$key])) {
+            // one that shares no value with the type of an inaccessible property can only be the magic property
+            return $property_storage === null
+                || $property_storage->visibility === ClassLikeAnalyzer::VISIBILITY_PUBLIC
+                || $property_storage->type === null
+                || UnionTypeComparator::canExpressionTypesBeIdentical(
+                    $codebase,
+                    TypeExpander::expandUnion(
+                        $codebase,
+                        $pseudo_property_type,
+                        $class_storage->name,
+                        $class_storage->name,
+                        $class_storage->parent_class,
+                    ),
+                    TypeExpander::expandUnion(
+                        $codebase,
+                        $property_storage->type,
+                        $declaring_class_storage->name,
+                        $class_storage->name,
+                        $declaring_class_storage->parent_class,
+                    ),
+                )
+                    ? $pseudo_property_type
+                    : null;
+        }
 
         if ($property_storage === null || $property_storage->visibility !== ClassLikeAnalyzer::VISIBILITY_PUBLIC) {
             return null;
