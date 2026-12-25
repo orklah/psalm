@@ -1,0 +1,89 @@
+name: "W6 cleanings taint traces"
+
+on:
+  push:
+    branches: ['perf-probe/w6-types']
+
+permissions:
+  contents: read
+
+env:
+  BASE: 552d23eac41b
+  HEAD: 16cdd1e066e4e3f5519f5c508fd33c03f5d67ecf
+
+jobs:
+  trace:
+    name: Trace ${{ matrix.project }} ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [plain]
+        project: [laravel]
+    env:
+      COMPOSER_ROOT_VERSION: dev-master
+      VARIANT: ${{ matrix.variant }}
+      PROJECT: ${{ matrix.project }}
+    steps:
+      - name: Checkout Psalm
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/vimeo/psalm psalm-base
+          git -C psalm-base -c advice.detachedHead=false checkout -q "$BASE"
+          git clone -q --filter=blob:none --no-checkout https://github.com/vimeo/psalm psalm-head
+          git -C psalm-head fetch -q origin "$HEAD"; git -C psalm-head -c advice.detachedHead=false checkout -q "$HEAD"
+          R=src/Psalm/Internal/Codebase/TaintFlowResolution.php
+          limits() { sed -i -E "s/(const MAX_FILTERS = )[0-9]+/\1$2/; s/(const MAX_CONVERGENCE_KEYS = )[0-9]+/\1$3/; s/(const MAX_TRACKING_FILTER_FACTS = )[0-9]+/\1$4/" "psalm-$1/$R"; }
+          # the same graph on both sides, walked in another order on the head side: the order of the edges and call
+          # sites is the one of a hash of their ids instead of the ids
+          case "$VARIANT" in
+            *-shuffled-*)
+              ref=${VARIANT%%-*}; seed=${VARIANT##*-}
+              [ "$ref" = head ] && { rm -rf psalm-base; cp -R psalm-head psalm-base; } || { rm -rf psalm-head; cp -R psalm-base psalm-head; }
+              sed -i -E "s/ksort\((\\\$destinations|\\\$specializations), SORT_STRING\)/uksort(\1, static fn(string \$a, string \$b): int => strcmp(\\\\md5('$seed' . \$a), \\\\md5('$seed' . \$b)))/" "psalm-head/$R"
+              grep -c "md5('$seed'" "psalm-head/$R" ;;
+            raised) limits base 1024 32 1; limits head 1024 32 1 ;;
+            raised-more) limits base 4096 64 2; limits head 4096 64 2 ;;
+            control) rm -rf psalm-head; cp -R psalm-base psalm-head; limits head 60 8 1 ;;
+          esac
+          git -C psalm-base diff | cat; git -C psalm-head diff | cat
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install Psalm
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          cp psalm-base/composer.lock psalm-head/composer.lock
+          composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+      - name: Run
+        run: |
+          psalm-base/bin/perf/run-shard.sh --job "$PROJECT" --base "$PWD/psalm-base" --head "$PWD/psalm-head" \
+            --base-sha "$BASE" --head-sha "$HEAD" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" || true
+          cat "$RUNNER_TEMP"/out/*/*.json | grep -aE '"(project|rev|status|reason|psalm_mb|issue_count)"' | head -60
+          jq -c '.caps' "$RUNNER_TEMP"/out/*/"$PROJECT".profile.json || true
+      - name: Differences of types
+        run: |
+          cat > types.php <<'PHP'
+          <?php
+          ini_set('memory_limit', '-1');
+          $l = [];
+          foreach (['base', 'head'] as $side) {
+              foreach (json_decode(file_get_contents("$argv[1]/runs/$argv[2]/$side-1.report.json"), true) as $i) {
+                  if (!str_starts_with($i['type'], 'Tainted')) {
+                      $k = preg_replace('~^.*?(?=src/)~', '', $i['file_path']) . ':' . $i['line_from'] . ':' . $i['column_from'] . ' ' . $i['type'] . ': ' . $i['message'];
+                      $l[$side][$k] = ($l[$side][$k] ?? 0) + 1;
+                  }
+              }
+          }
+          foreach (['removed' => ['base', 'head'], 'added' => ['head', 'base']] as $what => [$a, $b]) {
+              foreach ($l[$a] as $k => $n) {
+                  if ($n > ($l[$b][$k] ?? 0)) { echo "@@ $what ", $n - ($l[$b][$k] ?? 0), " $k\n"; }
+              }
+          }
+          PHP
+          php types.php "$RUNNER_TEMP/work" "$PROJECT"
+          grep -rahoE "infer types for [0-9.]+% of the codebase" "$RUNNER_TEMP/work/runs/$PROJECT" | sed 's/^/@@ /' || true
