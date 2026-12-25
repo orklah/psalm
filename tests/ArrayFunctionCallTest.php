@@ -2535,6 +2535,42 @@ final class ArrayFunctionCallTest extends TestCase
                     '$filtered===' => 'array<never, never>',
                 ],
             ],
+            'arrayMapAndFilterOfAnArrayStillEmptyInALoop' => [
+                'code' => '<?php
+                    /**
+                     * @param list<string> $names
+                     * @param list<int> $ids
+                     */
+                    function f(array $names, array $ids): void {
+                        $seen_names = [];
+                        foreach ($names as $name) {
+                            if (in_array((int) $name, array_map("intval", $seen_names), true)) {
+                                continue;
+                            }
+                            $seen_names[] = $name;
+                        }
+
+                        $seen_ids = [];
+                        foreach ($ids as $id) {
+                            if (in_array($id, array_filter($seen_ids, "intval"), true)) {
+                                continue;
+                            }
+                            $seen_ids[] = $id;
+                        }
+                    }',
+            ],
+            'arrayMapAndFilterOfEmptyArraysAreEmpty' => [
+                'code' => '<?php
+                    $empty = [];
+                    $a = array_map("strlen", $empty);
+                    $b = array_map("max", $empty, []);
+                    $c = array_filter($empty, "is_string");',
+                'assertions' => [
+                    '$a===' => 'array<never, never>',
+                    '$b===' => 'array<never, never>',
+                    '$c===' => 'array<never, never>',
+                ],
+            ],
             'arrayFilterOfATemplateKeepsWhatItsBoundHolds' => [
                 'code' => '<?php
                     /**
