@@ -1593,7 +1593,7 @@ final class ArrayAssignmentTest extends TestCase
                         return count($a);
                     }',
                 'assertions' => [],
-                'ignored_issues' => ['InvalidArrayOffset'],
+                'ignored_issues' => ['PossiblyInvalidArrayOffset'],
                 'php_version' => '8.0',
             ],
             'assignWithACallableOrStringOffsetToAPropertyOfAnArrayType' => [
@@ -10644,6 +10644,40 @@ final class ArrayAssignmentTest extends TestCase
                 'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:32',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'scalarKeyOfAnArrayLiteralIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param scalar $key */
+                    function f($key): array {
+                        return [$key => 1];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:32',
+            ],
+            'writeWithAScalarOffsetIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /**
+                     * @param scalar $key
+                     * @param array<int> $items
+                     */
+                    function f($key, array $items): array {
+                        $items[$key] = 1;
+
+                        return $items;
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
+            ],
+            'writeWithANumericOffsetIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /**
+                     * @param numeric $key
+                     * @param array<int> $items
+                     */
+                    function f($key, array $items): array {
+                        $items[$key] = 1;
+
+                        return $items;
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
             ],
             'numericKeyOfAnArrayLiteralIsPossiblyInvalid' => [
                 'code' => '<?php
