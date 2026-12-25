@@ -38,6 +38,7 @@ use Psalm\Type\Atomic\TArrayKey;
 use Psalm\Type\Atomic\TCallableString;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TDecimalIntString;
+use Psalm\Type\Atomic\TFalse;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
 use Psalm\Type\Atomic\TKeyedArray;
@@ -887,7 +888,7 @@ final class ArrayAnalyzer
             $context->inside_general_use = $was_inside_general_use;
 
             if ($item_key_type = $statements_analyzer->node_data->getType($item->key)) {
-                $key_type = $item_key_type;
+                $key_type = self::withoutIgnoredTypes($item_key_type);
 
                 if ($item_key_type->isFromTypeVariable()) {
                     $array_creation_info->has_key_from_type_variable = true;
@@ -925,6 +926,31 @@ final class ArrayAnalyzer
         }
 
         return [$item_key_type, $key_type, $item_key_value, $key_is_class_string];
+    }
+
+    /**
+     * The type of a key without the `false` or `null` whose issues are ignored, as for the result of
+     * file_get_contents(), unless it has nothing else
+     *
+     * @psalm-pure
+     */
+    private static function withoutIgnoredTypes(Union $key_type): Union
+    {
+        if (!$key_type->ignore_falsable_issues && !$key_type->ignore_nullable_issues) {
+            return $key_type;
+        }
+
+        $atomic_types = [];
+
+        foreach ($key_type->getAtomicTypes() as $key => $atomic_type) {
+            if (!($atomic_type instanceof TFalse && $key_type->ignore_falsable_issues)
+                && !($atomic_type instanceof TNull && $key_type->ignore_nullable_issues)
+            ) {
+                $atomic_types[$key] = $atomic_type;
+            }
+        }
+
+        return $atomic_types === [] ? $key_type : $key_type->setTypes($atomic_types);
     }
 
     /**
