@@ -2283,6 +2283,38 @@ final class ClassLikeStringTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['UndefinedClass', 'UndefinedDocblockClass'],
             ],
+            'isAOfAClassNameInAVariable' => [
+                'code' => '<?php
+                    final class A {
+                        const INTERVAL = DateInterval::class;
+
+                        /**
+                         * @param class-string<Countable|DateInterval> $class
+                         * @return class-string<DateInterval>
+                         */
+                        public function getClass(string $class): string {
+                            $interval = DateInterval::class;
+
+                            if (is_a($class, $interval, true) || is_subclass_of($class, $interval)) {
+                                return $class;
+                            }
+
+                            return $interval;
+                        }
+
+                        /** @param DateInterval|DateTime $date */
+                        public function getDate($date): DateTime {
+                            return is_a($date, self::INTERVAL) ? new DateTime() : $date;
+                        }
+
+                        /** @param DateInterval::class|DateTime::class $class */
+                        public function isOneOfTwo(object $date, string $class): void {
+                            if (is_a($date, $class)) {
+                                /** @psalm-check-type-exact $date = object */;
+                            }
+                        }
+                    }',
+            ],
             'isANarrowsEachGenericClassStringOfAUnion' => [
                 'code' => '<?php
                     /** @template T */
