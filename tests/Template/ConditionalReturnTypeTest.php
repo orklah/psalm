@@ -1327,6 +1327,47 @@ final class ConditionalReturnTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'templateOnlyTheConditionNamesIsBoundWhereItHolds' => [
+                'code' => '<?php
+                    class A {}
+                    class B {}
+
+                    interface Container {
+                        /**
+                         * @template T
+                         * @param string $id
+                         * @return ($id is class-string<T> ? T : mixed)
+                         */
+                        public function get($id);
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param string $id
+                     * @return ($id is class-string<T> ? list<T> : false)
+                     */
+                    function all(string $id) {
+                        return false;
+                    }
+
+                    function f(Container $container, string $name): void {
+                        $a = $container->get(A::class);
+                        /** @psalm-check-type-exact $a = A */
+                        $other = $container->get("other id");
+                        /** @psalm-check-type-exact $other = mixed */
+                        $list = all(A::class);
+                        /** @psalm-check-type-exact $list = list<A> */
+                        $either = all(rand(0, 1) ? A::class : B::class);
+                        /** @psalm-check-type-exact $either = list<A|B> */
+                        $part = all(rand(0, 1) ? A::class : "other id");
+                        /** @psalm-check-type-exact $part = list<A>|false */
+                        $any = all($name);
+                        /** @psalm-check-type-exact $any = list<object>|false */
+                        echo gettype([$a, $other, $list, $either, $part, $any]);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment'],
+            ],
             'returnOfAConditionalWhoseConditionNamesATemplateInsideAnotherTypeIsNotDecided' => [
                 'code' => '<?php
                     final class Headers {}
