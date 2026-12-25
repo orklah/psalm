@@ -59,6 +59,7 @@ use Psalm\Type\Atomic\TLiteralClassString;
 use Psalm\Type\Atomic\TLiteralFloat;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
+use Psalm\Type\Atomic\TMixed;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNever;
 use Psalm\Type\Atomic\TNonEmptyArray;
@@ -745,6 +746,10 @@ final class ArrayFunctionArgumentsAnalyzer
             );
         } else {
             $by_ref_type = new Union([$array_type]);
+        }
+
+        if ($array_arg_type->hasMixed()) {
+            $by_ref_type = $by_ref_type->setTypes([...array_values($by_ref_type->getAtomicTypes()), new TMixed()]);
         }
 
         // the array now holds the values added to it too
