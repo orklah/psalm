@@ -10358,6 +10358,23 @@ final class ArrayFunctionCallTest extends TestCase
                         /** @psalm-check-type-exact $list = list{mixed, mixed} */
                     }',
             ],
+            'valuesAddedToAnArrayOrMixedKeepTheMixedPart' => [
+                'code' => '<?php
+                    /** @param list<int> $more */
+                    function f(array $data, int $value, array $more): void {
+                        $unshifted = isset($data["x"]) ? $data["x"] : [];
+                        array_unshift($unshifted, $value);
+                        /** @psalm-check-type-exact $unshifted = list{int}|mixed */
+                        echo $unshifted[20] ?? "";
+
+                        $unpacked = isset($data["x"]) ? $data["x"] : [];
+                        array_push($unpacked, ...$more);
+                        /** @psalm-check-type-exact $unpacked = list<int>|mixed */
+                        echo $unpacked[20] ?? "";
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment', 'MixedArgument', 'MixedArrayAccess', 'MixedArrayAssignment'],
+            ],
             'arrayUnshiftOfSeveralValuesKeepsArgumentOrder' => [
                 'code' => '<?php
                     $list = [1, 2];
