@@ -11,6 +11,7 @@ use Psalm\Exception\ComplicatedExpressionException;
 use Psalm\Internal\Algebra;
 use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
+use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Type\AssertionReconciler;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
@@ -18,6 +19,7 @@ use Psalm\Issue\ParadoxicalCondition;
 use Psalm\Issue\RedundantCondition;
 use Psalm\IssueBuffer;
 use Psalm\Storage\Assertion;
+use Psalm\Storage\Assertion\Any;
 use Psalm\Storage\Assertion\Falsy;
 use Psalm\Storage\Assertion\InArray;
 use Psalm\Storage\Assertion\IsIsset;
@@ -247,17 +249,19 @@ final class AlgebraAnalyzer
     }
 
     /**
-     * These assertions don't say which pattern or array they were made from: two equal ones are not the same condition
+     * These assertions don't say which pattern or array they were made from: two equal ones are not the same condition.
+     * The one of `defined('X')` says nothing of the constant, and the files that include each other all start with it
      *
      * @psalm-pure
      */
     private static function hasUnidentifiedPossibility(Clause $clause): bool
     {
-        foreach ($clause->possibilities as $keyed_possibilities) {
+        foreach ($clause->possibilities as $key => $keyed_possibilities) {
             foreach ($keyed_possibilities as $possibility) {
                 if ($possibility instanceof InArray
                     || $possibility instanceof NotInArray
                     || $possibility instanceof MatchesPattern
+                    || ($possibility instanceof Any && ConstFetchAnalyzer::isConstVarId($key))
                 ) {
                     return true;
                 }
