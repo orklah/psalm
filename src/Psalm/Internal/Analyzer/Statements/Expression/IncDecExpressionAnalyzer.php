@@ -103,7 +103,19 @@ final class IncDecExpressionAnalyzer
         $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
 
         if ($stmt instanceof PostInc || $stmt instanceof PostDec) {
-            $statements_analyzer->node_data->setType($stmt, $stmt_var_type ?? Type::getMixed());
+            $value_type = $stmt_var_type ?? Type::getMixed();
+
+            // an item of an empty array has the type never, but reading it gives null and does not end the branch.
+            // An offset of such an item stays never: in the first pass of a loop, `isset($counts[$key])` can't be
+            // true yet for the branch that increments `$counts[$key]['n']`.
+            if ($value_type->isNever()
+                && $stmt->var instanceof ArrayDimFetch
+                && !$statements_analyzer->node_data->getType($stmt->var->var)?->isNever()
+            ) {
+                $value_type = Type::getNull()->setParentNodes($value_type->parent_nodes);
+            }
+
+            $statements_analyzer->node_data->setType($stmt, $value_type);
         }
 
         if (($stmt_var_type = $statements_analyzer->node_data->getType($stmt->var))
