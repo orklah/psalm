@@ -146,6 +146,8 @@ final class TypeChecker extends TypeVisitor
      *                                 assertion types
      * @param bool $from_overridden_method whether the type is one a method takes from the method it overrides,
      *                                     where its templates are checked
+     * @param bool $check_template_bounds false for a type whose template arguments are inferred from a call, which the
+     *                                    declaration of the type can't restrict to the bounds
      * @psalm-mutation-free
      */
     public function __construct(
@@ -159,6 +161,7 @@ final class TypeChecker extends TypeVisitor
         private readonly ?Context $context = null,
         private readonly bool $only_contravariant = false,
         private readonly bool $from_overridden_method = false,
+        private readonly bool $check_template_bounds = true,
     ) {
     }
 
@@ -712,7 +715,8 @@ final class TypeChecker extends TypeVisitor
             if ($expected_template_name !== null) {
                 foreach ($expected_type_params[$expected_template_name] as $defining_class => $expected_type_param) {
                     // a bare class name is filled in with the bounds, which may name each other
-                    if ($atomic->getProjection($i) === TypeArgumentProjection::Omitted
+                    if (!$this->check_template_bounds
+                        || $atomic->getProjection($i) === TypeArgumentProjection::Omitted
                         || TemplateDefaults::isLeftToBound($type_param, $expected_type_param)
                     ) {
                         continue;

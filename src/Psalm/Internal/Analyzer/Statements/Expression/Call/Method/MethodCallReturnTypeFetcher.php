@@ -36,6 +36,7 @@ use Psalm\Internal\Type\TypeExpander;
 use Psalm\Internal\Type\TypeVariableTracker;
 use Psalm\Internal\TypeVisitor\CallerStaticResolver;
 use Psalm\Internal\TypeVisitor\StaticConstantClassSetter;
+use Psalm\Internal\TypeVisitor\TypeChecker;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\Event\AddRemoveCallTaintsEvent;
 use Psalm\Storage\ClassLikeStorage;
@@ -1697,10 +1698,6 @@ final class MethodCallReturnTypeFetcher
         );
     }
 
-    /**
-     * Checks a return type declared outside the project dirs, which isn't checked where it's declared, reporting its
-     * issues at one call only
-     */
     public static function checkExternallyDefinedReturnType(
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr\MethodCall|PhpParser\Node\Expr\StaticCall $stmt,
@@ -1708,20 +1705,37 @@ final class MethodCallReturnTypeFetcher
         MethodIdentifier $method_id,
         Union $return_type,
     ): void {
-        $codebase = $statements_analyzer->codebase;
-
         $secondary_return_type_location = null;
 
-        $return_type_location = $codebase->methods->getMethodReturnTypeLocation(
+        $return_type_location = $statements_analyzer->codebase->methods->getMethodReturnTypeLocation(
             $method_id,
             $secondary_return_type_location,
         );
 
-        if ($secondary_return_type_location) {
-            $return_type_location = $secondary_return_type_location;
-        }
+        self::checkReturnTypeDeclaredAt(
+            $statements_analyzer,
+            $stmt,
+            $context,
+            $secondary_return_type_location ?? $return_type_location,
+            $return_type,
+        );
+    }
 
-        if (!$return_type_location || $codebase->config->isInProjectDirs($return_type_location->file_path)) {
+    /**
+     * Checks a return type declared outside the project dirs, which isn't checked where it's declared, reporting its
+     * issues at one call only. The caller can't fix a template argument that breaks a bound in the declared type
+     */
+    public static function checkReturnTypeDeclaredAt(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\CallLike $stmt,
+        Context $context,
+        ?CodeLocation $return_type_location,
+        Union $return_type,
+    ): void {
+        if (!$return_type_location
+            || $return_type->checked
+            || $statements_analyzer->codebase->config->isInProjectDirs($return_type_location->file_path)
+        ) {
             return;
         }
 
@@ -1730,17 +1744,14 @@ final class MethodCallReturnTypeFetcher
         );
 
         try {
-            /** @psalm-suppress UnusedMethodCall Actually generates issues */
-            $return_type->check(
+            (new TypeChecker(
                 $statements_analyzer,
                 new CodeLocation($statements_analyzer, $stmt),
                 $statements_analyzer->getSuppressedIssues(),
                 $context->phantom_classes,
-                true,
-                false,
-                false,
-                $context,
-            );
+                context: $context,
+                check_template_bounds: false,
+            ))->check($return_type);
         } finally {
             IssueBuffer::setIssueGroup($issue_group);
         }
