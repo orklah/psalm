@@ -74,6 +74,7 @@ use Psalm\Issue\MixedArrayAccess;
 use Psalm\Issue\MixedAssignment;
 use Psalm\Issue\NoValue;
 use Psalm\Issue\NoValueGivenDocblockType;
+use Psalm\Issue\NullArgument;
 use Psalm\Issue\NullReference;
 use Psalm\Issue\ParseError;
 use Psalm\Issue\PossiblyInvalidArrayAccess;
@@ -3047,6 +3048,7 @@ final class AssignmentAnalyzer
         bool $prevent_null = false,
         bool $out_type_holds_value = false,
         bool $may_keep_reference = false,
+        ?string $untyped_param_function_id = null,
     ): void {
         // a condition holding the call is then known to assign the argument (see FormulaGenerator::getAssignedVarIds())
         $statements_analyzer->node_data->markWrittenByReference($stmt);
@@ -3209,11 +3211,13 @@ final class AssignmentAnalyzer
                         && !strpos($var_id, '->')
                         && !strpos($var_id, '::')
                     ) {
+                        $message = 'Not expecting null argument passed by reference';
+
                         IssueBuffer::maybeAdd(
-                            new NullReference(
-                                'Not expecting null argument passed by reference',
-                                $location,
-                            ),
+                            // where only the docblock refuses null, the call runs, as with a variable that holds null
+                            $untyped_param_function_id !== null
+                                ? new NullArgument($message, $location, $untyped_param_function_id)
+                                : new NullReference($message, $location),
                             $statements_analyzer->getSuppressedIssues(),
                         );
                     }
