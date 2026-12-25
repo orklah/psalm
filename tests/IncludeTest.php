@@ -26,6 +26,7 @@ use function array_keys;
 use function array_map;
 use function define;
 use function dirname;
+use function file_put_contents;
 use function getcwd;
 use function preg_quote;
 use function set_include_path;
@@ -2298,6 +2299,37 @@ final class IncludeTest extends TestCase
         $this->assertSame(
             ['second_caller.php: UndefinedDocblockClass@3'],
             $this->analyzeFilesInOrder($file_names),
+        );
+    }
+
+    /**
+     * The autoloader loads the function of a package: the guarded one of the project is not declared
+     */
+    public function testGuardedFunctionThatTheAutoloaderDefined(): void
+    {
+        $name = 'psalm_test_function_of_a_package';
+        $path = (string) tempnam(sys_get_temp_dir(), 'psalm');
+        file_put_contents($path, '<?php function ' . $name . '(): int { return 1; }');
+
+        try {
+            /** @psalm-suppress UnresolvableInclude */
+            require_once $path;
+        } finally {
+            unlink($path);
+        }
+
+        $this->project_analyzer->getCodebase()->config->collectPredefinedFunctions();
+
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile(
+            $directory . 'guarded.php',
+            '<?php if (!function_exists("' . $name . '")) { function ' . $name . '(): int { return 2; } }',
+        );
+        $this->addFile($directory . 'unguarded.php', '<?php function ' . $name . '(): int { return 2; }');
+
+        $this->assertSame(
+            ['unguarded.php: DuplicateFunction@1'],
+            $this->analyzeFilesInOrder(['guarded.php', 'unguarded.php']),
         );
     }
 
