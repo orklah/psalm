@@ -2351,7 +2351,8 @@ final class ArrayFetchAnalyzer
                 )
                     // isset() of a string that is numeric looks for the int key it reads as
                     || ($context->inside_isset
-                        && self::mayReadAsAnIntKey($codebase, $offset_type, $expected_offset_type));
+                        && (self::mayReadAsAnIntKey($codebase, $offset_type, $expected_offset_type)
+                            || self::mayBeAHiddenIntKey($codebase, $offset_type, $expected_offset_type)));
 
                 if ($offset_type_contained_by_expected) {
                     $offset_possibly_missing = self::checkLiteralArrayOffset(
@@ -2551,6 +2552,22 @@ final class ArrayFetchAnalyzer
                 );
             }
         }
+    }
+
+    /**
+     * Whether isset() of an int offset can find an item of an array with string keys: PHP turns the key `'5'` into 5
+     */
+    private static function mayBeAHiddenIntKey(Codebase $codebase, Union $offset_type, Union $key_type): bool
+    {
+        return $offset_type->hasInt()
+            && ArrayAnalyzer::mayHideIntKey($key_type)
+            && UnionTypeComparator::isContainedBy(
+                $codebase,
+                $offset_type,
+                $key_type->getBuilder()->addType(new TInt())->freeze(),
+                true,
+                $offset_type->ignore_falsable_issues,
+            );
     }
 
     /**
@@ -3009,7 +3026,11 @@ final class ArrayFetchAnalyzer
                             $rest_key_type,
                         );
 
-                        if ($creates_missing_offset) {
+                        if ($context->inside_isset
+                            && self::mayBeAHiddenIntKey($codebase, $key_type, $rest_key_type)
+                        ) {
+                            $may_be_a_key = true;
+                        } elseif ($creates_missing_offset) {
                             // PHP creates the missing offset, as null
                             $item_type = Type::combineUnionTypes($may_be_a_key ? $item_type : null, Type::getNull());
                         } else {
@@ -3092,7 +3113,8 @@ final class ArrayFetchAnalyzer
                     $offset_type->ignore_falsable_issues,
                 )
                     // a string that is numeric is the int key it reads as
-                    || self::mayReadAsAnIntKey($codebase, $offset_type, $key_type);
+                    || self::mayReadAsAnIntKey($codebase, $offset_type, $key_type)
+                    || self::mayBeAHiddenIntKey($codebase, $offset_type, $key_type);
             }
 
             if (($is_contained

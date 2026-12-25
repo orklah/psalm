@@ -6963,6 +6963,28 @@ final class ArrayAccessTest extends TestCase
                         }
                     }',
             ],
+            'issetOfAnIntOffsetOfStringKeys' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function flipped(array $names, int $i): bool {
+                        $keys = array_flip($names);
+                        return isset($keys[3]) || isset($keys[$i]) || ($keys[4] ?? 0) > 1;
+                    }
+
+                    /** @param list<string> $names */
+                    function written(array $names): bool {
+                        $seen = [];
+                        foreach ($names as $name) {
+                            $seen[$name] = true;
+                        }
+                        return isset($seen[1]);
+                    }
+
+                    /** @param array{id: int, ...<string, int>} $shape */
+                    function shape(array $shape, int $i): int {
+                        return isset($shape[2]) ? 1 : ($shape[3] ?? $shape[$i] ?? 0);
+                    }',
+            ],
             'offsetOfAStringOrANonArrayKeepsTheCharacter' => [
                 'code' => '<?php
                     function orFalse(string|false $s): void {
@@ -7588,6 +7610,22 @@ final class ArrayAccessTest extends TestCase
                 'error_message' => 'InvalidArrayOffset',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'issetOfAnIntOffsetOfKeysThatAreNoInt' => [
+                'code' => '<?php
+                    /** @param array<non-decimal-int-string, string> $names */
+                    function has(array $names): bool {
+                        return isset($names[3]);
+                    }',
+                'error_message' => 'InvalidArrayOffset',
+            ],
+            'intOffsetOfStringKeysOutsideIsset' => [
+                'code' => '<?php
+                    /** @param array<string, string> $names */
+                    function get(array $names): string {
+                        return $names[3];
+                    }',
+                'error_message' => 'InvalidArrayOffset',
             ],
             'issetOfASealedArrayWithATemplateOffsetBoundedByATypeOfNoKey' => [
                 'code' => '<?php
