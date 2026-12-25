@@ -225,6 +225,13 @@ final class TaintFlowResolution
     private const MAX_FILTERS = 64;
 
     /**
+     * How many states the walks of an entry and of its filters make before their flows converge at any node reached in
+     * many states, even one that a single function-like reaches (see enterConvergence()): each filter walks again
+     * everything reachable from the fetches it passes.
+     */
+    private const MAX_CALL_STATES = 5_000;
+
+    /**
      * The taints reportFlow() reports the most general of for a flow, dropping the others: they depend on each other,
      * so they are never told apart from a call's taints when sinks are replayed (see getSinkCallerTaints())
      */
@@ -875,6 +882,13 @@ final class TaintFlowResolution
     private array $entry_bases = [];
 
     /**
+     * Specialized call entry that isn't a filter => how many states its walk and those of its filters made
+     *
+     * @var array<int, int>
+     */
+    private array $call_state_counts = [];
+
+    /**
      * Entry that isn't a filter => the shadows (see TaintShadows) the calls entering it may have, but not their taints
      * (see getHiddenShadows() and getPassedTaints())
      *
@@ -1328,6 +1342,7 @@ final class TaintFlowResolution
         $this->open_assignment_closed_pairs = [];
         $this->convergence_open_assignments = [];
         $this->call_entries_reaching = [];
+        $this->call_state_counts = [];
         $this->reported_pointers = [];
         $this->unwalked_nodes = [];
         $this->entering_nodes = [];
@@ -2865,6 +2880,11 @@ final class TaintFlowResolution
                 $this->call_entries_reaching[$node_id][$this->entry_functions[$this->entry_bases[$context]]] = true;
             }
 
+            if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL) {
+                $base = $this->entry_bases[$context];
+                $this->call_state_counts[$base] = ($this->call_state_counts[$base] ?? 0) + 1;
+            }
+
             $state = count($this->state_nodes);
             $this->state_ids[$node_id][$id_key] = $state;
             $this->state_nodes[] = $node_id;
@@ -2972,6 +2992,7 @@ final class TaintFlowResolution
                 && !$this->isRoot($state)
                 && ($outside_of_calls
                     || count($this->call_entries_reaching[$id] ?? []) > 1
+                    || ($this->call_state_counts[$this->entry_bases[$context]] ?? 0) > self::MAX_CALL_STATES
                     || !$this->hasLocation($id))
             ) {
                 if (!$this->revealHiddenTaints($state)) {
@@ -3494,7 +3515,8 @@ final class TaintFlowResolution
      * anymore. (The filters of an entry share its node, so a property only their walks reach would otherwise be
      * walked in each of them, with all that its value reaches.) The entries of the parameters of one function-like
      * all reach the nodes of its body, but each call has its own: a flow entered through one call leaves through
-     * that call only.
+     * that call only. Past MAX_CALL_STATES states of an entry, its flows converge at those nodes too, and may leave
+     * through the other calls: the flow may take taints it doesn't have, but takes all those it has.
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
