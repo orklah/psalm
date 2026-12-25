@@ -81,6 +81,7 @@ use Psalm\Type\Atomic\TClassConstant;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TClassStringMap;
 use Psalm\Type\Atomic\TClosedResource;
+use Psalm\Type\Atomic\TDecimalIntString;
 use Psalm\Type\Atomic\TFalse;
 use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TInt;
@@ -132,6 +133,7 @@ use function count;
 use function implode;
 use function in_array;
 use function is_int;
+use function is_numeric;
 use function max;
 use function preg_match;
 use function reset;
@@ -3827,6 +3829,8 @@ final class ArrayFetchAnalyzer
             $valid_offset_type = Type::getInt();
         }
 
+        $offset_type = self::getOffsetOfStringAsInt($offset_type);
+
         $is_valid_offset = UnionTypeComparator::isContainedBy(
             $codebase,
             $offset_type,
@@ -3853,6 +3857,35 @@ final class ArrayFetchAnalyzer
                 Type::getSingleLetter(),
             );
         }
+    }
+
+    /**
+     * PHP reads a string holding an int, with or without spaces around it, as that int, and refuses the other ones
+     *
+     * @psalm-pure
+     */
+    private static function getOffsetOfStringAsInt(Union $offset_type): Union
+    {
+        $offset_types = [];
+
+        foreach ($offset_type->getAtomicTypes() as $atomic_type) {
+            if ($atomic_type instanceof TLiteralString
+                && is_numeric($atomic_type->value)
+                && is_int($atomic_type->value + 0)
+            ) {
+                $offset_types[] = new TLiteralInt($atomic_type->value + 0);
+            } elseif ($atomic_type instanceof TDecimalIntString) {
+                $offset_types[] = new TInt();
+            } elseif ($atomic_type instanceof TNumericString) {
+                // it may hold a float
+                $offset_types[] = new TInt();
+                $offset_types[] = $atomic_type;
+            } else {
+                $offset_types[] = $atomic_type;
+            }
+        }
+
+        return new Union($offset_types);
     }
 
     /**

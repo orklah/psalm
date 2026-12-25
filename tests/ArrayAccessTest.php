@@ -5779,6 +5779,24 @@ final class ArrayAccessTest extends TestCase
                     echo $a[3];
                     echo $a[4];',
             ],
+            'offsetOfAStringThatHoldsAnInt' => [
+                'code' => '<?php
+                    /** @param decimal-int-string $digits */
+                    function f(string $s, string $digits): string {
+                        $s[$digits] = "x";
+                        return $s[$digits];
+                    }
+
+                    $letters = "abcdefghijklmnop";
+                    $first = $letters["1"];
+                    $second = $letters["-2"];
+                    $third = "abc"[" 2"];',
+                'assertions' => [
+                    '$first===' => 'non-empty-string',
+                    '$second===' => 'non-empty-string',
+                    '$third===' => 'non-empty-string',
+                ],
+            ],
             'shortLiteralStringReadAtARandomOffsetIsAString' => [
                 'code' => '<?php
                     function octalDigit(): string {
@@ -8721,6 +8739,26 @@ final class ArrayAccessTest extends TestCase
                 'code' => '<?php
                     $a = "hello";
                     echo $a[-6];',
+                'error_message' => 'InvalidArrayOffset',
+            ],
+            'numericStringMayNotBeAnOffsetOfAString' => [
+                'code' => '<?php
+                    /** @param numeric-string $n */
+                    function f(string $s, string $n): string {
+                        return $s[$n];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset',
+            ],
+            'floatStringIsNotAnOffsetOfAString' => [
+                'code' => '<?php
+                    $a = "hello";
+                    echo $a["1.5"];',
+                'error_message' => 'InvalidArrayOffset',
+            ],
+            'stringHoldingAnIntOutOfTheRangeOfAString' => [
+                'code' => '<?php
+                    $a = "hello";
+                    echo $a["6"];',
                 'error_message' => 'InvalidArrayOffset',
             ],
             'writeBeforeTheStartOfALiteralString' => [
