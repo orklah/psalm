@@ -538,6 +538,15 @@ final class TaintFlowGraph extends DataFlowGraph
     private array $memory_streams = [];
 
     /**
+     * The nodes that have a plain path to the node of a global variable, by the id of the variable: those it held after
+     * the last statement (see GlobalAnalyzer::taintBoundGlobals()). Only used while analysing, so never serialized nor
+     * merged by addGraph().
+     *
+     * @var array<string, array<string, DataFlowNode>>
+     */
+    private array $nodes_of_globals = [];
+
+    /**
      * The code each `psalm-suppress` of a taint issue other than TaintedInput covers, where an issue of it is
      * suppressed if reported: file path => (offset of the issue name => [issue name, start, end])
      *
@@ -843,6 +852,15 @@ final class TaintFlowGraph extends DataFlowGraph
             return;
         }
 
+        // it may replace a plain path
+        if ($this->nodes_of_globals !== []
+            && ($path_type !== '=' || $added_taints !== 0 || $removed_taints !== 0 || $position_removed_taints !== 0
+                || $restored_taints !== 0)
+            && str_starts_with($to->id, '$GLOBALS[')
+        ) {
+            $this->nodes_of_globals = [];
+        }
+
         // a key or a name in a path type can have a + too
         if (str_contains($path_type, '+') && preg_match(self::STEPS_REGEX, $path_type) === 1) {
             // each step leads to a node of its own, as two nodes have one path
@@ -901,6 +919,28 @@ final class TaintFlowGraph extends DataFlowGraph
         }
 
         return true;
+    }
+
+    /**
+     * Whether each of $nodes has a plain path to the node of the global variable $var_id since setNodesOfGlobal()
+     *
+     * @param array<string, DataFlowNode> $nodes
+     * @psalm-mutation-free
+     */
+    public function areNodesOfGlobal(string $var_id, array $nodes): bool
+    {
+        return ($this->nodes_of_globals[$var_id] ?? null) === $nodes;
+    }
+
+    /**
+     * Records that each of $nodes has a plain path (see hasPlainPaths()) to the node of the global variable $var_id
+     *
+     * @param array<string, DataFlowNode> $nodes
+     * @psalm-external-mutation-free
+     */
+    public function setNodesOfGlobal(string $var_id, array $nodes): void
+    {
+        $this->nodes_of_globals[$var_id] = $nodes;
     }
 
     /**
@@ -2291,6 +2331,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $data['override_array_sinks'],
             $data['variadic_overrides'],
             $data['memory_streams'],
+            $data['nodes_of_globals'],
             $data['keep_edges'],
             $data['object_parameters'],
             $data['output_streams'],
