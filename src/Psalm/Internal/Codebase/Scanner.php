@@ -1271,6 +1271,19 @@ final class Scanner
 
         $fq_class_name_lc = strtolower($fq_class_name);
 
+        // Composer only knows the file that made the alias, whose class_alias() may be under a condition or in a loop
+        if (class_exists($fq_class_name, false) || interface_exists($fq_class_name, false)) {
+            $loaded_class = new ReflectionClass($fq_class_name);
+
+            if (strtolower($loaded_class->getName()) !== $fq_class_name_lc
+                && self::addReflectedClass($classlikes, $fq_class_name, $loaded_class)
+            ) {
+                $this->progress->debug('Using the loaded alias to locate file for ' . $fq_class_name . "\n");
+
+                return true;
+            }
+        }
+
         $composer_file_path = $this->config->getComposerFilePathForClassLike($fq_class_name);
 
         if ($composer_file_path && file_exists($composer_file_path)) {
@@ -1314,10 +1327,17 @@ final class Scanner
             },
         );
 
-        if (null === $reflected_class) {
-            return false;
-        }
+        return $reflected_class !== null && self::addReflectedClass($classlikes, $fq_class_name, $reflected_class);
+    }
 
+    /**
+     * Records the file of a class, and the alias when it was asked for by another name
+     */
+    private static function addReflectedClass(
+        ClassLikes $classlikes,
+        string $requested_name,
+        ReflectionClass $reflected_class,
+    ): bool {
         $file_path = (string)$reflected_class->getFileName();
 
         // if the file was autoloaded but exists in evaled code only, return false
@@ -1325,13 +1345,11 @@ final class Scanner
             return false;
         }
 
-        $new_fq_class_name = $reflected_class->getName();
+        $fq_class_name = $reflected_class->getName();
 
-        if (strtolower($new_fq_class_name) !== $fq_class_name_lc) {
-            $classlikes->addClassAlias($new_fq_class_name, $fq_class_name);
+        if (strtolower($fq_class_name) !== strtolower($requested_name)) {
+            $classlikes->addClassAlias($fq_class_name, $requested_name);
         }
-
-        $fq_class_name = $new_fq_class_name;
 
         if ($reflected_class->isInterface()) {
             $classlikes->addFullyQualifiedInterfaceName($fq_class_name, $file_path);
