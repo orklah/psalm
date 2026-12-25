@@ -1043,13 +1043,16 @@ final class TemplateStandinTypeReplacer
             // `[]` stays in the bare `T`, as beside `array<T>`: taking it from there would leave `T` with `never`
             static fn(Atomic $input_atomic_type): bool => !($input_atomic_type instanceof TArray
                 && $input_atomic_type->isEmptyArray()
-            ) && self::isContainedByAny(
-                $codebase,
-                $input_atomic_type,
+            ) && match (true) {
                 self::hasKnownReturnType($codebase, $input_atomic_type)
-                    ? $generic_atomic_types
-                    : $non_callable_atomic_types,
-            ),
+                    => self::isContainedByAny($codebase, $input_atomic_type, $generic_atomic_types),
+                // a string or an array may be the data the bare `T` is for, a closure is there to be called
+                $input_atomic_type instanceof TNamedObject
+                    && strtolower($input_atomic_type->value) === 'closure'
+                    && $non_callable_atomic_types !== $generic_atomic_types
+                    => true,
+                default => self::isContainedByAny($codebase, $input_atomic_type, $non_callable_atomic_types),
+            },
         );
     }
 
