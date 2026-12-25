@@ -1,0 +1,22 @@
+name: W1 generated files
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/repro.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -a psalm-base psalm-abc; for p in A B C; do git -C psalm-abc apply ../h/$p.patch; done
+          bash h/repro.sh
