@@ -965,6 +965,40 @@ final class ReferenceTest extends TestCase
                     '$arr===' => 'array<string, \'s\'|int>',
                 ],
             ],
+            'referenceToAnOffsetWhoseKeyIsACallMayWriteAnyValueToIt' => [
+                'code' => '<?php
+                    function create(string $word): int {
+                        $counts = [];
+                        $count = &$counts[strtolower($word)];
+                        $count = 1;
+                        /** @psalm-check-type-exact $counts = non-empty-array<lowercase-string, mixed> */
+
+                        return count($counts);
+                    }
+
+                    /** @param list<string> $words */
+                    function group(array $words): array {
+                        $groups = [];
+                        foreach ($words as $word) {
+                            $group = &$groups[strlen($word)][];
+                            $group = $word;
+                        }
+                        if (!$groups) {
+                            return [];
+                        }
+
+                        return array_merge(...$groups);
+                    }
+
+                    function change(string $word): void {
+                        $shape = ["a" => 1, "b" => ["c" => 2]];
+                        $item = &$shape["b"][strtolower($word)];
+                        $item = "x";
+                        /** @psalm-check-type-exact $shape = array{a: 1, b: array{c: 2|mixed, ...<lowercase-string, mixed>}} */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UnsupportedReferenceUsage', 'MixedAssignment'],
+            ],
             'writeThroughReferenceToOffsetOfUnknownKeyKeepsTheKeysOfTheArray' => [
                 'code' => '<?php
                     /**

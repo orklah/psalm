@@ -14,6 +14,7 @@ use Psalm\Exception\DocblockParseException;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
+use Psalm\Internal\Analyzer\Statements\Expression\Assignment\ArrayAssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOpAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BitwiseNotAnalyzer;
@@ -661,10 +662,16 @@ final class ExpressionAnalyzer
                 $context->inside_by_ref_offset = $stmt->expr instanceof PhpParser\Node\Expr\ArrayDimFetch;
 
                 try {
-                    return self::analyzeAssignment($statements_analyzer, $stmt, $context, $from_stmt);
+                    $analyzed = self::analyzeAssignment($statements_analyzer, $stmt, $context, $from_stmt);
                 } finally {
                     $context->inside_by_ref_offset = $was_inside_by_ref_offset;
                 }
+
+                if ($analyzed && $stmt->expr instanceof PhpParser\Node\Expr\ArrayDimFetch) {
+                    self::writeAnyValueToOffset($statements_analyzer, $stmt->expr, $context);
+                }
+
+                return $analyzed;
             }
 
             return true;
@@ -835,6 +842,38 @@ final class ExpressionAnalyzer
     {
         return in_array(strtolower($fq_class_name), Config::getInstance()->getMockClasses(), true);
     }
+    /**
+     * Any value may be written to an offset through a reference Psalm does not follow
+     */
+    private static function writeAnyValueToOffset(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\ArrayDimFetch $stmt,
+        Context $context,
+    ): void {
+        $root = $stmt->var;
+
+        while ($root instanceof PhpParser\Node\Expr\ArrayDimFetch) {
+            $root = $root->var;
+        }
+
+        // PHP refuses a reference to an offset of a string
+        if (($root instanceof PhpParser\Node\Expr\Variable
+                || $root instanceof PhpParser\Node\Expr\PropertyFetch
+                || $root instanceof PhpParser\Node\Expr\StaticPropertyFetch)
+            && !$statements_analyzer->node_data->getType($stmt->var)?->isString()
+        ) {
+            ArrayAssignmentAnalyzer::updateArrayType(
+                $statements_analyzer,
+                $stmt,
+                null,
+                Type::getMixed(),
+                $context,
+                assigns_root_property: false,
+                by_reference: true,
+            );
+        }
+    }
+
 
     /**
      * @param PhpParser\Node\Expr\Assign|PhpParser\Node\Expr\AssignRef $stmt
