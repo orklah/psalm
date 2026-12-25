@@ -2,7 +2,7 @@ name: W1 generated files
 on:
   push:
     branches: ["perf-probe/w1-**"]
-    paths: [".github/workflows/repro.yml"]
+    paths: [".github/workflows/w1-generated-files.yml"]
 permissions: {contents: read}
 env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1"}
 defaults: {run: {shell: bash}}
@@ -20,5 +20,3 @@ jobs:
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
           cp -a psalm-base psalm-abc; for p in A B C; do git -C psalm-abc apply ../h/$p.patch; done
           bash h/repro.sh
-# second trigger
-# third trigger
