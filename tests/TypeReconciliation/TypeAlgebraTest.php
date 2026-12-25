@@ -1281,6 +1281,17 @@ final class TypeAlgebraTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'definedGuardOfAKnownConstantTwice' => [
+                'code' => '<?php
+                    defined("PHP_EOL") || exit;
+                    defined("PHP_EOL") || exit;
+                    if (!defined("PHP_OS")) {
+                        exit;
+                    }
+                    if (defined("PHP_OS") && rand(0, 1) === 1) {
+                        echo PHP_OS;
+                    }',
+            ],
             'notIssetIsNotItsOwnNegation' => [
                 'code' => '<?php
                     /** @param array<string, int> $arr */
