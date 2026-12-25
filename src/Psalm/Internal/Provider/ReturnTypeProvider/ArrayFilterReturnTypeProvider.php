@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Provider\ReturnTypeProvider;
 
+use Closure;
 use Override;
 use PhpParser;
 use Psalm\CodeLocation;
@@ -35,7 +36,10 @@ use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralClassString;
 use Psalm\Type\Atomic\TLiteralInt;
+use Psalm\Type\Atomic\TMixed;
 use Psalm\Type\Atomic\TNull;
+use Psalm\Type\Atomic\TTemplateParam;
+use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Reconciler;
 use Psalm\Type\Union;
 
@@ -46,6 +50,10 @@ use function count;
 use function is_int;
 use function is_string;
 use function spl_object_id;
+use function str_contains;
+use function str_starts_with;
+use function strlen;
+use function substr;
 
 use const ARRAY_FILTER_USE_BOTH;
 use const ARRAY_FILTER_USE_KEY;
@@ -99,7 +107,12 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         }
 
         if (!$callback_arg || $statements_source->node_data->getType($callback_arg->value)?->isNull()) {
-            return self::getTypeWithoutFalsyValues($statements_source, $context, $array_atomic);
+            return self::filterItems(
+                $statements_source,
+                $array_atomic,
+                static fn(Union $type): Union => self::getTruthyType($statements_source, $context, $type),
+                static fn(Union $type): bool => $type->isAlwaysTruthy(),
+            );
         }
 
         $mode_type = $mode_arg ? $statements_source->node_data->getType($mode_arg->value) : Type::getInt(false, 0);
@@ -156,7 +169,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
                 return Type::getArray();
             }
 
-            $inner_type = self::narrowByPredicate(
+            [$predicate_assertions, $location] = self::getAssertionsOfPredicate(
                 $statements_source,
                 $context,
                 $callback_arg,
@@ -165,6 +178,34 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
                 true,
                 $array_arg,
             );
+            $inner_type = self::narrowByAssertions(
+                $statements_source,
+                $predicate_assertions,
+                '$filtered',
+                $inner_type,
+                $array_arg ? $location : null,
+            );
+
+            // each key keeps its own type
+            if ($array_atomic instanceof TKeyedArray && !$array_atomic->is_list && !$inner_type->isNever()) {
+                return self::filterItems(
+                    $statements_source,
+                    $array_atomic,
+                    static fn(Union $type): Union => self::getAcceptedType(
+                        $statements_source,
+                        $predicate_assertions,
+                        $type,
+                    ),
+                    static fn(Union $type): bool => self::rejectsOnlyNull($callback_arg->value)
+                        && !array_any(
+                            $type->getAtomicTypes(),
+                            static fn(Atomic $atomic): bool => $atomic instanceof TNull
+                                || $atomic instanceof TMixed
+                                || $atomic instanceof TTemplateParam
+                                || $atomic instanceof TTypeVariable,
+                        ),
+                );
+            }
         }
 
         return self::getArrayType($key_type, $inner_type);
@@ -194,12 +235,83 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
     }
 
     /**
-     * What array_filter() keeps without a callback
+     * The part of the type of a value the callback can accept, never when it accepts none
+     *
+     * @param list<array<string, array<array<int, Assertion>>>|null> $predicate_assertions
      */
-    private static function getTypeWithoutFalsyValues(
+    private static function getAcceptedType(
         StatementsAnalyzer $statements_source,
-        Context $context,
+        array $predicate_assertions,
+        Union $type,
+    ): Union {
+        $is_possibly_undefined = $type->possibly_undefined;
+        $type = $type->setPossiblyUndefined(false);
+        $accepted_type = self::narrowByAssertions($statements_source, $predicate_assertions, '$filtered', $type, null);
+
+        // a predicate that can't hold gives the type it asserts
+        return UnionTypeComparator::canExpressionTypesBeIdentical(
+            $statements_source->getCodebase(),
+            $accepted_type,
+            $type,
+        ) ? $accepted_type->setPossiblyUndefined($is_possibly_undefined) : Type::getNever();
+    }
+
+    /**
+     * Whether the callback is `fn($v) => $v !== null` or `fn($v) => !is_null($v)`: it keeps any other value
+     *
+     * @psalm-mutation-free
+     */
+    private static function rejectsOnlyNull(PhpParser\Node\Expr $callback): bool
+    {
+        if (!$callback instanceof PhpParser\Node\Expr\Closure
+            && !$callback instanceof PhpParser\Node\Expr\ArrowFunction
+        ) {
+            return false;
+        }
+
+        $param = $callback->params[0]->var ?? null;
+        $stmts = $callback->getStmts();
+        $condition = count($stmts) === 1 && $stmts[0] instanceof PhpParser\Node\Stmt\Return_ ? $stmts[0]->expr : null;
+
+        $tested = match (true) {
+            $condition instanceof PhpParser\Node\Expr\BinaryOp\NotIdentical => match (true) {
+                self::isNull($condition->right) => $condition->left,
+                self::isNull($condition->left) => $condition->right,
+                default => null,
+            },
+            $condition instanceof PhpParser\Node\Expr\BooleanNot
+                && $condition->expr instanceof PhpParser\Node\Expr\FuncCall
+                && $condition->expr->name instanceof PhpParser\Node\Name
+                && $condition->expr->name->toLowerString() === 'is_null'
+                && !$condition->expr->isFirstClassCallable() => $condition->expr->getArgs()[0]->value ?? null,
+            default => null,
+        };
+
+        return $param instanceof PhpParser\Node\Expr\Variable
+            && $tested instanceof PhpParser\Node\Expr\Variable
+            && is_string($param->name)
+            && $param->name === $tested->name;
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private static function isNull(PhpParser\Node\Expr $expr): bool
+    {
+        return $expr instanceof PhpParser\Node\Expr\ConstFetch && $expr->name->toLowerString() === 'null';
+    }
+
+    /**
+     * What array_filter() keeps of each item
+     *
+     * @param Closure(Union): Union $narrow the type of the accepted values of a type, never if there are none
+     * @param Closure(Union): bool $accepts_all whether each value of a type is accepted
+     */
+    private static function filterItems(
+        StatementsAnalyzer $statements_source,
         TArray|TKeyedArray $array,
+        Closure $narrow,
+        Closure $accepts_all,
     ): Union {
         $filtered_arrays = [];
 
@@ -214,10 +326,12 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
                 $is_list = $shape->is_list && count($shape->properties) === 1;
 
                 foreach ($shape->properties as $key => $property_type) {
-                    $truthy_type = self::getTruthyType($statements_source, $context, $property_type);
+                    $accepted_type = $narrow($property_type);
 
-                    if (!$truthy_type->isNever()) {
-                        $properties[$key] = $truthy_type->setPossiblyUndefined(!$property_type->isAlwaysTruthy());
+                    if (!$accepted_type->isNever()) {
+                        $properties[$key] = $accepted_type->setPossiblyUndefined(
+                            $property_type->possibly_undefined || !$accepts_all($property_type),
+                        );
                     }
                 }
             } else {
@@ -226,7 +340,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
             }
 
             if ($fallback_params !== null) {
-                $fallback_params[1] = self::getTruthyType($statements_source, $context, $fallback_params[1]);
+                $fallback_params[1] = $narrow($fallback_params[1]);
 
                 if ($fallback_params[0]->isNever() || $fallback_params[1]->isNever()) {
                     $fallback_params = null;
@@ -292,7 +406,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
      *
      * @param list<string> $mapping_function_ids
      * @param list<array<string, array<array<int, Assertion>>>> $assertions
-     * @return list<array<array<int, Assertion>>|null>
+     * @return list<array<string, array<array<int, Assertion>>>|null>
      * @psalm-capabilities read-props
      */
     private static function getPredicateAssertions(
@@ -305,7 +419,9 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         $predicate_assertions = [];
 
         foreach ($assertions as $function_assertions) {
-            $predicate_assertions[] = $function_assertions[$assertion_id] ?? null;
+            $predicate_assertions[] = isset($function_assertions[$assertion_id])
+                ? ['' => $function_assertions[$assertion_id]]
+                : null;
         }
 
         $receiver = null;
@@ -333,7 +449,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
     /**
      * The type of the values at least one of the predicates can accept
      *
-     * @param list<array<array<int, Assertion>>|null> $predicate_assertions
+     * @param list<array<string, array<array<int, Assertion>>>|null> $predicate_assertions
      * @param CodeLocation|null $location where to report predicates that accept no value, or a single one that
      *                                    accepts them all
      */
@@ -377,7 +493,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
     }
 
     /**
-     * @param array<array<int, Assertion>> $assertions
+     * @param array<string, array<array<int, Assertion>>> $assertions
      */
     private static function reconcile(
         StatementsAnalyzer $statements_source,
@@ -387,11 +503,20 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         ?CodeLocation $location,
     ): Union {
         $changed_var_ids = [];
-        $keyed_assertions = [$var_id => $assertions];
+        $keyed_assertions = [];
+
+        foreach ($assertions as $path => $path_assertions) {
+            $keyed_assertions[$var_id . $path] = $path_assertions;
+        }
+
+        if ($keyed_assertions === []) {
+            return $type;
+        }
 
         [$reconciled_types, $_] = Reconciler::reconcileKeyedTypes(
             $keyed_assertions,
-            $keyed_assertions,
+            // the conditions on the offsets are checked in the callback
+            array_intersect_key($keyed_assertions, [$var_id => true]),
             [$var_id => $type],
             [],
             $changed_var_ids,
@@ -445,6 +570,40 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         bool $allow_function_ids,
         ?PhpParser\Node\Arg $array_arg = null,
     ): Union {
+        [$predicate_assertions, $location] = self::getAssertionsOfPredicate(
+            $statements_source,
+            $context,
+            $function_call_arg,
+            $type,
+            $param_offset,
+            $allow_function_ids,
+            $array_arg,
+        );
+
+        return self::narrowByAssertions(
+            $statements_source,
+            $predicate_assertions,
+            '$filtered',
+            $type,
+            $array_arg ? $location : null,
+        );
+    }
+
+    /**
+     * What each function the callback may be asserts on the value it is given (the key '') and on its offsets (the
+     * key `['a']`), null for one that asserts nothing, and where to report it
+     *
+     * @return array{list<array<string, array<array<int, Assertion>>>|null>, CodeLocation}
+     */
+    private static function getAssertionsOfPredicate(
+        StatementsAnalyzer $statements_source,
+        Context $context,
+        PhpParser\Node\Arg $function_call_arg,
+        Union $type,
+        int $param_offset,
+        bool $allow_function_ids,
+        ?PhpParser\Node\Arg $array_arg,
+    ): array {
         $predicate_assertions = [null];
         $location = new CodeLocation($statements_source, $function_call_arg->value);
 
@@ -539,20 +698,24 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
                     $filter_clauses = [];
                 }
 
-                $predicate_assertions = [
-                    Algebra::getTruthsFromFormula($filter_clauses, $cond_object_id)
-                        ['$' . $param->var->name] ?? null,
-                ];
+                $assertions = [];
+
+                foreach (Algebra::getTruthsFromFormula($filter_clauses, $cond_object_id) as $var_id => $truths) {
+                    $path = str_starts_with($var_id, '$' . $param->var->name)
+                        ? substr($var_id, strlen($param->var->name) + 1)
+                        : null;
+
+                    // a property says nothing of the type of its object
+                    if ($path === '' || ($path !== null && $path[0] === '[' && !str_contains($path, '->'))) {
+                        $assertions[$path] = $truths;
+                    }
+                }
+
+                $predicate_assertions = [$assertions ?: null];
                 $location = new CodeLocation($statements_source, $stmt);
             }
         }
 
-        return self::narrowByAssertions(
-            $statements_source,
-            $predicate_assertions,
-            '$filtered',
-            $type,
-            $array_arg ? $location : null,
-        );
+        return [$predicate_assertions, $location];
     }
 }
