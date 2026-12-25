@@ -19,3 +19,15 @@ $edit('TaintFlowGraph.php', [
     ["        // Both resolutions take them: building them", "        \\file_put_contents(\\getenv('W4_OUT') . '/prepare.txt', (string) (\\microtime(true) - \$w4));\n        // Both resolutions take them: building them"],
     ["        \$this->reportTimingComparisons();\n\n        \$progress->taskDone(0);\n", "        \$this->reportTimingComparisons();\n        \$w4x->stop(); \\file_put_contents(\\getenv('W4_OUT') . '/profile.collapsed', \$w4x->getLog()->formatCollapsed());\n        \\file_put_contents(\\getenv('W4_OUT') . '/total.txt', (string) (\\microtime(true) - \$w4));\n\n        \$progress->taskDone(0);\n"],
 ]);
+
+$edit('TaintFlowGraph.php', [
+    ["    private array \$shared_state = [];\n", "    private array \$shared_state = [];\n\n    /** @var array<string, array{string, int, int}> */\n    public array \$bodies = [];\n"],
+    ["        \$this->shared_state += \$other->shared_state;\n", "        \$this->shared_state += \$other->shared_state;\n        \$this->bodies += \$other->bodies;\n"],
+]);
+$edit('../Analyzer/FunctionLikeAnalyzer.php', [
+    ["            ?? (\$this instanceof ClosureAnalyzer ? \$this->getClosureId() : null);\n\n        // what the function-like declares itself", "            ?? (\$this instanceof ClosureAnalyzer ? \$this->getClosureId() : null);\n\n        if (\$this->body_taint_id !== null && \$statements_analyzer->taint_flow_graph !== null) {\n            \$w4_id = \\strtolower(\$this->body_taint_id);\n            \$statements_analyzer->taint_flow_graph->bodies[\$w4_id . (DataFlowNode::\$method_suffixes[\$w4_id] ?? '')] = [\$statements_analyzer->getFilePath(), (int) \$this->function->getAttribute('startFilePos'), (int) \$this->function->getAttribute('endFilePos')];\n        }\n\n        // what the function-like declares itself"],
+]);
+$edit('TaintFlowGraph.php', [
+    ["startPhase(Phase::TAINT_GRAPH_RESOLUTION);\n        \$w4 = ", "startPhase(Phase::TAINT_GRAPH_RESOLUTION);\n        require \\getenv('W4_DIR') . '/ab.php';\n        \$w4 = "],
+    ["        \$w4x->stop(); \\file_put_contents(", "        if (isset(\$GLOBALS['w4_child'])) {\n            require \\getenv('W4_DIR') . '/ab-end.php';\n        }\n        \$w4x->stop(); \\file_put_contents("],
+]);

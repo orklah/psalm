@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 130
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 8
       matrix:
         p: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
@@ -50,6 +50,8 @@ jobs:
           REPO: ${{ matrix.p.repo }}
           SHA: ${{ matrix.p.sha }}
           W4_OUT: ${{ github.workspace }}/out
+          W4_DIR: ${{ github.workspace }}/w4
+          W4_ORDER: "base secret bodies bodies secret base"
         run: bash run.sh "$REPO" "$SHA"
       - if: always()
         uses: actions/upload-artifact@v4
