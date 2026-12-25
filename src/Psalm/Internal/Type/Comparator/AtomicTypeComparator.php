@@ -1112,6 +1112,7 @@ final class AtomicTypeComparator
     {
         if (!$object instanceof TNamedObject
             && !$object instanceof TObjectWithProperties
+            && !$object instanceof TCallableObject
             && !$object instanceof TTemplateParam
         ) {
             return [];
