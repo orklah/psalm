@@ -320,6 +320,7 @@ final class ExistingAtomicStaticCallAnalyzer
                 $method_id,
                 $method_storage,
                 $template_result,
+                $stmt->class instanceof PhpParser\Node\Name && self::runsOnThis($codebase, $context, $method_id),
             );
 
             $call_capabilities = self::analyzeEffects(
@@ -1064,7 +1065,9 @@ final class ExistingAtomicStaticCallAnalyzer
             $static_type = $lhs_type_part;
         } elseif ($lhs_type_part instanceof TTemplateParamClass) {
             $static_type = $lhs_type_part->getTemplateParam();
-        } elseif (self::forwardsStatic($stmt)
+        } elseif ((self::forwardsStatic($stmt)
+                // `Ancestor::method()` in an instance method runs the method on the same `$this`
+                || ($stmt->class instanceof PhpParser\Node\Name && self::runsOnThis($codebase, $context, $method_id)))
             && $lhs_type_part instanceof TNamedObject
             && $context->self
         ) {
