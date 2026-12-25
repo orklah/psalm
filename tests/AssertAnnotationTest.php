@@ -2255,6 +2255,65 @@ final class AssertAnnotationTest extends TestCase
                     '$ifFalse===' => "'a'|'b'|null",
                 ],
             ],
+            'negatedUnionAssertionsExcludeEveryMember' => [
+                'code' => '<?php
+                    /** @phpstan-assert-if-false !=null|"" $value */
+                    function blank(mixed $value): bool {
+                        return $value === null || $value === "";
+                    }
+
+                    /** @psalm-assert-if-true !null|false $value */
+                    function filled(mixed $value): bool {
+                        return $value !== null && $value !== false;
+                    }
+
+                    /** @psalm-assert !null|int $value */
+                    function check(mixed $value): void {
+                        if ($value === null || is_int($value)) {
+                            throw new Exception;
+                        }
+                    }
+
+                    /** @var ?string */
+                    $a = null;
+                    $a_blank = $a_not_blank = null;
+                    if (blank($a)) {
+                        $a_blank = [$a];
+                    } else {
+                        $a_not_blank = [$a];
+                    }
+
+                    /** @var string|int|null|false */
+                    $b = null;
+                    $b_filled = $b_not_filled = null;
+                    if (filled($b)) {
+                        $b_filled = [$b];
+                    } else {
+                        $b_not_filled = [$b];
+                    }
+
+                    /** @var string|int|null|false */
+                    $c = null;
+                    check($c);
+
+                    /** @var string|int|null|false */
+                    $d = null;
+                    if (rand(0, 1) || filled($d)) {
+                        $d_maybe_filled = $d;
+                    } else {
+                        $d_maybe_filled = null;
+                    }',
+                'assertions' => [
+                    '$a_blank' => 'list{null|string}|null',
+                    '$a_not_blank===' => 'list{non-empty-string}|null',
+                    '$b_filled' => 'list{int|string}|null',
+                    '$b_not_filled' => 'list{false|null}|null',
+                    '$c' => 'false|string',
+                    '$d_maybe_filled' => 'false|int|null|string',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'assertIfTrueUnionDoesNotIntersectUnrelatedFinalClasses' => [
                 'code' => '<?php
                     interface ToOneAssociation {}
