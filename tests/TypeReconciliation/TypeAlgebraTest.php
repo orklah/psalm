@@ -4850,6 +4850,28 @@ final class TypeAlgebraTest extends TestCase
                     }',
                 'assertions' => [],
             ],
+            'orOperandAfterAComparisonOfTwoVariablesIsNotParadoxical' => [
+                'code' => '<?php
+                    function pick(int $a, int $b, bool $c, bool $d): int {
+                        if (($a === $b && !$c) || ($d && !$c)) {
+                            return 1;
+                        }
+
+                        return 0;
+                    }',
+                'assertions' => [],
+            ],
+            'orOperandRepeatingAConditionBesideAComparisonOfVariablesIsNotParadoxical' => [
+                'code' => '<?php
+                    function exceeds(int $limit, int $a, int $b): bool {
+                        if (($limit > 0 && $a > $limit) || ($limit > 0 && $b > $limit)) {
+                            return true;
+                        }
+
+                        return ($limit > 5 && $a !== $limit) || ($limit > 5 && $b !== $limit) ? true : false;
+                    }',
+                'assertions' => [],
+            ],
             'orOperandOfAnIncrementedVariableIsNotParadoxical' => [
                 'code' => '<?php
                     function pick(int $i, bool $flag): int {

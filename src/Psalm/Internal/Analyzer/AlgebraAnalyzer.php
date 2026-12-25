@@ -412,7 +412,8 @@ final class AlgebraAnalyzer
      * code
      *
      * @param list<Clause> $formula_1
-     * @param list<array{PhpParser\Node\Expr, list<Clause>}> $operand_formulas see getNegatedOrOperandFormulas()
+     * @param list<array{PhpParser\Node\Expr, list<Clause>, list<Clause>}> $operand_formulas see
+     *                                                                          getNegatedOrOperandFormulas()
      */
     private static function reportImpossibleOperands(
         array $formula_1,
@@ -422,7 +423,7 @@ final class AlgebraAnalyzer
         $assigned_var_ids = [];
         $false_operands_formula = [];
 
-        foreach ($operand_formulas as [$operand, $negated_operand_formula]) {
+        foreach ($operand_formulas as [$operand, $negated_operand_formula, $false_operand_formula]) {
             // an operand reads the variables it and the operands before it assign as assigned, not as established
             $assigned_var_ids += FormulaGenerator::getAssignedVarIds(
                 $operand,
@@ -456,7 +457,7 @@ final class AlgebraAnalyzer
 
             $false_operands_formula = $operand_has_call
                 ? []
-                : [...$false_operands_formula, ...$negated_operand_formula];
+                : [...$false_operands_formula, ...$false_operand_formula];
         }
     }
 
@@ -485,10 +486,10 @@ final class AlgebraAnalyzer
     }
 
     /**
-     * The operands of the `||` the expression is, each with its negated formula: none for any other expression, or if
-     * one of them is too complicated to negate
+     * The operands of the `||` the expression is, each with a formula that implies its negation and one its negation
+     * implies: none for any other expression, or if one of them is too complicated to negate
      *
-     * @return list<array{PhpParser\Node\Expr, list<Clause>}>
+     * @return list<array{PhpParser\Node\Expr, list<Clause>, list<Clause>}>
      */
     private static function getNegatedOrOperandFormulas(
         PhpParser\Node\Expr $stmt,
@@ -508,7 +509,11 @@ final class AlgebraAnalyzer
                     $statements_analyzer,
                     $statements_analyzer->codebase,
                 );
-                $operand_formulas[] = [$operand, Algebra::negateFormula($operand_formula, true)];
+                $operand_formulas[] = [
+                    $operand,
+                    Algebra::negateFormula($operand_formula, true),
+                    Algebra::negateFormula($operand_formula),
+                ];
             } catch (ComplicatedExpressionException) {
                 return [];
             }
