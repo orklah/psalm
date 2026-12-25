@@ -14125,6 +14125,46 @@ final class FunctionCallTest extends TestCase
         );
     }
 
+    public function testOnlyTheWrongArgumentsOfABuiltinWithSeveralSignaturesAreReported(): void
+    {
+        $this->project_analyzer->getConfig()->throw_exception = false;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile(
+            $file_path,
+            '<?php
+                /**
+                 * @param array<string> $rows
+                 * @psalm-suppress InsecureCookie
+                 */
+                function f(array $rows, mysqli_result $result): void {
+                    mysqli_fetch_array($rows, MYSQLI_ASSOC);
+                    mysqli_fetch_array($rows, MYSQLI_NUM);
+                    mysqli_fetch_array($rows);
+                    mysqli_fetch_array($result, "assoc");
+                    setcookie("saved", 1, time() + 86400);
+                    setcookie("saved", "1", [], "/");
+                }
+            ',
+        );
+        $this->analyzeFile($file_path, new Context());
+
+        $this->assertSame(
+            [
+                'InvalidArgument 7: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 8: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 9: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 10: Argument 2 of mysqli_fetch_array expects 2, but \'assoc\' provided',
+                'InvalidScalarArgument 11: Argument 2 of setcookie expects string, but 1 provided',
+                'InvalidArgument 12: Argument 3 of setcookie expects int, but array<never, never> provided',
+            ],
+            array_map(
+                static fn(IssueData $issue): string => "$issue->type $issue->line_from: $issue->message",
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
+    }
+
     public function testFilterInputArrayThatAlwaysThrowsIsNullWithoutInput(): void
     {
         $this->testConfig->globals = ['$_GET' => 'array{a: "x"}'];

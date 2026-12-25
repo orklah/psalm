@@ -24,6 +24,7 @@ use Psalm\Type\Union;
 use ReflectionFunction;
 use UnexpectedValueException;
 
+use function abs;
 use function array_any;
 use function array_filter;
 use function array_find;
@@ -329,8 +330,8 @@ final class InternalCallMapHandler
     }
 
     /**
-     * The signature the arguments match, else the signatures taking a part of their values combined in one, else one
-     * with as many parameters
+     * The signature the arguments match, else the signatures taking a part of their values combined in one, else the
+     * one that refuses the fewest arguments
      *
      * @param  non-empty-list<TCallable>  $callables
      * @param  list<PhpParser\Node\Arg>  $args
@@ -356,7 +357,8 @@ final class InternalCallMapHandler
                 && !isset($unpacked_values[$offset]),
         );
 
-        $same_count_callable = null;
+        $closest_callable = null;
+        $fewest_refusals = null;
         $possible_callables = [];
 
         foreach ($callables as $callable) {
@@ -378,12 +380,10 @@ final class InternalCallMapHandler
                 continue;
             }
 
-            if (count($passed_values) === count($params)) {
-                $same_count_callable = $callable;
-            }
-
             $only_coerced = true;
             $split_params = [];
+            $refused_count = 0;
+            $refused_scalar_count = 0;
 
             foreach ($passed_values as $value_index => [$param_key, $value_type]) {
                 // a variadic parameter of a builtin doesn't take unknown named arguments
@@ -419,13 +419,31 @@ final class InternalCallMapHandler
                     if (!UnionTypeComparator::canBeContainedBy($codebase, $value_type, $param_type, true)
                         && !UnionTypeComparator::canBeContainedBy($codebase, $param->type, $value_type, true)
                     ) {
-                        continue 2;
+                        // PHP converts a scalar to another one
+                        if ($comparison_result->scalar_type_match_found) {
+                            $refused_scalar_count++;
+                        } else {
+                            $refused_count++;
+                        }
+
+                        continue;
                     }
 
                     $only_coerced = false;
                 }
 
                 $split_params[$value_index] = $param;
+            }
+
+            if ($refused_count + $refused_scalar_count > 0) {
+                $refusals = [$refused_count, $refused_scalar_count, abs(count($params) - count($passed_values))];
+
+                if ($fewest_refusals === null || $refusals <= $fewest_refusals) {
+                    $fewest_refusals = $refusals;
+                    $closest_callable = $callable;
+                }
+
+                continue;
             }
 
             if ($split_params === []) {
@@ -441,7 +459,7 @@ final class InternalCallMapHandler
         }
 
         return $possible_callables === []
-            ? $same_count_callable
+            ? $closest_callable
             : self::combineCallables($codebase, $possible_callables);
     }
 
