@@ -41,6 +41,7 @@ use Psalm\Issue\UndefinedInterfaceMethod;
 use Psalm\Issue\UndefinedMagicMethod;
 use Psalm\Issue\UndefinedMethod;
 use Psalm\IssueBuffer;
+use Psalm\Storage\Capabilities;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type;
 use Psalm\Type\Atomic;
@@ -225,6 +226,19 @@ final class MethodCallAnalyzer extends CallAnalyzer
             }
 
             return false;
+        }
+
+        // a method Psalm does not know may write any property of the receiver
+        if (($result->has_mixed_method_call
+                || $result->non_existent_class_method_ids
+                || $result->non_existent_interface_method_ids)
+            && !$stmt->isFirstClassCallable()
+        ) {
+            if (!$codebase->config->remember_property_assignments_after_call) {
+                $context->removeMutableObjectVars();
+            } elseif ($lhs_var_id !== null) {
+                $context->removeMutableObjectVars(false, Capabilities::WRITE_PROPS, [], $lhs_var_id);
+            }
         }
 
         if ($method_var_id !== null) {
