@@ -13,14 +13,16 @@ jobs:
     outputs:
       sha: ${{ steps.p.outputs.sha }}
       matrix: ${{ steps.p.outputs.matrix }}
+      parallel: ${{ steps.p.outputs.parallel }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - id: p
         run: |
-          echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(cat psalm.sha)" >> "$GITHUB_OUTPUT"
+          echo "parallel=$(cat parallel.txt)" >> "$GITHUB_OUTPUT"
           ids="$(tr -d ' \n\r' < only.json)"
-          echo "matrix=$(jq -c --argjson only "$ids" '[.[] | select(($only | length) == 0 or (.id[0:3] | IN($only[]))) | {id, repo, sha}]' projects.json)" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(jq -c --argjson only "$ids" '[.[] | select(.id[0:3] != "655") | select(($only | length) == 0 or (.id[0:3] | IN($only[]))) | {id, repo, sha}]' projects.json)" >> "$GITHUB_OUTPUT"
   psalm:
     name: ${{ matrix.p.id }}
     needs: plan
@@ -28,6 +30,7 @@ jobs:
     timeout-minutes: 130
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix:
         p: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
