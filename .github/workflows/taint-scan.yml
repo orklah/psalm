@@ -2,6 +2,7 @@ name: Psalm taint analysis on large open source projects
 on:
   push:
     branches: [taint-scan]
+    paths-ignore: ["repro/**", ".github/workflows/taint-repro.yml", "**/*.md"]
 permissions:
   contents: read
 defaults:
