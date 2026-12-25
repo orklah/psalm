@@ -745,7 +745,7 @@ final class TypeChecker extends TypeVisitor
                         $codebase,
                         $type_param,
                         $defining_class,
-                        null,
+                        $this->source->getFQCLN(),
                         null,
                     );
 

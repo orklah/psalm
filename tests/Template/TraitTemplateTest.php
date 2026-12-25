@@ -721,6 +721,29 @@ final class TraitTemplateTest extends TestCase
                         }
                     }',
             ],
+            'staticInTheTypeArgumentsOfAUsedTrait' => [
+                'code' => '<?php
+                    class Model {}
+
+                    /** @template T of Model */
+                    class Factory {}
+
+                    /** @template T of Factory */
+                    trait HasFactory {
+                        /** @return T|null */
+                        public static function factory(): ?Factory {
+                            return null;
+                        }
+                    }
+
+                    class Post extends Model {
+                        /** @use HasFactory<Factory<static>> */
+                        use HasFactory;
+                    }
+
+                    $factory = Post::factory();',
+                'assertions' => ['$factory===' => 'Factory<Post>|null'],
+            ],
             'closureReturnTypeNamesInheritedTemplate' => [
                 'code' => '<?php
                     interface a {}
@@ -1715,6 +1738,22 @@ final class TraitTemplateTest extends TestCase
                         public function reset(): void {}
                     }',
                 'error_message' => 'PossiblyUndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:12:35 - Method FooInterface::reset does not exist',
+            ],
+            'staticOfAnotherClassInTheTypeArgumentsOfAUsedTrait' => [
+                'code' => '<?php
+                    class Model {}
+
+                    /** @template T of Model */
+                    class Factory {}
+
+                    /** @template T of Factory */
+                    trait HasFactory {}
+
+                    class Post {
+                        /** @use HasFactory<Factory<static>> */
+                        use HasFactory;
+                    }',
+                'error_message' => 'InvalidTemplateParam',
             ],
             'traitMethodPassesItsCallableOfAnotherUseTypeToATemplatedFunction' => [
                 'code' => '<?php
