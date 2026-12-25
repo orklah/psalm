@@ -1327,6 +1327,26 @@ final class AssertionFinder
                         [new HasMethod($first_arg->value->items[1]->value->value, true)],
                     ];
                 }
+            } elseif ($first_arg !== null
+                && ($coalesced_var_name = self::getNullCoalescedVarId($first_arg->value, $this_class_name, $source))
+                    !== null
+                && ($coalesced_assertions = self::getNullCoalescedAssertions(
+                    $first_var_type,
+                    [new IsType(new TCallable())],
+                    $codebase,
+                )) !== null
+            ) {
+                $if_types[$coalesced_var_name] = $coalesced_assertions;
+            } elseif ($first_arg !== null
+                && ($coalesced_with_default = self::getCoalescedWithDefaultAssertions(
+                    $first_arg->value,
+                    [new IsType(new TCallable())],
+                    $this_class_name,
+                    $source,
+                    $codebase,
+                )) !== null
+            ) {
+                $if_types[$coalesced_with_default[0]] = $coalesced_with_default[1];
             }
         } elseif ($function_id === 'class_exists') {
             if ($first_var_name) {
