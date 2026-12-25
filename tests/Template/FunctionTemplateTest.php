@@ -8919,6 +8919,47 @@ final class FunctionTemplateTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'templateOrCallableOfItGivesAClosureToTheCallable' => [
+                'code' => '<?php
+                    /**
+                     * @template T
+                     * @param T|callable(): T $value
+                     * @return T
+                     */
+                    function value(mixed $value): mixed {
+                        throw new Exception();
+                    }
+
+                    final class Item {
+                        private Closure|int $sort = 0;
+
+                        private Closure|string|null $icon = null;
+
+                        public function sort(): int {
+                            return value($this->sort);
+                        }
+
+                        public function icon(): ?string {
+                            return value($this->icon);
+                        }
+                    }
+
+                    /**
+                     * @param Closure(): float $known
+                     * @param list<Closure> $closures
+                     */
+                    function run(Closure $closure, Closure $known, array $closures): void {
+                        $a = value($closure);
+                        /** @psalm-check-type-exact $a = mixed */;
+                        $b = value($known);
+                        /** @psalm-check-type-exact $b = float */;
+                        $c = value($closures);
+                        /** @psalm-check-type-exact $c = list<Closure> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedReturnStatement', 'MixedAssignment', 'MixedArgumentTypeCoercion'],
+                'php_version' => '8.0',
+            ],
             'templateOrContainerOfItBindsEachPartOfAUnionArgumentAfterAnotherArgumentBoundIt' => [
                 'code' => '<?php
                     /**
