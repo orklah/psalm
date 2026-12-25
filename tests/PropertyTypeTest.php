@@ -9147,6 +9147,43 @@ final class PropertyTypeTest extends TestCase
                     'MixedAssignment',
                 ],
             ],
+            'assignmentToAPropertyOfMixedReplacesWhatAConditionSaidOfIt' => [
+                'code' => '<?php
+                    /** @param mixed $response */
+                    function f($response): void {
+                        if ($response->error === false && rand(0, 1) === 1) {
+                            $response->error = "text";
+                            echo strlen($response->error);
+                        }
+
+                        if ($response->error === false) {
+                            $response->error = ["message" => "text"];
+                            echo $response->error["message"];
+                        }
+
+                        if (!empty($response->title)) {
+                            $response->title = trim("a");
+                            /** @psalm-check-type-exact $response->title = mixed */;
+                            echo $response->title;
+                        }
+
+                        if ($response->count === 0) {
+                            $response->count = 1;
+                            $response->increment();
+                            if ($response->count === 2) {
+                                echo 2;
+                            }
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'MixedArgument',
+                    'MixedArrayAccess',
+                    'MixedMethodCall',
+                    'MixedPropertyAssignment',
+                    'MixedPropertyFetch',
+                ],
+            ],
             'propertySetInBothIfBranches' => [
                 'code' => '<?php
                     class Foo
