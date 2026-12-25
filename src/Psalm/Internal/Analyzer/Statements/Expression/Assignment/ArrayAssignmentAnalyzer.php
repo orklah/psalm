@@ -303,6 +303,13 @@ final class ArrayAssignmentAnalyzer
         );
 
         $key_values = self::getDimKeyValues($statements_analyzer, $current_dim);
+        $written_key_type = $current_dim !== null ? $statements_analyzer->node_data->getType($current_dim) : null;
+
+        if ($written_key_type !== null
+            && ArrayFetchAnalyzer::isWrittenByOffsetSetOnly($codebase, $root_type, $written_key_type)
+        ) {
+            $root_type = self::withoutNull($root_type);
+        }
 
         if ($key_values !== []) {
             $new_child_type = self::updateTypeWithKeyValues(
@@ -329,9 +336,7 @@ final class ArrayAssignmentAnalyzer
             );
         }
 
-        $new_child_type = $new_child_type->getBuilder();
-        $new_child_type->removeType('null');
-        $new_child_type = $new_child_type->freeze();
+        $new_child_type = self::withoutNull($new_child_type);
 
         if ($keeps_types || self::isUnderAKeyThatCannotBe($statements_analyzer, $context, $child_stmts)) {
             $root_type = self::restoreKeptTypes($context, $types_before_write, $new_child_type);
@@ -2621,6 +2626,15 @@ final class ArrayAssignmentAnalyzer
         }
 
         return 'arrayvalue-overwrite-\'' . $key->value . '\'';
+    }
+
+    /** @psalm-pure */
+    private static function withoutNull(Union $type): Union
+    {
+        $type = $type->getBuilder();
+        $type->removeType('null');
+
+        return $type->freeze();
     }
 
     /**
