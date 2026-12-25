@@ -83,7 +83,14 @@ final class VariableFetchAnalyzer
         }
 
         if (!is_string($stmt->name)) {
-            return self::analyzeVariableVariable($statements_analyzer, $stmt, $stmt->name, $context);
+            $analysed = self::analyzeVariableVariable($statements_analyzer, $stmt, $stmt->name, $context);
+
+            if ($array_assignment || $assigned_to_reference) {
+                // it may be any variable, that this creates
+                $context->check_variables = false;
+            }
+
+            return $analysed;
         }
 
         $var_name = '$' . $stmt->name;
