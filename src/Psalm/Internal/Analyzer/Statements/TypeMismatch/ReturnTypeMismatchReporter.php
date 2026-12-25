@@ -104,6 +104,11 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
     #[Override]
     protected function mismatch(TypeComparisonResult $result): ?CodeIssue
     {
+        // the mixed part, reported as such, may fit
+        if ($this->value_type->hasMixed()) {
+            return null;
+        }
+
         $after = '\' does not match the declared return type \'' . $this->expected_type->getId()
             . '\' for ' . $this->cased_method_id;
         $explanation = $this->explain();
