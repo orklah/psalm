@@ -4032,6 +4032,19 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '7.4',
             ],
+            'dbaOpenMayFailBeforePhp84' => [
+                'code' => '<?php
+                    $a = dba_open("a", "c");
+                    $b = dba_popen("a", "c");
+                    if ($a === false) {
+                        echo "failed";
+                    }',
+                'assertions' => [
+                    '$b' => 'false|resource',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.3',
+            ],
             'ociLobAndCollectionParametersBeforePhp80' => [
                 'code' => '<?php
                     function lob(OCILob $lob, OCILob $other): void {
