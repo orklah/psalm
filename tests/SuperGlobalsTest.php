@@ -508,6 +508,101 @@ final class SuperGlobalsTest extends TestCase
                 }
             ',
         ];
+        yield 'itemOfGlobalsWrittenAtFileScopeIsTheVariable' => [
+            'code' => '<?php
+                final class Blog {
+                    public function load(): void {}
+                }
+
+                $blog = null;
+                $GLOBALS["blog"] = new Blog();
+                $blog->load();
+
+                $count = 0;
+                $GLOBALS["count"] = 5;
+
+                $page = [];
+                $GLOBALS["page"]["title"] = "a";
+
+                $GLOBALS["new"] = "b";
+                echo $new;
+
+                $last = null;
+                foreach ([1, 2] as $value) {
+                    $GLOBALS["last"] = $value;
+                }
+
+                $maybe = null;
+                if (random_int(0, 1) !== 0) {
+                    $GLOBALS["maybe"] = 1;
+                }
+            ',
+            'assertions' => [
+                '$blog===' => 'Blog',
+                '$count===' => '5',
+                '$page===' => 'mixed',
+                '$new===' => "'b'",
+                '$last===' => '1|2',
+                '$maybe===' => '1|null',
+            ],
+            'ignored_issues' => ['MixedArrayAssignment'],
+        ];
+
+        yield 'variableWrittenAtFileScopeIsTheItemOfGlobals' => [
+            'code' => '<?php
+                final class Blog {
+                    public function load(): void {}
+                }
+
+                $GLOBALS["blog"] = null;
+                $blog = new Blog();
+                $GLOBALS["blog"]->load();
+
+                $GLOBALS["destructured"] = null;
+                [$destructured] = [new Blog()];
+                $GLOBALS["destructured"]->load();
+
+                $GLOBALS["list"] = "a";
+                $list = [1];
+                $list[] = 2;
+                $read = $GLOBALS["list"];
+
+                $GLOBALS["maybe"] = null;
+                if (random_int(0, 1) !== 0) {
+                    $maybe = new Blog();
+                }
+                if ($GLOBALS["maybe"] !== null) {
+                    $GLOBALS["maybe"]->load();
+                }
+            ',
+            'assertions' => ['$read===' => 'list{1, 2}'],
+        ];
+
+        yield 'referenceToAnItemOfGlobalsAtFileScope' => [
+            'code' => '<?php
+                $GLOBALS["a"] = null;
+                $a = &$GLOBALS["a"];
+                $a = 5;
+                $b = $GLOBALS["a"];
+                $GLOBALS["a"] = "c";
+            ',
+            'assertions' => [
+                '$b===' => '5',
+                '$a===' => "'c'",
+            ],
+        ];
+
+        yield 'itemOfGlobalsWrittenInAFunctionIsNotItsVariable' => [
+            'code' => '<?php
+                function f(): int {
+                    $count = 1;
+                    $GLOBALS["count"] = "a";
+
+                    return $count;
+                }
+            ',
+        ];
+
         yield 'globalsWrittenAsAWholeBeforePhp81' => [
             'code' => '<?php
                 function f(): void {
