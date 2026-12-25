@@ -6561,6 +6561,28 @@ final class ForeachTest extends TestCase
                     PHP,
                 'error_message' => 'InvalidMethodCall - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:13',
             ],
+            'foreachStackIndexedByALevelIsAppendedToAfterItsBranches' => [
+                'code' => '<?php
+                    /** @param list<string> $tokens */
+                    function parse(array $tokens): string {
+                        $level = 0;
+                        $out = [""];
+
+                        foreach ($tokens as $token) {
+                            if ($token === "(") {
+                                $level++;
+                                $out[$level] = "";
+                            } elseif ($token === ")" && $level > 0) {
+                                echo $out[$level];
+                                $level--;
+                            }
+
+                            $out[$level] .= $token;
+                        }
+
+                        return implode("", $out);
+                    }',
+            ],
             'foreachReadOfAVariableAssignedOnlyBeforeContinue' => [
                 'code' => <<<'PHP'
                     <?php
