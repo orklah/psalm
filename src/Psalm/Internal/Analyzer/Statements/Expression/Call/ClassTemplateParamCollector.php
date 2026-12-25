@@ -27,6 +27,7 @@ use Psalm\Type\Union;
 
 use function array_keys;
 use function reset;
+use function strtolower;
 
 /**
  * @internal
@@ -118,6 +119,21 @@ final class ClassTemplateParamCollector
         foreach ($template_types as $template_name => $type_map) {
             // the templates of the classes documenting the method resolve against the receiver as well
             foreach ($candidate_class_storages as $candidate_class_storage) {
+                // the class of the receiver has the `@method` of a method it inherits
+                if ($candidate_class_storage === $static_class_storage && $class_storage !== $static_class_storage) {
+                    $own_type_map = $static_class_storage->template_types[$template_name] ?? null;
+                    $own_type = $own_template_params[$template_name][$static_class_storage->name]
+                        ?? ($own_type_map === null || $self_call
+                            ? null
+                            : PurityArguments::getOmittedArgument(reset($own_type_map)));
+
+                    if ($own_type !== null) {
+                        $class_template_params[$template_name][$static_class_storage->name] = $own_type;
+                    }
+
+                    continue;
+                }
+
                 $extended_type = self::getExtendedType(
                     $static_class_storage,
                     $candidate_class_storage->name,
@@ -212,6 +228,20 @@ final class ClassTemplateParamCollector
                     $template_types += $overridden_class_storage->template_types;
                     $candidate_class_storages[] = $overridden_class_storage;
                 }
+            }
+        }
+
+        // the types of a `@method` are written with the templates of the class that has the tag
+        $tag_class = $method_name === null
+            ? null
+            : $static_class_storage->declaring_pseudo_method_ids[$method_name]->fq_class_name ?? null;
+
+        if ($tag_class !== null && strtolower($tag_class) !== strtolower($class_storage->name)) {
+            $tag_class_storage = $codebase->classlike_storage_provider->get($tag_class);
+
+            if ($tag_class_storage->template_types !== null) {
+                $template_types += $tag_class_storage->template_types;
+                $candidate_class_storages[] = $tag_class_storage;
             }
         }
 
