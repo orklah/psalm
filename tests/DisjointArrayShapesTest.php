@@ -7,8 +7,10 @@ namespace Psalm\Tests;
 use Override;
 use Psalm\Context;
 use Psalm\Exception\CodeException;
+use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TypeCombiner;
+use Psalm\IssueBuffer;
 use Psalm\Tests\Traits\InvalidCodeAnalysisTestTrait;
 use Psalm\Tests\Traits\ValidCodeAnalysisTestTrait;
 use Psalm\Type;
@@ -16,6 +18,7 @@ use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Union;
 
+use function array_map;
 use function implode;
 
 use const DIRECTORY_SEPARATOR;
@@ -169,6 +172,31 @@ final class DisjointArrayShapesTest extends TestCase
     /**
      * @psalm-pure
      */
+    public function testNullOfAMissingKeyKeepsTheShapesWithoutIt(): void
+    {
+        $this->testConfig->throw_exception = false;
+
+        $this->addFile(
+            'somefile.php',
+            '<?php
+                /** @param array{a: string, x: 1}|array{b: string, x: 2} $row */
+                function f(array $row): void {
+                    if ($row["a"] === null) {
+                        /** @psalm-check-type-exact $row = array{b: string, x: 2} */;
+                    }
+                    /** @psalm-check-type-exact $row = array{a: string, x: 1}|array{b: string, x: 2} */;
+                }',
+        );
+
+        $this->analyzeFile('somefile.php', new Context());
+
+        // not CheckType
+        $this->assertSame(['PossiblyUndefinedArrayOffset'], array_map(
+            static fn(IssueData $issue): string => $issue->type,
+            IssueBuffer::getIssuesDataForFile('somefile.php'),
+        ));
+    }
+
     #[Override]
     public static function providerValidCodeParse(): iterable
     {
@@ -2500,6 +2528,63 @@ final class DisjointArrayShapesTest extends TestCase
                 'assertions' => [
                     '$x===' => 'array{a: 1, tag: 1}|array{b: string, tag: 2}',
                 ],
+            ],
+            'falsyKeyKeepsTheShapesWithoutIt' => [
+                'code' => '<?php
+                    /** @param array{a: string, x: 1}|array{b: string, x: 2} $row */
+                    function f(array $row): void {
+                        if ($row["a"]) {
+                            /** @psalm-check-type-exact $row = array{a: non-falsy-string, x: 1} */;
+                        } else {
+                            /** @psalm-check-type-exact $row = array{a: ""|"0", x: 1}|array{b: string, x: 2} */;
+                        }
+
+                        /** @psalm-check-type-exact $row = array{a: string, x: 1}|array{b: string, x: 2} */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyUndefinedArrayOffset', 'RiskyTruthyFalsyComparison'],
+            ],
+            'negatedTagOnlyNarrowsTheShapesThatHoldIt' => [
+                'code' => '<?php
+                    /** @param array{t: "b"|"c"}|array{t: "a", x: int} $item */
+                    function f(array $item): int {
+                        if ($item["t"] !== "b") {
+                            /** @psalm-check-type-exact $item = array{t: "a", x: int}|array{t: "c"} */;
+                            if ($item["t"] === "a") {
+                                return $item["x"];
+                            }
+                        }
+
+                        return 0;
+                    }
+
+                    /** @param array{n: int, x: 1}|array{n: float, x: 2} $item */
+                    function g(array $item): void {
+                        if ($item["n"] == 0) {
+                            /** @psalm-check-type-exact $item = array{n: 0, x: 1}|array{n: float, x: 2} */;
+                            echo "zero";
+                        }
+                    }',
+            ],
+            'tagThatIsNotSetInEveryShape' => [
+                'code' => '<?php
+                    /** @param array{title?: string}|array{type: "outline"|"text", y: int} $header */
+                    function f(array $header): void {
+                        if (isset($header["type"]) && $header["type"] === "outline") {
+                            /** @psalm-check-type-exact $header = array{type: "outline", y: int} */;
+                            echo $header["y"];
+                        } else {
+                            /** @psalm-check-type-exact $header = array{title?: string}|array{type: "text", y: int} */;
+                            echo "other";
+                        }
+                    }
+
+                    /** @param array{type?: "a", x: int}|array{type: "b", y: int} $header */
+                    function g(array $header): void {
+                        if (isset($header["type"]) && $header["type"] === "b") {
+                            echo $header["y"];
+                        }
+                    }',
             ],
             'keyDoesNotExistAsOneAlternativeKeepsTheShapeWithTheOffset' => [
                 'code' => '<?php
