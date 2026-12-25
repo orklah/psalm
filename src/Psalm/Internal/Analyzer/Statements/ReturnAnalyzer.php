@@ -395,7 +395,9 @@ final class ReturnAnalyzer
         $statements_analyzer->countMixed($context, false);
 
         if ($local_return_type->isVoid()) {
-            self::reportNoReturnValueExpected($statements_analyzer, $expr, $cased_method_id);
+            if (!$stmt_type->isNull() || !self::inheritsDocblockNull($statements_analyzer->codebase, $storage)) {
+                self::reportNoReturnValueExpected($statements_analyzer, $expr, $cased_method_id);
+            }
 
             return;
         }
@@ -408,6 +410,29 @@ final class ReturnAnalyzer
             $local_return_type,
             $cased_method_id,
             $context,
+        );
+    }
+
+    /**
+     * Whether the `void` the method inherits is a docblock `@return null` (see Methods::getMethodReturnType())
+     *
+     * @psalm-mutation-free
+     */
+    private static function inheritsDocblockNull(Codebase $codebase, FunctionLikeStorage $storage): bool
+    {
+        if (!$storage instanceof MethodStorage
+            || $storage->return_type !== null
+            || $storage->defining_fqcln === null
+            || $storage->cased_name === null
+        ) {
+            return false;
+        }
+
+        return array_any(
+            $codebase->classlike_storage_provider->get($storage->defining_fqcln)
+                ->overridden_method_ids[strtolower($storage->cased_name)] ?? [],
+            static fn(MethodIdentifier $method_id): bool
+                => $codebase->methods->getStorage($method_id)->return_type?->isNull() === true,
         );
     }
 
