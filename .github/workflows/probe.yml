@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: vimeo/psalm, ref: 552d23eac41becaacb1a5c5dae0e819f7c793346, path: psalm, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: orklah/psalm, ref: 315a8f1f4acdb1865e5d9c68fb339deaeeecd5dd, path: psalm2, persist-credentials: false}
+        with: {repository: orklah/psalm, ref: c36653828a30a6922073a872ae601816ba729bd9, path: psalm2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: orklah/psalm, ref: 79b5a627ed393702289027e973805ebd1797e0da, path: psalm3, persist-credentials: false}
       - uses: actions/checkout@v4
@@ -39,17 +39,4 @@ jobs:
         run: bash run3.sh "${{ matrix.p.repo }}" "${{ matrix.p.sha }}"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: "why-${{ matrix.p.id }}", path: out, retention-days: 14}
-  scale:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {repository: vimeo/psalm, ref: 552d23eac41becaacb1a5c5dae0e819f7c793346, path: psalm, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {repository: orklah/psalm, ref: 93fa6d7a41480fbf02268ee32f29458e663d48ae, path: psalm4, persist-credentials: false}
-      - uses: shivammathur/setup-php@v2
-        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
-      - run: for d in psalm psalm4; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d --no-dev --no-scripts --no-interaction --no-progress; done
-      - run: bash scale.sh
+        with: {name: "last-${{ matrix.p.id }}", path: out, retention-days: 14}
