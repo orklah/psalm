@@ -3,6 +3,10 @@
 set -euo pipefail
 case $1 in
  234) r=SimpleMachines/SMF s=18b7bd054068fe8c94fa2ccc31705244888f3a5d;;
+ 029) r=LiveHelperChat/livehelperchat s=bf053fa371e52c00335c4291b775abe2f07e8e01;;
+ 048) r=joomla/joomla-cms s=394c836acc89ccc70b47d1beaa9eeb7e8e0b96da;;
+ 202) r=googleapis/google-cloud-php s=c5b62ed8cd0e596c3b41c702f77fceb03713e252;;
+ 236) r=GibbonEdu/core s=0170e3b4eb46e24b4e0952ef18d9052292be6d63;;
  019) r=nilsteampassnet/TeamPass s=00f223b6190cd94124df0123efb1c12e660f79d9;;
  243) r=kishan0725/Hospital-Management-System s=777fda46b77a820977a5ba616283dbfbc40bf7e1;;
  004) r=Dolibarr/dolibarr s=b2bca67377c58ec4ee76eb761c7470d88337a5ea;;

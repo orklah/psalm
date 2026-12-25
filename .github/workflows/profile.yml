@@ -1,10 +1,9 @@
-name: W6 profile of the analysis with and without taints
+name: W6 taint reports, base and fix alternated
 on:
   push:
     branches: ["perf-probe/w6-**"]
-    paths: [".github/workflows/profile.yml", "h/**"]
 permissions: {contents: read}
-env: {PSALM_REF: 552d23eac41becaacb1a5c5dae0e819f7c793346, PSALM_ALLOW_XDEBUG: "1"}
+env: {PSALM_REF: 552d23eac41becaacb1a5c5dae0e819f7c793346}
 defaults: {run: {shell: bash}}
 jobs:
   p:
@@ -12,26 +11,19 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        taint: ["on", "off"]
-        c:
-          - {n: "234", id: "234", files: ""}
+      matrix: {id: ["234", "029", "048", "202", "236"]}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - run: git clone -q https://github.com/vimeo/psalm && git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_REF"
+      - run: |
+          git clone -q https://github.com/vimeo/psalm base && git -C base -c advice.detachedHead=false checkout -q "$PSALM_REF"
       - uses: shivammathur/setup-php@v2
-        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: excimer}
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: igbinary}
       - run: |
-          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
-          bash h/setup.sh ${{ matrix.c.id }}
-      - run: |
-          mkdir -p out; cd project; rc=0
-          EXCIMER_PERIOD=0.005 EXCIMER_OUT="$GITHUB_WORKSPACE/out/x" PSALM_DIR="$GITHUB_WORKSPACE/psalm" /usr/bin/time -v -o ../out/time timeout 6600 \
-            php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 -d auto_prepend_file="$GITHUB_WORKSPACE/h/prepend.php" ../psalm/psalm --root="$PWD" -c psalm-${{ matrix.taint }}.xml \
-            --no-cache --memory-limit=14G --threads=1 --output-format=compact --no-progress --debug-performance=../out/profile.json ${{ matrix.c.files }} > ../out/psalm.log 2> ../out/stderr < /dev/null || rc=$?
-          echo "exit $rc"; grep -aE 'files|graph|took' ../out/stderr | cut -c1-300; grep -E 'Elapsed|Maximum' ../out/time; cd ..; ls -la out
-          php -d memory_limit=-1 h/top.php out/x.collapsed; gzip out/x.collapsed; tail -c 3000 out/psalm.log > out/log; rm out/psalm.log
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -a base fix; git -C fix apply "$PWD/h/fix.patch"; git -C fix diff --stat
+          bash h/setup.sh ${{ matrix.id }}
+      - run: bash h/ab.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "${{ matrix.c.n }}-${{ matrix.taint }}", path: out, retention-days: 14}
+        with: {name: "ab-${{ matrix.id }}", path: out, retention-days: 14}
