@@ -11735,6 +11735,22 @@ final class ArrayFunctionCallTest extends TestCase
                     '$scalar_and_array===' => "array{k: array{0: 's', 1: 'y', a: 1}}",
                 ],
             ],
+            'arrayMergeRecursiveOfAMixedValueMayHaveAnyKey' => [
+                'code' => '<?php
+                    /** @param list<mixed> $arrays */
+                    function f(mixed $mixed, array $arrays): void {
+                        $first = array_merge_recursive($mixed, ["a" => 1]);
+                        /** @psalm-check-type-exact $first = array<array-key, mixed> */
+                        $last = array_merge_recursive(["a" => 1], $mixed);
+                        /** @psalm-check-type-exact $last = array<array-key, mixed> */
+                        $unpacked = array_merge_recursive(["a" => 1], ...$arrays);
+                        /** @psalm-check-type-exact $unpacked = array<array-key, mixed> */
+                        echo isset($first["b"], $last["b"], $unpacked["b"]) ? 1 : 0;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument'],
+                'php_version' => '8.0',
+            ],
             'arrayMergeRecursiveOfArraysThatMayShareAKeyMayHaveArraysUnderIt' => [
                 'code' => '<?php
                     /**
