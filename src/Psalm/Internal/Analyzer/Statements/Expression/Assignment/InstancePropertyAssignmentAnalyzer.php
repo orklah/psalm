@@ -2200,7 +2200,9 @@ final class InstancePropertyAssignmentAnalyzer
 
         $set_method_id = new MethodIdentifier($fq_class_name, '__set');
 
-        $property_exists = $codebase->propertyExists($property_id, false, $statements_analyzer, $context);
+        // PHP doesn't find a static property through `->`
+        $property_exists = $codebase->propertyExists($property_id, false, $statements_analyzer, $context)
+            && $codebase->properties->findStorage($property_id)?->is_static !== true;
 
         // a property that exists but isn't visible has no `__set` to fall back to
         $has_pseudo_property_without_magic_setter = !$property_exists

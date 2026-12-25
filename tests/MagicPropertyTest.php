@@ -1639,6 +1639,41 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'propertyAnnotationNextToAStaticPropertyOfTheSameName' => [
+                'code' => '<?php
+                    class Model {
+                        /** @var array<string, mixed> */
+                        private array $attributes = [];
+
+                        /** @return mixed */
+                        public function __get(string $name) {
+                            return $this->attributes[$name] ?? null;
+                        }
+
+                        /** @param mixed $value */
+                        public function __set(string $name, $value): void {
+                            $this->attributes[$name] = $value;
+                        }
+                    }
+
+                    /** @property string $type */
+                    final class Token extends Model {
+                        public static int $type = 1;
+
+                        public function getType(): string {
+                            return $this->type;
+                        }
+                    }
+
+                    function f(Token $token): string {
+                        $token->type = "session";
+                        $token->type .= "_remember";
+                        $static = $token::$type;
+                        /** @psalm-check-type-exact $static = int */;
+
+                        return (new Token())->type;
+                    }',
+            ],
             'propertyAnnotationDescribesAProtectedPropertyNarrowedInAnUnrelatedTrait' => [
                 'code' => '<?php
                     /**
@@ -3622,6 +3657,28 @@ final class MagicPropertyTest extends TestCase
                         }
                     }',
                 'error_message' => 'UndefinedThisPropertyFetch',
+            ],
+            'staticPropertyFetchedAsAnInstanceOneWithoutAMagicGetter' => [
+                'code' => '<?php
+                    final class Token {
+                        public static string $type = "session";
+                    }
+
+                    echo (new Token())->type;',
+                'error_message' => 'UndefinedPropertyFetch',
+            ],
+            'staticPropertyFetchedThroughAMagicGetterWithoutAnAnnotation' => [
+                'code' => '<?php
+                    final class Token {
+                        public static string $type = "session";
+
+                        public function __get(string $name): string {
+                            return $name;
+                        }
+                    }
+
+                    echo (new Token())->type;',
+                'error_message' => 'UndefinedMagicPropertyFetch',
             ],
             /**
              * The property $foo is defined as a string with the `@property` annotation, but
