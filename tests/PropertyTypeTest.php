@@ -10446,6 +10446,36 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'uninitializedPropertyWithoutNativeTypeTakenByReference' => [
+                'code' => '<?php
+                    final class Matcher {
+                        /** @var array<array-key, string> */
+                        private $matches;
+                        /** @var array<int, int> */
+                        private $filled;
+                        /** @var list<string> */
+                        private $aliased;
+
+                        public function __construct() {
+                            preg_match("/a/", "a", $this->matches);
+                            $this->fill($this->filled);
+                            $aliased = &$this->aliased;
+                            $aliased = ["a"];
+                        }
+
+                        /**
+                         * @param mixed $x
+                         * @param-out array<int, int> $x
+                         */
+                        private function fill(&$x): void {
+                            $x = [1 => 1];
+                        }
+
+                        public function count(): int {
+                            return count($this->matches) + count($this->filled) + count($this->aliased);
+                        }
+                    }',
+            ],
             'dontCarryAssertionsOver' => [
                 'code' => '<?php
                     class A
@@ -16973,6 +17003,47 @@ final class PropertyTypeTest extends TestCase
                     }',
                 'error_message' => 'UninitializedProperty',
                 'error_levels' => ['MixedArgument'],
+            ],
+            'uninitializedPropertyWithANativeTypeTakenByReference' => [
+                'code' => '<?php
+                    final class Matcher {
+                        /** @var array<array-key, string> */
+                        private array $matches;
+
+                        public function __construct() {
+                            preg_match("/a/", "a", $this->matches);
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'uninitializedPropertyGivenByReferenceToAParameterThatRefusesNull' => [
+                'code' => '<?php
+                    final class Matcher {
+                        /** @var array<int, int> */
+                        private $filled;
+
+                        public function __construct() {
+                            $this->fill($this->filled);
+                        }
+
+                        /** @param-out array<int, int> $x */
+                        private function fill(array &$x): void {
+                            $x = [1 => 1];
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'uninitializedPropertySortedByReference' => [
+                'code' => '<?php
+                    final class Sorter {
+                        /** @var array<int, int> */
+                        private $items;
+
+                        public function __construct() {
+                            sort($this->items);
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
             ],
             'uninitializedPropertyInANamedArgumentMayBeNull' => [
                 'code' => '<?php
