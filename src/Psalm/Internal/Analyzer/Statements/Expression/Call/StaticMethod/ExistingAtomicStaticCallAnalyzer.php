@@ -117,7 +117,10 @@ final class ExistingAtomicStaticCallAnalyzer
             $context,
             $lhs_type_part,
             $method_id,
-            $codebase->classlike_storage_provider->get($method_id->fq_class_name),
+            // the templates of an inherited method are those of the class that has it
+            $codebase->classlike_storage_provider->get(
+                $codebase->methods->getAppearingMethodId($method_id)->fq_class_name ?? $method_id->fq_class_name,
+            ),
             $class_storage,
         );
 
