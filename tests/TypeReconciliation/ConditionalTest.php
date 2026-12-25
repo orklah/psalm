@@ -9214,6 +9214,29 @@ final class ConditionalTest extends TestCase
                     }
                     ',
             ],
+            'ctypeCheckNarrowsACharacterOfAString' => [
+                'code' => '<?php
+                    function kind(string $s, int $i): string {
+                        $c = $s[$i];
+
+                        if (ctype_digit($c)) {
+                            /** @psalm-check-type-exact $c = numeric-string */
+                            return $c;
+                        }
+
+                        if (ctype_lower($c)) {
+                            /** @psalm-check-type-exact $c = non-empty-lowercase-string */
+                            return $c;
+                        }
+
+                        return "";
+                    }
+
+                    /** @param numeric-string $digits */
+                    function sameDigit(string $s, string $digits): bool {
+                        return $s[0] === $digits;
+                    }',
+            ],
             'ctypeDigitNarrowsIntToARange' => [
                 'code' => '<?php
                     $int = rand(-1000, 1000);
