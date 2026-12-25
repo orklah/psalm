@@ -6342,7 +6342,7 @@ return array (
       'new' => 
       array (
         0 => 'false|null|string',
-        'document' => 'DOMDocument',
+        'document' => 'object',
       ),
     ),
   ),
