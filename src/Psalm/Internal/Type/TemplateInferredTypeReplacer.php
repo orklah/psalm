@@ -1556,7 +1556,12 @@ final class TemplateInferredTypeReplacer
             )) {
                 $matching_if_types[] = $candidate_atomic_type;
 
-                if ($atomic_type->is_condition_widened) {
+                // a `never`, as where only a docblock excludes the value, is of any condition and of its negation
+                if ($atomic_type->is_condition_widened
+                    || ($candidate_atomic_type instanceof TNever
+                        && $candidate_atomic_type->from_docblock
+                        && !$conditional_type->isNever())
+                ) {
                     $matching_else_types[] = $candidate_atomic_type;
                 }
 
@@ -1703,6 +1708,24 @@ final class TemplateInferredTypeReplacer
         } else {
             (new ConditionalSubjectReplacer($conditional->subject_type, $candidate_type, $codebase))
                 ->traverse($branch_type);
+        }
+
+        // the other templates such an argument binds are as unknown as it is: the `TKey` of an `array<TKey, mixed>`
+        if ($candidate_type->isNever() && $candidate_type->getSingleAtomic()->from_docblock) {
+            foreach ($template_result->template_types as $template_name => $bounds_by_class) {
+                $as_type = $bounds_by_class[$conditional->defining_class] ?? null;
+                $lower_bounds = $template_result->lower_bounds[$template_name][$conditional->defining_class] ?? [];
+
+                if ($as_type !== null
+                    && $template_name !== $conditional->param_name
+                    && $lower_bounds !== []
+                    && array_all($lower_bounds, static fn(TemplateBound $bound): bool => $bound->type->isNever())
+                ) {
+                    $refined_template_result->lower_bounds[$template_name][$conditional->defining_class] = [
+                        new TemplateBound($as_type),
+                    ];
+                }
+            }
         }
 
         return self::replace($branch_type, $refined_template_result, $codebase);
