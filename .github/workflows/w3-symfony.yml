@@ -1,0 +1,41 @@
+name: W3 symfony taint traces
+on:
+  push:
+    branches: [perf-probe/w3-symfony]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  traces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: master, path: psalm, persist-credentials: false, fetch-depth: 0}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - run: |
+          git -C psalm checkout -q 552d23eac4
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress --ignore-platform-reqs
+          git clone -q --depth 1 --branch v8.2.0 https://github.com/symfony/symfony project && git -C project rev-parse HEAD
+          cd project && jq 'del(."require-dev")' composer.json > t && mv t composer.json
+          COMPOSER_ROOT_VERSION=8.2.0 composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress
+          yq -o=json ../psalm/bin/perf/corpus.yml > ../corpus.json
+          php ../psalm/bin/perf/perf.php config --corpus ../corpus.json --project symfony --no-library-plugins > psalm-perf.xml; cat psalm-perf.xml
+      - run: |
+          cd project; mkdir -p ../out
+          php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --memory-limit=-1 --threads=1 --output-format=compact --report=../report.json --report-show-info=false > ../out/log.txt 2>&1 < /dev/null || echo "exit $?"
+          tail -5 ../out/log.txt; php ../symfony-taints.php ../report.json ../out/symfony.json "$PWD"
+          tar cJf ../out/vendor.tar.xz vendor
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: symfony-taints, path: out}
