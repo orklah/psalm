@@ -268,6 +268,125 @@ final class PropertyTypeTest extends TestCase
         $this->analyzeFile('somefile.php', new Context());
     }
 
+    public function testGlobalStateWrittenByACallInOneBranchIsForgotten(): void
+    {
+        Config::getInstance()->remember_property_assignments_after_call = false;
+
+        $this->addFile(
+            'somefile.php',
+            '<?php
+                final class Registry {
+                    /** @var array<string, string> */
+                    public static array $items = [];
+                    public static bool $ready = false;
+
+                    public static function fill(): void {
+                        self::$items = ["a" => "b"];
+                        self::$ready = true;
+                    }
+                }
+
+                function fill(): void {
+                    $GLOBALS["ready"] = true;
+                    $_SESSION["ready"] = true;
+                    Registry::fill();
+                }
+
+                function afterIf(bool $b): void {
+                    $GLOBALS["ready"] = false;
+                    $_SESSION["ready"] = false;
+                    Registry::$items = [];
+                    if ($b) { fill(); }
+                    if ($GLOBALS["ready"]) { echo 1; }
+                    if ($_SESSION["ready"]) { echo 2; }
+                    echo Registry::$items["a"];
+                }
+
+                function afterElse(bool $b): void {
+                    $GLOBALS["ready"] = false;
+                    Registry::$ready = false;
+                    if ($b) { echo 0; } else { fill(); }
+                    if ($GLOBALS["ready"]) { echo 1; }
+                    if (Registry::$ready) { echo 2; }
+                }
+
+                function afterSwitch(int $i): void {
+                    $GLOBALS["ready"] = false;
+                    Registry::$ready = false;
+                    switch ($i) {
+                        case 1:
+                            fill();
+                            break;
+                        default:
+                            echo 0;
+                    }
+                    if ($GLOBALS["ready"]) { echo 1; }
+                    if (Registry::$ready) { echo 2; }
+                }
+
+                function afterTernary(bool $b): void {
+                    $GLOBALS["ready"] = false;
+                    Registry::$ready = false;
+                    $b ? fill() : null;
+                    if ($GLOBALS["ready"]) { echo 1; }
+                    if (Registry::$ready) { echo 2; }
+                }
+
+                function afterTry(bool $b): void {
+                    $GLOBALS["ready"] = false;
+                    Registry::$ready = false;
+                    try {
+                        if ($b) { throw new Exception(); }
+                        fill();
+                    } catch (Exception $e) {
+                        echo 0;
+                    }
+                    if ($GLOBALS["ready"]) { echo 1; }
+                    if (Registry::$ready) { echo 2; }
+                }',
+        );
+
+        $this->analyzeFile('somefile.php', new Context());
+
+        $this->assertSame([], IssueBuffer::getIssuesDataForFile('somefile.php'));
+    }
+
+    #[DataProvider('providerGlobalStates')]
+    public function testGlobalStateNoBranchWritesIsKept(string $variable): void
+    {
+        Config::getInstance()->remember_property_assignments_after_call = false;
+
+        $this->addFile(
+            'somefile.php',
+            '<?php
+                final class Registry {
+                    public static bool $ready = false;
+                }
+
+                function f(bool $b): void {
+                    ' . $variable . ' = false;
+                    if ($b) { echo 0; }
+                    if (' . $variable . ') { echo 1; }
+                }',
+        );
+
+        $this->expectException(CodeException::class);
+        $this->expectExceptionMessage('TypeDoesNotContainType - somefile.php:9:');
+
+        $this->analyzeFile('somefile.php', new Context());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     * @psalm-pure
+     */
+    public static function providerGlobalStates(): iterable
+    {
+        yield 'item of $GLOBALS' => ['$GLOBALS["ready"]'];
+        yield 'item of $_SESSION' => ['$_SESSION["ready"]'];
+        yield 'static property' => ['Registry::$ready'];
+    }
+
     public function testFirstClassCallableOfAStaticMethodKeepsPropertyRefinements(): void
     {
         Config::getInstance()->remember_property_assignments_after_call = false;

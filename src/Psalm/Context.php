@@ -2247,7 +2247,7 @@ final class Context
 
         foreach ($this->vars_in_scope as $var_id => $_) {
             if (!isset($branch_context->vars_in_scope[$var_id])
-                && (str_contains($var_id, '->') || str_contains($var_id, '['))
+                && ExpressionIdentifier::canBeForgotten($var_id)
                 && IfElseAnalyzer::isForgottenSince(
                     $branch_context->parent_remove_vars,
                     $parent_remove_vars,
