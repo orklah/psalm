@@ -20,9 +20,13 @@ final class ClassTypeAlias implements TypeAlias
      * @param list<Atomic> $replacement_atomic_types
      * @param ?int $int_mask_bits the bits of an `int-mask<...>` of literals, which the replacement types no longer show
      *                            (see Union::$int_mask_bits)
+     * @param bool $is_import whether the class imports the alias, which the class that imports it from there can use
      * @psalm-mutation-free
      */
-    public function __construct(public array $replacement_atomic_types, public ?int $int_mask_bits = null)
-    {
+    public function __construct(
+        public array $replacement_atomic_types,
+        public ?int $int_mask_bits = null,
+        public bool $is_import = false,
+    ) {
     }
 }
