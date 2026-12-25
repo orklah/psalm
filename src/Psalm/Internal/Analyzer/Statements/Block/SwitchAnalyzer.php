@@ -16,6 +16,7 @@ use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Scope\SwitchScope;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+use Psalm\Internal\Type\EmptyObjects;
 use Psalm\Type;
 use Psalm\Type\Reconciler;
 use Psalm\Type\Union;
@@ -476,7 +477,7 @@ final class SwitchAnalyzer
         $assigned_offset = (int) $stmt->getAttribute('startFilePos');
 
         foreach ($assigned_vars as $var_id => $type) {
-            $context->vars_in_scope[$var_id] = $type;
+            $context->vars_in_scope[$var_id] = EmptyObjects::withoutThoseOfAKnownClass($type);
             $context->assigned_var_ids[$var_id] ??= $assigned_offset;
             $context->possibly_assigned_var_ids[$var_id] = true;
         }
@@ -628,7 +629,7 @@ final class SwitchAnalyzer
             return $type->addParentNodes($case_type->parent_nodes);
         }
 
-        return Type::combineUnionTypes($case_type, $type);
+        return EmptyObjects::withoutThoseOfAKnownClass(Type::combineUnionTypes($case_type, $type));
     }
 
     /**

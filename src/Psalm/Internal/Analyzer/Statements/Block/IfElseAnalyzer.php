@@ -27,6 +27,7 @@ use Psalm\Internal\Scope\IfConditionalScope;
 use Psalm\Internal\Scope\IfScope;
 use Psalm\Internal\Type\AssertionReconciler;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+use Psalm\Internal\Type\EmptyObjects;
 use Psalm\Issue\ConflictingReferenceConstraint;
 use Psalm\IssueBuffer;
 use Psalm\Storage\Assertion\ArrayKeyExists;
@@ -394,6 +395,7 @@ final class IfElseAnalyzer
                     $context->removePossibleReference($var_id);
                 }
 
+                $type = EmptyObjects::withoutThoseOfAKnownClass($type);
                 $context->vars_in_scope[$var_id] = $type;
                 $if_scope->updated_vars[$var_id] = true;
 
@@ -608,7 +610,7 @@ final class IfElseAnalyzer
                     );
                 }
 
-                $context->vars_in_scope[$var_id] = $type;
+                $context->vars_in_scope[$var_id] = EmptyObjects::withoutThoseOfAKnownClass($type);
             }
         }
 
@@ -677,7 +679,9 @@ final class IfElseAnalyzer
             $var_id,
             $stmt_writes,
         );
-        $combined_type = Type::combineUnionTypes($type_before, $branch_type, $statements_analyzer->codebase);
+        $combined_type = EmptyObjects::withoutThoseOfAKnownClass(
+            Type::combineUnionTypes($type_before, $branch_type, $statements_analyzer->codebase),
+        );
 
         if (!$combined_type->equals($type_before, true, false)
             && !self::isOfTheSameClasses($type_before, $combined_type)
