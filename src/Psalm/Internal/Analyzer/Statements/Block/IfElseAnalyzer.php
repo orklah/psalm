@@ -819,12 +819,13 @@ final class IfElseAnalyzer
     ): void {
         $array_var_ids = [];
         $arrays_before = [];
+        $offsets_existed = [];
 
         foreach ($end_contexts as $i => $end_context) {
             $arrays_before[$i] = [];
 
             foreach ($end_context->arrays_before_item_writes as $item_var_id => $item_write) {
-                [$array_before, $array_type_id, $array_var_id] = $item_write;
+                [$array_before, $array_type_id, $array_var_id, , $offset_existed] = $item_write;
 
                 if (isset($end_context->vars_in_scope[$array_var_id])
                     && $end_context->vars_in_scope[$array_var_id]->getId() === $array_type_id
@@ -832,6 +833,7 @@ final class IfElseAnalyzer
                 ) {
                     $array_var_ids[$item_var_id] = $array_var_id;
                     $arrays_before[$i][$item_var_id] = $array_before;
+                    $offsets_existed[$item_var_id] = ($offsets_existed[$item_var_id] ?? true) && $offset_existed;
                 }
             }
         }
@@ -862,6 +864,7 @@ final class IfElseAnalyzer
                     $array_type->getId(),
                     $array_var_id,
                     $context->parent_remove_vars,
+                    $offsets_existed[$item_var_id],
                 ];
             }
         }

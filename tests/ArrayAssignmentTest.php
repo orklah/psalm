@@ -1191,6 +1191,51 @@ final class ArrayAssignmentTest extends TestCase
                 ],
                 'ignored_issues' => ['PossiblyInvalidArrayOffset'],
             ],
+            'secondNestedWriteUnderAKeyTheShapeDoesNotListKeepsTheKey' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names, string $key): void {
+                        $a = ["total" => ["n" => 0]];
+                        $a[$key]["a"] = 1;
+                        $a[$key]["b"] = 2;
+                        /** @psalm-check-type-exact $a = array{total: array{a?: 1, b?: 2, n: 0}, ...<string, array{a: 1, b: 2, n: 0}>} */;
+
+                        $b = ["total" => ["n" => 0]];
+                        if ($key > "a") {
+                            $b[$key]["a"] = 1;
+                        } else {
+                            $b[$key]["b"] = 1;
+                        }
+                        $b[$key]["c"] = 2;
+                        echo isset($b["x"]) ? 1 : 2;
+
+                        $rows = ["total" => ["count" => 0]];
+                        foreach ($names as $name) {
+                            $rows[$name]["count"] = 1;
+                            $rows[$name]["size"] = 2;
+                        }
+                        unset($rows["total"]);
+                        /** @psalm-check-type-exact $rows = array<string, array{count: 1, size: 2}> */;
+                    }',
+            ],
+            'secondNestedWriteUnderTheKeysOfTheShapeItselfKeepsItSealed' => [
+                'code' => '<?php
+                    $rows = ["a" => ["n" => 0], "b" => ["n" => 1]];
+                    foreach ($rows as $key => $_) {
+                        $rows[$key]["x"] = 1;
+                        $rows[$key]["y"] = 2;
+                    }
+
+                    $list = [["n" => 0]];
+                    foreach ($list as $offset => $_) {
+                        $list[$offset]["x"] = 1;
+                        $list[$offset]["y"] = 2;
+                    }',
+                'assertions' => [
+                    '$rows===' => 'array{a: array{n: 0, x?: 1, y?: 2}, b: array{n: 1, x?: 1, y?: 2}}',
+                    '$list===' => 'list{array{n: 0, x?: 1, y?: 2}}',
+                ],
+            ],
             'nestedWriteUnderAnUnknownKeyOfAShapeKeepsTheItemsPhpMakesAnArrayOf' => [
                 'code' => '<?php
                     /** @var array{k: false, name: string} $false */
