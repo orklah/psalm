@@ -6518,6 +6518,31 @@ final class FunctionCallTest extends TestCase
                         foo($bar);
                     }',
             ],
+            'undefinedVariableGivenToAReferenceWithOnlyADocblockType' => [
+                'code' => '<?php
+                    /** @param string $error */
+                    function check(string $value, &$error): bool {
+                        $error = "bad " . $value;
+
+                        return false;
+                    }
+
+                    final class Checker {
+                        /** @param list<string> $errors */
+                        public function check(string $value, &$errors): bool {
+                            $errors = [$value];
+
+                            return false;
+                        }
+                    }
+
+                    check("a", $error);
+                    (new Checker())->check("a", $errors);',
+                'assertions' => [
+                    '$error===' => 'string',
+                    '$errors===' => 'list<string>',
+                ],
+            ],
             'getClassNewInstance' => [
                 'code' => '<?php
                     interface I {}
@@ -13220,6 +13245,16 @@ final class FunctionCallTest extends TestCase
             ],
             'nonNullableByRef' => [
                 'code' => '<?php
+                    function foo(string &$s) : void {}
+
+                    function bar() : void {
+                        foo($bar);
+                    }',
+                'error_message' => 'NullReference',
+            ],
+            'nonNullableByRefWithAMorePreciseDocblockType' => [
+                'code' => '<?php
+                    /** @param non-empty-string $s */
                     function foo(string &$s) : void {}
 
                     function bar() : void {

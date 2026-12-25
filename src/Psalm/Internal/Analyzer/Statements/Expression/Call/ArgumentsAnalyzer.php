@@ -4762,7 +4762,10 @@ final class ArgumentsAnalyzer
 
         if (((self::SPECIAL_BY_REF_FUNCTIONS[$method_id] ?? 0) & self::BY_REF_OWN_OUT_TYPE) === 0) {
             $source_param = str_contains($method_id, '::') ? null : $function_param->name;
-            $check_null_ref = !$function_param->type?->isNullable();
+            // a docblock type alone may only describe what the parameter holds after the call
+            $check_null_ref = $function_param->signature_type !== null
+                && !$function_param->signature_type->isNullable()
+                && !$function_param->type?->isNullable();
 
             [$by_ref_type, $by_ref_out_type] = self::getByRefTypes(
                 $statements_analyzer,
