@@ -1,7 +1,7 @@
-name: Psalm taint analysis on large open source projects
+name: W2 owncloud states
 on:
   push:
-    branches: [taint-scan]
+    branches: ["perf-probe/w2-owncloud"]
     paths-ignore: ["repro/**", ".github/workflows/taint-repro.yml", "**/*.md"]
 permissions:
   contents: read
@@ -51,7 +51,10 @@ jobs:
           ID: ${{ matrix.p.id }}
           REPO: ${{ matrix.p.repo }}
           SHA: ${{ matrix.p.sha }}
-        run: bash run.sh "$REPO" "$SHA"
+        run: |
+          php w2dump.patch.php psalm
+          export W2_OUT="$PWD/w2.txt"
+          bash run.sh "$REPO" "$SHA"; mkdir -p out; cp w2.txt out/ || true; cat w2.txt || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
