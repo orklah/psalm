@@ -3118,6 +3118,46 @@ final class CallableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'callableOfAMethodThatMagicMethodsAnswerFor' => [
+                'code' => '<?php
+                    /** @psalm-no-seal-methods */
+                    final class Proxy {
+                        /** @param array<mixed> $_arguments */
+                        public function __call(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    /** @psalm-no-seal-methods */
+                    final class Facade {
+                        /** @param array<mixed> $_arguments */
+                        public static function __callStatic(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    /** @param callable(string): int $_callable */
+                    function takesCallable(callable $_callable): void {}
+
+                    takesCallable([new Proxy(), "foo"]);
+                    takesCallable([Facade::class, "foo"]);
+                    takesCallable("Facade::foo");
+                    register_shutdown_function([new Proxy(), "foo"]);
+                    $mapped = array_map([new Proxy(), "foo"], ["a"]);',
+                'assertions' => [
+                    '$mapped===' => 'list{int}',
+                ],
+            ],
+            'callableOfAMagicMethodNamedAfterAMethodExistsCheck' => [
+                'code' => '<?php
+                    class Command {
+                        /** @param array<mixed> $_arguments */
+                        public function __call(string $_name, array $_arguments): int { return 1; }
+
+                        public function run(): void {
+                            $method = method_exists($this, "handle") ? "handle" : "__invoke";
+                            takesCallable([$this, $method]);
+                        }
+                    }
+
+                    function takesCallable(callable $_callable): void {}',
+            ],
             'callableStringOfAMagicStaticMethodOfTheCallingClass' => [
                 'code' => '<?php
                     /** @method static int make(string $x) */
@@ -11240,9 +11280,60 @@ final class CallableTest extends TestCase
                     function test(Foo $foo): void {
                         call([$foo, "missing"]);
                     }',
-                'error_message' => 'InvalidArgument',
+                'error_message' => 'UndefinedMagicMethod',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'callableOfAMethodThatMagicCallAnswersForInASealedClass' => [
+                'code' => '<?php
+                    final class Proxy {
+                        /** @param array<mixed> $_arguments */
+                        public function __call(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    function takesCallable(callable $_callable): void {}
+
+                    takesCallable([new Proxy(), "foo"]);',
+                'error_message' => 'UndefinedMagicMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:35',
+            ],
+            'callableOfAMethodThatMagicCallStaticAnswersForInASealedClass' => [
+                'code' => '<?php
+                    final class Facade {
+                        /** @param array<mixed> $_arguments */
+                        public static function __callStatic(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    function takesCallable(callable $_callable): void {}
+
+                    takesCallable([Facade::class, "foo"]);',
+                'error_message' => 'UndefinedMagicMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:35',
+            ],
+            'magicCallDoesNotAnswerForAClassName' => [
+                'code' => '<?php
+                    /** @psalm-no-seal-methods */
+                    final class Proxy {
+                        /** @param array<mixed> $_arguments */
+                        public function __call(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    function takesCallable(callable $_callable): void {}
+
+                    takesCallable([Proxy::class, "foo"]);',
+                'error_message' => 'InvalidArgument',
+            ],
+            'callableOfAMethodThatMagicCallAnswersForReturnsWhatMagicCallDoes' => [
+                'code' => '<?php
+                    /** @psalm-no-seal-methods */
+                    final class Proxy {
+                        /** @param array<mixed> $_arguments */
+                        public function __call(string $_name, array $_arguments): int { return 1; }
+                    }
+
+                    /** @param callable(int): string $_callable */
+                    function takesCallable(callable $_callable): void {}
+
+                    takesCallable([new Proxy(), "foo"]);',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:11:35 - Argument 1 of takesCallable expects callable[impure](int):string, but callable[impure](mixed...):int provided',
             ],
             'callableOfAStaticMethodAnnotationWithoutMagicCallStatic' => [
                 'code' => '<?php
@@ -11282,7 +11373,7 @@ final class CallableTest extends TestCase
                     function call(callable $_callable): void {}
 
                     call("Foo::missing");',
-                'error_message' => 'UndefinedMethod',
+                'error_message' => 'UndefinedMagicMethod',
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
