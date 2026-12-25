@@ -1703,7 +1703,7 @@ final class CacheTest extends TestCase
                              */
                             final class A {
                                 /**
-                                 * @param T $baz
+                                 * @param list<T> $baz
                                  */
                                 public function foo($baz): void
                                 {
@@ -1716,7 +1716,7 @@ final class CacheTest extends TestCase
                             "UndefinedDocblockClass: Docblock-defined class, interface or enum named T does not exist",
                         ],
                         'src/B.php' => [
-                            "InvalidArgument: Argument 1 of A::foo expects T, but 1 provided",
+                            "InvalidArgument: Argument 1 of A::foo expects list<T>, but 1 provided",
                         ],
                     ],
                 ],
