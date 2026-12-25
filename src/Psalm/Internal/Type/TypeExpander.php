@@ -954,6 +954,12 @@ final class TypeExpander
             if ($constant !== null) {
                 return self::expandGlobalConstant($this->codebase, $constant);
             }
+
+            $scalar = ConstFetchAnalyzer::getDocblockScalar($this->codebase, $return_type);
+
+            if ($scalar !== null) {
+                return [$scalar];
+            }
         }
 
         if (($return_type instanceof TNamedObject
