@@ -9312,6 +9312,25 @@ final class ArrayFunctionCallTest extends TestCase
                         );
                     }',
             ],
+            'arrayMapOfAMixedOrAnArrayKeepsTheMixed' => [
+                'code' => '<?php
+                    /**
+                     * @param array<string, mixed> $config
+                     * @param mixed $value
+                     */
+                    function f(array $config, $value): void {
+                        $coalesce_empty = array_map(fn($name): string => gettype($name), $config["names"] ?? []);
+                        $callable_string = array_map("gettype", $config["names"] ?? []);
+                        $elvis = array_map(fn($name): string => gettype($name), $value ?: []);
+                        $coalesce_list = array_map(fn($name): string => gettype($name), $value ?? [1]);
+                        /** @psalm-check-type-exact $coalesce_empty = array<array-key, string> */;
+                        /** @psalm-check-type-exact $callable_string = array<array-key, string> */;
+                        /** @psalm-check-type-exact $elvis = array<array-key, string> */;
+                        /** @psalm-check-type-exact $coalesce_list = array<array-key, string> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument', 'MixedArrayAccess', 'MissingClosureParamType'],
+            ],
             'arrayFilterArrowFunction' => [
                 'code' => '<?php
                     class A {}
