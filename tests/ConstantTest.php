@@ -4735,6 +4735,57 @@ final class ConstantTest extends TestCase
                         }
                     }',
             ],
+            'capitalizedScalarsInDocblockType' => [
+                'code' => '<?php
+                    namespace App;
+
+                    class A {
+                        /** @var Boolean */
+                        public bool $native = true;
+
+                        /** @var Integer */
+                        public $int = 1;
+
+                        /**
+                         * @param Boolean $bool
+                         * @param Integer|null $int
+                         * @param array<Integer, BOOLEAN> $array
+                         * @return Double
+                         */
+                        public function f($bool, $int, $array) {
+                            /** @psalm-check-type-exact $bool = bool */
+                            /** @psalm-check-type-exact $int = int|null */
+                            /** @psalm-check-type-exact $array = array<int, bool> */
+                            return $bool ? 1.5 : 2.5;
+                        }
+                    }
+
+                    final class B extends A {
+                        /**
+                         * @param bool $bool
+                         * @param int|null $int
+                         * @param array<int, bool> $array
+                         */
+                        public function f($bool, $int, $array): float {
+                            return 1.5;
+                        }
+                    }
+
+                    /**
+                     * @template T of Integer
+                     * @param T $value
+                     * @return T
+                     */
+                    function same($value) {
+                        return $value;
+                    }
+
+                    (new A())->f(true, null, [1 => false]);
+                    $same = same(4);',
+                'assertions' => [
+                    '$same===' => '4',
+                ],
+            ],
             'classInDocblockTypeWinsOverTheGlobalConstantOfItsName' => [
                 'code' => '<?php
                     namespace Lib {
@@ -8401,6 +8452,30 @@ final class ConstantTest extends TestCase
                         }
                     }',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'argumentForACapitalizedScalarInDocblockType' => [
+                'code' => '<?php
+                    /** @param Boolean $a */
+                    function f($a): void {}
+
+                    f("a");',
+                'error_message' => 'expects bool, but',
+            ],
+            'classInDocblockTypeWinsOverTheScalarOfItsName' => [
+                'code' => '<?php
+                    final class Boolean {}
+
+                    /** @param Boolean $a */
+                    function f($a): void {}
+
+                    f(true);',
+                'error_message' => 'expects Boolean, but',
+            ],
+            'fullyQualifiedNameOfAScalarInDocblockTypeIsAClass' => [
+                'code' => '<?php
+                    /** @param \Boolean $a */
+                    function f($a): void {}',
+                'error_message' => 'UndefinedDocblockClass',
             ],
             'classInDocblockTypeIsNotTheGlobalConstantOfItsName' => [
                 'code' => '<?php

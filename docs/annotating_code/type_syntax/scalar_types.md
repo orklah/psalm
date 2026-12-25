@@ -5,6 +5,20 @@
 `int`, `bool`, `float`, `string` are examples of scalar types. Scalar types represent scalar values in PHP. These types are also valid types in PHP 7.
 The type `scalar` is the supertype of all scalar types.
 
+In a docblock, `boolean`, `integer` and `double` are `bool`, `int` and `float`, in any case. A class of that name wins if they are capitalized:
+
+```php
+<?php
+/**
+ * @param Boolean $a
+ * @param Integer $b
+ */
+function f($a, $b): void {}
+
+f(true, 1); // no issue
+f(1, 1); // InvalidArgument
+```
+
 ## int-range
 
 Integer ranges indicate an integer within a range, specified using generic syntax: `int<x, y>`.  
