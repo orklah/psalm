@@ -1322,6 +1322,12 @@ final class LoopAnalyzer
                 $always_assigned_unmodified_vars,
                 is_left_after_an_iteration: $pre_conditions === [],
             );
+
+            foreach ($assignment_map as $var_id => $_) {
+                if (isset($loop_parent_context->vars_in_scope[$var_id])) {
+                    $loop_parent_context->possibly_assigned_var_ids[$var_id] = true;
+                }
+            }
         }
 
         $loop_parent_context->releaseKeysReleasedOn(
