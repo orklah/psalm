@@ -11752,6 +11752,59 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'methodOfAnUnknownNameMayWriteTheProperties' => [
+                'code' => '<?php
+                    class Wizard {
+                        public ?string $error = null;
+                        public static ?string $last = null;
+
+                        public function run(string $step): ?string {
+                            $this->error = null;
+                            $this->{"step" . $step}();
+                            if ($this->error !== null) {
+                                return $this->error;
+                            }
+
+                            return null;
+                        }
+
+                        public function runStatically(string $method): ?string {
+                            $this->error = null;
+                            self::$last = null;
+                            self::$method();
+                            if (self::$last !== null) {
+                                return self::$last;
+                            }
+
+                            return $this->error !== null ? $this->error : null;
+                        }
+
+                        public function runOther(self $other, string $method): ?string {
+                            $other->error = null;
+                            $other->$method();
+
+                            return $other->error !== null ? $other->error : null;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedMethodCall'],
+            ],
+            'methodOfAnUnknownNameKeepsThePropertiesInitialized' => [
+                'code' => '<?php
+                    class Wizard {
+                        private int $step;
+
+                        public function __construct(string $method) {
+                            $this->step = 1;
+                            $this->$method();
+                            self::$method();
+                        }
+
+                        public function getStep(): int {
+                            return $this->step;
+                        }
+                    }',
+            ],
             'noErrorForSplatArgs' => [
                 'code' => '<?php
                     class Foo {
@@ -13967,6 +14020,40 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
                 'error_message' => 'PossiblyNullArgument',
+            ],
+            'methodOfAnUnknownNameDoesNotWriteAnotherObject' => [
+                'code' => '<?php
+                    class Wizard {
+                        public ?string $error = null;
+
+                        public function run(self $other, string $method): void {
+                            $this->error = null;
+                            $other->$method();
+                            if ($this->error !== null) {
+                                echo "error";
+                            }
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:33',
+            ],
+            'staticMethodOfAnUnknownNameOfAnotherClassDoesNotWriteThis' => [
+                'code' => '<?php
+                    final class Helper {
+                        public static function help(): void {}
+                    }
+
+                    class Wizard {
+                        public ?string $error = null;
+
+                        public function run(string $method): void {
+                            $this->error = null;
+                            Helper::$method();
+                            if ($this->error !== null) {
+                                echo "error";
+                            }
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:12:33',
             ],
             'propertyNamedByOneOfSeveralLiteralsIsForgottenWhenTheObjectIsReassigned' => [
                 'code' => '<?php
