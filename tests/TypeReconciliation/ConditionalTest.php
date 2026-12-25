@@ -7922,6 +7922,30 @@ final class ConditionalTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'repeatedNullsafeOnMixedIsNoParadox' => [
+                'code' => '<?php
+                    function isMiddle(mixed $row): bool {
+                        return $row->rank?->level >= 50 && $row->rank?->level < 80;
+                    }
+
+                    function label(mixed $attribute): string {
+                        switch ($attribute?->type) {
+                            case "price":
+                                $label = "a";
+                                break;
+                            case "boolean":
+                                $label = "b";
+                                break;
+                            default:
+                                $label = "c";
+                        }
+
+                        return $label;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch'],
+                'php_version' => '8.0',
+            ],
             'nullsafePropertyOfAnAssignedVarNotIdenticalToNull' => [
                 'code' => '<?php
                     final class A {
