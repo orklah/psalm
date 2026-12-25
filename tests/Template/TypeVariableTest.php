@@ -5572,6 +5572,84 @@ final class TypeVariableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'callResultOfStaticIsWidenedToTheDeclaredType' => [
+                'code' => '<?php
+                    /**
+                     * @template K of array-key
+                     * @template V
+                     */
+                    abstract class Collection {
+                        /**
+                         * @template K2 of array-key
+                         * @template V2
+                         * @param callable(V, K): array<K2, V2> $callback
+                         * @return static<K2, V2>
+                         */
+                        abstract public function mapWithKeys(callable $callback): static;
+
+                        /**
+                         * @template V2
+                         * @param callable(V): V2 $callback
+                         * @return static<K, V2>
+                         */
+                        abstract public function map(callable $callback): static;
+
+                        /** @param V $value */
+                        abstract public function push(mixed $value): void;
+
+                        /**
+                         * @template K2 of array-key
+                         * @template V2
+                         * @param array<K2, V2> $values
+                         * @return static<K2, V2>
+                         */
+                        abstract public static function from(array $values): static;
+                    }
+
+                    /**
+                     * @template T
+                     * @extends Collection<int, T>
+                     */
+                    abstract class Items extends Collection {}
+
+                    /**
+                     * @param Collection<int, int> $numbers
+                     * @return Collection<string, int>
+                     */
+                    function byName(Collection $numbers): Collection {
+                        return $numbers->mapWithKeys(fn(int $number, int $key): array => ["item.$key" => $number]);
+                    }
+
+                    /**
+                     * @param Collection<int, int> $numbers
+                     * @return Collection<int, string>
+                     */
+                    function names(Collection $numbers): Collection {
+                        $names = $numbers->map(fn(int $number): string => "item.$number");
+                        $names->push("");
+
+                        return $names;
+                    }
+
+                    /**
+                     * @param Items<int> $numbers
+                     * @return Items<string>
+                     */
+                    function itemNames(Items $numbers): Items {
+                        return $numbers->map(fn(int $number): string => "item.$number");
+                    }
+
+                    /**
+                     * @param class-string<Collection<string, string>> $class
+                     * @return Collection<string, string>
+                     */
+                    function lower(string $class, string $value): Collection {
+                        return $class::from([strtolower($value) => strtolower($value)]);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'callResultTakesTheTypeOfPropertiesAndParameters' => [
                 'code' => '<?php
                     /** @template T */
@@ -9064,6 +9142,29 @@ final class TypeVariableTest extends TestCase
                     . 'somefile.php:27:32 - The inferred type \'Collection<lowercase-string&non-falsy-string>\' does not match',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'callResultOfStaticOfAnotherTypeThanTheDeclaredOne' => [
+                'code' => '<?php
+                    /** @template T */
+                    abstract class Items {
+                        /**
+                         * @template R
+                         * @param callable(T): R $callback
+                         * @return static<R>
+                         */
+                        abstract public function map(callable $callback): static;
+                    }
+
+                    /**
+                     * @param Items<int> $numbers
+                     * @return Items<int>
+                     */
+                    function names(Items $numbers): Items {
+                        return $numbers->map(fn(int $number): string => "item.$number");
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+                'error_levels' => [],
+                'php_version' => '8.0',
             ],
             'callResultOfAnotherTypeThanTheParameter' => [
                 'code' => '<?php
