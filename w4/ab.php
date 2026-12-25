@@ -1,4 +1,5 @@
 <?php // Runs the resolution of the same graph in children, one variant after the other: same runner, same input.
+require __DIR__ . '/edges.php';
 (function (string $out, string $variants): void {
     foreach (array_filter(explode(' ', (string) getenv('W4_ORDER'))) as $i => $variant) {
         gc_collect_cycles();
