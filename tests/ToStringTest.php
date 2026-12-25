@@ -333,6 +333,26 @@ final class ToStringTest extends TestCase
                         return null;
                     }',
             ],
+            'objectOfAnUnknownClassMayBeAString' => [
+                'code' => '<?php
+                    function f(object $object): string {
+                        if ($object instanceof Absent\Run) {
+                            return (string) $object;
+                        }
+
+                        if ($object instanceof Absent\Call) {
+                            return "called: $object";
+                        }
+
+                        if ($object instanceof Absent\Other) {
+                            return "other: " . $object;
+                        }
+
+                        return "";
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass'],
+            ],
             'refineToStringType' => [
                 'code' => '<?php
                     /** @psalm-return non-empty-string */
