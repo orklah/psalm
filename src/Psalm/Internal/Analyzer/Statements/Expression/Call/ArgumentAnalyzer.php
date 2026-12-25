@@ -70,7 +70,9 @@ use Psalm\Type\Atomic\TCallableString;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TClassStringMap;
 use Psalm\Type\Atomic\TClosure;
+use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TGenericObject;
+use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
 use Psalm\Type\Atomic\TIterable;
 use Psalm\Type\Atomic\TKeyedArray;
@@ -88,6 +90,7 @@ use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 use UnexpectedValueException;
 
+use function array_all;
 use function array_any;
 use function array_filter;
 use function array_keys;
@@ -1977,6 +1980,21 @@ final class ArgumentAnalyzer
                 ),
                 $statements_analyzer->getSuppressedIssues(),
             );
+        }
+
+        // PHP casts an int or a float to the native `string` of a `numeric-string` parameter, as for any other string
+        if (!$type_match_found
+            && !$context->strict_types
+            && isset($param_type->getAtomicTypes()['numeric-string'])
+            && $function_param->signature_type?->hasString()
+            && array_all(
+                $input_type->getAtomicTypes(),
+                static fn(Atomic $type): bool => $type instanceof TInt
+                    || $type instanceof TFloat
+                    || $type instanceof TNumericString,
+            )
+        ) {
+            $union_comparison_results->scalar_type_match_found = true;
         }
 
         $mismatch_reporter = new ArgumentTypeMismatchReporter(
