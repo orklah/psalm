@@ -134,6 +134,23 @@ final class ExpressionAnalyzer
             return true;
         }
 
+        if ($statements_analyzer->isRunByAnotherUserOfTheTraitOnly($context)) {
+            $statements_analyzer->analyzeForAnotherUserOfTheTrait(
+                $context,
+                static fn(): bool => self::analyze(
+                    $statements_analyzer,
+                    $stmt,
+                    $context,
+                    $array_assignment,
+                    $from_stmt,
+                    $template_result,
+                    $assigned_to_reference,
+                ),
+            );
+
+            return true;
+        }
+
         if (Perf\Collector::$enabled) {
             Perf\Collector::work('expressions');
         }

@@ -2033,6 +2033,72 @@ final class UnusedVariableTest extends TestCase
                         }
                     }',
             ],
+            'variableOnlyReadByTheCodeOfAnotherClassUsingTheTrait' => [
+                'code' => '<?php
+                    trait Lines {
+                        public function inABranch(int $quantity): void {
+                            $label = "label";
+
+                            if ($this instanceof Invoice) {
+                                $this->add($quantity . $label);
+                            }
+                        }
+
+                        public function inATernary(int $quantity): string {
+                            $label = "label";
+
+                            return $this instanceof Invoice ? $this->get($quantity . $label) : "";
+                        }
+
+                        public function afterTheIf(int $quantity): void {
+                            $label = "label";
+
+                            if (!$this instanceof Invoice) {
+                                return;
+                            }
+
+                            $this->add((static fn(): string => $quantity . $label)());
+                        }
+
+                        public function assignedInBoth(): string {
+                            if ($this instanceof Invoice) {
+                                $label = "a";
+                            } else {
+                                $label = "b";
+                            }
+
+                            return $label;
+                        }
+
+                        public function afterAnElseThatLeaves(): string {
+                            if (!$this instanceof Invoice) {
+                                $label = "a";
+                            } else {
+                                return "b";
+                            }
+
+                            echo $label;
+
+                            return $label;
+                        }
+                    }
+
+                    final class Invoice {
+                        use Lines;
+
+                        public function add(string $line): void {
+                            echo $line;
+                        }
+
+                        public function get(string $line): string {
+                            return $line;
+                        }
+                    }
+
+                    final class Order {
+                        use Lines;
+                    }',
+            ],
             'echoVarWithAdditionOp' => [
                 'code' => '<?php
                     $a = 5;
