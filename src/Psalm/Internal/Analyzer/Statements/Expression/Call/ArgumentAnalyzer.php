@@ -979,12 +979,21 @@ final class ArgumentAnalyzer
                 $non_iterable = true;
             } else {
                 $key_type = $codebase->getKeyValueParamsForTraversableObject($atomic_type)[0];
+                $comparison_result = new TypeComparisonResult();
                 if (!UnionTypeComparator::isContainedBy(
                     $codebase,
                     $key_type,
                     Type::getArrayKey(),
+                    false,
+                    false,
+                    $comparison_result,
                 )) {
-                    $invalid_key = true;
+                    // nothing is known of the keys, e.g. those of `iterable<string>`
+                    if ($comparison_result->type_coerced_from_mixed) {
+                        $possibly_matches = true;
+                    } else {
+                        $invalid_key = true;
+                    }
 
                     continue;
                 }
