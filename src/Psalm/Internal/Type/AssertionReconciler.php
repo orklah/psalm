@@ -5207,10 +5207,19 @@ final class AssertionReconciler extends Reconciler
 
                 $new_type_has_interface_string = self::canBeInterface($codebase, $assertion_type->value);
 
+                $has_type_arguments = false;
                 $old_type_has_interface_string = false;
                 $assertion_accepts_unknown = self::canBeIntersectedWithUnknown($codebase, $assertion_type->value);
 
                 foreach ($existing_var_type->getAtomicTypes() as $existing_type_part) {
+                    // the asserted class doesn't know them
+                    if ($existing_type_part instanceof TClassString
+                        && $existing_type_part->as_type instanceof TGenericObject
+                    ) {
+                        $has_type_arguments = true;
+                        break;
+                    }
+
                     if ($existing_type_part instanceof TClassString
                         && $existing_type_part->as_type
                         && ($codebase->interfaceExists($existing_type_part->as_type->value)
@@ -5222,7 +5231,8 @@ final class AssertionReconciler extends Reconciler
                     }
                 }
 
-                if ((
+                if ($has_type_arguments
+                    || (
                         $new_type_has_interface_string
                         && !UnionTypeComparator::isContainedBy(
                             $codebase,
