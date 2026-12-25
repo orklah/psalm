@@ -37,16 +37,17 @@ fi
 # Known crashes of Psalm that no option avoids: what triggers them is changed first.
 pre=$(cd .. && o pre); [ -z "$pre" ] || bash -c "$pre"
 php ../config.php "$PWD" $ignore; sed -i 's/errorLevel="8" runTaintAnalysis="true"/errorLevel="6" runTaintAnalysis="false"/' psalm-l6.xml; cd ..
-php probe.php psalm || exit 1
 for spec in $MODES; do
-  mode=${spec%%:*} limit=${spec#*:}; once=; [ "$mode" = base ] || once=' respectIncludeOnce="true"'; [ "$mode" != decl ] || once=
-  sed "s/<psalm /<psalm$once /" project/psalm-l6.xml > project/psalm-w5.xml; rm -f report.json
+  mode=${spec%%:*} limit=${spec#*:}; once=" respectIncludeOnce=\"true\""; dir=psalm taint=false
+  case $mode in memo*) dir=psalm2;; esac; case $mode in *-all*) once=;; esac; case $mode in *-taint*) taint=true;; esac
+  sed "s/<psalm /<psalm$once /; s/runTaintAnalysis=\"false\"/runTaintAnalysis=\"$taint\"/" project/psalm-l6.xml > project/psalm-w5.xml; rm -f report.json out/stats
   t0=$SECONDS
-  (cd project; export PSALM_ALLOW_XDEBUG=1 W5_MODE=$mode W5_OUT="$GITHUB_WORKSPACE/out/$mode" W5_EXCIMER=$([ "$mode" = once ] && echo 1); exec /usr/bin/time -v -o ../time.txt timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 -d auto_prepend_file="$GITHUB_WORKSPACE/prepend.php" ../psalm/psalm --root="$PWD" -c psalm-w5.xml --no-cache --no-progress --threads=4 --memory-limit=14G --output-format=compact --report=../report.json --report-show-info=false > ../out/$mode.log 2> ../out/$mode.err < /dev/null); rc=$?
+  (cd project; export PSALM_ALLOW_XDEBUG=1 W5_STATS="$GITHUB_WORKSPACE/out/stats"; exec /usr/bin/time -v -o ../time.txt timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 -d auto_prepend_file="$GITHUB_WORKSPACE/stats.php" ../$dir/psalm --root="$PWD" -c psalm-w5.xml --no-cache --no-progress --threads=4 --memory-limit=14G --output-format=compact --report=../report.json --report-show-info=false > ../out/$mode.log 2> ../out/$mode.err < /dev/null); rc=$?
   tail -c 3000 out/$mode.log > x && mv x out/$mode.log
-  n=-; [ ! -s report.json ] || { php -d memory_limit=-1 compact.php report.json out/$mode.issues > /dev/null; n=$(cut -f1-4 out/$mode.issues | sort -u | wc -l); }
-  echo "=== $ID $mode exit $rc $((SECONDS - t0)) s, distinct issues $n, RSS $(awk '/Maximum/{print int($NF/1024)}' time.txt) MB"
-  tail -n 5 out/$mode.err | cut -c1-400; php read.php out/$mode
-  for f in out/$mode.*.collapsed; do [ -e "$f" ] && cat "$f"; done > all.collapsed; rm -f out/$mode.*.collapsed; [ ! -s all.collapsed ] || { php -d memory_limit=-1 top.php all.collapsed | sed 's/Psalm.Internal.//g' | cut -c1-150; xz -T0 < all.collapsed > out/$mode.collapsed.xz; }
+  n=-; [ ! -s report.json ] || { php -d memory_limit=-1 compact.php report.json out/$mode.issues > /dev/null; cut -f1-4 out/$mode.issues | sort -u > out/$mode.k; n=$(wc -l < out/$mode.k); }
+  echo "=== $ID $mode exit $rc $((SECONDS - t0)) s, CPU $(awk "/User time/{print int(\$NF)}" time.txt) s, distinct issues $n, RSS $(awk "/Maximum/{print int(\$NF/1024)}" time.txt) MB $(awk "{s+=\$1;r+=\$2;f+=\$3}END{if(NR)print \"skipped\",s,\"recorded\",r,\"refused\",f}" out/stats 2>/dev/null)"
+  tail -n 4 out/$mode.err | cut -c1-400
+  b=; case $mode in memo) b=once;; memo-all) b=base-all;; memo-taint) b=once-taint;; memo-taint-all) b=base-taint-all;; esac
+  [ -z "$b" ] || [ ! -s out/$b.k ] || [ ! -s out/$mode.k ] || { echo "lost against $b"; comm -23 out/$b.k out/$mode.k | tee out/lost-$mode | cut -f1 | sort | uniq -c | sort -rn | head; echo "gained"; comm -13 out/$b.k out/$mode.k | tee out/gained-$mode | cut -f1 | sort | uniq -c | sort -rn | head; }
 done | tee out/summary.txt
-xz -T0 out/*.issues out/*.tsv 2>/dev/null; true
+rm -f out/*.k; xz -T0 out/*.issues; true

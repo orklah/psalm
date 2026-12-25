@@ -1,7 +1,7 @@
-name: Perf probe
+name: Included bodies A-B
 on:
   push:
-    branches: ["perf-probe/w5-*"]
+    branches: ["perf-probe/w5-memo*"]
 permissions:
   contents: read
 jobs:
@@ -24,11 +24,14 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: vimeo/psalm, ref: 552d23eac41becaacb1a5c5dae0e819f7c793346, path: psalm, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: orklah/psalm, ref: a9c7e45ee76993e46dd2b23f534544dce73bc00c, path: psalm2, persist-credentials: false}
       - uses: shivammathur/setup-php@v2
-        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache, igbinary"}
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache, igbinary"}
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+      - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm2 --no-dev --no-scripts --no-interaction --no-progress
       - env: {ID: "${{ matrix.p.id }}", MODES: "${{ matrix.p.modes }}"}
-        run: bash run2.sh "${{ matrix.p.repo }}" "${{ matrix.p.sha }}"
+        run: bash run3.sh "${{ matrix.p.repo }}" "${{ matrix.p.sha }}"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: "probe-${{ matrix.p.id }}", path: out, retention-days: 14}
+        with: {name: "memo-${{ matrix.p.id }}", path: out, retention-days: 14}
