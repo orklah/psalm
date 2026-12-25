@@ -35,6 +35,7 @@ use Psalm\Type;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TArrayKey;
+use Psalm\Type\Atomic\TCallable;
 use Psalm\Type\Atomic\TCallableString;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TDecimalIntString;
@@ -328,11 +329,14 @@ final class ArrayAnalyzer
     }
 
     /**
-     * Whether a key of this type is used as it is, unlike a numeric, which may be a float
+     * Whether a key of this type is used as it is, unlike a numeric or a scalar, which may be a float, and a callable,
+     * which may be an array
      */
     private static function isArrayKey(Atomic $atomic_key_type, Codebase $codebase): bool
     {
         return !$atomic_key_type instanceof TNumeric
+            && !$atomic_key_type instanceof TScalar
+            && !$atomic_key_type instanceof TCallable
             && ArrayFetchAnalyzer::canBeAnArrayKey([$atomic_key_type], $codebase);
     }
 
