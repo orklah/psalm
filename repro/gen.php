@@ -12,6 +12,7 @@ for ($i = 0; $i < $n; $i++) {
         'append-call' => "\$a[] = ['message' => strtolower(\$x), 'path' => trim(\$x)];\n",
         'append-scalar' => "\$a[] = \$x . 'k$i';\n",
         'key-shape' => "\$a['k$i'] = ['message' => 'm$i', 'path' => \$x . '/File$i.php'];\n",
+        'mixed-keys' => "\$a['k$i'] = ['path' => \$x . '/File$i.php'];\n\$a[] = ['path' => \$x . 'b$i'];\n",
         'nested-write' => "\$a['g'][] = ['path' => \$x . '/File$i.php'];\n",
         'deep-key' => "\$a['g" . ($i % 50) . "']['k$i']['path'] = \$x . '/File$i.php';\n",
         'list-concat' => "    ['message' => 'm$i', 'path' => \$x . '/File$i.php'],\n",

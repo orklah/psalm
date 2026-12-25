@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shape: [append-concat, append-var, append-call, append-scalar, nested-write, if-append, key-shape, map-shape]
+        shape: [append-concat, append-call, nested-write, key-shape, deep-key, mixed-keys]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
