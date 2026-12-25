@@ -61,5 +61,26 @@
     },
     "179": {
         "root": "project"
+    },
+    "211": {
+        "debug": true,
+        "once": true
+    },
+    "258": {
+        "pre": "grep -rlE \"@throws +[0-9]\" --include=\"*.php\" . | xargs -r sed -i -E \"s/@throws +([0-9])/@throws \\\\\\\\Exception \\\\1/\""
+    },
+    "638": {
+        "pre": "grep -rlE \"@throws +[0-9]\" --include=\"*.php\" . | xargs -r sed -i -E \"s/@throws +([0-9])/@throws \\\\\\\\Exception \\\\1/\""
+    },
+    "711": {
+        "pre": "rm .gitattributes"
+    },
+    "343": {
+        "pre": "f=../psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php; sed -i \"/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\\$context->vars_in_scope), true),/}\" $f && php -l $f && git -C ../psalm diff"
+    },
+    "847": {
+        "ignore": [
+            "src/Query/Collection.php"
+        ]
     }
 }
