@@ -427,6 +427,38 @@ final class IncludeTest extends TestCase
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'file2.php',
                 ],
             ],
+            'requireThroughAVariableOfAFileCallingItsOwnFunction' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
+                        function add_one(int $i): int {
+                            return $i + 1;
+                        }
+
+                        function add_two(int $i): int {
+                            return add_one(add_one($i));
+                        }
+
+                        echo add_two(1);
+                        echo implode(",", array_map("add_one", [1, 2]));
+                        $add = add_one(...);
+                        echo $add(1);
+                        ',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file2.php' => '<?php
+                        function load(): void {
+                            $file = "file1.php";
+                            require $file;
+                        }
+
+                        load();',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file2.php',
+                ],
+                'hoist_constants' => false,
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'nestedRequire' => [
                 'files' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
