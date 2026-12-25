@@ -571,6 +571,11 @@ final class UnionTypeComparator
                 $input_type->from_template_default && $input_type->from_docblock,
             );
 
+            if (self::isObjectOfMixedWithOffset($input_type_part, $input_type, $container_type)) {
+                $failed_part->type_coerced = true;
+                $failed_part->type_coerced_from_mixed = true;
+            }
+
             if ($failed_part->to_string_cast) {
                 $union_comparison_result->to_string_cast = true;
             }
@@ -587,6 +592,21 @@ final class UnionTypeComparator
         }
 
         return false;
+    }
+
+    /**
+     * Whether the part is the object that a mixed value with a checked offset may be, next to the array it may be: the
+     * value is as little known as the mixed it was where an array is expected
+     *
+     * @psalm-mutation-free
+     */
+    private static function isObjectOfMixedWithOffset(Atomic $part, Union $input_type, Union $container_type): bool
+    {
+        return $part instanceof TNamedObject
+            && $part->from_mixed
+            && $part->value === 'ArrayAccess'
+            && isset($input_type->getAtomicTypes()['array'])
+            && $container_type->hasArray();
     }
 
     /**
