@@ -1276,6 +1276,51 @@ final class TypeAnnotationTest extends TestCase
                      */
                     class C extends A {}',
             ],
+            'typeAliasImportedFromAClassThatImportsIt' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /**
+                     * @psalm-import-type Row from Declaring
+                     * @psalm-import-type Row from Declaring as Line
+                     */
+                    final class Importing {}
+
+                    /**
+                     * @psalm-import-type Row from Importing
+                     * @psalm-import-type Line from Importing as Record
+                     */
+                    final class Reader {
+                        /**
+                         * @param Row $row
+                         * @param Record $record
+                         */
+                        public function read(array $row, array $record): void {
+                            /** @psalm-check-type-exact $row = array{id: int} */;
+                            /** @psalm-check-type-exact $record = array{id: int} */;
+                        }
+                    }',
+            ],
+            'typeAliasOfTheClassWinsOverTheOneItImports' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /**
+                     * @psalm-import-type Row from Declaring as DeclaredRow
+                     * @psalm-type Row = DeclaredRow|null
+                     */
+                    final class Importing {}
+
+                    /** @psalm-import-type Row from Importing */
+                    final class Reader {
+                        /** @param Row $row */
+                        public function read(?array $row): void {
+                            /** @psalm-check-type-exact $row = array{id: int}|null */;
+                        }
+                    }',
+            ],
             'importedTypeInsideLocalTypeAliasUsedAsTypeParameter' => [
                 'code' => '<?php
                     /** @template T */
@@ -3333,6 +3378,28 @@ final class TypeAnnotationTest extends TestCase
                     PHP,
                 'error_message' => 'UndefinedDocblockClass - src' . DIRECTORY_SEPARATOR
                     . 'somefile.php:4:24 - Docblock-defined class, interface or enum named Shop\Prices does not exist',
+            ],
+            'typeAliasRenamedByTheClassThatImportsItIsNotImportedByItsFirstName' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /** @psalm-import-type Row from Declaring as Line */
+                    final class Importing {}
+
+                    /** @psalm-import-type Row from Importing */
+                    final class Reader {}',
+                'error_message' => 'Type alias Row imported from Importing is not defined on the source class',
+            ],
+            'typeAliasImportedInACycleIsReportedOnce' => [
+                'code' => '<?php
+                    /** @psalm-import-type Row from B */
+                    final class A {}
+
+                    /** @psalm-import-type Row from A */
+                    final class B {}',
+                'error_message' => 'InvalidTypeImport - src' . DIRECTORY_SEPARATOR
+                    . 'somefile.php:2:44 - Type alias Row imported from B is circular',
             ],
             'importOfAnAliasTheSourceDoesNotDefineIsReportedWhenAnotherClassImportsTheSameAlias' => [
                 'code' => <<<'PHP'
