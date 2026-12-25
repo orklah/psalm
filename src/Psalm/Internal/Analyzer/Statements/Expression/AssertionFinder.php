@@ -1352,23 +1352,15 @@ final class AssertionFinder
         ) {
             return self::getIsaAssertions($args, $function_id, $source, $this_class_name, $first_var_name);
         } elseif ($function_id === 'is_callable') {
-            if ($first_var_name) {
-                $if_types[$first_var_name] = [[new IsType(new TCallable())]];
-            } elseif ($first_arg !== null
-                && $first_arg->value instanceof PhpParser\Node\Expr\Array_
-                && isset($first_arg->value->items[0], $first_arg->value->items[1])
-                && $first_arg->value->items[1]->value instanceof PhpParser\Node\Scalar\String_
-            ) {
-                $first_var_name_in_array_argument = ExpressionIdentifier::getExtendedVarId(
-                    $first_arg->value->items[0]->value,
-                    $this_class_name,
+            if ($first_arg !== null) {
+                $if_types = self::getIsCallableAssertions(
+                    $first_arg->value,
+                    $first_var_name,
+                    $first_var_type,
                     $source,
+                    $codebase,
+                    $this_class_name,
                 );
-                if ($first_var_name_in_array_argument) {
-                    $if_types[$first_var_name_in_array_argument] = [
-                        [new HasMethod($first_arg->value->items[1]->value->value, true)],
-                    ];
-                }
             }
         } elseif ($function_id === 'class_exists') {
             if ($first_var_name) {
@@ -3254,6 +3246,60 @@ final class AssertionFinder
         }
 
         return $if_types;
+    }
+
+    /**
+     * @return array<string, non-empty-list<non-empty-list<Assertion>>>
+     */
+    private static function getIsCallableAssertions(
+        PhpParser\Node\Expr $expr,
+        ?string $var_name,
+        ?Union $type,
+        FileSource $source,
+        ?Codebase $codebase,
+        ?string $this_class_name,
+    ): array {
+        $is_callable = new IsType(new TCallable());
+
+        if ($var_name !== null) {
+            return [$var_name => [[$is_callable]]];
+        }
+
+        if ($expr instanceof PhpParser\Node\Expr\Array_) {
+            if (!isset($expr->items[0], $expr->items[1])
+                || !$expr->items[1]->value instanceof PhpParser\Node\Scalar\String_
+            ) {
+                return [];
+            }
+
+            $object_var_name = ExpressionIdentifier::getExtendedVarId(
+                $expr->items[0]->value,
+                $this_class_name,
+                $source,
+            );
+
+            return $object_var_name !== null
+                ? [$object_var_name => [[new HasMethod($expr->items[1]->value->value, true)]]]
+                : [];
+        }
+
+        $coalesced_var_name = self::getNullCoalescedVarId($expr, $this_class_name, $source);
+
+        if ($coalesced_var_name !== null
+            && ($assertions = self::getNullCoalescedAssertions($type, [$is_callable], $codebase)) !== null
+        ) {
+            return [$coalesced_var_name => $assertions];
+        }
+
+        $coalesced_with_default = self::getCoalescedWithDefaultAssertions(
+            $expr,
+            [$is_callable],
+            $this_class_name,
+            $source,
+            $codebase,
+        );
+
+        return $coalesced_with_default === null ? [] : [$coalesced_with_default[0] => $coalesced_with_default[1]];
     }
 
     /**
