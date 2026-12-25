@@ -20,6 +20,7 @@ use Psalm\Issue\InvalidEnumMethod;
 use Psalm\Issue\InvalidStaticInvocation;
 use Psalm\Issue\MethodSignatureMustOmitReturnType;
 use Psalm\Issue\NonStaticSelfCall;
+use Psalm\Issue\PossiblyUndefinedMethod;
 use Psalm\Issue\UndefinedMagicMethod;
 use Psalm\Issue\UndefinedMethod;
 use Psalm\IssueBuffer;
@@ -243,6 +244,7 @@ final class MethodAnalyzer extends FunctionLikeAnalyzer
      * @param  lowercase-string|null  $calling_method_id
      * @param  CodeLocation|null  $reference_location where the reference to the method is, if not at $code_location,
      *                                                the location of the issues
+     * @param  bool  $is_possibly_undefined whether the call may be made on another class, which has the method
      */
     public static function checkMethodExists(
         Codebase $codebase,
@@ -253,6 +255,7 @@ final class MethodAnalyzer extends FunctionLikeAnalyzer
         bool $with_pseudo = false,
         ?Context $context = null,
         ?CodeLocation $reference_location = null,
+        bool $is_possibly_undefined = false,
     ): ?bool {
         if ($codebase->methodExists(
             method_id: $method_id,
@@ -288,8 +291,12 @@ final class MethodAnalyzer extends FunctionLikeAnalyzer
                 return false;
             }
         } else {
+            $message = 'Method ' . $method_id . ' does not exist';
+
             if (IssueBuffer::accepts(
-                new UndefinedMethod('Method ' . $method_id . ' does not exist', $code_location, (string) $method_id),
+                $is_possibly_undefined
+                    ? new PossiblyUndefinedMethod($message, $code_location, (string) $method_id)
+                    : new UndefinedMethod($message, $code_location, (string) $method_id),
                 $suppressed_issues,
             )) {
                 return false;

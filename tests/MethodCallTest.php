@@ -12569,6 +12569,71 @@ final class MethodCallTest extends TestCase
                     }',
                 'error_message' => 'PossiblyUndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:17:43 - Method Invoice::reason does not exist',
             ],
+            'staticMethodMissingFromOneTypeOfAUnion' => [
+                'code' => '<?php
+                    final class A {
+                        public static function track(): void {}
+                    }
+                    final class B {}
+
+                    /** @param A|B $o */
+                    function f(object $o): void {
+                        $o::track();
+                    }',
+                'error_message' => 'PossiblyUndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:25 - Method B::track does not exist',
+            ],
+            'staticMethodMissingFromOneClassStringOfAUnion' => [
+                'code' => '<?php
+                    final class A {
+                        public static function track(): void {}
+                    }
+                    final class B {}
+
+                    /** @param class-string<B>|class-string<A> $class */
+                    function f(string $class): void {
+                        $class::track();
+                    }',
+                'error_message' => 'PossiblyUndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:10:25 - Method B::track does not exist',
+            ],
+            'staticMethodWhoseNameIsMissingFromOneClass' => [
+                'code' => '<?php
+                    final class A {
+                        public static function a(): void {}
+                    }
+                    final class B {
+                        public static function b(): void {}
+                    }
+
+                    [$class, $method] = random_int(0, 1) ? [A::class, "a"] : [B::class, "b"];
+                    $class::$method();',
+                'error_message' => 'PossiblyUndefinedMethod',
+            ],
+            'staticMethodMissingFromEveryTypeOfAUnion' => [
+                'code' => '<?php
+                    final class A {}
+                    final class B {}
+
+                    /** @param A|B $o */
+                    function f(object $o): void {
+                        $o::track();
+                    }',
+                'error_message' => 'UndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25 - Method A::track does not exist',
+            ],
+            'firstClassCallableOfAStaticMethodMissingFromOneTypeOfAUnion' => [
+                'code' => '<?php
+                    final class A {
+                        public static function track(): void {}
+                    }
+                    final class B {}
+
+                    /** @param A|B $o */
+                    function f(object $o): Closure {
+                        return $o::track(...);
+                    }',
+                'error_message' => 'PossiblyUndefinedMethod',
+                'error_levels' => [],
+                'php_version' => '8.1',
+            ],
             'methodMissingFromATypeOfTheBoundOfATemplateNextToAnInterface' => [
                 'code' => '<?php
                     interface Sheet {}
