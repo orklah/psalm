@@ -1,42 +1,16 @@
-name: Included bodies A-B
-on:
-  push:
-    branches: ["perf-probe/w5-memo*"]
-permissions:
-  contents: read
+name: Switch growth
+on: {push: {branches: ["perf-probe/w5-scale*"]}}
+permissions: {contents: read}
 jobs:
-  plan:
+  scale:
     runs-on: ubuntu-latest
-    outputs: {matrix: "${{ steps.p.outputs.matrix }}"}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - id: p
-        run: echo "matrix=$(jq -c --slurpfile o only.json '[.[] | select($o[0][.id[0:3]]) | {id, repo, sha, modes:$o[0][.id[0:3]]}]' projects.json)" >> "$GITHUB_OUTPUT"
-  probe:
-    name: ${{ matrix.p.id }}
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy: {fail-fast: false, max-parallel: 8, matrix: {p: "${{ fromJSON(needs.plan.outputs.matrix) }}"}}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: vimeo/psalm, ref: 552d23eac41becaacb1a5c5dae0e819f7c793346, path: psalm, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {repository: orklah/psalm, ref: c36653828a30a6922073a872ae601816ba729bd9, path: psalm2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {repository: orklah/psalm, ref: 79b5a627ed393702289027e973805ebd1797e0da, path: psalm3, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {repository: orklah/psalm, ref: 93fa6d7a41480fbf02268ee32f29458e663d48ae, path: psalm4, persist-credentials: false}
       - uses: shivammathur/setup-php@v2
-        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache, igbinary"}
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
       - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
-      - run: COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm2 --no-dev --no-scripts --no-interaction --no-progress
-      - run: for d in psalm3 psalm4; do COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$d --no-dev --no-scripts --no-interaction --no-progress; done
-      - env: {ID: "${{ matrix.p.id }}", MODES: "${{ matrix.p.modes }}"}
-        run: bash run3.sh "${{ matrix.p.repo }}" "${{ matrix.p.sha }}"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "last-${{ matrix.p.id }}", path: out, retention-days: 14}
+      - run: bash scale.sh
