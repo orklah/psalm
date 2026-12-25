@@ -8381,6 +8381,31 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => ['InvalidScalarArgument'],
                 'php_version' => '8.1',
             ],
+            'replaceFunctionsConvertTheItemsOfTheirArrays' => [
+                'code' => '<?php
+                    function f(?string $a, bool $b, string $text): void {
+                        echo str_replace(["a", "b"], [$a, $b], $text);
+                        echo implode("", str_replace([$a, $b], "x", ["c" => $a, "d" => $b]));
+                        echo implode("", str_ireplace([$a, $b], "x", [$a, $b]));
+                        echo preg_replace(["/a/", "/b/"], [$a, $b], $text);
+                        echo implode("", preg_filter("/a/", "x", [$a, $b]));
+                        echo implode("", substr_replace([$a, $b], [$a], 0, 1));
+                        echo implode("", preg_replace_callback("/a/", static fn(array $_): string => "x", [$a, $b]) ?? []);
+                    }',
+            ],
+            'pregReplaceCallbackConvertsWhatTheCallbackReturns' => [
+                'code' => '<?php
+                    /** @param array<string, string> $names */
+                    function f(array $names, Stringable $name, string $text): void {
+                        echo preg_replace_callback("/a/", static fn(array $match): int => count($match), $text);
+                        echo preg_replace_callback("/a/", static fn(array $match): ?string => $names[$match[0]] ?? null, $text);
+                        echo preg_replace_callback("/a/", static fn(array $_): Stringable => $name, $text);
+                        echo preg_replace_callback_array(["/a/" => static fn(array $match): int => count($match)], $text);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'strReplaceWithAsManyReplacementsAsSearches' => [
                 'code' => '<?php
                     /** @var string $subject */
@@ -10402,6 +10427,16 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:45 - Argument 3 of round expects RoundingMode|int<1, 4>, but parent type int<0, max> provided',
                 'error_levels' => [],
                 'php_version' => '8.4',
+            ],
+            'strReplaceWithAnArrayInTheReplacementsIsInvalidArgument' => [
+                'code' => '<?php
+                    echo str_replace(["a", "b"], ["x", ["y"]], "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'pregReplaceCallbackReturningAnArrayIsInvalidArgument' => [
+                'code' => '<?php
+                    echo preg_replace_callback("/a/", static fn(array $match): array => $match, "ab");',
+                'error_message' => 'InvalidArgument',
             ],
             'strReplaceSubjectOfAnObjectIsInvalidArgument' => [
                 'code' => '<?php
