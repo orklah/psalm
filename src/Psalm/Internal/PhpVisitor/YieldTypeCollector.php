@@ -6,14 +6,21 @@ namespace Psalm\Internal\PhpVisitor;
 
 use Override;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeVisitorAbstract;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Type;
 use Psalm\Type\Atomic\TGenericObject;
 use Psalm\Type\Union;
+
+use function spl_object_id;
 
 /**
  * @internal
@@ -22,6 +29,9 @@ final class YieldTypeCollector extends NodeVisitorAbstract
 {
     /** @var list<Union> */
     private array $yield_types = [];
+
+    /** @var array<int, true> the code under a literal `false`, by object id */
+    private array $dead_nodes = [];
 
     /**
      * @psalm-mutation-free
@@ -38,6 +48,19 @@ final class YieldTypeCollector extends NodeVisitorAbstract
     #[Override]
     public function enterNode(Node $node): ?int
     {
+        if (isset($this->dead_nodes[spl_object_id($node)])) {
+            return self::DONT_TRAVERSE_CHILDREN;
+        }
+
+        // `if (false) { yield; }` and `false && yield;` make a generator that yields nothing
+        if ($node instanceof If_ && self::isFalse($node->cond)) {
+            foreach ($node->stmts as $stmt) {
+                $this->dead_nodes[spl_object_id($stmt)] = true;
+            }
+        } elseif (($node instanceof BooleanAnd || $node instanceof LogicalAnd) && self::isFalse($node->left)) {
+            $this->dead_nodes[spl_object_id($node->right)] = true;
+        }
+
         if (($node instanceof Yield_ || $node instanceof YieldFrom)
             && !$this->has_unanalyzed_code
             && !$this->nodes->getType($node)
@@ -84,6 +107,14 @@ final class YieldTypeCollector extends NodeVisitorAbstract
         }
 
         return null;
+    }
+
+    /**
+     * @psalm-capabilities read-props
+     */
+    private static function isFalse(Expr $expr): bool
+    {
+        return $expr instanceof ConstFetch && $expr->name->toLowerString() === 'false';
     }
 
     /**
