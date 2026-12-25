@@ -7,6 +7,7 @@ namespace Psalm\Tests;
 use Override;
 use Psalm\Config;
 use Psalm\Context;
+use Psalm\Exception\CodeException;
 use Psalm\IssueBuffer;
 
 use function assert;
@@ -225,6 +226,94 @@ final class ClassAliasOfAnAutoloadedNameTest extends TestCase
             }');
 
         $this->assertTrue($this->project_analyzer->getCodebase()->scanner->getScannedFiles()[(string) realpath($path)]);
+    }
+
+    /**
+     * As the aliases.php of google/apiclient, which Composer loads and also gives for the old names
+     */
+    public function testTheAliasesOfAFileTheAutoloaderHasLoadedAndFindsForTheirNames(): void
+    {
+        $this->writeLib('LoadedClient.php', '<?php
+            namespace Lib;
+            class LoadedClient {
+                public function get(): string { return "client"; }
+            }
+            interface LoadedService {
+                public function run(): int;
+            }');
+        $this->writeLib('OldLoadedClient.php', '<?php
+            if (class_exists("Lib\OldLoadedClient", false)) {
+                return;
+            }
+            foreach (["Lib\LoadedClient" => "Lib\OldLoadedClient", "Lib\LoadedService" => "Lib\OldLoadedService"] as $class => $alias) {
+                class_alias($class, $alias);
+            }
+            if (false) {
+                class OldLoadedClient extends \Lib\LoadedClient {}
+            }');
+        $config = $this->project_analyzer->getConfig();
+        assert($config instanceof TestConfig);
+        $config->composer_files['Lib\OldLoadedService'] = $config->composer_files['Lib\OldLoadedClient'];
+
+        foreach (['LoadedClient.php', 'OldLoadedClient.php'] as $file_name) {
+            /** @psalm-suppress UnresolvableInclude */
+            require_once $this->lib_dir . DIRECTORY_SEPARATOR . $file_name;
+        }
+
+        $this->analyze('<?php
+            function run(Lib\OldLoadedClient $client, Lib\OldLoadedService $service): Lib\LoadedClient {
+                echo $client->get();
+                echo (new Lib\OldLoadedClient())->get();
+                echo $service->run();
+                return $client;
+            }');
+    }
+
+    public function testTheAliasOfAnotherFileKeepsTheDocblockOfTheDeclarationThatNeverRuns(): void
+    {
+        $this->writeLib('LoadedItem.php', '<?php
+            namespace Lib;
+            class LoadedItem {}
+            class_alias(LoadedItem::class, OldLoadedItem::class);');
+        $this->writeLib('OldLoadedItem.php', '<?php
+            namespace Lib;
+            if (false) {
+                /** @deprecated use LoadedItem */
+                class OldLoadedItem extends LoadedItem {}
+            }');
+
+        /** @psalm-suppress UnresolvableInclude */
+        require_once $this->lib_dir . DIRECTORY_SEPARATOR . 'LoadedItem.php';
+
+        $this->expectExceptionMessage('DeprecatedClass');
+        $this->expectException(CodeException::class);
+        $this->analyze('<?php
+            echo Lib\OldLoadedItem::class;');
+    }
+
+    public function testAnAliasOfAMovedClassGuardedByClassExistsThatTheAutoloaderHasLoaded(): void
+    {
+        $this->writeLib('LoadedDeclaration.php', '<?php
+            namespace Lib;
+            class LoadedDeclaration {
+                public function get(): string { return "color"; }
+            }');
+        $this->writeLib('LoadedRule.php', '<?php
+            namespace Lib;
+            if (!class_exists(LoadedRule::class, false)) {
+                class_alias(LoadedDeclaration::class, LoadedRule::class);
+            }');
+
+        foreach (['LoadedDeclaration.php', 'LoadedRule.php'] as $file_name) {
+            /** @psalm-suppress UnresolvableInclude */
+            require_once $this->lib_dir . DIRECTORY_SEPARATOR . $file_name;
+        }
+
+        $this->analyze('<?php
+            function get(Lib\LoadedRule $rule): Lib\LoadedDeclaration {
+                echo $rule->get();
+                return $rule;
+            }');
     }
 
     /**
