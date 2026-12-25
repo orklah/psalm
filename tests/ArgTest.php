@@ -3159,6 +3159,28 @@ final class ArgTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'oneShapeOfAUnionMakesItPossiblyValidForAShapeParameter' => [
+                'code' => '<?php
+                    /** @param array{a: int, b: int} $point */
+                    function takes(array $point): void {}
+
+                    /** @param array{a: int, b: int}|array{z: int} $shape */
+                    function f(array $shape): void {
+                        takes($shape);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'noShapeOfAUnionFitsAShapeParameter' => [
+                'code' => '<?php
+                    /** @param array{a: int, b: int} $point */
+                    function takes(array $point): void {}
+
+                    /** @param array{a: int, b: string}|array{z: int} $shape */
+                    function f(array $shape): void {
+                        takes($shape);
+                    }',
+                'error_message' => 'InvalidArgument',
+            ],
             'trueOfAValueMakesItPossiblyValidForABoolParameter' => [
                 'code' => '<?php
                     final class Foo {}
