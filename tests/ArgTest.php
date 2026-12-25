@@ -340,7 +340,7 @@ final class ArgTest extends TestCase
                     . "\n  extra key 'typo'",
                 // the shape that fits has the key
                 'Argument 1 of tab expects array{a: int, b: int, t: string},'
-                    . ' but array{a: int, b: int, t: \'x\'}|array{a: int, t: \'y\'} provided'
+                    . ' but possibly different type array{a: int, b: int, t: \'x\'}|array{a: int, t: \'y\'} provided'
                     . "\n  key 'b' is possibly undefined",
                 // the key '5' is stored as 5
                 'Argument 1 of fiveKey expects array{5: int}, but array{x: int, ...<string, int>} provided'
@@ -3196,6 +3196,28 @@ final class ArgTest extends TestCase
                 'error_message' => 'PossiblyInvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'oneShapeOfAUnionMakesItPossiblyValidForAShapeParameter' => [
+                'code' => '<?php
+                    /** @param array{a: int, b: int} $point */
+                    function takes(array $point): void {}
+
+                    /** @param array{a: int, b: int}|array{z: int} $shape */
+                    function f(array $shape): void {
+                        takes($shape);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'noShapeOfAUnionFitsAShapeParameter' => [
+                'code' => '<?php
+                    /** @param array{a: int, b: int} $point */
+                    function takes(array $point): void {}
+
+                    /** @param array{a: int, b: string}|array{z: int} $shape */
+                    function f(array $shape): void {
+                        takes($shape);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'trueOfAValueMakesItPossiblyValidForABoolParameter' => [
                 'code' => '<?php
