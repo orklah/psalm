@@ -338,6 +338,7 @@ final class ArgumentsAnalyzer
         ?string $method_id,
         int $argument_offset,
         PhpParser\Node\Arg $arg,
+        FunctionLikeParameter $param,
         Context $context,
     ): ?bool {
         AssignmentAnalyzer::checkConstantObjectWrite($statements_analyzer, $arg->value);
@@ -345,6 +346,14 @@ final class ArgumentsAnalyzer
 
         if (self::isNeverPassedByReference($arg->value)) {
             return null;
+        }
+
+        if ($arg->value instanceof PhpParser\Node\Expr\PropertyFetch) {
+            $passed_type = $param->signature_type ?? $param->type;
+
+            if ($passed_type === null || $passed_type->hasMixed() || $passed_type->isNullable()) {
+                $arg->value->setAttribute(InstancePropertyFetchAnalyzer::REFERENCE_TO_NULL_ATTRIBUTE, true);
+            }
         }
 
         return self::handleByRefFunctionArg(
@@ -571,6 +580,7 @@ final class ArgumentsAnalyzer
                     $method_id,
                     $argument_offset,
                     $arg,
+                    $param,
                     $context,
                 );
 
