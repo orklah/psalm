@@ -3061,6 +3061,10 @@ final class AssignmentAnalyzer
             $source->markPassedByReference($stmt->name);
         }
 
+        if ($stmt instanceof PhpParser\Node\Expr\Variable && !is_string($stmt->name)) {
+            VariableFetchAnalyzer::defineVariableVariable($statements_analyzer, $stmt->name, $context);
+        }
+
         if ($stmt instanceof PhpParser\Node\Expr\PropertyFetch
             && ($prop_name = InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $stmt)) !== null
         ) {
@@ -4470,6 +4474,7 @@ final class AssignmentAnalyzer
             }
 
             // `$$name = ...` may write any variable
+            VariableFetchAnalyzer::defineVariableVariable($statements_analyzer, $assign_var->name, $context);
             self::markAllCapturedByRefWritten($statements_analyzer, $context);
         }
     }

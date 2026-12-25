@@ -83,7 +83,13 @@ final class VariableFetchAnalyzer
         }
 
         if (!is_string($stmt->name)) {
-            return self::analyzeVariableVariable($statements_analyzer, $stmt, $stmt->name, $context);
+            $analysed = self::analyzeVariableVariable($statements_analyzer, $stmt, $stmt->name, $context);
+
+            if ($array_assignment || $assigned_to_reference) {
+                self::defineVariableVariable($statements_analyzer, $stmt->name, $context);
+            }
+
+            return $analysed;
         }
 
         $var_name = '$' . $stmt->name;
@@ -222,6 +228,30 @@ final class VariableFetchAnalyzer
         }
 
         return $expr_result;
+    }
+
+    /**
+     * A write to `$$name` defines the variable $name names: any variable, unless the name is known
+     */
+    public static function defineVariableVariable(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr $name,
+        Context $context,
+    ): void {
+        $name_type = $statements_analyzer->node_data->getType($name);
+
+        if ($name_type === null || !$name_type->isSingleStringLiteral()) {
+            $context->check_variables = false;
+
+            return;
+        }
+
+        $var_id = '$' . $name_type->getSingleStringLiteral()->value;
+
+        if (!$context->hasVariable($var_id)) {
+            $context->vars_in_scope[$var_id] = Type::getMixed();
+            $context->vars_possibly_in_scope[$var_id] = true;
+        }
     }
 
     /**

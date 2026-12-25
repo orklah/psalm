@@ -1800,6 +1800,10 @@ final class LoopAnalyzer
             $context->check_variables = false;
         }
 
+        if ($loop_scope->jumps_skip_unused_variable_checks) {
+            $context->check_unused_variables = false;
+        }
+
         if ($context->collect_exceptions) {
             $context->mergeExceptions($loop_scope->loop_context);
             $context->mergeExceptions($inner_loop_context);

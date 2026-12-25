@@ -581,7 +581,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 && $this->depth === 1
                 && !$context->collect_initializations
                 && $codebase->find_unused_variables
-                && $context->check_variables
+                && $context->check_unused_variables
             ) {
                 $this->checkUnreferencedVars($stmts, $context);
             }

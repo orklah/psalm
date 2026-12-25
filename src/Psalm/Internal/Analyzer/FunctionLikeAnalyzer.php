@@ -1938,7 +1938,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
     ): void {
         // after `eval`, `extract` or an include the uses of the params are unknown, as they are when the analysis
         // stopped (at a missing class) before it saw them all
-        $unused_params = $context->check_variables && !$this->analysis_stopped
+        $unused_params = $context->check_unused_variables && !$this->analysis_stopped
             ? $this->detectUnusedParameters($statements_analyzer, $storage, $context)
             : [];
 

@@ -251,11 +251,18 @@ final class LoopScope
     public bool $jumps_skip_variable_checks = false;
 
     /**
+     * The same, for Context::$check_unused_variables
+     */
+    public bool $jumps_skip_unused_variable_checks = false;
+
+    /**
      * @psalm-external-mutation-free
      */
     private function addJump(Context $context): void
     {
         $this->jumps_skip_variable_checks = $this->jumps_skip_variable_checks || !$context->check_variables;
+        $this->jumps_skip_unused_variable_checks = $this->jumps_skip_unused_variable_checks
+            || !$context->check_unused_variables;
         $this->vars_possibly_in_scope += $context->vars_possibly_in_scope;
         $this->null_array_offsets_read_at_jumps = $this->null_array_offsets_read_at_jumps === null
             ? $context->null_array_offsets_read

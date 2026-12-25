@@ -215,6 +215,7 @@ final class IncludeAnalyzer
             if ($include_file_analyzer->analysis_stopped) {
                 // the code that isn't analysed may define any variable
                 $context->check_variables = false;
+                $context->check_unused_variables = false;
                 self::markScopeSeenByUnanalyzedFile($statements_analyzer, $stmt, $context);
             }
 
@@ -301,6 +302,7 @@ final class IncludeAnalyzer
         if ($config->skip_checks_on_unresolvable_includes) {
             $context->check_classes = false;
             $context->check_variables = false;
+            $context->check_unused_variables = false;
             $context->check_functions = false;
         }
     }
