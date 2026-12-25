@@ -70,16 +70,20 @@ final class ThrowAnalyzer
             $codebase = $statements_analyzer->codebase;
 
             foreach ($throw_type->getAtomicTypes() as $throw_type_part) {
-                // a class that does not exist is reported where it is named, and may well be a Throwable
-                if ($throw_type_part instanceof TNamedObject
-                    && !$codebase->classlikes->classOrInterfaceOrEnumExists($throw_type_part->value, null, $context)
+                $throw_type_candidate = new Union([$throw_type_part]);
+                $is_throwable = UnionTypeComparator::isContainedBy($codebase, $throw_type_candidate, $exception_type);
+
+                // a class that does not exist, or that has a parent that does not exist, is reported where it is named,
+                // and may well be a Throwable
+                if (!$is_throwable
+                    && $throw_type_part instanceof TNamedObject
+                    && (!$codebase->classlikes->classOrInterfaceOrEnumExists($throw_type_part->value, null, $context)
+                        || $codebase->classlikes->hasUnknownParent($throw_type_part->value))
                 ) {
                     continue;
                 }
 
-                $throw_type_candidate = new Union([$throw_type_part]);
-
-                if (!UnionTypeComparator::isContainedBy($codebase, $throw_type_candidate, $exception_type)) {
+                if (!$is_throwable) {
                     IssueBuffer::maybeAdd(
                         new InvalidThrow(
                             'Cannot throw ' . $throw_type_part

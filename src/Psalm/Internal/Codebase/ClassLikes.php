@@ -460,6 +460,17 @@ final class ClassLikes
     }
 
     /**
+     * Whether the class-like extends, implements or uses, directly or not, one that Psalm does not know: it may be more
+     * than what is known of it
+     *
+     * @psalm-mutation-free
+     */
+    public function hasUnknownParent(string $fq_class_name): bool
+    {
+        return ($this->getStorageFor($fq_class_name)->invalid_dependencies ?? []) !== [];
+    }
+
+    /**
      * classExists() or the exists check of one of $other_kinds, in one lookup
      *
      * @param int-mask-of<self::KIND_INTERFACE|self::KIND_ENUM> $other_kinds
