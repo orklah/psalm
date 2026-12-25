@@ -1,0 +1,31 @@
+name: Assign PR author
+
+# Runs after pr-opened.yml with a write token, and never checks out or runs PR code. The triggering run comes from
+# PR code, so only its head repository and branch are used, to look the pull request up.
+
+on:
+  workflow_run:
+    workflows: [PR opened]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          gh api -X GET "repos/${GITHUB_REPOSITORY}/pulls" -f state=open -f head="${HEAD_OWNER}:${HEAD_BRANCH}" \
+            | jq -r --arg repo "$HEAD_REPO" \
+              '.[] | select(.head.repo.full_name == $repo and .user.type != "Bot" and .assignees == []) | "\(.number) \(.user.login)"' \
+            | while read -r pr author; do
+                gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-assignee "$author"
+              done

@@ -1,0 +1,40 @@
+name: W1 profile of the analysis with and without taints
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/profile.yml", "h/**"]
+permissions: {contents: read}
+env: {PSALM_REF: 03a5e993500ab24533bdbd42ee1dd448de73a3a8, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        taint: ["on", "off"]
+        c:
+          - {n: "019", id: "019", files: "app/pages app/sources/main.functions.php app/sources/items.queries.php"}
+          - {n: "243", id: "243", files: ""}
+          - {n: "004-product", id: "004", files: "htdocs/product htdocs/core/class/commonobject.class.php"}
+          - {n: "004-tcpdf", id: "004", files: "htdocs/includes/tecnickcom htdocs/includes/tcpdi"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: git clone -q https://github.com/vimeo/psalm && git -C psalm -c advice.detachedHead=false checkout -q "$PSALM_REF"
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: excimer}
+      - run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
+          bash h/setup.sh ${{ matrix.c.id }}
+      - run: |
+          mkdir -p out; cd project; rc=0
+          EXCIMER_PERIOD=0.005 EXCIMER_OUT="$GITHUB_WORKSPACE/out/x" PSALM_DIR="$GITHUB_WORKSPACE/psalm" /usr/bin/time -v -o ../out/time timeout 6600 \
+            php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 -d auto_prepend_file="$GITHUB_WORKSPACE/h/prepend.php" ../psalm/psalm --root="$PWD" -c psalm-${{ matrix.taint }}.xml \
+            --no-cache --memory-limit=14G --threads=1 --output-format=compact --no-progress --debug-performance=../out/profile.json ${{ matrix.c.files }} > ../out/psalm.log 2> ../out/stderr < /dev/null || rc=$?
+          echo "exit $rc"; tail -n 6 ../out/stderr; grep -E 'Elapsed|Maximum' ../out/time; cd ..; ls -la out
+          php -d memory_limit=-1 h/top.php out/x.collapsed; gzip out/x.collapsed; tail -c 3000 out/psalm.log > out/log; rm out/psalm.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.c.n }}-${{ matrix.taint }}", path: out, retention-days: 14}

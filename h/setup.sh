@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# setup.sh <id>: checks the project out and installs it like the taint-scan branch
+set -euo pipefail
+case $1 in
+ 019) r=nilsteampassnet/TeamPass s=00f223b6190cd94124df0123efb1c12e660f79d9;;
+ 243) r=kishan0725/Hospital-Management-System s=777fda46b77a820977a5ba616283dbfbc40bf7e1;;
+ 004) r=Dolibarr/dolibarr s=b2bca67377c58ec4ee76eb761c7470d88337a5ea;;
+esac
+git init -q project; git -C project fetch -q --depth 1 "https://github.com/$r" "$s"; git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+cd project
+if [ -f composer.json ]; then
+  f=(--no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+  { [ -f composer.lock ] && composer install -q "${f[@]}"; } || { jq 'del(."require-dev")' composer.json > c.tmp; mv c.tmp composer.json; rm -f composer.lock; COMPOSER_ROOT_VERSION=dev-main composer update -q "${f[@]}"; }
+fi
+php ../h/config.php "$PWD"; [ "$1" != 004 ] || sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml
+sed 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm-l6.xml > psalm-off.xml; cp psalm-l6.xml psalm-on.xml
