@@ -51,7 +51,7 @@ jobs:
           SHA: ${{ matrix.p.sha }}
           W4_OUT: ${{ github.workspace }}/out
           W4_DIR: ${{ github.workspace }}/w4
-          W4_ORDER: "base b20 b5 b1 b1 b5 b20 base"
+          W4_ORDER: "base f5 g5 f20 f20 g5 f5 base"
         run: bash run.sh "$REPO" "$SHA"
       - if: always()
         uses: actions/upload-artifact@v4
