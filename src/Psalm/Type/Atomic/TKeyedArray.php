@@ -21,6 +21,8 @@ use Psalm\Type;
 use Psalm\Type\Atomic;
 use Psalm\Type\Union;
 
+use WeakMap;
+
 use function array_diff_key;
 use function array_intersect_key;
 use function array_key_first;
@@ -618,7 +620,25 @@ final class TKeyedArray extends Atomic
         return Type::combineUnionTypes($this->fallback_params[0], $key_type);
     }
 
+    /** @var ?WeakMap<self, array{array<string|int, Union>, array{Union, Union}|null, array<int, Union>}> */
+    private static ?WeakMap $value_types = null;
+
     public function getGenericValueType(bool $possibly_undefined = false): Union
+    {
+        self::$value_types ??= new WeakMap();
+        $known = self::$value_types[$this] ?? null;
+
+        if ($known === null || $known[0] !== $this->properties || $known[1] !== $this->fallback_params) {
+            $known = [$this->properties, $this->fallback_params, []];
+        }
+
+        $known[2][(int) $possibly_undefined] ??= $this->combineValueTypes($possibly_undefined);
+        self::$value_types[$this] = $known;
+
+        return $known[2][(int) $possibly_undefined];
+    }
+
+    private function combineValueTypes(bool $possibly_undefined): Union
     {
         $value_type = null;
 
