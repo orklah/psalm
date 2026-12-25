@@ -291,6 +291,16 @@ final class MissingMethodCallHandler
             }
         } elseif ($all_intersection_return_type === null && $class_storage->hasSealedMethods($codebase->config)) {
             $result->non_existent_magic_method_ids[] = $method_id->__toString();
+            $result->undefined_magic_method_return_types[(string) $method_id] = self::getMagicCallReturnType(
+                $statements_analyzer,
+                $codebase,
+                $stmt,
+                $method_id,
+                $class_storage,
+                $context,
+                $lhs_type_part,
+                $static_type,
+            );
 
             return null;
         }
@@ -331,6 +341,50 @@ final class MissingMethodCallHandler
                     $stmt->getAttributes(),
                 ),
             ],
+        );
+    }
+
+    /**
+     * What `__call()` returns for a method that only it can answer
+     *
+     * @param TNamedObject|TTemplateParam $static_type
+     */
+    private static function getMagicCallReturnType(
+        StatementsAnalyzer $statements_analyzer,
+        Codebase $codebase,
+        PhpParser\Node\Expr\MethodCall $stmt,
+        MethodIdentifier $method_id,
+        ClassLikeStorage $class_storage,
+        Context $context,
+        TNamedObject $lhs_type_part,
+        Atomic $static_type,
+    ): Union {
+        $call_method_id = new MethodIdentifier($method_id->fq_class_name, '__call');
+        $self_class = $method_id->fq_class_name;
+        $return_type = $codebase->getMethodReturnType($call_method_id, $self_class);
+
+        if ($return_type === null || $self_class === null) {
+            return Type::getMixed();
+        }
+
+        $defining_class_storage = $codebase->classlike_storage_provider->get($self_class);
+
+        return self::getPseudoMethodReturnType(
+            $codebase,
+            $stmt,
+            $call_method_id,
+            $return_type,
+            new TemplateResult([], ClassTemplateParamCollector::collect(
+                $codebase,
+                $defining_class_storage,
+                $class_storage,
+                '__call',
+                $lhs_type_part,
+                !$statements_analyzer->isStatic() && $method_id->fq_class_name === $context->self,
+            ) ?? []),
+            $defining_class_storage,
+            $class_storage,
+            $static_type,
         );
     }
 
