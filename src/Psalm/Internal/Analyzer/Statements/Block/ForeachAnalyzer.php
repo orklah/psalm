@@ -110,6 +110,7 @@ use UnexpectedValueException;
 
 use function array_any;
 use function array_diff;
+use function array_diff_key;
 use function array_filter;
 use function array_keys;
 use function array_map;
@@ -2091,14 +2092,14 @@ final class ForeachAnalyzer
                     if ($iterator_value_type && !$iterator_value_type->isMixed()) {
                         $value_type = Type::combineUnionTypes(
                             $value_type,
-                            self::removeNullOfTheEnd($iterator_value_type, $type_params[1] ?? null, $codebase),
+                            self::removeTypesOfTheEnd($iterator_value_type, $type_params[1] ?? null, $codebase),
                         );
                     }
 
                     if ($iterator_key_type && !$iterator_key_type->isMixed()) {
                         $key_type = Type::combineUnionTypes(
                             $key_type,
-                            self::removeNullOfTheEnd($iterator_key_type, $type_params[0] ?? null, $codebase),
+                            self::removeTypesOfTheEnd($iterator_key_type, $type_params[0] ?? null, $codebase),
                         );
                     }
                 } elseif (self::classLikeIs($codebase, $context, $iterator_atomic_type->value, 'Iterator')) {
@@ -2125,14 +2126,14 @@ final class ForeachAnalyzer
                     if ($iterator_value_type && !$iterator_value_type->isMixed()) {
                         $value_type = Type::combineUnionTypes(
                             $value_type,
-                            self::removeNullOfTheEnd($iterator_value_type, $template_value_type, $codebase),
+                            self::removeTypesOfTheEnd($iterator_value_type, $template_value_type, $codebase),
                         );
                     }
 
                     if ($iterator_key_type && !$iterator_key_type->isMixed()) {
                         $key_type = Type::combineUnionTypes(
                             $key_type,
-                            self::removeNullOfTheEnd($iterator_key_type, $template_key_type, $codebase),
+                            self::removeTypesOfTheEnd($iterator_key_type, $template_key_type, $codebase),
                         );
                     }
                 } else {
@@ -2156,34 +2157,37 @@ final class ForeachAnalyzer
     }
 
     /**
-     * current() and key() return null past the end of the iterator, which a foreach never reaches
+     * current() and key() return null or false past the end of the iterator, which a foreach never reaches
      *
      * @param ?Union $template_type the type the iterator is declared with, null if there is none
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private static function removeNullOfTheEnd(Union $type, ?Union $template_type, Codebase $codebase): Union
+    private static function removeTypesOfTheEnd(Union $type, ?Union $template_type, Codebase $codebase): Union
     {
         if ($template_type !== null) {
             // the type variables of an object built in this function stand for what was put into it
             $template_type = TypeVariableResolver::resolveTopLevel($template_type, $codebase);
         }
 
-        if ($template_type === null
-            || $template_type->isMixed()
-            || $template_type->isNullable()
-            || $template_type->isVoid()
-        ) {
+        if ($template_type === null || $template_type->isMixed()) {
             return $type;
         }
 
-        if ($type->isNull()) {
-            return Type::getNever();
+        $removes_null = $type->hasType('null') && !$template_type->isNullable() && !$template_type->isVoid();
+        $removes_false = $type->hasType('false')
+            && !UnionTypeComparator::isContainedBy($codebase, Type::getFalse(), $template_type);
+
+        if (!$removes_null && !$removes_false) {
+            return $type;
         }
 
-        $builder = $type->getBuilder();
-        $builder->removeType('null');
+        $atomic_types = array_diff_key(
+            $type->getAtomicTypes(),
+            $removes_null ? ['null' => true] : [],
+            $removes_false ? ['false' => true] : [],
+        );
 
-        return $builder->freeze();
+        return $atomic_types === [] ? Type::getNever() : $type->setTypes($atomic_types);
     }
 
     /**
