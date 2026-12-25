@@ -1172,6 +1172,13 @@ final class ArrayFetchAnalyzer
                 // that can't be a key at all is wrong
                 $expected_offset_types[] = 'array-key';
                 $has_valid_expected_offset = true;
+            } elseif (array_any(
+                $offset_type->getAtomicTypes(),
+                static fn(Atomic $type): bool => $type instanceof TScalar,
+            )) {
+                // the comparison with the type of the keys takes a scalar for the key it may be
+                $expected_offset_types[] = 'array-key';
+                $has_valid_expected_offset = true;
             }
         } else {
             //on not-arrays, the type is considered valid
@@ -1305,7 +1312,9 @@ final class ArrayFetchAnalyzer
                         if ($invalid_offset_types !== []) {
                             $expected_offset_types[] = 'array-key';
 
-                            if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())) {
+                            if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())
+                                || self::canBeAnArrayKey($invalid_offset_types, $codebase)
+                            ) {
                                 $has_valid_expected_offset = true;
                             }
                         }
@@ -2285,7 +2294,9 @@ final class ArrayFetchAnalyzer
             if ($invalid_offset_types !== []) {
                 $expected_offset_types[] = 'array-key';
 
-                if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())) {
+                if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())
+                    || self::canBeAnArrayKey($invalid_offset_types, $codebase)
+                ) {
                     $has_valid_offset = true;
                 }
             } else {
@@ -3903,6 +3914,7 @@ final class ArrayFetchAnalyzer
                 || $offset_type instanceof TInt
                 || $offset_type instanceof TArrayKey
                 || $offset_type instanceof TNumeric
+                || $offset_type instanceof TScalar
                 || $offset_type instanceof TMixed
             ) {
                 return true;
