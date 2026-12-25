@@ -27,6 +27,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Call\Method\ReturnsThisAnalyze
 use Psalm\Internal\Analyzer\Statements\Expression\Call\MethodCallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\NewAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\Call\UnknownMethodMutations;
 use Psalm\Internal\Analyzer\Statements\Expression\CallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
@@ -340,6 +341,18 @@ final class AtomicStaticCallAnalyzer
             ) === false) {
                 return;
             }
+
+            // an instance method called on the class or a parent of the code runs on the `$this` of the code
+            UnknownMethodMutations::forget(
+                $context,
+                Capabilities::ALL,
+                isset($context->vars_in_scope['$this'])
+                    && $context->self !== null
+                    && (strtolower($context->self) === strtolower($fq_class_name)
+                        || $codebase->classlikes->classExtends($context->self, $fq_class_name))
+                    ? '$this'
+                    : null,
+            );
 
             // the name may be that of no method of the class
             if ($stmt->name instanceof PhpParser\Node\Expr) {
