@@ -164,7 +164,7 @@ return array (
     array (
       'old' => 
       array (
-        0 => 'resource',
+        0 => 'false|resource',
         'path' => 'string',
         'mode' => 'string',
         'handler=' => 'null|string',
@@ -200,7 +200,7 @@ return array (
     array (
       'old' => 
       array (
-        0 => 'resource',
+        0 => 'false|resource',
         'path' => 'string',
         'mode' => 'string',
         'handler=' => 'null|string',
@@ -731,7 +731,7 @@ return array (
     array (
       'old' => 
       array (
-        0 => 'resource',
+        0 => 'false|resource',
         'odbc' => 'resource',
         'query' => 'string',
       ),
@@ -772,7 +772,7 @@ return array (
     array (
       'old' => 
       array (
-        0 => 'resource',
+        0 => 'false|resource',
         'odbc' => 'resource',
         'query' => 'string',
       ),
@@ -992,7 +992,7 @@ return array (
     array (
       'old' => 
       array (
-        0 => 'resource',
+        0 => 'false|resource',
         'odbc' => 'resource',
         'data_type=' => 'int',
       ),
