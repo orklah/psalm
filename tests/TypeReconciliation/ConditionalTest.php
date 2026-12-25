@@ -3467,6 +3467,76 @@ final class ConditionalTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.2',
             ],
+            'typeCheckOfANullsafeFetchNarrowsTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    class A {
+                        public int $i = 1;
+                    }
+                    final class B extends A {
+                        public int $j = 1;
+                    }
+                    final class Holder {
+                        public ?A $value = null;
+                        public ?B $nullable = null;
+                        public ?Holder $next = null;
+                        public A|string $either = "";
+
+                        public function __construct(public B $always) {}
+                    }
+
+                    function isInstanceof(?Holder $h): int {
+                        if ($h?->value instanceof B) {
+                            return $h->value->j;
+                        }
+
+                        return $h === null ? 1 : 2;
+                    }
+
+                    function notInstanceof(?Holder $h): int {
+                        if (!$h?->value instanceof B) {
+                            return $h === null ? 1 : 2;
+                        }
+
+                        return $h->value->j;
+                    }
+
+                    function conjunction(?Holder $h): bool {
+                        return $h?->value instanceof B && $h->value->j > 1;
+                    }
+
+                    function chain(?Holder $h): int {
+                        return $h?->next?->value instanceof B ? $h->next->value->j : 0;
+                    }
+
+                    function ofTheDeclaredClass(?Holder $h): int {
+                        if ($h?->nullable instanceof B) {
+                            return $h->nullable->j;
+                        }
+
+                        return $h === null ? 1 : 2;
+                    }
+
+                    function neverNull(?Holder $h): int {
+                        if ($h?->always instanceof B) {
+                            return $h->always->j;
+                        }
+
+                        return $h === null ? 1 : 2;
+                    }
+
+                    function isString(?Holder $h): string {
+                        if (is_string($h?->either)) {
+                            return $h->either;
+                        }
+
+                        return $h === null ? "" : (string) $h->either->i;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.2',
+            ],
             'nullsafeChainCoalescedWithNullAssertsTheReceiver' => [
                 'code' => '<?php
                     final class B {
