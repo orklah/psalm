@@ -5999,6 +5999,41 @@ final class ArrayAccessTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'offsetReadAfterTheCallThatAssignsIt' => [
+                'code' => '<?php
+                    /**
+                     * @param-out string $key
+                     * @return array<string, int>
+                     */
+                    function items(?string &$key): array {
+                        $key = "a";
+                        return ["a" => 1];
+                    }
+
+                    final class A {
+                        /** @var array<string, array<string, int>> */
+                        public array $items = [];
+
+                        /** @param-out string $key */
+                        public function withKey(?string &$key): self {
+                            $key = "a";
+                            return $this;
+                        }
+                    }
+
+                    function f(A $a): int {
+                        $a->withKey($path)->items[$path] = [];
+
+                        return items($key)[$key] + $a->withKey($first)->items[$first][$first];
+                    }',
+            ],
+            'variableReadAfterTheOffsetThatAssignsIt' => [
+                'code' => '<?php
+                    /** @param array<string, array<string, int>> $array */
+                    function f(array $array): int {
+                        return $array[$key = "a"][strtolower("B")] + strlen($key);
+                    }',
+            ],
             'assertOnArrayAccess' => [
                 'code' => '<?php
                     class A {
@@ -8452,6 +8487,18 @@ final class ArrayAccessTest extends TestCase
                     $a = [];
                     echo $a[0];',
                 'error_message' => 'MixedArrayAccess',
+            ],
+            'mixedItemUnderAClassConstantReadAfterIsset' => [
+                'code' => '<?php
+                    final class Counters {
+                        const KEY = "counters";
+
+                        public function isReached(array $context, string $id): bool {
+                            return isset($context[self::KEY][$id])
+                                && $context[self::KEY][$id] === 1;
+                        }
+                    }',
+                'error_message' => 'MixedArrayAccess - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:36',
             ],
             'mixedArrayOffset' => [
                 'code' => '<?php

@@ -253,6 +253,53 @@ final class ArrayFetchAnalyzer
             && $array_type->getGenericValueType()->isMixed();
     }
 
+    /**
+     * Whether an array is read from a variable, under any offsets and properties
+     *
+     * @psalm-mutation-free
+     */
+    private static function isReadFromAVariable(PhpParser\Node\Expr $array): bool
+    {
+        while ($array instanceof PhpParser\Node\Expr\ArrayDimFetch
+            || $array instanceof PhpParser\Node\Expr\PropertyFetch
+        ) {
+            $array = $array->var;
+        }
+
+        return $array instanceof PhpParser\Node\Expr\Variable;
+    }
+
+    private static function analyzeOffset(
+        StatementsAnalyzer $statements_analyzer,
+        ?PhpParser\Node\Expr $dim,
+        Context $context,
+    ): bool {
+        if (!$dim) {
+            return true;
+        }
+
+        $was_inside_general_use = $context->inside_general_use;
+        $context->inside_general_use = true;
+
+        $was_inside_unset = $context->inside_unset;
+        $context->inside_unset = false;
+
+        $was_inside_isset = $context->inside_isset;
+        $context->inside_isset = false;
+
+        $was_inside_by_ref_offset = $context->inside_by_ref_offset;
+        $context->inside_by_ref_offset = false;
+
+        $dim_analyzed = ExpressionAnalyzer::analyze($statements_analyzer, $dim, $context);
+
+        $context->inside_isset = $was_inside_isset;
+        $context->inside_unset = $was_inside_unset;
+        $context->inside_general_use = $was_inside_general_use;
+        $context->inside_by_ref_offset = $was_inside_by_ref_offset;
+
+        return $dim_analyzed;
+    }
+
     public static function analyze(
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr\ArrayDimFetch $stmt,
@@ -266,29 +313,11 @@ final class ArrayFetchAnalyzer
             $statements_analyzer,
         );
 
-        if ($stmt->dim) {
-            $was_inside_general_use = $context->inside_general_use;
-            $context->inside_general_use = true;
+        // PHP evaluates what the array is read from before the offset, but reads a variable after it
+        $reads_variable = self::isReadFromAVariable($stmt->var);
 
-            $was_inside_unset = $context->inside_unset;
-            $context->inside_unset = false;
-
-            $was_inside_isset = $context->inside_isset;
-            $context->inside_isset = false;
-
-            $was_inside_by_ref_offset = $context->inside_by_ref_offset;
-            $context->inside_by_ref_offset = false;
-
-            $dim_analyzed = ExpressionAnalyzer::analyze($statements_analyzer, $stmt->dim, $context);
-
-            $context->inside_isset = $was_inside_isset;
-            $context->inside_unset = $was_inside_unset;
-            $context->inside_general_use = $was_inside_general_use;
-            $context->inside_by_ref_offset = $was_inside_by_ref_offset;
-
-            if ($dim_analyzed === false) {
-                return false;
-            }
+        if ($reads_variable && !self::analyzeOffset($statements_analyzer, $stmt->dim, $context)) {
+            return false;
         }
 
         $keyed_array_var_id = ExpressionIdentifier::getExtendedVarId(
@@ -296,13 +325,6 @@ final class ArrayFetchAnalyzer
             $statements_analyzer->getFQCLN(),
             $statements_analyzer,
         );
-
-        $dim_var_id = null;
-        $new_offset_type = null;
-
-        $used_key_type = $stmt->dim
-            ? $statements_analyzer->node_data->getType($stmt->dim) ?? Type::getMixed()
-            : Type::getInt();
 
         // PHP creates the offsets passed by reference along the arrays only, not inside what the root is fetched from
         $was_inside_by_ref_offset = $context->inside_by_ref_offset;
@@ -320,6 +342,26 @@ final class ArrayFetchAnalyzer
         if ($analyzed_var === false) {
             return false;
         }
+
+        if (!$reads_variable) {
+            if (!self::analyzeOffset($statements_analyzer, $stmt->dim, $context)) {
+                return false;
+            }
+
+            // a class constant used as the offset is known now
+            $keyed_array_var_id = ExpressionIdentifier::getExtendedVarId(
+                $stmt,
+                $statements_analyzer->getFQCLN(),
+                $statements_analyzer,
+            );
+        }
+
+        $dim_var_id = null;
+        $new_offset_type = null;
+
+        $used_key_type = $stmt->dim
+            ? $statements_analyzer->node_data->getType($stmt->dim) ?? Type::getMixed()
+            : Type::getInt();
 
         $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
 
