@@ -299,6 +299,24 @@ final class InternalCallMapHandlerTest extends TestCase
         }
     }
 
+    /**
+     * Without the extension, which has no stub, no code can name the class
+     */
+    public function testXsltProcessorTransformsAnyDocumentObject(): void
+    {
+        foreach (['transformToDoc', 'transformToUri', 'transformToXml'] as $method) {
+            $callables = InternalCallMapHandler::getCallablesFromCallMap('XSLTProcessor::' . $method);
+
+            $this->assertNotNull($callables);
+            $params = $callables[0]->params;
+            $this->assertNotNull($params);
+            $this->assertArrayHasKey(0, $params);
+
+            // a SimpleXMLElement too
+            $this->assertSame('object', $params[0]->type?->getId(), $method);
+        }
+    }
+
     public function testGetCallablesFromCallmapRemovesRwPrefixFromParameterNames(): void
     {
         $entries = InternalCallMapHandler::getCallablesFromCallMap('collator_sort'); // has &rw_array parameter as second parameter
