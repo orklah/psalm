@@ -1556,7 +1556,10 @@ final class TemplateInferredTypeReplacer
             )) {
                 $matching_if_types[] = $candidate_atomic_type;
 
-                if ($atomic_type->is_condition_widened) {
+                // a `never`, as where only a docblock excludes the value, is of any condition and of its negation
+                if ($atomic_type->is_condition_widened
+                    || ($candidate_atomic_type instanceof TNever && !$conditional_type->isNever())
+                ) {
                     $matching_else_types[] = $candidate_atomic_type;
                 }
 
