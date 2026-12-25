@@ -11315,7 +11315,7 @@ final class CallableTest extends TestCase
                     }
 
                     final class Plain extends Command {}',
-                'error_message' => 'InvalidFunctionCall',
+                'error_message' => 'NoValue',
             ],
             'callableCheckOfThisInAFinalClassWithoutInvoke' => [
                 'code' => '<?php
@@ -11326,7 +11326,7 @@ final class CallableTest extends TestCase
                             }
                         }
                     }',
-                'error_message' => 'InvalidFunctionCall',
+                'error_message' => 'NoValue',
             ],
             'callableArrayNamingAMagicMethodMismatchesATypedCallable' => [
                 'code' => '<?php
