@@ -50466,7 +50466,7 @@ return array (
     'read=' => 'callable[impure](string):string',
     'write=' => 'callable[impure](string, string):bool',
     'destroy=' => 'callable[impure](string):bool',
-    'gc=' => 'callable[impure](string):bool',
+    'gc=' => 'callable[impure](int):(bool|int)',
     'create_sid=' => 'callable[impure]():string|null',
     'validate_sid=' => 'callable[impure](string):bool|null',
     'update_timestamp=' => 'callable[impure](string):bool|null',
