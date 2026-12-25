@@ -15,6 +15,7 @@ use Psalm\Internal\Provider\ReturnTypeProvider\GeneratorGetReturnReturnTypeProvi
 use Psalm\Internal\Provider\ReturnTypeProvider\ImagickPixelColorReturnTypeProvider;
 use Psalm\Internal\Provider\ReturnTypeProvider\PdoStatementReturnTypeProvider;
 use Psalm\Internal\Provider\ReturnTypeProvider\ReflectionReferenceReturnTypeProvider;
+use Psalm\Internal\Provider\ReturnTypeProvider\XPathEvaluateReturnTypeProvider;
 use Psalm\Plugin\EventHandler\Event\MethodReturnTypeProviderEvent;
 use Psalm\Plugin\EventHandler\MethodReturnTypeProviderInterface;
 use Psalm\StatementsSource;
@@ -34,6 +35,7 @@ final class MethodReturnTypeProvider
     public function __construct()
     {
         $this->registerClass(DomNodeAppendChild::class);
+        $this->registerClass(XPathEvaluateReturnTypeProvider::class);
         $this->registerClass(ImagickPixelColorReturnTypeProvider::class);
         $this->registerClass(PdoStatementReturnTypeProvider::class);
         $this->registerClass(ClosureReturnTypeProvider::class);

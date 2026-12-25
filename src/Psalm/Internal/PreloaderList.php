@@ -1161,6 +1161,7 @@ final class PreloaderList {
         \Psalm\Internal\Provider\ReturnTypeProvider\TrimReturnTypeProvider::class,
         \Psalm\Internal\Provider\ReturnTypeProvider\UnpackReturnTypeProvider::class,
         \Psalm\Internal\Provider\ReturnTypeProvider\VersionCompareReturnTypeProvider::class,
+        \Psalm\Internal\Provider\ReturnTypeProvider\XPathEvaluateReturnTypeProvider::class,
         \Psalm\Internal\Provider\StatementsProvider::class,
         \Psalm\Internal\Provider\TypeVariableResolvingNodeTypeProvider::class,
         \Psalm\Internal\ReferenceConstraint::class,
