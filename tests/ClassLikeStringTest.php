@@ -2333,6 +2333,61 @@ final class ClassLikeStringTest extends TestCase
                         }
                     }',
             ],
+            'isAOfAGenericClassStringKeepsItsTypeArguments' => [
+                'code' => '<?php
+                    class Item {}
+
+                    /**
+                     * @template T of Item
+                     * @psalm-consistent-constructor
+                     */
+                    class Target {}
+
+                    /**
+                     * @template T of Item
+                     * @extends Target<T>
+                     */
+                    class SubTarget extends Target {}
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return Target<I>|null
+                     */
+                    function isA(string $name): ?Target {
+                        if (is_a($name, Target::class, true)) {
+                            return new $name();
+                        }
+
+                        return null;
+                    }
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return Target<I>|null
+                     */
+                    function isSubclassOf(string $name): ?Target {
+                        if (is_subclass_of($name, Target::class)) {
+                            return new $name();
+                        }
+
+                        return null;
+                    }
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return SubTarget<I>|null
+                     */
+                    function child(string $name): ?SubTarget {
+                        if (is_a($name, SubTarget::class, true)) {
+                            return new $name();
+                        }
+
+                        return null;
+                    }',
+            ],
             'failedInstanceofOfOneOfSeveralClassNamesKeepsTheType' => [
                 'code' => '<?php
                     class Cat {
