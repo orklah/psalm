@@ -962,6 +962,39 @@ final class CoreStubsTest extends TestCase
                 '$d===' => 'DOMDocument|null',
             ],
         ];
+        yield 'only the namespace axis gives DOMNameSpaceNode' => [
+            'code' => '<?php
+                final class Path extends DOMXPath {}
+
+                /** @return list<string> */
+                function texts(DOMXPath $path): array {
+                    $texts = [];
+                    foreach ($path->query("//a") ?: [] as $node) {
+                        $texts[] = $node->textContent;
+                    }
+                    return $texts;
+                }
+
+                $path = new DOMXPath(new DOMDocument());
+                $id = (string) getenv("ID");
+                $literal = $path->query("//a");
+                $interpolated = $path->query("//a[@id={$id}]");
+                $concatenated = $path->query("//a[@id=" . $id . "]");
+                $child = (new Path(new DOMDocument()))->query("//a");
+                $namespaces = $path->query("//a/namespace::*");
+                $variable_namespaces = $path->query("//" . $id . "/namespace::*");
+                $unknown = $path->query($id);
+            ',
+            'assertions' => [
+                '$literal===' => 'DOMNodeList<DOMNode>|false',
+                '$interpolated===' => 'DOMNodeList<DOMNode>|false',
+                '$concatenated===' => 'DOMNodeList<DOMNode>|false',
+                '$child===' => 'DOMNodeList<DOMNode>|false',
+                '$namespaces===' => 'DOMNodeList<DOMNameSpaceNode|DOMNode>|false',
+                '$variable_namespaces===' => 'DOMNodeList<DOMNameSpaceNode|DOMNode>|false',
+                '$unknown===' => 'DOMNodeList<DOMNameSpaceNode|DOMNode>|false',
+            ],
+        ];
         yield 'saveXML() of a whole document is not empty' => [
             'code' => '<?php
                 $doc = new DOMDocument();
