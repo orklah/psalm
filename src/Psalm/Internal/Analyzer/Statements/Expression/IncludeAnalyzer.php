@@ -15,6 +15,7 @@ use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
+use Psalm\Internal\Clause;
 use Psalm\Internal\Codebase\CliOutput;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\Provider\NodeDataProvider;
@@ -30,7 +31,9 @@ use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 use Symfony\Component\Filesystem\Path;
 
+use function array_any;
 use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_values;
 use function constant;
@@ -49,6 +52,7 @@ use function preg_split;
 use function realpath;
 use function str_repeat;
 use function str_replace;
+use function str_starts_with;
 use function substr;
 
 use const DIRECTORY_SEPARATOR;
@@ -209,6 +213,8 @@ final class IncludeAnalyzer
         $includer_strict_types = $context->strict_types;
         $context->strict_types = false;
 
+        $context->clauses = self::withoutClausesOfPositions($context->clauses);
+
         try {
             $include_file_analyzer->analyze($context, $statements_analyzer->global_context);
 
@@ -240,6 +246,7 @@ final class IncludeAnalyzer
             self::markScopeSeenByUnanalyzedFile($statements_analyzer, $stmt, $context);
         }
 
+        $context->clauses = self::withoutClausesOfPositions($context->clauses);
         $context->strict_types = $includer_strict_types;
 
         $included_return_type = $include_file_analyzer->getReturnType();
@@ -255,6 +262,25 @@ final class IncludeAnalyzer
         }
 
         $include_file_analyzer->clearSourceBeforeDestruction();
+    }
+
+    /**
+     * An expression without an id is known by its position in the file (see ExpressionIdentifier::getPositionId()):
+     * at the same position of another file, there is another expression
+     *
+     * @param list<Clause> $clauses
+     * @return list<Clause>
+     * @psalm-pure
+     */
+    private static function withoutClausesOfPositions(array $clauses): array
+    {
+        return array_values(array_filter(
+            $clauses,
+            static fn(Clause $clause): bool => !array_any(
+                array_keys($clause->possibilities),
+                static fn(string $id): bool => str_starts_with($id, '*'),
+            ),
+        ));
     }
 
     /**
