@@ -13347,6 +13347,19 @@ final class PropertyTypeTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'oneShapeOfAUnionFitsTheProperty' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var array{a: int, b: int}|null */
+                        public ?array $point = null;
+                    }
+
+                    /** @param array{a: int, b: int}|array{z: int} $shape */
+                    function f(A $a, array $shape): void {
+                        $a->point = $shape;
+                    }',
+                'error_message' => 'PossiblyInvalidPropertyAssignmentValue',
+            ],
             'parentTypeAndInvalidTypeAssignedToStaticProperty' => [
                 'code' => '<?php
                     final class Foo {}

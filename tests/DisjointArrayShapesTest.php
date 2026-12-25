@@ -2964,7 +2964,7 @@ final class DisjointArrayShapesTest extends TestCase
                     function f(array $y): void {
                         take($y);
                     }',
-                'error_message' => 'InvalidArgument',
+                'error_message' => 'PossiblyInvalidArgument',
             ],
             'offsetOfAShapeBesideTheEmptyArrayMayBeUndefined' => [
                 'code' => '<?php
