@@ -1996,6 +1996,38 @@ final class MagicPropertyTest extends TestCase
                     $a = new A();
                     echo $a->foo;',
             ],
+            'propertyTagWithoutATypeIsMixed' => [
+                'code' => '<?php
+                    /**
+                     * @property $name
+                     * @property $label the text of the label
+                     * @property-read $id Current ID
+                     */
+                    abstract class Base {
+                        protected string $id = "a";
+
+                        public function __get(string $name): mixed {
+                            return $name;
+                        }
+
+                        public function __set(string $name, mixed $value): void {}
+                    }
+
+                    final class A extends Base {}
+
+                    function f(A $a): void {
+                        $id = $a->id;
+                        $name = $a->name;
+                        $label = $a->label;
+                        $a->name = 1;
+                        /** @psalm-check-type-exact $id = mixed */
+                        /** @psalm-check-type-exact $name = mixed */
+                        /** @psalm-check-type-exact $label = mixed */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment'],
+                'php_version' => '8.0',
+            ],
             'noSealPropertiesOfAClassWinsOverItsSealedParent' => [
                 'code' => '<?php
                     /** @psalm-seal-properties */
