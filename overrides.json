@@ -1,7 +1,7 @@
 {
     "001": {
         "patch": true,
-        "threads": 2
+        "threads": 1
     },
     "009": {
         "ignore": [
@@ -80,5 +80,11 @@
     },
     "847": {
         "pre": "jq '.require.php=\">=8.1\"' composer.json > c.tmp && mv c.tmp composer.json"
+    },
+    "005": {
+        "threads": 2
+    },
+    "057": {
+        "threads": 2
     }
 }

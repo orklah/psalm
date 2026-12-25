@@ -44,6 +44,8 @@ if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
 # The kernel kills Psalm before the runner when the memory is full.
 run() { rc=0; rm -f ../report.json; (echo 1000 > /proc/self/oom_score_adj; export PSALM_ALLOW_XDEBUG=1; exec /usr/bin/time -v -o ../psalm.time timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --memory-limit=14G \
   "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null) || rc=$?; { echo "run$retry exit $rc"; grep -aE 'files|graph|took|thread results' ../psalm.stderr; grep -E 'Maximum resident|Elapsed' ../psalm.time; } >> ../out/phases.txt; }
+# The memory over time, in the log of the job: it stays there when the runner is lost.
+(while sleep 30; do echo "$(date +%T) free $(awk "/MemAvailable|SwapFree/{printf \"%d \", \$2/1024}" /proc/meminfo)MB, $(ps -C php -o rss= | sort -rn | head -5 | awk "{printf \"%d \", \$1/1024}"), $(grep -aoE "^(Scanning|Analyzing|Merging|Resolving)[a-z ]*|[0-9]+ / [0-9]+" ../psalm.stderr | tail -n 1)"; done) & mon=$!
 retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=1500
 run
 # Known problems of Psalm that would hide the whole project: class-alias-string-property-read, then include-once-cycles-exponential.
@@ -55,7 +57,7 @@ fi
 if [ $rc = 124 ] || [ $rc = 137 ]; then
   if ! grep -q respectIncludeOnce psalm-l6.xml; then tail -c 20000 ../psalm.stderr > ../out/stderr-1.txt; retry="$retry once"; limit=4200; sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml; cp psalm-l6.xml ../out/; run; fi
 fi
-secs=$((SECONDS - start)); cd ..
+kill $mon; secs=$((SECONDS - start)); cd ..
 tail -c 20000 psalm.stderr > out/stderr.txt; [ -z "$debug" ] || { tail -c 200000 psalm.log > out/debug-tail.txt; grep -aE "^(Analyzing|Getting|Scanning|Deep)" psalm.log | tail -n 5; }
 tail -c 5000 psalm.log > out/stdout-tail.txt
 if [ -s report.json ] && { [ $rc = 0 ] || [ $rc = 2 ]; }; then php -d memory_limit=-1 taints.php report.json out/taints.json "$PWD/project" && st ok; else st psalm-failed; tail -n 25 psalm.stderr; fi
