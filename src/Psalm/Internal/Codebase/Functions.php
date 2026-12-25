@@ -389,6 +389,11 @@ final class Functions
             return true;
         }
 
+        // the root file does not know the functions of a file whose path only its analysis gave
+        if (isset($this->file_storage_provider->get($statements_analyzer->getFilePath())->functions[$function_id])) {
+            return true;
+        }
+
         if (isset(self::$stubbed_functions[$function_id])) {
             return true;
         }
