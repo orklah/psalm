@@ -819,6 +819,45 @@ final class ToStringTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.1',
             ],
+            'echoOfAnArrayOrAnIntIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string>|int $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'echoOfAnArrayOrNullIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string>|null $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'echoOfAnArrayIsInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string> $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:30',
+            ],
+            'arrayOrObjectWithToStringIsPossiblyInvalidForAString' => [
+                'code' => '<?php
+                    final class A {
+                        public function __toString(): string {
+                            return "";
+                        }
+                    }
+
+                    /** @param A|array<int, string> $value */
+                    function f($value): int {
+                        return strlen($value);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['ImplicitToStringCast'],
+            ],
             'intersectionWithATemplateOfABoundPartlyWithoutToStringIsNoString' => [
                 'code' => '<?php
                     interface HasName {}
