@@ -15,10 +15,8 @@ jobs:
       matrix:
         taint: ["on", "off"]
         c:
-          - {n: "019", id: "019", files: "app/pages app/sources/main.functions.php app/sources/items.queries.php"}
-          - {n: "243", id: "243", files: ""}
-          - {n: "004-product", id: "004", files: "htdocs/product htdocs/core/class/commonobject.class.php"}
-          - {n: "004-tcpdf", id: "004", files: "htdocs/includes/tecnickcom htdocs/includes/tcpdi"}
+          - {n: "620", id: "620", files: "endpoints/api.php endpoints/lib/vboxconnector.php"}
+          - {n: "761", id: "761", files: "filemanager/dialog.php"}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

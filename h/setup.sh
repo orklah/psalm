@@ -5,6 +5,8 @@ case $1 in
  019) r=nilsteampassnet/TeamPass s=00f223b6190cd94124df0123efb1c12e660f79d9;;
  243) r=kishan0725/Hospital-Management-System s=777fda46b77a820977a5ba616283dbfbc40bf7e1;;
  004) r=Dolibarr/dolibarr s=b2bca67377c58ec4ee76eb761c7470d88337a5ea;;
+ 620) r=phpvirtualbox/phpvirtualbox s=033737c4201748c4df3099e1587fe78a83e7abc4;;
+ 761) r=trippo/ResponsiveFilemanager s=51eddae5190cfc4408ade40575ee63404fead0b9;;
 esac
 git init -q project; git -C project fetch -q --depth 1 "https://github.com/$r" "$s"; git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
 cd project
