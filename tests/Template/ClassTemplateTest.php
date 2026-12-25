@@ -14,6 +14,7 @@ use Psalm\Tests\Traits\InvalidCodeAnalysisTestTrait;
 use Psalm\Tests\Traits\ValidCodeAnalysisTestTrait;
 
 use function array_map;
+use function getcwd;
 
 use const DIRECTORY_SEPARATOR;
 
@@ -44,6 +45,127 @@ final class ClassTemplateTest extends TestCase
                 ['InvalidDocblock', 2],
                 ['CircularReference', 4],
             ],
+            array_map(
+                static fn(IssueData $issue): array => [$issue->type, $issue->line_from],
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
+    }
+
+    public function testTemplateArgumentInferredForAMethodOfALibraryMayBreakTheBoundOfItsReturnType(): void
+    {
+        $this->assertIssuesOfCallsToALibrary(
+            '<?php
+                /**
+                 * @param Models<int, Model> $models
+                 * @return array<int, int>
+                 */
+                function ids(Models $models): array {
+                    return $models->map(fn(Model $model): int => $model->id)->all();
+                }
+
+                /** @return array<int, string> */
+                function names(): array {
+                    return Models::wrap(["a"])->all();
+                }
+
+                /** @return array<int, string> */
+                function titles(): array {
+                    return models(["a"])->all();
+                }',
+            [],
+        );
+    }
+
+    public function testMissingClassInTheReturnTypeOfALibraryIsReportedAtTheCall(): void
+    {
+        $this->assertIssuesOfCallsToALibrary(
+            '<?php
+                /** @param Models<int, Model> $models */
+                function missing(Models $models): void {
+                    $models->missing();
+                    missingModels();
+                }',
+            [['UndefinedDocblockClass', 4], ['UndefinedDocblockClass', 5]],
+        );
+    }
+
+    /**
+     * @param list<array{string, int}> $expected_issues
+     */
+    private function assertIssuesOfCallsToALibrary(string $code, array $expected_issues): void
+    {
+        $this->testConfig->throw_exception = false;
+
+        $base_dir = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $file_path = $base_dir . 'src' . DIRECTORY_SEPARATOR . 'somefile.php';
+
+        $this->addFile(
+            $base_dir . 'vendor' . DIRECTORY_SEPARATOR . 'somefile.php',
+            '<?php
+                class Model {
+                    public int $id = 0;
+                }
+
+                /**
+                 * @template TKey of array-key
+                 * @template TModel of Model
+                 */
+                class Models {
+                    /** @param array<TKey, TModel> $models */
+                    final public function __construct(private array $models) {}
+
+                    /** @return array<TKey, TModel> */
+                    public function all(): array {
+                        return $this->models;
+                    }
+
+                    /**
+                     * @template T
+                     * @param callable(TModel): T $callback
+                     * @return static<TKey, T>
+                     */
+                    public function map(callable $callback): static {
+                        return new static(array_map($callback, $this->models));
+                    }
+
+                    /**
+                     * @template K of array-key
+                     * @template T
+                     * @param array<K, T> $items
+                     * @return self<K, T>
+                     */
+                    public static function wrap(array $items): self {
+                        return new self($items);
+                    }
+
+                    /** @return self<int, MissingModel>|null */
+                    public function missing(): ?self {
+                        return null;
+                    }
+                }
+
+                /**
+                 * @template K of array-key
+                 * @template T
+                 * @param array<K, T> $items
+                 * @return Models<K, T>
+                 */
+                function models(array $items): Models {
+                    return new Models($items);
+                }
+
+                /** @return Models<int, MissingModel>|null */
+                function missingModels(): ?Models {
+                    return null;
+                }',
+        );
+        $this->addFile($file_path, $code);
+
+        $this->analyzeFile($file_path, new Context(), false);
+
+        $this->assertSame(
+            $expected_issues,
             array_map(
                 static fn(IssueData $issue): array => [$issue->type, $issue->line_from],
                 IssueBuffer::getIssuesDataForFile($file_path),
