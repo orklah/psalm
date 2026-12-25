@@ -713,9 +713,8 @@ final class ArrayAnalyzer
 
         [$item_key_value, $key_type, $item_is_list_item] = $item_key;
 
-        if (ExpressionAnalyzer::analyze($statements_analyzer, $item->value, $context) === false) {
-            return;
-        }
+        // an item whose analysis stops is there all the same, without a type
+        ExpressionAnalyzer::analyze($statements_analyzer, $item->value, $context);
 
         if ($graph = $statements_analyzer->getDataFlowGraphWithSuppressed()) {
             if ($item_value_type = $statements_analyzer->node_data->getType($item->value)) {
