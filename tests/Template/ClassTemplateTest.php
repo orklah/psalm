@@ -676,6 +676,46 @@ final class ClassTemplateTest extends TestCase
                     '$copy===' => 'Concrete',
                 ],
             ],
+            'staticOfAnInterfaceAssertedOnATemplateReceiverIsTheTemplate' => [
+                'code' => '<?php
+                    interface Configurable {
+                        public function withOptions(array $options): static;
+                        /** @return list<static> */
+                        public function split(): array;
+                    }
+                    interface Namer {}
+                    interface DirectoryNamer {}
+
+                    /**
+                     * @template T of Namer
+                     * @param T $namer
+                     * @return T
+                     */
+                    function configure(Namer $namer): Namer {
+                        return $namer instanceof Configurable ? $namer->withOptions([]) : $namer;
+                    }
+
+                    /**
+                     * @template T of Namer|DirectoryNamer
+                     * @param T $namer
+                     * @return T
+                     */
+                    function configureAny(Namer|DirectoryNamer $namer): Namer|DirectoryNamer {
+                        return $namer instanceof Configurable ? $namer->withOptions([]) : $namer;
+                    }
+
+                    /**
+                     * @template T of Namer
+                     * @param T $namer
+                     * @return list<T>
+                     */
+                    function split(Namer $namer): array {
+                        return $namer instanceof Configurable ? $namer->withOptions([])->split() : [];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'staticWithOtherTypeArgumentsOfATemplateReceiverKeepsTheIntersectionOfTheBound' => [
                 'code' => '<?php
                     /**
@@ -9522,6 +9562,23 @@ final class ClassTemplateTest extends TestCase
                     }',
                 'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:46'
                     . ' - Argument 1 of Factory::setClass expects class-string<T:Factory as object>, but parent type class-string<Foo> provided',
+            ],
+            'selfOfAnInterfaceAssertedOnATemplateReceiverIsNotTheTemplate' => [
+                'code' => '<?php
+                    interface Configurable {
+                        public function withOptions(array $options): self;
+                    }
+                    interface Namer {}
+
+                    /**
+                     * @template T of Namer
+                     * @param T $namer
+                     * @return T
+                     */
+                    function configure(Namer $namer): Namer {
+                        return $namer instanceof Configurable ? $namer->withOptions([]) : $namer;
+                    }',
+                'error_message' => 'InvalidReturnStatement',
             ],
             'templateBoundByAClassTemplateOfInt' => [
                 'code' => '<?php
