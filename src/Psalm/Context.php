@@ -3079,6 +3079,10 @@ final class Context
         }
 
         foreach ($vars_to_remove as $var_id) {
+            foreach ($this->getVarsBoundTo($var_id) as $bound_var_id) {
+                $this->forgetPropertyDescendents($bound_var_id);
+            }
+
             $this->releaseKeysBoundToList($var_id);
             $this->forgetWrittenVar($var_id);
 
@@ -3211,10 +3215,19 @@ final class Context
         $this->releaseKeysBoundToList($property_id);
         $this->removeVarFromConflictingClauses($property_id);
         $this->forgetPropertiesAliasedBy($property_id);
+        $this->forgetWrittenVarsDependingOn($property_id);
 
+        foreach ($this->getVarsBoundTo($property_id) as $bound_var_id) {
+            $this->removeVarFromConflictingClauses($bound_var_id);
+            $this->forgetWrittenVarsDependingOn($bound_var_id);
+        }
+    }
+
+    private function forgetWrittenVarsDependingOn(string $written_var_id): void
+    {
         foreach ($this->vars_in_scope as $var_id => $_) {
             // `$a[$this->p]` too
-            if (ExpressionIdentifier::dependsOnVar($var_id, $property_id)) {
+            if (ExpressionIdentifier::dependsOnVar($var_id, $written_var_id)) {
                 $this->forgetWrittenVar($var_id);
             }
         }
