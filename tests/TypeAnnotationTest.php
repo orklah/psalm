@@ -963,6 +963,53 @@ final class TypeAnnotationTest extends TestCase
                     class C implements A {}
                 ',
             ],
+            'unionOfImportedTypeAliasesAsTypeParameterForImplementation' => [
+                'code' => '<?php
+                    /**
+                     * @psalm-type Failure = array{code: int}
+                     * @psalm-type Message = array{type: string}
+                     */
+                    final class Types {
+                        /** @return Failure|Message */
+                        public static function load(): array {
+                            return ["code" => 1];
+                        }
+                    }
+
+                    /** @template T of array */
+                    interface Response {
+                        /** @return T */
+                        public function toArray(): array;
+                    }
+
+                    /** @template T of array */
+                    abstract class Base {
+                        /** @return T */
+                        abstract public function toArray(): array;
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @implements Response<Failure|Message>
+                     */
+                    final class A implements Response {
+                        public function toArray(): array {
+                            return Types::load();
+                        }
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @extends Base<array{error: Failure|Message}>
+                     */
+                    final class B extends Base {
+                        public function toArray(): array {
+                            return ["error" => Types::load()];
+                        }
+                    }',
+            ],
             'classesImportingTypeAliasesFromEachOtherWithoutACycle' => [
                 'code' => '<?php
                     /**
@@ -3265,6 +3312,34 @@ final class TypeAnnotationTest extends TestCase
                     PHP,
                 'error_message' => 'InvalidTypeImport - src' . DIRECTORY_SEPARATOR
                     . 'somefile.php:6:24 - Type alias Price imported from Shop\Prices is not defined on the source class',
+            ],
+            'unionOfImportedTypeAliasesAsTypeParameterRefusesAnotherType' => [
+                'code' => '<?php
+                    /**
+                     * @psalm-type Failure = array{code: int}
+                     * @psalm-type Message = array{type: string}
+                     */
+                    final class Types {}
+
+                    /** @template T of array */
+                    interface Response {
+                        /** @return T */
+                        public function toArray(): array;
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @implements Response<Failure|Message>
+                     */
+                    final class A implements Response {
+                        public function toArray(): array {
+                            return ["code" => "a"];
+                        }
+                    }',
+                'error_message' => 'InvalidReturnStatement - src' . DIRECTORY_SEPARATOR . 'somefile.php:21:36'
+                    . ' - The inferred type \'array{code: \'a\'}\' does not match the declared return type'
+                    . ' \'array{code: int}|array{type: string}\' for A::toArray',
             ],
             'duplicateKeyInArrayShapeOnInterfaceIsReported' => [
                 'code' => <<<'PHP'
