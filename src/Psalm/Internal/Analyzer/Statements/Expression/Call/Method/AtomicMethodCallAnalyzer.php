@@ -18,6 +18,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Call\ByRefArgumentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallTargetsVars;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\FunctionCallAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\Call\UnknownMethodMutations;
 use Psalm\Internal\Analyzer\Statements\Expression\CallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\CastAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\GlobalStateAnalyzer;
@@ -646,6 +647,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
                 $codebase,
                 $stmt,
                 $context,
+                $lhs_var_id,
                 $lhs_type_part,
                 $fq_class_name,
                 $class_storage,
@@ -1020,6 +1022,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
         Codebase $codebase,
         PhpParser\Node\Expr\MethodCall $stmt,
         Context $context,
+        ?string $lhs_var_id,
         TNamedObject $lhs_type_part,
         string $fq_class_name,
         ClassLikeStorage $class_storage,
@@ -1042,16 +1045,20 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
 
         $intersection_types = $lhs_type_part->getIntersectionTypes();
 
+        $method_capabilities = MethodCallPurityAnalyzer::getUnknownMethodCapabilities(
+            $statements_analyzer,
+            $stmt->var,
+            $class_storage,
+            $intersection_types,
+        );
+
+        UnknownMethodMutations::forget($context, $method_capabilities, $lhs_var_id);
+
         $statements_analyzer->signalMutation(
             ByRefArgumentAnalyzer::adjustUnknownParamsCapabilities(
                 $statements_analyzer,
                 $context,
-                MethodCallPurityAnalyzer::getUnknownMethodCapabilities(
-                    $statements_analyzer,
-                    $stmt->var,
-                    $class_storage,
-                    $intersection_types,
-                ),
+                $method_capabilities,
                 $stmt->getArgs(),
             ),
             $context,
