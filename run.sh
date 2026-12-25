@@ -22,15 +22,15 @@ if [ -n "$root" ]; then mv project full && mv "full/$root" project; fi
 cd project
 if [ -f composer.json ]; then
   f=(--no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
-  deps=failed
+  deps=failed vd=$(jq -r '.config."vendor-dir" // "vendor"' composer.json)
   if [ -f composer.lock ] && timeout 600 composer install "${f[@]}" > ../out/install.log 2>&1; then deps=lock
   else
     jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json; rm -f composer.lock
     COMPOSER_ROOT_VERSION=dev-main timeout 600 composer update "${f[@]}" >> ../out/install.log 2>&1 && deps=update
   fi
   # Dependencies that cannot be installed: the project's own classes only.
-  if [ ! -f vendor/autoload.php ]; then
-    jq 'del(.require, ."require-dev")' composer.json > c.tmp && mv c.tmp composer.json; rm -f composer.lock
+  if [ ! -f "$vd/autoload.php" ]; then
+    php ../nofiles.php json; rm -f composer.lock
     composer dump-autoload --no-scripts --no-plugins --no-interaction --ignore-platform-reqs >> ../out/install.log 2>&1 && deps=autoloader-only
   fi
 fi
@@ -45,6 +45,10 @@ retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=1500
 run
 # Known problems of Psalm that would hide the whole project: class-alias-string-property-read, then include-once-cycles-exponential.
 if ! [ -s ../report.json ] && grep -q 'Could not get class storage' ../psalm.stderr ../psalm.log; then cp ../psalm.stderr ../out/stderr-1.txt; php ../alias.patch.php ../psalm && retry=alias && run; fi
+# The files that the project's autoloader runs at once fail.
+if ! [ -s ../report.json ] && [ -n "${vd:-}" ] && [ $rc != 124 ] && [ $rc != 137 ] && grep -qE 'project/.*(autoload_real|autoload_static|vendor/)' ../psalm.stderr ../psalm.log && ! grep -q 'Psalm/Internal/Analyzer' ../psalm.stderr; then
+  cp ../psalm.stderr ../out/stderr-1.txt; php ../nofiles.php static "$vd" && retry="$retry autoload-files" && run
+fi
 if [ $rc = 124 ] || [ $rc = 137 ]; then
   if ! grep -q respectIncludeOnce psalm-l6.xml; then retry="$retry once"; limit=4200; sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml; cp psalm-l6.xml ../out/; run; fi
 fi
