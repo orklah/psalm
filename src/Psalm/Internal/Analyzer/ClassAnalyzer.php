@@ -3510,10 +3510,18 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
 
         $type_provider = new NodeDataProvider();
 
+        $global_context = $global_context ? clone $global_context : null;
+        $body_id = $included_file_path . "\0" . $trait_safe_method_id . "\0" . $start;
+        $is_in_recorded_body = IncludedBodies::isRecording();
+
+        if (!IncludedBodies::start($body_id, $source, $method_context, $global_context)) {
+            return $method_analyzer;
+        }
+
         $method_analyzer->analyze(
             $method_context,
             $type_provider,
-            $global_context ? clone $global_context : null,
+            $global_context,
         );
 
         if ($stmt->name->name !== '__construct' && $class_context->self) {
@@ -3530,6 +3538,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $method_context,
             );
         }
+
+        IncludedBodies::end($body_id, !$is_in_recorded_body);
 
         // a diff run never skips the own methods of an anonymous class: it is only reached when the code around it is
         // analysed again, which deletes its issues

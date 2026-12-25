@@ -42,6 +42,7 @@ use UnexpectedValueException;
 use function count;
 use function str_starts_with;
 use function strtolower;
+use function substr;
 
 /**
  * @internal
@@ -674,6 +675,7 @@ class FileAnalyzer extends SourceAnalyzer
         IssueBuffer::clearCache();
         FileManipulationBuffer::clearCache();
         FunctionLikeAnalyzer::clearCache();
+        IncludedBodies::clearCache();
         ClassLikeStorageProvider::deleteAll();
         FileStorageProvider::deleteAll();
         FileReferenceProvider::clearCache();
@@ -759,6 +761,22 @@ class FileAnalyzer extends SourceAnalyzer
     public function getRequiredFilePaths(): array
     {
         return $this->required_file_paths;
+    }
+
+    /**
+     * @param string $include 1 for include_once, 1 for command-line code, then the path of the file
+     * @psalm-mutation-free
+     */
+    public function getIncludeState(string $include): string
+    {
+        $file_path = substr($include, 2);
+
+        return match (true) {
+            $this->hasParentFilePath($file_path) => 'including',
+            $this->isRequiredOnlyFromCliOnlyCode($file_path) => 'included by command-line code',
+            $this->hasAlreadyRequiredFilePath($file_path) => 'included',
+            default => 'new',
+        };
     }
 
     /** @psalm-mutation-free */
