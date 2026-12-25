@@ -252,6 +252,49 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '8.1',
         ];
 
+        yield 'methodUnderAVersionCompareGuard' => [
+            'code' => '<?php
+                /** @param ReflectionClass<object> $c */
+                function a(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.2.0", ">=") && $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function b(ReflectionClass $c): bool {
+                    if (version_compare(phpversion(), "8.2", "lt")) {
+                        return false;
+                    }
+
+                    return $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function c(ReflectionClass $c): bool {
+                    if (version_compare(\PHP_VERSION, "8.2", "<=")) {
+                        return false;
+                    }
+
+                    return $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function d(ReflectionClass $c): bool {
+                    $is_new = version_compare(PHP_VERSION, "8.2.0-dev", ">");
+
+                    return $is_new ? $c->isReadOnly() : false;
+                }
+
+                function e(): void {
+                    if (version_compare(PHP_VERSION, "7.4", "<")) {
+                        echo "old";
+                    }
+                }
+            ',
+            'assertions' => [],
+            'ignored_issues' => ['PossiblyFalseArgument'],
+            'php_version' => '8.0',
+        ];
+
         yield 'closureCreatedUnderAPhpVersionIdGuard' => [
             'code' => '<?php
                 function a(): ?Closure {
@@ -1246,6 +1289,23 @@ final class NativeSymbolAvailabilityTest extends TestCase
                 . ' the analysed PHP version',
             'error_levels' => [],
             'php_version' => '7.4',
+        ];
+
+        yield 'methodUnderAVersionCompareGuardOfAnOlderVersion' => [
+            'code' => '<?php
+                /** @param ReflectionClass<object> $c */
+                function a(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.2.0", ">=") && $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function b(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.1", ">=") && $c->isReadOnly();
+                }
+            ',
+            'error_message' => 'UndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:77',
+            'error_levels' => [],
+            'php_version' => '8.0',
         ];
 
         yield 'constructorBelowItsVersion' => [
