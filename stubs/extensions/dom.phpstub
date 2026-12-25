@@ -188,7 +188,7 @@ class DOMNode
     public function C14NFile(string $uri, bool $exclusive = false, bool $withComments = false, ?array $xpath = null, ?array $nsPrefixes = null) {}
 
     /**
-     * @return DOMNode|false
+     * @return static|false
      * @psalm-ignore-falsable-return
      * @psalm-capabilities read-props
      */
