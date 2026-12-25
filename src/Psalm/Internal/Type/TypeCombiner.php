@@ -75,6 +75,7 @@ use UnexpectedValueException;
 
 use function array_all;
 use function array_any;
+use function array_diff_key;
 use function array_filter;
 use function array_intersect_assoc;
 use function array_intersect_key;
@@ -464,7 +465,7 @@ final class TypeCombiner
             }
         }
 
-        foreach ($combination->object_type_params as $generic_type_key => $generic_type_params) {
+        foreach (self::withoutEmptyObjects($combination) as $generic_type_key => $generic_type_params) {
             $projections = $combination->getProjections($generic_type_key);
             $generic_type = substr($generic_type_key, 0, strcspn($generic_type_key, '<[&'));
 
@@ -985,6 +986,50 @@ final class TypeCombiner
         }
 
         return [$new_types, $has_never];
+    }
+
+    /**
+     * The type arguments of the generic objects, without those of an object built from nothing (`new Collection`) that
+     * nothing has been added to since, if the type arguments of another object of the same class are set: like `never`
+     * in a union, it says nothing more. The arguments still open to widening say what both objects are given later.
+     *
+     * @return array<string, non-empty-list<Union>>
+     * @psalm-mutation-free
+     */
+    private static function withoutEmptyObjects(TypeCombination $combination): array
+    {
+        if (count($combination->object_type_params) < 2) {
+            return $combination->object_type_params;
+        }
+
+        $empty_objects = [];
+        $known_classes = [];
+
+        foreach ($combination->object_type_params as $type_key => $type_params) {
+            $class = substr($type_key, 0, strcspn($type_key, '<[&'));
+
+            if (($combination->extra_types_by_key[$type_key] ?? []) === []
+                && array_all(
+                    $type_params,
+                    static fn(Union $type_param): bool => $type_param->isSingleAtomic()
+                        && ($atomic = $type_param->getSingleAtomic()) instanceof TTypeVariable
+                        && $atomic->isNeverBound(),
+                )
+            ) {
+                $empty_objects[$type_key] = $class;
+            } elseif (!array_any(
+                $type_params,
+                static fn(Union $type_param): bool => $type_param->isSingleAtomic()
+                    && $type_param->getSingleAtomic() instanceof TTypeVariable,
+            )) {
+                $known_classes[$class] = true;
+            }
+        }
+
+        return array_diff_key(
+            $combination->object_type_params,
+            array_filter($empty_objects, static fn(string $class): bool => isset($known_classes[$class])),
+        );
     }
 
     /**
