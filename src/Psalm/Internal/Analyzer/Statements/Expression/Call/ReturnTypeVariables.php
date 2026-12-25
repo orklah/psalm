@@ -58,10 +58,18 @@ final class ReturnTypeVariables
         $opened = false;
 
         foreach ($return_type->getAtomicTypes() as $atomic_type) {
+            $class_name = $atomic_type instanceof TGenericObject ? $atomic_type->value : null;
+
+            // `static<T>` is only replaced with the class the method is called on after the templates are
+            if ($class_name === 'static' && $callee instanceof MethodIdentifier) {
+                $class_name = $callee->fq_class_name;
+            }
+
             if ($atomic_type instanceof TGenericObject
-                && $codebase->classlike_storage_provider->has($atomic_type->value)
+                && $class_name !== null
+                && $codebase->classlike_storage_provider->has($class_name)
             ) {
-                $storage = $codebase->classlike_storage_provider->get($atomic_type->value);
+                $storage = $codebase->classlike_storage_provider->get($class_name);
                 $template_names = array_keys($storage->template_types ?? []);
                 $type_params = $atomic_type->type_params;
                 $types_of_the_object = $atomic_type->type_params;
