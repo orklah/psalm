@@ -26,6 +26,7 @@ use function array_keys;
 use function array_map;
 use function define;
 use function dirname;
+use function file_get_contents;
 use function getcwd;
 use function preg_quote;
 use function set_include_path;
@@ -969,6 +970,9 @@ final class IncludeTest extends TestCase
             ],
             'superglobalNarrowedToAnEmptyArrayGetsItsTypeBackAfterAnUnresolvableInclude' => [
                 'files' => [
+                    // the type of a superglobal is an alias of this stub, which these tests do not load
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR . 'RecursiveTypes.phpstub'
+                        => (string) file_get_contents(__DIR__ . '/../stubs/RecursiveTypes.phpstub'),
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
                         function field(): string {
                             if (empty($_POST)) {
