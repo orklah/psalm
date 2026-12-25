@@ -2342,7 +2342,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         // which may be narrower than what the closure declares: its default value is checked against the latter
         $default_param_type = $function_param->type_inferred && $function_param->signature_type
             ? $function_param->signature_type
-            : $param_type;
+            : self::getDeclaredParamType($param_type);
 
         if (!$default_type->hasMixed()
             && !self::acceptsDefault(
@@ -3125,6 +3125,21 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
     }
 
     /**
+     * The type a parameter is declared with: the bound of the template it has where a conditional return type names it
+     *
+     * @psalm-mutation-free
+     */
+    private static function getDeclaredParamType(Union $param_type): Union
+    {
+        $param_atomic = $param_type->isSingleAtomic() ? $param_type->getSingleAtomic() : null;
+
+        return $param_atomic instanceof TTemplateParam
+            && str_starts_with($param_atomic->param_name, 'TGeneratedFromParam')
+                ? $param_atomic->as
+                : $param_type;
+    }
+
+    /**
      * A type taken from an overridden method is checked where it is written
      *
      * @param list<FunctionLikeParameter> $params
@@ -3148,15 +3163,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
                 continue;
             }
 
-            $param_atomic = $param->type->isSingleAtomic() ? $param->type->getSingleAtomic() : null;
-
             MissingTypeArgumentsChecker::check(
                 $codebase,
-                // a parameter a conditional return type names has a template, whose bound is the declared type
-                $param_atomic instanceof TTemplateParam
-                    && str_starts_with($param_atomic->param_name, 'TGeneratedFromParam')
-                        ? $param_atomic->as
-                        : $param->type,
+                self::getDeclaredParamType($param->type),
                 '$' . $param->name . ' of ' . $name,
                 $param->type_location,
                 $this->getSuppressedIssues()
