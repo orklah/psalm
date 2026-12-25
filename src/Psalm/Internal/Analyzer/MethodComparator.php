@@ -49,6 +49,7 @@ use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TBool;
 use Psalm\Type\Atomic\TConditional;
 use Psalm\Type\Atomic\TIntRange;
+use Psalm\Type\Atomic\TIterable;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TTemplateParam;
@@ -1783,7 +1784,14 @@ final class MethodComparator
             $codebase,
             $guide_param_signature_type,
             $implementer_param_signature_type,
-        )) {
+        ) && ($guide_param_signature_type === null
+            || $codebase->analysis_php_version_id < 7_04_00
+            || !self::mayBeContainedThroughUnknownParent(
+                $codebase,
+                $guide_param_signature_type,
+                $implementer_param_signature_type,
+            ))
+        ) {
             $message = 'Argument ' . ($i + 1) . ' of '
                 . $cased_implementer_method_id
                 . ' has wrong type \''
@@ -2092,6 +2100,14 @@ final class MethodComparator
             return;
         }
 
+        if (self::mayBeContainedThroughUnknownParent(
+            $codebase,
+            $guide_method_storage_param_type,
+            $implementer_method_storage_param_type,
+        )) {
+            return;
+        }
+
         $is_coerced = $comparison_result->type_coerced && !$comparison_result->to_string_cast;
 
         if ($is_coerced
@@ -2287,7 +2303,14 @@ final class MethodComparator
             $guide_signature_return_type,
             $implementer_method_storage->signature_return_type,
             $implementer_called_class_name,
-        )) {
+        ) && ($implementer_method_storage->signature_return_type === null
+            || $codebase->analysis_php_version_id < 7_04_00
+            || !self::mayBeContainedThroughUnknownParent(
+                $codebase,
+                $implementer_method_storage->signature_return_type,
+                $guide_signature_return_type,
+            ))
+        ) {
             // the types as declared, where `static` and `self` are not resolved yet
             $guide_declared_return_type = self::getNativeTypeId($codebase, $guide_signature_return_type);
             $message = $implementer_method_storage->signature_return_type === null
@@ -2674,6 +2697,14 @@ final class MethodComparator
             return;
         }
 
+        if (self::mayBeContainedThroughUnknownParent(
+            $codebase,
+            $implementer_method_storage_return_type,
+            $guide_method_storage_return_type,
+        )) {
+            return;
+        }
+
         $is_coerced = $comparison_result->type_coerced && !$comparison_result->to_string_cast;
 
         // an inherited type only has to overlap; the types also do where the intersection can't be built
@@ -2757,6 +2788,49 @@ final class MethodComparator
 
         return (!$input->getCallableTypes() || $container->getCallableTypes() || $container->hasMixed())
             && self::isContainedWithoutStringCast($codebase, $input, $container, false);
+    }
+
+    /**
+     * Whether the input fits the container if its classes that Psalm does not know, or that have a parent it does not
+     * know, extend one of the container: they are reported where they are named
+     */
+    private static function mayBeContainedThroughUnknownParent(
+        Codebase $codebase,
+        Union $input,
+        Union $container,
+    ): bool {
+        if (!array_any(
+            $container->getAtomicTypes(),
+            static fn(Atomic $atomic): bool => $atomic instanceof TNamedObject || $atomic instanceof TIterable,
+        )) {
+            return false;
+        }
+
+        $known_types = [];
+
+        foreach ($input->getAtomicTypes() as $key => $atomic_type) {
+            if (!$atomic_type instanceof TNamedObject
+                || in_array(strtolower($atomic_type->value), ['self', 'static', 'parent'], true)
+            ) {
+                $known_types[$key] = $atomic_type;
+
+                continue;
+            }
+
+            $storage = $codebase->classlikes->getStorageFor($atomic_type->value);
+
+            if ($storage !== null && $storage->invalid_dependencies === []) {
+                $known_types[$key] = $atomic_type;
+            }
+        }
+
+        return count($known_types) < count($input->getAtomicTypes())
+            && ($known_types === [] || self::isContainedWithoutStringCast(
+                $codebase,
+                new Union($known_types),
+                $container,
+                false,
+            ));
     }
 
     /**
