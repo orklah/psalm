@@ -7,7 +7,7 @@ $edit = function (string $f, array $changes) use ($d): void {
     file_put_contents($d . $f, $s);
 };
 $method = preg_replace('/(?<![\w\\\\>:$])(ceil|log|arsort|array_keys|array_slice)\(/', '\\\\$1(', str_replace("\r\n", "\n", file_get_contents(__DIR__ . '/method.txt')));
-$edit('TaintFlowResolution.php', [
+foreach (['TaintFlowResolution.php', '../../../../../w4/variants/bodiesc/TaintFlowResolution.php'] as $w4_file) $edit($w4_file, [
     ["        \$sink_reachable = \$this->prepareGraph();\n", "        \$t = [\\microtime(true)]; \$walks = 0; \$rounds = [];\n        \$sink_reachable = \$this->prepareGraph(); \$t['prepare'] = \\microtime(true);\n"],
     ["        \$this->contractPassThroughNodes();\n\n", "        \$this->contractPassThroughNodes(); \$t['contract'] = \\microtime(true);\n        \$w4_wanted = \$this->w4Wanted(); \$t['wanted (probe)'] = \\microtime(true);\n\n"],
     ["            \$queue = \$this->queue;\n            \$this->queue = [];\n\n            foreach (\$queue as \$state) {\n                unset(\$this->queued", "            \$queue = \$this->queue; \$walks += count(\$queue); \$rounds[] = count(\$queue);\n            \$this->queue = [];\n\n            foreach (\$queue as \$state) {\n                unset(\$this->queued"],

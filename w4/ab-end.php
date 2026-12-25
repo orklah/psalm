@@ -3,6 +3,7 @@
     [$i, $variant, $out] = $GLOBALS['w4_child'];
     $seconds = microtime(true) - $start; $profiler->stop();
     file_put_contents("$out/ab-$i-$variant.collapsed", $profiler->getLog()->formatCollapsed());
+    if (is_file("$out/graph-1.json")) rename("$out/graph-1.json", "$out/ab-$i-$variant.graph.json");
     $rows = []; $places = [];
     foreach (\Psalm\IssueBuffer::getIssuesData() as $issues) foreach ($issues as $d) if (str_starts_with($d->type, 'Tainted') || $d->type === 'TimingComparison' || $d->type === 'HardcodedSecret') {
         $place = "$d->type $d->file_name:$d->from-$d->to"; $first = $d->taint_trace[0] ?? null;
