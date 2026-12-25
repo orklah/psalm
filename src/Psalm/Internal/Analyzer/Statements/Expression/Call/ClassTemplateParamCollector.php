@@ -112,7 +112,7 @@ final class ClassTemplateParamCollector
                 $static_class_storage,
                 StarProjection::resolveReads($lhs_type_part, $codebase),
             )
-            : [];
+            : ($self_call ? [] : self::getOmittedTemplateParams($static_class_storage));
         $class_template_params = $class_storage === $static_class_storage ? $own_template_params : [];
 
         foreach ($template_types as $template_name => $type_map) {
@@ -146,6 +146,24 @@ final class ClassTemplateParamCollector
         }
 
         return $class_template_params;
+    }
+
+    /**
+     * The templates of the class of a receiver without type arguments, bound to what an argument left out stands for
+     *
+     * @return array<string, array<string, Union>>
+     * @psalm-mutation-free
+     */
+    private static function getOmittedTemplateParams(ClassLikeStorage $class_storage): array
+    {
+        $template_params = [];
+
+        foreach ($class_storage->template_types ?? [] as $template_name => $type_map) {
+            $template_params[$template_name][$class_storage->name]
+                = PurityArguments::getOmittedArgument(reset($type_map));
+        }
+
+        return $template_params;
     }
 
     /**
