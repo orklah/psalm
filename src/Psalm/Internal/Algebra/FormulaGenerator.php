@@ -524,6 +524,18 @@ final class FormulaGenerator
             );
         }
 
+        // with a clause of the whole isset(), its negation says nothing about its other arguments
+        if ($clauses !== []
+            && $conditional instanceof PhpParser\Node\Expr\Isset_
+            && AssertionFinder::hasIssetArgumentWithoutId($conditional, $this_class_name, $source)
+        ) {
+            $clauses[] = new Clause(
+                [$conditional_ref => [(string) $truthy => $truthy]],
+                $conditional_object_id,
+                $creating_object_id,
+            );
+        }
+
         if ($clauses === []) {
             $possibilities = [$conditional_ref => [(string) $truthy => $truthy]];
             $non_empty_string_comparison = AssertionFinder::getOneWayNonEmptyStringLengthComparison(

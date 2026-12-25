@@ -4131,6 +4131,81 @@ final class IssetTest extends TestCase
                     '$r===' => 'bool',
                 ],
             ],
+            'negatedIssetWithAnArgumentWithoutIdSaysNothingOfTheOthers' => [
+                'code' => <<<'PHP'
+                    <?php
+                    final class A {
+                        /** @return array<string, int> */
+                        public function get(): array {
+                            return [];
+                        }
+                    }
+
+                    /** @return array<string, int> */
+                    function load(): array {
+                        return [];
+                    }
+
+                    /** @param array<string, int> $list */
+                    function offset(array $list): int {
+                        if (isset($list["k"], load()["a"])) {
+                            return $list["k"];
+                        }
+
+                        return isset($list["k"]) ? $list["k"] : 5;
+                    }
+
+                    /** @param array<string, int> $list */
+                    function callFirst(array $list): int {
+                        if (!isset(load()["a"], $list["k"])) {
+                            return isset($list["k"]) ? $list["k"] : 5;
+                        }
+
+                        return $list["k"];
+                    }
+
+                    function receiver(?A $a): int {
+                        if (isset($a, $a->get()["a"])) {
+                            return count($a->get());
+                        }
+
+                        return $a === null ? 0 : count($a->get());
+                    }
+
+                    function nullsafeReceiver(?A $a, ?A $b): int {
+                        if (isset($a, $b?->get()["a"])) {
+                            return count($a->get());
+                        }
+
+                        return ($a === null ? 0 : count($a->get())) + ($b === null ? 0 : count($b->get()));
+                    }
+
+                    /** @param array<string, int> $list */
+                    function otherOperand(array $list, bool $b): int {
+                        if ($b && isset($list["k"], load()["a"])) {
+                            return 1;
+                        }
+
+                        return isset($list["k"]) ? $list["k"] : 5;
+                    }
+
+                    /** @param array<string, int> $list */
+                    function leftAfterAContinue(array $list): int {
+                        foreach ([1, 2] as $_) {
+                            if (!isset($list["k"], load()["a"])) {
+                                continue;
+                            }
+
+                            return $list["k"];
+                        }
+
+                        return isset($list["k"]) ? $list["k"] : 5;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'issetOfSeveralPropertiesOfThis' => [
                 'code' => '<?php
                     final class A {
