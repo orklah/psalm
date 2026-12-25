@@ -3749,6 +3749,32 @@ final class ClassTemplateExtendsTest extends TestCase
                     '$b' => 'SpecificEntity|null',
                 ],
             ],
+            'classWithAnUnknownParentMayFitTheBoundOfATemplate' => [
+                'code' => '<?php
+                    abstract class Model {}
+                    class User extends UnknownParent {}
+                    class Admin extends User {}
+
+                    /** @template TModel of Model */
+                    abstract class Factory {}
+
+                    /** @extends Factory<User> */
+                    class UserFactory extends Factory {}
+
+                    /** @extends Factory<Admin> */
+                    class AdminFactory extends Factory {}
+
+                    /**
+                     * @template T of User
+                     * @extends Factory<T>
+                     */
+                    class AnyUserFactory extends Factory {}
+
+                    /** @param Factory<User> $factory */
+                    function f(Factory $factory): void {}',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass', 'MissingDependency', 'UnanalyzedCode'],
+            ],
             'templateExtendsTwiceAndBound' => [
                 'code' => '<?php
                     /** @template T1 */
@@ -9581,6 +9607,32 @@ final class ClassTemplateExtendsTest extends TestCase
                     /** @param Graph<Node<int>, Edge<string>> $graph */
                     function f(Graph $graph): void {}',
                 'error_message' => 'InvalidTemplateParam',
+            ],
+            'classWithAnUnknownParentDoesNotFitAScalarBound' => [
+                'code' => '<?php
+                    class User extends UnknownParent {}
+
+                    /** @template T of int */
+                    abstract class Box {}
+
+                    /** @extends Box<User> */
+                    class UserBox extends Box {}',
+                'error_message' => 'InvalidTemplateParam',
+                'error_levels' => ['UndefinedClass', 'MissingDependency'],
+            ],
+            'unionWithAClassWithAnUnknownParentIsStillComparedWithTheBound' => [
+                'code' => '<?php
+                    abstract class Model {}
+                    class User extends UnknownParent {}
+                    class Other {}
+
+                    /** @template T of Model */
+                    abstract class Factory {}
+
+                    /** @extends Factory<User|Other> */
+                    class AnyFactory extends Factory {}',
+                'error_message' => 'InvalidTemplateParam',
+                'error_levels' => ['UndefinedClass', 'MissingDependency'],
             ],
             'argumentWrittenForAnUnboundedTemplateIsComparedWithTheBoundThatNamesIt' => [
                 'code' => '<?php

@@ -54,6 +54,7 @@ use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\PropertyStorage;
 use Psalm\Storage\TemplateVariance;
 use Psalm\Type;
+use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Union;
@@ -1819,6 +1820,51 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
     }
 
     /**
+     * Whether a type given for a template fits its bound. A class with an ancestor that isn't found fits any class: the
+     * ancestor may extend it
+     */
+    private static function fitsTemplateBound(Codebase $codebase, Union $type, Union $bound): bool
+    {
+        if (UnionTypeComparator::isContainedBy($codebase, $type, $bound)) {
+            return true;
+        }
+
+        if (!$bound->hasNamedObjectType()) {
+            return false;
+        }
+
+        foreach ($type->getAtomicTypes() as $part) {
+            if (!UnionTypeComparator::isContainedBy($codebase, new Union([$part]), $bound)
+                && !self::hasUnknownAncestor($codebase, $part)
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @psalm-capabilities read-props
+     */
+    private static function hasUnknownAncestor(Codebase $codebase, Atomic $type): bool
+    {
+        if ($type instanceof TTemplateParam) {
+            foreach ($type->as->getAtomicTypes() as $part) {
+                if (!self::hasUnknownAncestor($codebase, $part)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $type instanceof TNamedObject
+            && $codebase->classlike_storage_provider->has($type->value)
+            && $codebase->classlike_storage_provider->get($type->value)->invalid_dependencies !== [];
+    }
+
+    /**
      * Reports a type given for a parent template outside the bounds of that template
      *
      * @param array<string, non-empty-array<string, Union>> $extended_types the types given for all of its templates
@@ -1886,7 +1932,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         Union $bound,
         Union $type_argument,
     ): ?string {
-        if (!UnionTypeComparator::isContainedBy($codebase, $type_argument, $bound)) {
+        if (!self::fitsTemplateBound($codebase, $type_argument, $bound)) {
             return ' expects type ' . $bound->getId() . ', type ';
         }
 
