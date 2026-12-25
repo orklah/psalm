@@ -78603,7 +78603,7 @@ return array (
   'socket_get_status' => 
   array (
     -1 => 'array<array-key, mixed>',
-    'stream' => 'Socket',
+    'stream' => 'resource',
   ),
   'socket_getopt' => 
   array (
@@ -78716,7 +78716,7 @@ return array (
   'socket_set_blocking' => 
   array (
     -1 => 'bool',
-    'stream' => 'Socket',
+    'stream' => 'resource',
     'enable' => 'bool',
   ),
   'socket_set_nonblock' => 
@@ -107226,21 +107226,21 @@ return array (
   array (
     0 => 'DOMDocument|false',
     -1 => 'false|object',
-    'document' => 'DOMNode',
+    'document' => 'object',
     'returnClass=' => 'null|string',
     -2 => 'tentative',
   ),
   'xsltprocessor::transformtouri' => 
   array (
     -1 => 'int',
-    'document' => 'DOMDocument',
+    'document' => 'object',
     'uri' => 'string',
     -2 => 'tentative',
   ),
   'xsltprocessor::transformtoxml' => 
   array (
     -1 => 'false|null|string',
-    'document' => 'DOMDocument',
+    'document' => 'object',
     -2 => 'tentative',
   ),
   'yac::__construct' => 
