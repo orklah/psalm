@@ -81,6 +81,21 @@ class TClassString extends TString
     }
 
     /**
+     * The class an object of the named class is known to be of: any enum implements UnitEnum
+     *
+     * @internal
+     * @psalm-mutation-free
+     */
+    public function getKnownClass(): ?TNamedObject
+    {
+        return $this->as_type ?? match (true) {
+            $this->as !== 'object' => new TNamedObject($this->as),
+            $this->is_enum => new TNamedObject('UnitEnum'),
+            default => null,
+        };
+    }
+
+    /**
      * @psalm-mutation-free
      */
     protected function getKind(): string
