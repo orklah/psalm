@@ -39,6 +39,7 @@ use Psalm\Type;
 use Psalm\Type\Atomic\DependentType;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TBool;
+use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TEnumCase;
 use Psalm\Type\Atomic\TFalse;
@@ -623,12 +624,18 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
 
             $atomic = $type->getSingleAtomic();
 
-            return $atomic instanceof TNamedObject && $codebase->classlike_storage_provider->has($atomic->value)
-                ? $atomic
-                : null;
-        }
+            if ($allow_class_name && $atomic instanceof TClassString) {
+                $atomic = $atomic->as_type;
+            }
 
-        if ($expr instanceof PhpParser\Node\Expr\New_ && $expr->class instanceof PhpParser\Node\Name) {
+            if (!$allow_class_name || !$atomic instanceof TLiteralString) {
+                return $atomic instanceof TNamedObject && $codebase->classlike_storage_provider->has($atomic->value)
+                    ? $atomic
+                    : null;
+            }
+
+            $class_name = ltrim($atomic->value, '\\');
+        } elseif ($expr instanceof PhpParser\Node\Expr\New_ && $expr->class instanceof PhpParser\Node\Name) {
             $class_name = ClassLikeAnalyzer::getFQCLNFromNameObject($expr->class, $statements_analyzer->getAliases());
         } elseif ($allow_class_name && $expr instanceof PhpParser\Node\Scalar\String_) {
             $class_name = ltrim($expr->value, '\\');

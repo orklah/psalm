@@ -2308,6 +2308,48 @@ final class ClosureTest extends TestCase
                         })->bindTo($a, A::class);
                     }',
             ],
+            'closureBoundToAClassStringVariableRunsInTheScopeOfTheClass' => [
+                'code' => '<?php
+                    abstract class A {
+                        protected static ?string $name = null;
+                        protected int $count = 1;
+
+                        protected static function reset(): void {}
+                    }
+
+                    final class Helper {
+                        /** @param class-string<A> $class */
+                        public static function ofClassString(string $class, A $a): void {
+                            Closure::bind(static function (): void {
+                                static::reset();
+                                static::$name = null;
+                            }, null, $class);
+                            Closure::bind(function (): void {
+                                echo $this->count;
+                            }, $a, $class);
+                        }
+
+                        /**
+                         * @template T of A
+                         * @param class-string<T> $class
+                         * @param T $a
+                         */
+                        public static function ofTemplate(string $class, A $a): void {
+                            Closure::bind(static function () use ($a): void {
+                                echo $a->count;
+                            }, null, $class);
+                        }
+
+                        public static function ofKnownName(A $a): void {
+                            $class = A::class;
+                            Closure::bind(static fn(): int => $a->count, null, $class);
+                            $name = "\\\\A";
+                            Closure::bind(static fn(): int => $a->count, null, $name);
+                        }
+
+                        public static function reset(string $needed): void {}
+                    }',
+            ],
             'closureBoundToAnObjectOfAnUnknownClassAndAClassScopeHasAThisOfTheScope' => [
                 'code' => '<?php
                     class Target {
@@ -8303,6 +8345,22 @@ final class ClosureTest extends TestCase
                         }
                     }',
                 'error_message' => 'NullReference',
+            ],
+            'closureBoundToAClassStringVariableOfAnotherClass' => [
+                'code' => '<?php
+                    class A {
+                        protected int $count = 1;
+                    }
+
+                    class B {}
+
+                    /** @param class-string<B> $class */
+                    function f(string $class, A $a): void {
+                        Closure::bind(static function () use ($a): void {
+                            echo $a->count;
+                        }, null, $class);
+                    }',
+                'error_message' => 'InaccessibleProperty',
             ],
             'closureWritingAByRefCaptureInANestedClosureDropsTheClausesOnIt' => [
                 'code' => '<?php
