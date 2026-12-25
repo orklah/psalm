@@ -5346,7 +5346,7 @@ final class ArrayAccessTest extends TestCase
                         /** @psalm-suppress RedundantFunctionCall */
                         $a = array_values($a);
 
-                        /** @psalm-suppress RedundantConditionGivenDocblockType, NoValue, NullArrayOffset, PossiblyNullArrayOffset */
+                        /** @psalm-suppress RedundantConditionGivenDocblockType, NoValue, PossiblyNullArrayOffset */
                         if (empty($a)
                             || count($a) > 1
                             || empty($a[array_key_first($a)])
