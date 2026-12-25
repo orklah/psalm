@@ -2985,6 +2985,7 @@ final class InstancePropertyAssignmentAnalyzer
             $lhs_var_id,
             $lhs_type_part,
             $fq_class_name,
+            $class_storage,
         );
 
         return $localizing_type_part === null
@@ -3010,6 +3011,7 @@ final class InstancePropertyAssignmentAnalyzer
         ?string $lhs_var_id,
         TNamedObject $lhs_type_part,
         string $fq_class_name,
+        ClassLikeStorage $class_storage,
     ): ?TGenericObject {
         $source = $statements_analyzer->getSource();
 
@@ -3035,7 +3037,16 @@ final class InstancePropertyAssignmentAnalyzer
             }
         }
 
-        return $lhs_type_part instanceof TGenericObject ? $lhs_type_part : null;
+        if ($lhs_type_part instanceof TGenericObject) {
+            return $lhs_type_part;
+        }
+
+        // an object without type arguments takes what fits the bounds, the current one what fits its templates
+        $template_types = $lhs_var_id === '$this' || $lhs_type_part->is_static
+            ? []
+            : $class_storage->getClassTemplateTypes();
+
+        return $template_types === [] ? null : new TGenericObject($lhs_type_part->value, $template_types);
     }
 
     /**

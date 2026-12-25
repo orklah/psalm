@@ -2278,7 +2278,8 @@ final class AtomicPropertyFetchAnalyzer
         );
 
         if (!$lhs_type_part instanceof TGenericObject
-            && count($template_types = $declaring_class_storage->getClassTemplateTypes()) !== 0
+            && ($template_types = $class_storage->getClassTemplateTypes()
+                ?: $declaring_class_storage->getClassTemplateTypes()) !== []
         ) {
             $lhs_type_part = new TGenericObject($lhs_type_part->value, $template_types);
         }
