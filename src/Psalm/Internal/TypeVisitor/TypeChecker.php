@@ -43,6 +43,7 @@ use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TCallable;
 use Psalm\Type\Atomic\TClassConstant;
 use Psalm\Type\Atomic\TClosure;
+use Psalm\Type\Atomic\TFalse;
 use Psalm\Type\Atomic\TGenericObject;
 use Psalm\Type\Atomic\TGlobalConstant;
 use Psalm\Type\Atomic\TIndexedAccess;
@@ -50,6 +51,7 @@ use Psalm\Type\Atomic\TIntMask;
 use Psalm\Type\Atomic\TIntersection;
 use Psalm\Type\Atomic\TKeyOf;
 use Psalm\Type\Atomic\TNamedObject;
+use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TResource;
 use Psalm\Type\Atomic\TShapeWithConstantKeys;
 use Psalm\Type\Atomic\TTemplateParam;
@@ -106,6 +108,13 @@ final class TypeChecker extends TypeVisitor
      * @var array<int, true>
      */
     private array $constants = [];
+
+    /**
+     * The classes that a docblock union names for later PHP versions than the analysed one, by object id
+     *
+     * @var array<int, true>
+     */
+    private array $classes_of_other_php_versions = [];
 
     /**
      * In the bound of a method's template, the position a contravariant template is checked in: Hack checks the
@@ -215,6 +224,8 @@ final class TypeChecker extends TypeVisitor
                     $this->constants[spl_object_id($atomic_type)] = true;
                 }
             }
+
+            $this->findClassesOfOtherPhpVersions($type);
         } elseif ($type instanceof TNamedObject) {
             $param_variances = $this->checkNamedObject($type);
 
@@ -421,6 +432,43 @@ final class TypeChecker extends TypeVisitor
     }
 
     /**
+     * A docblock gives a value the type it has in each supported PHP version (`resource|CurlHandle`): the classes the
+     * analysed version doesn't have yet are the types of the later ones, where another member is a type of this one
+     */
+    private function findClassesOfOtherPhpVersions(Union|MutableUnion $type): void
+    {
+        if ($type->isSingleAtomic()) {
+            return;
+        }
+
+        $codebase = $this->source->getCodebase();
+        $newer_classes = [];
+        $has_current_type = false;
+
+        foreach ($type->getAtomicTypes() as $atomic_type) {
+            $class_storage = $atomic_type instanceof TNamedObject
+                && $codebase->classlike_storage_provider->has($atomic_type->value)
+                    ? $codebase->classlike_storage_provider->get($atomic_type->value)
+                    : null;
+
+            if ($class_storage !== null
+                && !$class_storage->user_defined
+                && ($class_storage->since_php_version_id ?? 0) > $codebase->analysis_php_version_id
+            ) {
+                if ($atomic_type->from_docblock) {
+                    $newer_classes[spl_object_id($atomic_type)] = true;
+                }
+            } elseif (!$atomic_type instanceof TNull && !$atomic_type instanceof TFalse) {
+                $has_current_type = true;
+            }
+        }
+
+        if ($has_current_type) {
+            $this->classes_of_other_php_versions += $newer_classes;
+        }
+    }
+
+    /**
      * @return list<TemplateVariance>|null the variance of each type param of a generic object, null if its type
      *                                     params weren't checked
      */
@@ -463,7 +511,9 @@ final class TypeChecker extends TypeVisitor
             return null;
         }
 
-        if (!isset($this->phantom_classes[strtolower($atomic->value)])) {
+        if (!isset($this->phantom_classes[strtolower($atomic->value)])
+            && !isset($this->classes_of_other_php_versions[spl_object_id($atomic)])
+        ) {
             if (ClassLikeAnalyzer::checkFullyQualifiedClassLikeName(
                 $this->source,
                 $atomic->value,
