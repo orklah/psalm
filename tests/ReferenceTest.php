@@ -914,6 +914,100 @@ final class ReferenceTest extends TestCase
                     }
                 ',
             ],
+            'referenceReboundToAnItemOfTheArrayItLeavesChangesTheArray' => [
+                'code' => '<?php
+                    /** @param non-empty-list<string> $path */
+                    function set(array $path, string $value): array {
+                        $res = [];
+                        $node = &$res;
+
+                        foreach ($path as $key) {
+                            if (!isset($node[$key])) {
+                                $node[$key] = [];
+                            }
+
+                            $node = &$node[$key];
+                        }
+
+                        $node = $value;
+
+                        return $res;
+                    }
+
+                    /**
+                     * @param array<string, string> $row
+                     * @param non-empty-list<string> $keys
+                     */
+                    function group(array $row, array $keys): void {
+                        $res = [];
+                        $node = &$res;
+
+                        foreach ($keys as $key) {
+                            $node = &$node[$row[$key]];
+                        }
+
+                        $node = "leaf";
+
+                        if ($res !== []) {
+                            echo "filled";
+                        }
+                    }
+
+                    function getName(): string {
+                        return "k";
+                    }
+
+                    $key = getName();
+                    $unknown_key = [];
+                    $r = &$unknown_key;
+                    $r = &$r[$key];
+                    $r = 1;
+
+                    $literal_key = ["a" => 0, "b" => 1];
+                    $s = &$literal_key;
+                    $s = &$s["a"];
+                    $s = "new";
+
+                    $held = ["x" => ["y" => 1], "z" => 2];
+                    $t = &$held["x"];
+                    $t = &$t["y"];
+                    $t = "new";
+
+                    $alone = ["a" => 1];
+                    $alone = &$alone["a"];',
+                'assertions' => [
+                    '$unknown_key===' => 'non-empty-array<string, mixed>',
+                    '$literal_key===' => 'array{a: mixed, b: 1}',
+                    '$held===' => 'array{x: array{y: mixed}, z: 2}',
+                    '$alone===' => '1',
+                ],
+                'ignored_issues' => ['MixedArrayAccess', 'MixedArrayAssignment', 'MixedAssignment', 'MixedReturnTypeCoercion'],
+            ],
+            'referenceReboundToAnItemOfAParameterByReferenceKeepsTheTypeOfTheParameter' => [
+                'code' => '<?php
+                    /** @param array<string, array<string, int>> $a */
+                    function set(array &$a, string $k, string $l): void {
+                        $node = &$a;
+                        $node = &$node[$k];
+                        $node = &$node[$l];
+                        $node = 2;
+                    }
+
+                    final class Tree {
+                        /** @var array<string, array<string, int>> */
+                        public array $items = [];
+
+                        /** @return array<string, array<string, int>> */
+                        public function set(string $k, string $l): array {
+                            $node = &$this->items;
+                            $node = &$node[$k];
+                            $node = &$node[$l];
+                            $node = 2;
+
+                            return $this->items;
+                        }
+                    }',
+            ],
             'writeThroughReferenceReboundInLoopIsSeenOnNextIteration' => [ // #13965
                 'code' => '<?php
                     /** @param list<string> $names */
