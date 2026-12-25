@@ -6209,6 +6209,8 @@ final class AssertionFinder
                         && $var_type
                         && $inside_negation
                         && $source instanceof StatementsAnalyzer
+                        // another user of the trait may be of the class
+                        && ($var_name !== '$this' || !$source->getSource()->getSource() instanceof TraitAnalyzer)
                     ) {
                         // a class that is missing may be an interface
                         if ($codebase->interfaceExists($instanceof_type->value)
