@@ -85,6 +85,9 @@
         "threads": 2
     },
     "057": {
-        "threads": 2
+        "threads": 2,
+        "ignore": [
+            "lib/composer/google/apiclient-services"
+        ]
     }
 }
