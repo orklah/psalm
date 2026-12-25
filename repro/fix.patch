@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
-index c35e1df220..79a867b76e 100644
+index c35e1df220..cec57330e1 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 @@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
@@ -10,18 +10,7 @@ index c35e1df220..79a867b76e 100644
  use Psalm\Issue\ImpurePropertyAssignment;
  use Psalm\Issue\InvalidArrayAssignment;
  use Psalm\IssueBuffer;
-@@ -343,6 +344,10 @@ final class ArrayAssignmentAnalyzer
-             $root_type = $root_type->setFromTypeVariable(true);
-         }
- 
-+        if ($key_values === []) {
-+            self::gatherItemNodes($statements_analyzer, $stmt, $root_type);
-+        }
-+
-         $statements_analyzer->node_data->setType($root_array_expr, $root_type);
- 
-         // an element of an object (an ArrayAccess) is written by its offsetSet(), charged as that call: the
-@@ -424,6 +429,23 @@ final class ArrayAssignmentAnalyzer
+@@ -424,6 +425,25 @@ final class ArrayAssignmentAnalyzer
          return null;
      }
  
@@ -32,31 +21,51 @@ index c35e1df220..79a867b76e 100644
 +    private static function gatherItemNodes(
 +        StatementsAnalyzer $statements_analyzer,
 +        PhpParser\Node\Expr\ArrayDimFetch $stmt,
-+        Union &$array_type,
-+    ): void {
++        Union $array_type,
++    ): Union {
 +        if ($statements_analyzer->data_flow_graph) {
 +            (new ItemNodesGatherer(
 +                $statements_analyzer->data_flow_graph,
 +                new CodeLocation($statements_analyzer, $stmt),
 +            ))->traverse($array_type);
 +        }
++
++        return $array_type;
 +    }
 +
      /**
       * @param list<PhpParser\Node\Expr\ArrayDimFetch> $child_stmts
       */
-@@ -3497,6 +3519,9 @@ final class ArrayAssignmentAnalyzer
+@@ -1523,7 +1543,7 @@ final class ArrayAssignmentAnalyzer
+             return $root_type;
+         }
+ 
+-        return self::writeUnderAComputedKey(
++        return self::gatherItemNodes($statements_analyzer, $child_stmts[0], self::writeUnderAComputedKey(
+             $statements_analyzer,
+             $codebase,
+             $current_dim,
+@@ -1535,7 +1555,7 @@ final class ArrayAssignmentAnalyzer
+             $parent_var_id,
+             $is_nested_write,
+             $is_string_offset_write,
+-        );
++        ));
+     }
+ 
+     /**
+@@ -3497,6 +3517,9 @@ final class ArrayAssignmentAnalyzer
                  $new_child_type->possibly_missing_offset = false;
                  $new_child_type = $new_child_type->freeze();
              }
 +            if (self::getDimKeyValues($statements_analyzer, $current_dim) === []) {
-+                self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
++                $new_child_type = self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
 +            }
              // an object that may be missing is replaced by an array where it is, as one that may be null, unless the
              // key is an object, which an array doesn't take
              $child_stmt_type = self::writeMakesAnArrayOf($child_stmt_type)
 diff --git a/src/Psalm/Internal/PreloaderList.php b/src/Psalm/Internal/PreloaderList.php
-index 7dc6e417b4..695c723c27 100644
+index 9578f5371e..8d06eb358e 100644
 --- a/src/Psalm/Internal/PreloaderList.php
 +++ b/src/Psalm/Internal/PreloaderList.php
 @@ -1241,6 +1241,7 @@ final class PreloaderList {
