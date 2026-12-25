@@ -10282,6 +10282,24 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => ['MixedArgument'],
                 'php_version' => '8.6',
             ],
+            'ldapSearchReturnsAnArrayOnlyForSeveralConnections' => [
+                'code' => <<<'PHP'
+                    <?php
+                    function f(\LDAP\Connection $ldap): void {
+                        $one = ldap_search($ldap, 'dc=example', 'cn=*');
+                        /** @psalm-check-type-exact $one = \LDAP\Result|false */;
+
+                        $read = ldap_read($ldap, 'dc=example', 'cn=*', timelimit: 3);
+                        /** @psalm-check-type-exact $read = \LDAP\Result|false */;
+
+                        $several = ldap_list([$ldap], 'dc=example', ['cn=*']);
+                        /** @psalm-check-type-exact $several = array<array-key, \LDAP\Result>|false */;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'streamGetMetaDataOnlyAlwaysSetsModeSeekableStreamTypeAndUnreadBytes' => [
                 'code' => <<<'PHP'
                     <?php

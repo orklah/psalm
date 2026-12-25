@@ -53293,6 +53293,14 @@ final class TaintTest extends TestCase
                     ldap_search($ds, $dn, $filter, []);',
                 'error_message' => 'TaintedLdap',
             ],
+            'taintedLdapSearchWithConnectionObject' => [
+                'code' => '<?php
+                    function search(\LDAP\Connection $ldap): void {
+                        ldap_search($ldap, \'o=Psalm, c=US\', $_GET[\'filter\'], []);
+                    }',
+                'error_message' => 'TaintedLdap',
+                'php_version' => '8.1',
+            ],
             'taintedFile' => [
                 'code' => '<?php
                 file_put_contents($_GET[\'taint\'], "data");',
