@@ -7929,6 +7929,74 @@ final class CallableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'closureParamWithStaticOfAMethodOfAMixin' => [
+                'code' => '<?php
+                    class Builder {
+                        /**
+                         * @param (Closure(static): mixed)|string $column
+                         * @return $this
+                         */
+                        public function where($column) {
+                            return $this;
+                        }
+
+                        public function limit(int $limit): void {}
+                    }
+
+                    /** @mixin Builder */
+                    class Relation {
+                        /** @return mixed */
+                        public function __call(string $name, array $arguments) {
+                            return null;
+                        }
+                    }
+
+                    class User {
+                        public function relation(): Relation {
+                            return new Relation();
+                        }
+
+                        public function run(): void {
+                            $this->relation()->where(function ($query): void {
+                                /** @psalm-check-type-exact $query = Builder&static */
+                                $query->limit(1);
+                            });
+                            $this->relation()->where(function (Builder $query): void {
+                                $query->limit(1);
+                            });
+                            $this->relation()->where(function ($query): void {
+                                $query->where(function ($nested): void {
+                                    $nested->limit(1);
+                                });
+                            });
+                        }
+                    }
+
+                    (new User())->relation()->where(function ($query): void {
+                        $query->limit(1);
+                    });',
+            ],
+            'closureParamWithStaticOfAMethodOfAFinalMixin' => [
+                'code' => '<?php
+                    final class Builder {
+                        /** @param Closure(static): mixed $callback */
+                        public function tap(Closure $callback): void {}
+                    }
+
+                    /** @mixin Builder */
+                    class Relation {
+                        /** @return mixed */
+                        public function __call(string $name, array $arguments) {
+                            return null;
+                        }
+
+                        public function run(): void {
+                            $this->tap(function ($builder): void {
+                                /** @psalm-check-type-exact $builder = Builder */;
+                            });
+                        }
+                    }',
+            ],
             'finalClassForwardsItsCallableOfListOfStaticParamFromATrait' => [
                 'code' => '<?php
                     trait Visits {
@@ -14114,6 +14182,24 @@ final class CallableTest extends TestCase
                 'error_message' => 'InvalidScalarArgument',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'closureNotTakingTheMixinWhoseMethodPassesStatic' => [
+                'code' => '<?php
+                    class Builder {
+                        /** @param Closure(static): mixed $callback */
+                        public function tap(Closure $callback): void {}
+                    }
+
+                    /** @mixin Builder */
+                    class Relation {
+                        /** @return mixed */
+                        public function __call(string $name, array $arguments) {
+                            return null;
+                        }
+                    }
+
+                    (new Relation())->tap(function (Relation $relation): void {});',
+                'error_message' => 'InvalidArgument',
             ],
             'firstClassCallableOfAnInvokableLaterInIntersectionWithAWrongParamTypeIsNotCallable' => [
                 'code' => '<?php
