@@ -205,7 +205,11 @@ final class IfAnalyzer
 
         $outer_context->removeClausesOfVarsChangedIn($if_context, $statements_analyzer);
 
-        $final_actions = $if_context->isUnreachableForThis()
+        if (!$if_context->collect_initializations && $if_context->isUnreachableForThis($statements_analyzer)) {
+            $if_scope->has_branch_of_another_class = true;
+        }
+
+        $final_actions = $if_context->isUnreachableForThis($statements_analyzer)
             ? [ScopeAnalyzer::ACTION_END]
             : ScopeAnalyzer::getControlActions(
                 $stmt->stmts,

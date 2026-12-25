@@ -19,6 +19,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\AtomicPropertyFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
+use Psalm\Internal\Analyzer\TraitAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\Perf;
@@ -3387,17 +3388,19 @@ final class Context
     }
 
     /**
-     * Whether the class whose initialised properties are collected never runs the code, e.g. after `is_callable($this)`
-     * in the parent constructor of a final class without `__invoke()`
+     * Whether the analysed class never runs the code: after `$this instanceof Other` in a trait, or after
+     * `is_callable($this)` in the parent constructor of a final class without `__invoke()` while the initialised
+     * properties of that class are collected
      *
      * @internal
      * @psalm-mutation-free
      */
-    public function isUnreachableForThis(): bool
+    public function isUnreachableForThis(StatementsAnalyzer $statements_analyzer): bool
     {
-        return $this->collect_initializations
-            && isset($this->vars_in_scope['$this'])
-            && $this->vars_in_scope['$this']->isNever();
+        return isset($this->vars_in_scope['$this'])
+            && $this->vars_in_scope['$this']->isNever()
+            && ($this->collect_initializations
+                || $statements_analyzer->getSource()->getSource() instanceof TraitAnalyzer);
     }
 
     /**

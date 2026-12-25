@@ -190,6 +190,11 @@ final class IfScope
     public array $final_actions = [];
 
     /**
+     * Whether another class using the trait may run a branch that the analysed one never runs
+     */
+    public bool $has_branch_of_another_class = false;
+
+    /**
      * The classes known to exist at the end of each block of the if and its elseifs that falls through: when the
      * else leaves, the code after the if is only reached through those blocks
      *

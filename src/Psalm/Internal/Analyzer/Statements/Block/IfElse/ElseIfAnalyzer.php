@@ -285,7 +285,11 @@ final class ElseIfAnalyzer
         $new_stmts_assigned_var_ids = $elseif_context->assigned_var_ids;
         $elseif_context->assigned_var_ids = $new_stmts_assigned_var_ids + $pre_stmts_assigned_var_ids;
 
-        $final_actions = $elseif_context->isUnreachableForThis()
+        if (!$elseif_context->collect_initializations && $elseif_context->isUnreachableForThis($statements_analyzer)) {
+            $if_scope->has_branch_of_another_class = true;
+        }
+
+        $final_actions = $elseif_context->isUnreachableForThis($statements_analyzer)
             ? [ScopeAnalyzer::ACTION_END]
             : ScopeAnalyzer::getControlActions(
                 $elseif->stmts,

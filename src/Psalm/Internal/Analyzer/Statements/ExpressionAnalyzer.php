@@ -125,7 +125,8 @@ final class ExpressionAnalyzer
             return true;
         }
 
-        if ($context->isUnreachableForThis()) {
+        if ($context->isUnreachableForThis($statements_analyzer)) {
+            $statements_analyzer->markVariablesAsUsed([$stmt], $context);
             $statements_analyzer->node_data->setType($stmt, Type::getNever());
 
             return true;

@@ -1811,6 +1811,120 @@ final class TraitTest extends TestCase
                         use Runs;
                     }',
             ],
+            'codeOfATraitThatOnlyAnotherClassUsingItRuns' => [
+                'code' => '<?php
+                    trait Lines {
+                        protected string $label = "";
+
+                        public function add(int $quantity): string {
+                            if ($this instanceof Invoice) {
+                                return $this->addLine($quantity, "invoice") . $this->label . $this->total;
+                            } elseif ($this instanceof Order) {
+                                $this->addLine($quantity);
+                                $kind = "order";
+                            } else {
+                                $kind = "other";
+                            }
+
+                            $total = $this instanceof Order ? $this->sum : 0;
+
+                            return $kind . $total . $this->label;
+                        }
+
+                        public function guard(): int {
+                            if (!$this instanceof Invoice) {
+                                return 0;
+                            }
+
+                            return $this->total;
+                        }
+
+                        public function condition(): bool {
+                            return $this instanceof Invoice && $this->total > 0;
+                        }
+
+                        public function branch(bool $b): string {
+                            if ($b) {
+                                assert($this instanceof Invoice);
+                                echo $this->total;
+                            }
+
+                            return $this->label;
+                        }
+
+                        public function loop(): string {
+                            foreach ([1, 2] as $_) {
+                                if (!$this instanceof Invoice) {
+                                    continue;
+                                }
+
+                                echo $this->total;
+                            }
+
+                            return $this->label;
+                        }
+                    }
+
+                    class Invoice {
+                        use Lines;
+
+                        protected int $total = 1;
+
+                        public function addLine(int $quantity, string $kind): string {
+                            return $quantity . $kind;
+                        }
+                    }
+
+                    class Order {
+                        use Lines;
+
+                        protected int $sum = 1;
+
+                        public function addLine(int $quantity): void {
+                            echo $quantity;
+                        }
+                    }
+
+                    final class Quote {
+                        use Lines;
+                    }',
+            ],
+            'codeOfATraitForTheClassesThatAreNotTheTestedOne' => [
+                'code' => '<?php
+                    trait Auth {
+                        public function ternary(): Dir {
+                            return $this instanceof Dir ? $this : $this->getDir();
+                        }
+
+                        public function earlyReturn(): Dir {
+                            if ($this instanceof Dir) {
+                                return $this;
+                            }
+
+                            return $this->getDir();
+                        }
+
+                        public function negated(): Dir {
+                            if (!$this instanceof Dir) {
+                                return $this->getDir();
+                            }
+
+                            return $this;
+                        }
+                    }
+
+                    class Dir {
+                        use Auth;
+                    }
+
+                    class Obj {
+                        use Auth;
+
+                        public function getDir(): Dir {
+                            return new Dir();
+                        }
+                    }',
+            ],
             'traitPropertiesTypedSelf' => [
                 'code' => '<?php
                     trait MyTrait {
@@ -4184,6 +4298,40 @@ final class TraitTest extends TestCase
                         }
                     }',
                 'error_message' => 'PropertyNotSetInConstructor',
+            ],
+            'codeOfATraitForTheAnalysedClassOrAChildIsAnalysed' => [
+                'code' => '<?php
+                    trait Lines {
+                        public function add(): void {
+                            if ($this instanceof SpecialOrder) {
+                                $this->missing();
+                            }
+                        }
+                    }
+
+                    class Order {
+                        use Lines;
+                    }
+
+                    class SpecialOrder extends Order {}',
+                'error_message' => 'UndefinedMethod',
+            ],
+            'codeOfATraitForAnInterfaceIsAnalysed' => [
+                'code' => '<?php
+                    interface HasName {}
+
+                    trait Lines {
+                        public function add(): void {
+                            if ($this instanceof HasName) {
+                                strlen(5);
+                            }
+                        }
+                    }
+
+                    class Order {
+                        use Lines;
+                    }',
+                'error_message' => 'InvalidScalarArgument',
             ],
             'constructorCallsMethodOfNestedTraitThatTheOuterTraitOverrides' => [
                 'code' => '<?php

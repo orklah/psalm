@@ -497,7 +497,16 @@ final class IfElseAnalyzer
             );
         }
 
-        if (!in_array(ScopeAnalyzer::ACTION_NONE, $if_scope->final_actions, true)) {
+        $leaves = !in_array(ScopeAnalyzer::ACTION_NONE, $if_scope->final_actions, true);
+
+        if ($if_scope->has_branch_of_another_class) {
+            // the conditions on `$this` that this class settles are not settled for the other ones
+            $context->clauses = Context::filterClauses('$this', $context->clauses);
+
+            if ($leaves) {
+                $context->vars_in_scope['$this'] = Type::getNever();
+            }
+        } elseif ($leaves) {
             $context->has_returned = true;
         }
 
