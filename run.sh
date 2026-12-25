@@ -2,13 +2,21 @@
 # run.sh <repo> <sha>: installs the project without running its scripts or plugins, runs Psalm, fills out/.
 set -uo pipefail
 repo=$1 sha=$2; mkdir -p out project
-st() { jq -n --arg r "$repo" --arg s "$sha" --arg p "$(git -C psalm rev-parse HEAD)" --arg status "$1" --arg deps "${deps:-none}" --argjson exit "${rc:-null}" --argjson seconds "${secs:-0}" '$ARGS.named' > out/status.json; cat out/status.json; }
+st() { jq -n --arg r "$repo" --arg s "$sha" --arg p "$(git -C psalm rev-parse HEAD)" --arg status "$1" --arg deps "${deps:-none}" --argjson exit "${rc:-null}" --argjson seconds "${secs:-0}" --arg root "${root:-}" --arg retry "${retry:-}" '$ARGS.named' > out/status.json; cat out/status.json; }
 git -C project init -q; git -C project remote add origin "https://github.com/$repo"
 for i in 1 2 3; do git -C project fetch -q --depth 1 origin "$sha" && break; sleep 5; done
 git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD || { st checkout-failed; exit 0; }
 o() { jq -r --arg i "${ID:0:3}" ".[\$i].$1 // empty" overrides.json; }
 [ -z "$(o patch)" ] || php alias.patch.php psalm || exit 1
 root=$(o root) debug=$(o debug) ignore=$(o 'ignore[]?')
+# No composer.json at the top, and a single one below that covers most of the PHP files: that directory is the application.
+if [ -z "$root" ] && [ ! -f project/composer.json ]; then
+  mapfile -t c < <(cd project && find . -mindepth 2 -maxdepth 4 -name composer.json -not -path '*/vendor/*' -not -path '*/node_modules/*' -not -path '*/tests/*' | sed 's|^\./||; s|/composer.json$||')
+  if [ "${#c[@]}" = 1 ]; then
+    n() { find "$1" -name '*.php' -not -path '*/vendor/*' | wc -l; }
+    [ $(($(n "project/${c[0]}") * 10)) -lt $(($(n project) * 7)) ] || root=${c[0]}
+  fi
+fi
 # The application is in a subdirectory: analyse it as the project.
 if [ -n "$root" ]; then mv project full && mv "full/$root" project; fi
 cd project
@@ -31,8 +39,15 @@ start=$SECONDS; rc=0; limit=5400; extra=()
 threads=$(cd .. && o threads); if [ -n "$threads" ]; then extra=(--threads="$threads"); sudo fallocate -l 12G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 && sudo swapon /mnt/swap2; free -g; fi
 # Which file never ends: one process, names printed.
 if [ -n "$debug" ]; then limit=2400; extra=(--threads=1 --debug-by-line); fi
-PSALM_ALLOW_XDEBUG=1 timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
-  "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?
+run() { rc=0; rm -f ../report.json; PSALM_ALLOW_XDEBUG=1 timeout -k 30 "$limit" php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
+  "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > ../psalm.log 2> ../psalm.stderr < /dev/null || rc=$?; }
+retry=; [ -n "$debug$(cd .. && o once)$(cd .. && o patch)" ] || limit=1500
+run
+# Known problems of Psalm that would hide the whole project: class-alias-string-property-read, then include-once-cycles-exponential.
+if ! [ -s ../report.json ] && grep -q 'Could not get class storage' ../psalm.stderr ../psalm.log; then cp ../psalm.stderr ../out/stderr-1.txt; php ../alias.patch.php ../psalm && retry=alias && run; fi
+if [ $rc = 124 ] || [ $rc = 137 ]; then
+  if ! grep -q respectIncludeOnce psalm-l6.xml; then retry="$retry once"; limit=4200; sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml; cp psalm-l6.xml ../out/; run; fi
+fi
 secs=$((SECONDS - start)); cd ..
 tail -c 20000 psalm.stderr > out/stderr.txt; [ -z "$debug" ] || { tail -c 200000 psalm.log > out/debug-tail.txt; grep -aE "^(Analyzing|Getting|Scanning|Deep)" psalm.log | tail -n 5; }
 tail -c 5000 psalm.log > out/stdout-tail.txt

@@ -1,4 +1,4 @@
-name: Psalm level 6 on 200 large open source projects
+name: Psalm level 6 on 1000 large open source projects
 on:
   push:
     branches: [top200-level6]
