@@ -7275,6 +7275,97 @@ final class ClassTemplateTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'onlyTypeArgumentOfACollectionIsItsValueWhenItIsNoArrayKey' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    class Collection {
+                        /** @param array<TKey, TValue> $items */
+                        public function __construct(private array $items = []) {}
+
+                        /** @return array<TKey, TValue> */
+                        public function all(): array {
+                            return $this->items;
+                        }
+
+                        /** @param TKey $key */
+                        public function has(int|string $key): bool {
+                            return isset($this->items[$key]);
+                        }
+                    }
+
+                    final class Tag {}
+
+                    /** @extends Collection<Tag> */
+                    final class Tags extends Collection {}
+
+                    /**
+                     * @param Collection<Tag> $tags
+                     * @param Collection<string, Tag> $tags_by_name
+                     */
+                    function f(Collection $tags, Collection $tags_by_name, Tags $child): void {
+                        $a = $tags->all();
+                        $b = $child->all();
+                        $tags->has("a");
+                        $child->has("a");
+                        /** @psalm-check-type-exact $a = array<array-key, Tag> */;
+                        /** @psalm-check-type-exact $b = array<array-key, Tag> */;
+                        f($tags_by_name, $tags_by_name, $child);
+                        f($child, $tags_by_name, $child);
+                        f(new Collection([1 => new Tag()]), $tags_by_name, $child);
+                    }
+
+                    /** @return Collection<Tag> */
+                    function g(): Collection {
+                        return new Collection(["a" => new Tag()]);
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param Collection<T> $objects
+                     * @return array<T>
+                     */
+                    function h(Collection $objects): array {
+                        return $objects->all();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingTemplateParam'],
+                'php_version' => '8.0',
+            ],
+            'onlyTypeArgumentOfACollectionIsItsKeyWhenItIsAnArrayKey' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    class Collection {
+                        /** @param array<TKey, TValue> $items */
+                        public function __construct(private array $items = []) {}
+
+                        /** @return array<TKey, TValue> */
+                        public function all(): array {
+                            return $this->items;
+                        }
+
+                        /** @param TKey $key */
+                        public function has(int|string $key): bool {
+                            return isset($this->items[$key]);
+                        }
+                    }
+
+                    final class Tag {}
+
+                    /** @param Collection<string> $names */
+                    function f(Collection $names): void {
+                        $a = $names->all();
+                        /** @psalm-check-type-exact $a = array<string, mixed> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingTemplateParam'],
+                'php_version' => '8.0',
+            ],
             'partialGenericWithARequiredArgumentLeftOutKeepsArgumentPositions' => [
                 'code' => '<?php
                     /**
@@ -10421,6 +10512,69 @@ final class ClassTemplateTest extends TestCase
                     }',
                 'error_message' => 'InvalidArgument',
                 'error_levels' => ['InvalidTemplateParam'],
+            ],
+            'onlyTypeArgumentOfACollectionIsStillMissingOne' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    class Collection {
+                        /** @param array<TKey, TValue> $items */
+                        public function __construct(private array $items = []) {}
+
+                        /** @return array<TKey, TValue> */
+                        public function all(): array {
+                            return $this->items;
+                        }
+
+                        /** @param TKey $key */
+                        public function has(int|string $key): bool {
+                            return isset($this->items[$key]);
+                        }
+                    }
+
+                    final class Tag {}
+
+                    /** @param Collection<Tag> $tags */
+                    function f(Collection $tags): void {}',
+                'error_message' => 'MissingTemplateParam',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'valueOfACollectionWithOnlyOneTypeArgumentIsChecked' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    class Collection {
+                        /** @param array<TKey, TValue> $items */
+                        public function __construct(private array $items = []) {}
+
+                        /** @return array<TKey, TValue> */
+                        public function all(): array {
+                            return $this->items;
+                        }
+
+                        /** @param TKey $key */
+                        public function has(int|string $key): bool {
+                            return isset($this->items[$key]);
+                        }
+                    }
+
+                    final class Tag {}
+
+                    /**
+                     * @param Collection<Tag> $tags
+                     * @param Collection<string, Exception> $exceptions
+                     */
+                    function f(Collection $tags, Collection $exceptions): void {
+                        f($exceptions, $exceptions);
+                    }',
+                'error_message' => 'Argument 1 of f expects Collection<array-key, Tag>, but Collection<string, Exception> provided',
+                'error_levels' => ['MissingTemplateParam'],
+                'php_version' => '8.0',
             ],
             'narrowerKeyDoesNotFitAKeyArgumentWiderThanArrayKey' => [
                 'code' => '<?php

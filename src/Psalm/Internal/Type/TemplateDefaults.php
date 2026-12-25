@@ -19,9 +19,24 @@ use Psalm\Internal\TypeVisitor\TypeScanner;
 use Psalm\Issue\InvalidDocblock;
 use Psalm\IssueBuffer;
 use Psalm\StatementsSource;
+use Psalm\Storage\Capabilities;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
 use Psalm\Type;
+use Psalm\Type\Atomic\TArray;
+use Psalm\Type\Atomic\TArrayKey;
+use Psalm\Type\Atomic\TBool;
+use Psalm\Type\Atomic\TCallable;
+use Psalm\Type\Atomic\TFloat;
+use Psalm\Type\Atomic\TGenericObject;
+use Psalm\Type\Atomic\TInt;
+use Psalm\Type\Atomic\TIterable;
+use Psalm\Type\Atomic\TKeyedArray;
+use Psalm\Type\Atomic\TMixed;
+use Psalm\Type\Atomic\TNamedObject;
+use Psalm\Type\Atomic\TNull;
+use Psalm\Type\Atomic\TObject;
+use Psalm\Type\Atomic\TString;
 use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Union;
 
@@ -47,8 +62,101 @@ final class TemplateDefaults
     private static array $filling = [];
 
     /**
+     * Whether the only type argument of a use of a class with two type templates (`Collection<Tag>`) is meant for the
+     * second one: the first one takes array keys, which the argument has none of.
+     *
+     * @param array<Union> $type_params
+     * @psalm-mutation-free
+     */
+    public static function leavesOutKey(array $type_params, ClassLikeStorage $storage): bool
+    {
+        $template_names = array_keys($storage->template_types ?? []);
+        [$type_args] = PurityArguments::split($type_params);
+
+        if (count($template_names) < 2
+            || count($type_args) !== 1
+            || PurityArguments::countTypeTemplates($storage) !== 2
+            || isset($storage->template_defaults[$template_names[1]])
+        ) {
+            return false;
+        }
+
+        foreach (self::getKeyBound($storage)->getAtomicTypes() as $bound_type) {
+            if (!$bound_type instanceof TArrayKey && !$bound_type instanceof TInt && !$bound_type instanceof TString) {
+                return false;
+            }
+        }
+
+        return self::isNoArrayKey($type_args[0]);
+    }
+
+    /**
+     * Whether the key of the type was added to the only type argument written ({@see self::leavesOutKey()}): a class
+     * name with no arguments has all of them marked as left out
+     *
+     * @psalm-pure
+     */
+    public static function hasLeftOutKey(TGenericObject $type): bool
+    {
+        return isset($type->type_params[1])
+            && !Capabilities::isPurityArgument($type->type_params[1])
+            && $type->getProjection(0) === TypeArgumentProjection::Omitted
+            && $type->getProjection(1) !== TypeArgumentProjection::Omitted;
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private static function getKeyBound(ClassLikeStorage $storage): Union
+    {
+        $type_maps = $storage->template_types ?? [];
+        $type_map = reset($type_maps);
+
+        return $type_map ? reset($type_map) : Type::getArrayKey();
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function isNoArrayKey(Union $type): bool
+    {
+        foreach ($type->getAtomicTypes() as $atomic_type) {
+            if ($atomic_type instanceof TTemplateParam
+                ? self::isNoArrayKey($atomic_type->as)
+                : ($atomic_type instanceof TNamedObject
+                    || $atomic_type instanceof TObject
+                    || $atomic_type instanceof TArray
+                    || $atomic_type instanceof TKeyedArray
+                    || $atomic_type instanceof TIterable
+                    || $atomic_type instanceof TCallable
+                    || $atomic_type instanceof TBool
+                    || $atomic_type instanceof TFloat
+                    || $atomic_type instanceof TNull
+                    || $atomic_type instanceof TMixed)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<Union> $type_params
+     * @return ($type_params is non-empty-list ? non-empty-list<Union> : list<Union>)
+     * @psalm-mutation-free
+     */
+    private static function addLeftOutKey(array $type_params, ClassLikeStorage $storage, bool $from_docblock): array
+    {
+        return self::leavesOutKey($type_params, $storage)
+            ? [self::getKeyBound($storage)->setFromDocblock($from_docblock), ...$type_params]
+            : $type_params;
+    }
+
+    /**
      * The type arguments of a use giving only some of them (`Foo<A>`), plus the defaults of the trailing type templates
-     * it leaves out, marked as written where the use is ($from_docblock). A use with no type arguments (`Foo`,
+     * it leaves out and the key left out before them ({@see self::leavesOutKey()}), marked as written where the use is
+     * ($from_docblock). A use with no type arguments (`Foo`,
      * `Foo[pure]`) stands for the bounds and is left alone.
      *
      * @param list<Union> $type_params
@@ -61,6 +169,8 @@ final class TemplateDefaults
         ?Codebase $codebase,
         bool $from_docblock,
     ): array {
+        $type_params = self::addLeftOutKey($type_params, $storage, $from_docblock);
+
         if ($storage->template_defaults === [] || count($type_params) >= count($storage->template_types ?? [])) {
             return $type_params;
         }
@@ -146,6 +256,7 @@ final class TemplateDefaults
         bool $from_docblock,
         Closure $fill_default,
     ): array {
+        $type_params = self::addLeftOutKey($type_params, $storage, $from_docblock);
         $filled_type_params = self::fillTypeArguments($type_params, $storage, $codebase, $from_docblock);
 
         if ($filled_type_params === $type_params) {
