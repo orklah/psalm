@@ -105513,20 +105513,20 @@ return array (
   'xsltprocessor::transformtodoc' => 
   array (
     0 => 'DOMDocument|false',
-    'doc' => 'DOMNode',
+    'doc' => 'object',
     -2 => 'none',
   ),
   'xsltprocessor::transformtouri' => 
   array (
     0 => 'int',
-    'doc' => 'DOMDocument',
+    'doc' => 'object',
     'uri' => 'string',
     -2 => 'none',
   ),
   'xsltprocessor::transformtoxml' => 
   array (
     0 => 'false|string',
-    'doc' => 'DOMDocument',
+    'doc' => 'object',
     -2 => 'none',
   ),
   'yac::__construct' => 
