@@ -5092,8 +5092,10 @@ final class AssertionReconciler extends Reconciler
         $assertion_type = $assertion->type;
 
         if ($existing_var_type->hasMixed()) {
-            if (!$assertion_type instanceof TNamedObject) {
-                return $assertion_type;
+            if ($assertion_type instanceof TTemplateParamClass) {
+                return $allow_string_comparison
+                    ? new Union([$assertion_type->getTemplateParam(), $assertion_type])
+                    : $assertion_type->getTemplateParam();
             }
 
             $assertion_type = $assertion_type->setFromMixed(true);
