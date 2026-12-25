@@ -312,7 +312,14 @@ final class AlgebraAnalyzer
         }
 
         $operand_formulas = null;
-        $implying_formula = $formula_1;
+
+        // what was established of a variable the condition assigns is about its old value
+        $implying_formula = FormulaGenerator::withoutClausesOfVarsAssignedIn(
+            $formula_1,
+            $stmt,
+            $statements_analyzer->getFQCLN(),
+            $statements_analyzer->node_data,
+        );
 
         try {
             $negated_formula2 = Algebra::negateFormula($formula_2, true);
@@ -329,14 +336,6 @@ final class AlgebraAnalyzer
             }
 
             $negated_formula2 = array_merge(...array_column($operand_formulas, 1));
-
-            // what was established of a variable an operand assigns is about its old value
-            $implying_formula = FormulaGenerator::withoutClausesOfVarsAssignedIn(
-                $formula_1,
-                $stmt,
-                $statements_analyzer->getFQCLN(),
-                $statements_analyzer->node_data,
-            );
         }
 
         $implication = self::findImplication($implying_formula, $negated_formula2);
