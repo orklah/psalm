@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: {id: ["234", "029", "048", "202", "236"]}
+      matrix: {id: ["236", "234"]}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -26,4 +26,4 @@ jobs:
       - run: bash h/ab.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "ab-${{ matrix.id }}", path: out, retention-days: 14}
+        with: {name: "cmp-${{ matrix.id }}", path: out, retention-days: 14}
