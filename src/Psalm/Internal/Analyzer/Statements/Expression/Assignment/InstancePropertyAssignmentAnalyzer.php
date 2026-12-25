@@ -3050,8 +3050,7 @@ final class InstancePropertyAssignmentAnalyzer
         string $prop_name,
     ): bool {
         return isset($class_storage->pseudo_property_set_types['$' . $prop_name])
-            && ($codebase->config->use_phpdoc_property_without_magic_or_parent
-                || $class_storage->hasAttributeIncludingParents('AllowDynamicProperties', $codebase));
+            && PropertyAccessAnalyzer::hasPseudoPropertiesWithoutMagicMethod($codebase, $class_storage);
     }
 
     private static function analyzeSetCall(
