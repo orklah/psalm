@@ -1235,6 +1235,51 @@ final class ArgTest extends TestCase
                     $test = [1, 2];
                     foo(...$test);',
             ],
+            'unpackIterablesOfUnknownKeys' => [
+                'code' => '<?php
+                    function foo(string ...$args): void {}
+
+                    /**
+                     * @template TKey
+                     * @param iterable<string> $strings
+                     * @param Generator<string> $generator
+                     * @param Iterator<TKey, string> $iterator
+                     */
+                    function unpack_all(
+                        iterable $strings,
+                        Generator $generator,
+                        Iterator $iterator,
+                        iterable $iterable
+                    ): void {
+                        foo(...$strings);
+                        foo(...$generator);
+                        foo(...$iterator);
+                        foo(...$iterable);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgumentTypeCoercion'],
+            ],
+            'unpackIterablesOfUnknownKeysPhp8' => [
+                'code' => '<?php
+                    function foo(string ...$args): void {}
+
+                    /** @no-named-arguments */
+                    function bar(string ...$args): void {}
+
+                    /**
+                     * @param iterable<string> $strings
+                     * @param Generator<string> $generator
+                     */
+                    function unpack_all(iterable $strings, Generator $generator): void {
+                        foo(...$strings);
+                        foo(...$generator);
+                        bar(...$strings);
+                        bar(...$generator);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgumentTypeCoercion'],
+                'php_version' => '8.4',
+            ],
             'unpackIteratorsWhoseValuesFitTheParameters' => [
                 'code' => '<?php
                     function ints(int ...$a): void {}
@@ -4396,6 +4441,26 @@ final class ArgTest extends TestCase
                     foo(...$test);
                 ',
                 'error_message' => 'InvalidArgument',
+            ],
+            'unpackIterableOfUnknownKeys' => [
+                'code' => '<?php
+                    function foo(string ...$args): void {}
+
+                    /** @param iterable<string> $strings */
+                    function bar(iterable $strings): void {
+                        foo(...$strings);
+                    }',
+                'error_message' => 'MixedArgumentTypeCoercion',
+            ],
+            'unpackIterableThatMayHaveKeysThatAreNotArrayKeys' => [
+                'code' => '<?php
+                    function foo(string ...$args): void {}
+
+                    /** @param Generator<string>|SplObjectStorage<stdClass, string>|Iterator<float, string> $test */
+                    function bar(Traversable $test): void {
+                        foo(...$test);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
             ],
             'numericStringIsNotNonFalsy' => [
                 'code' => '<?php
