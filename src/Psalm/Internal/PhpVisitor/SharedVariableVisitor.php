@@ -12,6 +12,7 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOpAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 
+use function array_any;
 use function is_string;
 
 /**
@@ -71,6 +72,36 @@ final class SharedVariableVisitor extends PhpParser\NodeVisitorAbstract
                 }
 
                 return false;
+            },
+        ) !== null;
+    }
+
+    /**
+     * Whether the closure, or one in it, calls the variable, reads a member of it or gives it to a call: null is an
+     * error there
+     */
+    public static function isUsedAsAValue(Expr\Closure $closure, string $var_name): bool
+    {
+        return (new PhpParser\NodeFinder())->findFirst(
+            $closure->stmts,
+            static function (PhpParser\Node $node) use ($var_name): bool {
+                $used = match (true) {
+                    $node instanceof Expr\FuncCall => [$node->name],
+                    $node instanceof Expr\MethodCall, $node instanceof Expr\PropertyFetch => [$node->var],
+                    default => [],
+                };
+
+                if ($node instanceof Expr\CallLike && !$node->isFirstClassCallable()) {
+                    foreach ($node->getArgs() as $arg) {
+                        $used[] = $arg->value;
+                    }
+                }
+
+                return array_any(
+                    $used,
+                    static fn(PhpParser\Node $expr): bool => $expr instanceof Expr\Variable
+                        && $expr->name === $var_name,
+                );
             },
         ) !== null;
     }
@@ -241,15 +272,23 @@ final class SharedVariableVisitor extends PhpParser\NodeVisitorAbstract
      * Whether a node that getWrites() found gives an offset of the variable a value, or a reference to it: the variable
      * is then an array that isn't empty
      *
+     * @param array<array-key, mixed> $known_keys the keys of the offsets that don't count
      * @psalm-capabilities read-props
      */
-    public static function writesAnOffset(PhpParser\Node $write, string $var_name): bool
+    public static function writesAnOffset(PhpParser\Node $write, string $var_name, array $known_keys = []): bool
     {
         foreach (self::getTargets($write) as $target) {
-            if ($target instanceof Expr\ArrayDimFetch) {
-                $root = self::getArray($target);
+            while ($target instanceof Expr\ArrayDimFetch) {
+                $key = $target->dim instanceof PhpParser\Node\Scalar\String_
+                    || $target->dim instanceof PhpParser\Node\Scalar\Int_
+                        ? $target->dim->value
+                        : null;
+                $target = $target->var;
 
-                if ($root instanceof Expr\Variable && $root->name === $var_name) {
+                if ($target instanceof Expr\Variable
+                    && $target->name === $var_name
+                    && ($key === null || !isset($known_keys[$key]))
+                ) {
                     return true;
                 }
             }
