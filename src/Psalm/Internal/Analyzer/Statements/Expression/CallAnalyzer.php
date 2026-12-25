@@ -819,6 +819,21 @@ abstract class CallAnalyzer
                 }
             }
 
+            $pseudo_template_types = $method_storage->is_static || $overload !== null
+                ? []
+                : $codebase->methods->getPseudoMethodTemplateTypes($method_id);
+
+            if ($pseudo_template_types !== []) {
+                $method_storage = clone $method_storage;
+
+                foreach ($pseudo_template_types as $template_name => $type_map) {
+                    $method_storage->template_types[$template_name]
+                        = ($method_storage->template_types[$template_name] ?? []) + $type_map;
+                    $template_result->template_types[$template_name]
+                        = ($template_result->template_types[$template_name] ?? []) + $type_map;
+                }
+            }
+
             if (!$context->isSuppressingExceptions($statements_analyzer)) {
                 $context->mergeFunctionExceptions(
                     $method_storage,

@@ -3696,6 +3696,38 @@ final class MagicMethodAnnotationTest extends TestCase
                     '$h' => 'list<string>',
                 ],
             ],
+            'conditionalReturnTypeInMethodTagOverridingAParentMethod' => [
+                'code' => '<?php
+                    class Base {
+                        public function getErrors(?string $attribute = null): array {
+                            return $attribute === null ? [] : [$attribute];
+                        }
+                    }
+
+                    /** @method ($attribute is string ? string[] : array<string, string[]>) getErrors(?string $attribute = null) */
+                    class Model extends Base {}
+
+                    /** @method ($name is string ? int : float) get(?string $name = null) */
+                    class Own {
+                        public function get(?string $name = null): int|float {
+                            return $name === null ? 1.0 : 1;
+                        }
+                    }
+
+                    $model = new Model();
+                    $all = $model->getErrors();
+                    $of_name = $model->getErrors("name");
+                    $of_null = $model->getErrors(null);
+                    $own = (new Own())->get("name");',
+                'assertions' => [
+                    '$all===' => 'array<string, array<array-key, string>>',
+                    '$of_name===' => 'array<array-key, string>',
+                    '$of_null===' => 'array<string, array<array-key, string>>',
+                    '$own===' => 'float|int',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'conditionalReturnTypeWithClassTemplateInInheritedMethodTag' => [
                 'code' => '<?php
                     /**
