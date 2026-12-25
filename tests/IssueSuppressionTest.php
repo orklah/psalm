@@ -1496,8 +1496,8 @@ final class IssueSuppressionTest extends TestCase
                 'code' => '<?php
                     final class A {
                         /**
-                         * @psalm-suppress MissingTemplateParam, InvalidTemplateParam because reasons
-                         * @var ArrayObject<stdClass>|null
+                         * @psalm-suppress TooManyTemplateParams, InvalidTemplateParam because reasons
+                         * @var ArrayObject<stdClass, int, int>|null
                          */
                         public ?ArrayObject $items = null;
                     }',
