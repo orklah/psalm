@@ -3130,6 +3130,31 @@ final class ClassLikeStringTest extends TestCase
                     '$r' => 'class-string<A>',
                 ],
             ],
+            'classStringOfAnyObject' => [
+                'code' => '<?php
+                    /** @psalm-type Map = array<string, class-string<object>> */
+                    final class Services {
+                        /** @var Map */
+                        public array $classes = [];
+
+                        public function add(string $name, object $service): void {
+                            $this->classes[$name] = $service::class;
+                        }
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param class-string<T> $class
+                     * @return class-string<object>
+                     */
+                    function name(string $class): string {
+                        return $class;
+                    }
+                    $name = name(Services::class);',
+                'assertions' => ['$name===' => 'class-string'],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'templateOfAUnionBoundWithAMemberThatIsNotAClassTakesTheClassesOfTheBound' => [
                 'code' => '<?php
                     interface A {}
