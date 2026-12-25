@@ -147,7 +147,6 @@ use function end;
 use function implode;
 use function is_int;
 use function is_string;
-use function preg_match;
 use function reset;
 use function spl_object_id;
 use function str_contains;
@@ -2555,11 +2554,11 @@ final class AssignmentAnalyzer
         // at file scope, the variable is a global of its own
         if (!$context->is_global
             && $stmt->var instanceof PhpParser\Node\Expr\Variable
-            && preg_match('/^\$GLOBALS\[\'([a-zA-Z0-9_\x80-\xff]+)\'\]$/D', $rhs_var_id, $matches) === 1
+            && ($global_id = GlobalAnalyzer::getVariableOfGlobalsItem($rhs_var_id)) !== null
             && ($taint_flow_graph = $statements_analyzer->getTaintFlowGraphWithSuppressed())
         ) {
             $context->by_ref_param_out_nodes[$lhs_var_id]
-                = GlobalAnalyzer::getGlobalNode($taint_flow_graph, $matches[1]);
+                = GlobalAnalyzer::getGlobalNode($taint_flow_graph, substr($global_id, 1));
         }
 
         $context->detachReferencesTo($lhs_var_id);
@@ -4446,6 +4445,17 @@ final class AssignmentAnalyzer
 
                 $context->vars_in_scope[$var_id] = $assign_value_type;
                 $context->vars_possibly_in_scope[$var_id] = true;
+
+                if ($context->is_global && isset($context->vars_in_scope['$GLOBALS'])) {
+                    ArrayAssignmentAnalyzer::writeToGlobalsItemOfVariable(
+                        $statements_analyzer,
+                        $context,
+                        $var_id,
+                        $assign_value_type,
+                        new CodeLocation($statements_analyzer, $assign_var),
+                    );
+                }
+
                 $context->writeToReferencesPossiblyBound($var_id, $assign_value_type, $codebase);
                 if ($context->references_in_scope) {
                     ArrayAssignmentAnalyzer::updateArraysHoldingBoundItem(

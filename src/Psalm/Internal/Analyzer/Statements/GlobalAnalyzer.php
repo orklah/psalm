@@ -35,6 +35,7 @@ use WeakMap;
 use function array_pop;
 use function explode;
 use function is_string;
+use function preg_match;
 use function substr;
 
 /**
@@ -584,6 +585,18 @@ final class GlobalAnalyzer
         return $context->is_global
             && ExpressionIdentifier::isPlainVarId($var_id)
             && !VariableFetchAnalyzer::isSuperGlobal($var_id);
+    }
+
+    /**
+     * The variable (`$x`) that `$GLOBALS['x']` is, null for another id
+     *
+     * @psalm-pure
+     */
+    public static function getVariableOfGlobalsItem(string $item_id): ?string
+    {
+        return preg_match('/^\$GLOBALS\[\'([a-zA-Z0-9_\x80-\xff]+)\'\]$/D', $item_id, $matches) === 1
+            ? '$' . $matches[1]
+            : null;
     }
 
     /**
