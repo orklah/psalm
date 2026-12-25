@@ -765,7 +765,7 @@ final class TypeChecker extends TypeVisitor
 
                     $lower_bound = $class_storage->template_lower_bounds[$expected_template_name] ?? null;
 
-                    if (!UnionTypeComparator::isContainedBy($codebase, $type_param, $expected_type_param)) {
+                    if (!ClassLikeAnalyzer::fitsTemplateBound($codebase, $type_param, $expected_type_param)) {
                         IssueBuffer::maybeAdd(
                             new InvalidTemplateParam(
                                 'Extended template param ' . $expected_template_name
