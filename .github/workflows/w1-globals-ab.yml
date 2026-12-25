@@ -1,0 +1,25 @@
+name: W1 A/B of the globals fix alone
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/w1-globals-ab.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          for v in b ac; do cp -a psalm-base psalm-$v; done
+          git -C psalm-b apply ../h/B.patch; git -C psalm-ac apply ../h/A.patch; git -C psalm-ac apply ../h/C.patch
+          bash h/setup.sh 004
+      - env: {TAINTS: "on"}
+        run: bash h/ab.sh 4 1 "base b ac" htdocs/product htdocs/core/class/commonobject.class.php
