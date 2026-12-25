@@ -3091,6 +3091,56 @@ final class ArgTest extends TestCase
                 'error_message' => 'UndefinedVariable',
                 'error_levels' => ['MixedArgument'],
             ],
+            'intGivenForANumericString' => [
+                'code' => '<?php
+                    /** @param numeric-string $number */
+                    function foo(string $number): void {}
+
+                    foo(16);',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'floatOrNumericStringGivenForANullableNumericString' => [
+                'code' => '<?php
+                    /** @param numeric-string|null $number */
+                    function foo(?string $number): void {}
+
+                    /** @param float|numeric-string $number */
+                    function bar($number): void {
+                        foo($number);
+                    }',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'intGivenForTheNumericStringOfAStub' => [
+                'code' => '<?php
+                    echo bcdiv("32", 16);',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'intGivenForANumericStringInStrictMode' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    /** @param numeric-string $number */
+                    function foo(string $number): void {}
+
+                    foo(16);',
+                'error_message' => 'InvalidArgument',
+            ],
+            'intGivenForANumericStringWithoutNativeType' => [
+                'code' => '<?php
+                    /** @param numeric-string $number */
+                    function foo($number): void {}
+
+                    foo(16);',
+                'error_message' => 'InvalidArgument',
+            ],
+            'arrayGivenForANumericString' => [
+                'code' => '<?php
+                    /** @param numeric-string $number */
+                    function foo(string $number): void {}
+
+                    foo([16]);',
+                'error_message' => 'InvalidArgument',
+            ],
             'falseOfAValueDoesNotMakeItPossiblyValidForAScalarParameter' => [
                 'code' => '<?php
                     final class Foo {}
