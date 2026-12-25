@@ -539,13 +539,25 @@ final class ReturnAnalyzer
             true,
         );
 
-        return $found_generic_params
-            ? TemplateInferredTypeReplacer::replace(
+        if (!$found_generic_params) {
+            return $local_return_type;
+        }
+
+        // the type arguments of `@extends` and `@implements` may name type aliases of the class
+        return TypeExpander::expandUnion(
+            $codebase,
+            TemplateInferredTypeReplacer::replace(
                 $local_return_type,
                 new TemplateResult([], $found_generic_params),
                 $codebase,
-            )
-            : $local_return_type;
+            ),
+            $context->self ?? $source->getFQCLN(),
+            $context->self ?? $source->getFQCLN(),
+            $source->getParentFQCLN(),
+            true,
+            true,
+            self::isStaticTheClass($codebase, $storage, $context),
+        );
     }
 
     /**
