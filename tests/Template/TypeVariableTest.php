@@ -5754,6 +5754,54 @@ final class TypeVariableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'callResultOfStaticIsWidenedByTheNextCall' => [
+                'code' => '<?php
+                    /** @template TValue */
+                    abstract class Collection {
+                        /** @param TValue $value */
+                        abstract public function push($value): void;
+
+                        /**
+                         * @template TNew
+                         * @param callable(TValue): TNew $callback
+                         * @return static<TNew>
+                         */
+                        abstract public function map(callable $callback): static;
+
+                        /**
+                         * @template TNew
+                         * @param TNew $value
+                         * @return static<TNew>
+                         */
+                        abstract public static function make($value): static;
+                    }
+
+                    /**
+                     * @template TValue
+                     * @extends Collection<TValue>
+                     */
+                    abstract class Names extends Collection {
+                        final public static function start(): void {
+                            $names = static::make("a");
+                            $names->push("b");
+                        }
+                    }
+
+                    /** @extends Collection<int> */
+                    abstract class Numbers extends Collection {}
+
+                    /** @param Names<int> $ids */
+                    function f(Names $ids, Numbers $numbers): void {
+                        $names = $ids->map(fn(int $id) => "a");
+                        $names->push("b");
+
+                        $others = $numbers->map(fn(int $id) => "a");
+                        /** @psalm-check-type-exact $others = Numbers */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'callResultIsWidenedByTheNextCall' => [
                 'code' => '<?php
                     /** @template T */
@@ -8367,6 +8415,31 @@ final class TypeVariableTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'callResultOfStaticTakesNoMoreThanTheCallbackDoes' => [
+                'code' => '<?php
+                    /** @template TValue */
+                    abstract class Box {
+                        /** @param TValue $value */
+                        abstract public function set($value): void;
+
+                        /**
+                         * @template TNew
+                         * @param TNew $value
+                         * @param callable(TNew): void $callback
+                         * @return static<TNew>
+                         */
+                        abstract public function with($value, callable $callback): static;
+                    }
+
+                    /** @param Box<int> $box */
+                    function f(Box $box): void {
+                        $names = $box->with("a", function (string $name): void {});
+                        $names->set(1);
+                    }',
+                'error_message' => 'IncompatibleTypeParameters',
+                'error_levels' => [],
+                'php_version' => '8.0',
             ],
             'callResultGivenANewObjectIsNotWidened' => [
                 'code' => '<?php
