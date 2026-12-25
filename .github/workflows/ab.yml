@@ -1,0 +1,37 @@
+name: W1 A/B of the fixes of the taint analysis time
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/ab.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        c:
+          - {n: "620", rounds: 3, threads: 4, variants: "base a b ab", taints: "on", files: ""}
+          - {n: "243", rounds: 2, threads: 4, variants: "base a b ab", taints: "on", files: ""}
+          - {n: "019", rounds: 2, threads: 4, variants: "base a b ab", taints: "on", files: ""}
+          - {n: "004", rounds: 2, threads: 4, variants: "base ab", taints: "on", files: ""}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          for v in a b ab; do cp -a psalm-base psalm-$v; done
+          for v in a ab; do git -C psalm-$v apply ../h/A.patch; done
+          for v in b ab; do git -C psalm-$v apply ../h/B.patch; done
+          bash h/setup.sh ${{ matrix.c.n }}
+      - env: {TAINTS: "${{ matrix.c.taints }}"}
+        run: bash h/ab.sh ${{ matrix.c.rounds }} ${{ matrix.c.threads }} "${{ matrix.c.variants }}" ${{ matrix.c.files }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ab-${{ matrix.c.n }}", path: out, retention-days: 14}

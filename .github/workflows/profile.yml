@@ -2,7 +2,7 @@ name: W1 profile of the analysis with and without taints
 on:
   push:
     branches: ["perf-probe/w1-**"]
-    paths: [".github/workflows/profile.yml", "h/**"]
+    paths: [".github/workflows/profile.yml"]
 permissions: {contents: read}
 env: {PSALM_REF: 03a5e993500ab24533bdbd42ee1dd448de73a3a8, PSALM_ALLOW_XDEBUG: "1"}
 defaults: {run: {shell: bash}}
