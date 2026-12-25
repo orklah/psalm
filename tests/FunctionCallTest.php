@@ -14144,6 +14144,33 @@ final class FunctionCallTest extends TestCase
         self::assertSame('null', $context->vars_in_scope['$input']->getId());
     }
 
+    public function testAnItemOfAnArrayWhoseAnalysisStopsIsStillThere(): void
+    {
+        $this->project_analyzer->getConfig()->throw_exception = false;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile(
+            $file_path,
+            '<?php
+                function f(string $name): string {
+                    return str_replace(["a", "b", "c"], [$name, Missing::camel($name), "d"], $name);
+                }
+                function g(string $name): string {
+                    return str_replace(["a", "b"], ["x" => Missing::camel($name), "y" => "d"], $name);
+                }
+            ',
+        );
+        $this->analyzeFile($file_path, new Context());
+
+        $this->assertSame(
+            ['UndefinedClass 3', 'UnanalyzedCode 3', 'UndefinedClass 6', 'UnanalyzedCode 6'],
+            array_map(
+                static fn(IssueData $issue): string => "$issue->type $issue->line_from",
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
+    }
+
     public function testCurlGetinfoReportsFalseExceptForTheEffectiveUrl(): void
     {
         $this->testConfig->throw_exception = false;
