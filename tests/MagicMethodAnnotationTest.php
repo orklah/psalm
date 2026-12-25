@@ -2999,6 +2999,58 @@ final class MagicMethodAnnotationTest extends TestCase
                 'ignored_issues' => ['UndefinedMagicMethod'],
                 'php_version' => '8.1',
             ],
+            'undefinedMagicMethodOfOneTypeOfAUnionKeepsWhatItReturns' => [
+                'code' => '<?php
+                    final class Magic {
+                        public function __call(string $name, array $args) {}
+                    }
+
+                    /** @template T */
+                    final class TypedMagic {
+                        /** @param T $value */
+                        public function __construct(public mixed $value) {}
+
+                        /** @return T */
+                        public function __call(string $name, array $args): mixed {
+                            return $this->value;
+                        }
+                    }
+
+                    final class Dao {
+                        public function __call(string $name, array $args): static|Sql {
+                            return $this;
+                        }
+
+                        public function fetchAll(): array {
+                            return [];
+                        }
+                    }
+
+                    final class Sql {
+                        public function eq(string $value): int {
+                            return 1;
+                        }
+
+                        public function where(string $value): Sql {
+                            return $this;
+                        }
+                    }
+
+                    $mixed_or_int = (rand(0, 1) ? new Magic() : new Sql())->eq("b");
+                    /** @var TypedMagic<string> $typed */
+                    $typed = new TypedMagic("a");
+                    $string_or_int = (rand(0, 1) ? $typed : new Sql())->eq("b");
+                    $dao_or_sql = (rand(0, 1) ? new Dao() : new Sql())->where("b");
+                    $only_dao = (new Dao())->where("b");',
+                'assertions' => [
+                    '$mixed_or_int===' => 'int|mixed',
+                    '$string_or_int===' => 'int|string',
+                    '$dao_or_sql===' => 'Dao|Sql',
+                    '$only_dao===' => 'mixed',
+                ],
+                'ignored_issues' => ['UndefinedMagicMethod', 'MixedAssignment'],
+                'php_version' => '8.1',
+            ],
             'fullyQualifiedParam' => [
                 'code' => '<?php
                     namespace Foo {
