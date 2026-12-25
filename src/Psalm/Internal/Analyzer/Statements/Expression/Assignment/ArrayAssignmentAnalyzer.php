@@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
 use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\TypeVisitor\DisjointShapeCollapser;
+use Psalm\Internal\TypeVisitor\ItemNodesGatherer;
 use Psalm\Issue\ImpurePropertyAssignment;
 use Psalm\Issue\InvalidArrayAssignment;
 use Psalm\IssueBuffer;
@@ -422,6 +423,25 @@ final class ArrayAssignmentAnalyzer
         }
 
         return null;
+    }
+
+    /**
+     * For a write under a key that is not known, which adds the nodes of the value to those of the other items: under a
+     * known key, going through all the items for each write would take a time growing with the square of their number
+     */
+    private static function gatherItemNodes(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\ArrayDimFetch $stmt,
+        Union $array_type,
+    ): Union {
+        if ($statements_analyzer->data_flow_graph) {
+            (new ItemNodesGatherer(
+                $statements_analyzer->data_flow_graph,
+                new CodeLocation($statements_analyzer, $stmt),
+            ))->traverse($array_type);
+        }
+
+        return $array_type;
     }
 
     /**
@@ -1523,7 +1543,7 @@ final class ArrayAssignmentAnalyzer
             return $root_type;
         }
 
-        return self::writeUnderAComputedKey(
+        return self::gatherItemNodes($statements_analyzer, $child_stmts[0], self::writeUnderAComputedKey(
             $statements_analyzer,
             $codebase,
             $current_dim,
@@ -1535,7 +1555,7 @@ final class ArrayAssignmentAnalyzer
             $parent_var_id,
             $is_nested_write,
             $is_string_offset_write,
-        );
+        ));
     }
 
     /**
@@ -3496,6 +3516,9 @@ final class ArrayAssignmentAnalyzer
                 $new_child_type->possibly_undefined_from_try = false;
                 $new_child_type->possibly_missing_offset = false;
                 $new_child_type = $new_child_type->freeze();
+            }
+            if (self::getDimKeyValues($statements_analyzer, $current_dim) === []) {
+                $new_child_type = self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
             }
             // an object that may be missing is replaced by an array where it is, as one that may be null, unless the
             // key is an object, which an array doesn't take
