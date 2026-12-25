@@ -3362,8 +3362,8 @@ final class ArrayFetchAnalyzer
     }
 
     /**
-     * Unknown classlikes (traits included) are left to the method calls, which report them. The DOM collections are
-     * indexable for reads only: PHP throws for a write or an unset of an offset.
+     * Unknown classlikes (traits included) are left to the method calls, which report them. The DOM collections and
+     * ResourceBundle are indexable for reads only: PHP throws for a write or an unset of an offset.
      */
     public static function isIndexableObject(Codebase $codebase, TNamedObject $type, bool $is_read): bool
     {
@@ -3371,7 +3371,7 @@ final class ArrayFetchAnalyzer
             if (!$part instanceof TNamedObject
                 || !$codebase->classOrInterfaceOrEnumExists($part->value)
                 || in_array(strtolower($part->value), ['arrayaccess', 'simplexmlelement'], true)
-                || ($is_read && self::getDomCollectionOffsetMethod(strtolower($part->value), null) !== null)
+                || ($is_read && self::getNativeOffsetMethod(strtolower($part->value), null) !== null)
                 || $codebase->classExtendsOrImplements($part->value, 'ArrayAccess')
                 || $codebase->classExtendsOrImplements($part->value, 'SimpleXMLElement')
                 || $codebase->interfaceExtends($part->value, 'ArrayAccess')
@@ -3384,13 +3384,13 @@ final class ArrayFetchAnalyzer
     }
 
     /**
-     * The method that reads an offset of a DOM collection: these classes don't implement ArrayAccess, but PHP reads
-     * their offsets, by position or, for a map, by name
+     * The method that reads an offset of a DOM collection or of a ResourceBundle: these classes don't implement
+     * ArrayAccess, but PHP reads their offsets, by position or by name
      *
      * @param lowercase-string $class_name_lc
      * @psalm-pure
      */
-    private static function getDomCollectionOffsetMethod(string $class_name_lc, ?Union $offset_type): ?string
+    private static function getNativeOffsetMethod(string $class_name_lc, ?Union $offset_type): ?string
     {
         $by_name = $offset_type !== null && $offset_type->isString();
 
@@ -3398,6 +3398,7 @@ final class ArrayFetchAnalyzer
             'domnodelist', 'dom\\nodelist' => 'item',
             'domnamednodemap', 'dom\\namednodemap', 'dom\\dtdnamednodemap' => $by_name ? 'getNamedItem' : 'item',
             'dom\\htmlcollection' => $by_name ? 'namedItem' : 'item',
+            'resourcebundle' => 'get',
             default => null,
         };
     }
@@ -3492,14 +3493,14 @@ final class ArrayFetchAnalyzer
         }
 
         $dim_type = $stmt->dim ? $statements_analyzer->node_data->getType($stmt->dim) : null;
-        $dom_method = self::getDomCollectionOffsetMethod(strtolower($type->value), $dim_type);
+        $native_method = self::getNativeOffsetMethod(strtolower($type->value), $dim_type);
 
         $suppressions = [
             'PossiblyInvalidMethodCall' => 'PossiblyInvalidMethodCall',
             'MixedMethodCall' => 'MixedMethodCall',
         ];
 
-        if ($stmt->dim && $dom_method !== null) {
+        if ($stmt->dim && $native_method !== null) {
             // an `int|string` offset is read by position or by name, whichever it is, with the same result
             if ($dim_type !== null && !$dim_type->isInt() && !$dim_type->isString()) {
                 $suppressions['InvalidScalarArgument'] = 'InvalidScalarArgument';
@@ -3520,12 +3521,12 @@ final class ArrayFetchAnalyzer
         }
 
         try {
-            if ($stmt->dim && $dom_method !== null) {
+            if ($stmt->dim && $native_method !== null) {
                 $call = self::analyzeCallWithOffset(
                     $statements_analyzer,
                     $stmt,
                     $stmt->dim,
-                    $dom_method,
+                    $native_method,
                     $context,
                     true,
                 );
