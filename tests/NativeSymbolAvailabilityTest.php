@@ -400,6 +400,29 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '7.4',
         ];
 
+        yield 'guardOfAClassThatOnlyTheCallMapsDate' => [
+            'code' => '<?php
+                function a(object $o): ?object {
+                    if (class_exists(WeakReference::class)) {
+                        return WeakReference::create($o)->get();
+                    }
+
+                    return null;
+                }
+
+                function b(object $o): ?object {
+                    if (!class_exists("WeakReference")) {
+                        return null;
+                    }
+
+                    return WeakReference::create($o)->get();
+                }
+            ',
+            'assertions' => [],
+            'ignored_issues' => [],
+            'php_version' => '7.3',
+        ];
+
         yield 'callMapFunctionAvailableFromItsVersion' => [
             'code' => '<?php
                 $x = fdiv(1.0, 2.0);
@@ -1246,6 +1269,36 @@ final class NativeSymbolAvailabilityTest extends TestCase
                 . ' the analysed PHP version',
             'error_levels' => [],
             'php_version' => '7.4',
+        ];
+
+        yield 'guardOfAClassDoesNotCoverItsNewerMethods' => [
+            'code' => '<?php
+                function a(ReflectionClass $r): bool {
+                    if (class_exists(ReflectionClass::class)) {
+                        return $r->isEnum();
+                    }
+
+                    return false;
+                }
+            ',
+            'error_message' => 'UndefinedMethod',
+            'error_levels' => ['MissingTypeArguments'],
+            'php_version' => '8.0',
+        ];
+
+        yield 'classThatOnlyTheCallMapsDateOutsideOfItsGuard' => [
+            'code' => '<?php
+                function a(object $o): ?object {
+                    if (!class_exists(WeakReference::class)) {
+                        return WeakReference::create($o)->get();
+                    }
+
+                    return null;
+                }
+            ',
+            'error_message' => 'UndefinedMethod',
+            'error_levels' => [],
+            'php_version' => '7.3',
         ];
 
         yield 'constructorBelowItsVersion' => [
