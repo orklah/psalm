@@ -156,6 +156,22 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '8.0',
         ];
 
+        yield 'docblockUnionOfTheTypesOfSeveralVersions' => [
+            'code' => '<?php
+                final class Handler {
+                    /** @var resource|\CurlHandle|null */
+                    public $handle = null;
+
+                    /** @param list<resource|\CurlHandle> $handles */
+                    public function set(array $handles): void {
+                        $this->handle = $handles[0] ?? null;
+                    }
+                }',
+            'assertions' => [],
+            'ignored_issues' => [],
+            'php_version' => '7.4',
+        ];
+
         yield 'classPolyfilledBelowItsVersion' => [
             'code' => '<?php
                 final class WeakMap implements Countable {
@@ -1353,6 +1369,15 @@ final class NativeSymbolAvailabilityTest extends TestCase
                 . ' 8.4',
             'error_levels' => [],
             'php_version' => '8.3',
+        ];
+
+        yield 'docblockUnionOfOnlyClassesBelowTheirVersion' => [
+            'code' => '<?php
+                /** @param \CurlHandle|\CurlMultiHandle|null $handle */
+                function f($handle): void {}',
+            'error_message' => 'UndefinedDocblockClass',
+            'error_levels' => [],
+            'php_version' => '7.4',
         ];
 
         yield 'docblockClassBelowItsVersion' => [
