@@ -28,6 +28,7 @@ use Psalm\Internal\Analyzer\TraitAnalyzer;
 use Psalm\Internal\Codebase\PhpDeprecations;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
+use Psalm\Internal\PhpVisitor\ThisVariableVisitor;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TemplateInferredTypeReplacer;
@@ -69,6 +70,7 @@ use function array_map;
 use function array_pop;
 use function array_values;
 use function count;
+use function is_string;
 use function strtolower;
 
 /**
@@ -1186,6 +1188,26 @@ final class ReturnAnalyzer
         return false;
     }
 
+    /**
+     * Whether the expression is a variable the method only assigns `$this` to, as in
+     * `$result = parent::save(); return $result;`
+     */
+    private static function isVariableHoldingThis(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr $expr,
+    ): bool {
+        $source = $statements_analyzer->getSource();
+
+        return $expr instanceof PhpParser\Node\Expr\Variable
+            && is_string($expr->name)
+            && $source instanceof FunctionLikeAnalyzer
+            && ThisVariableVisitor::holdsOnlyThis(
+                $source->getFunctionLikeNode(),
+                $expr->name,
+                ReturnsThisAnalyzer::isReceiverThis(...),
+            );
+    }
+
     private static function checkReturnsThis(
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr $expr,
@@ -1194,7 +1216,10 @@ final class ReturnAnalyzer
         Context $context,
     ): void {
         // the purity of the calls, telling which of them return `$this`, is only analyzed then
-        if ($context->collect_initializations || ReturnsThisAnalyzer::isReceiverThis($expr)) {
+        if ($context->collect_initializations
+            || ReturnsThisAnalyzer::isReceiverThis($expr)
+            || self::isVariableHoldingThis($statements_analyzer, $expr)
+        ) {
             return;
         }
 
