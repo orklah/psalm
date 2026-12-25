@@ -76,6 +76,7 @@ use Psalm\Type\Atomic\TTrue;
 use Psalm\Type\Reconciler;
 use Psalm\Type\Union;
 
+use function array_all;
 use function array_any;
 use function array_fill;
 use function array_filter;
@@ -2621,6 +2622,28 @@ final class ArrayAssignmentAnalyzer
     }
 
     /**
+     * Whether the item written into is an object with offsets that the array has under any key (`array<int, Foo>`), not
+     * under one its shape says may be missing: as when it is read, the key is taken as one the array has
+     */
+    private static function isObjectOfTheRest(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\ArrayDimFetch $stmt,
+        Union $item_type,
+    ): bool {
+        $codebase = $statements_analyzer->codebase;
+        $item_id = $item_type->getId();
+
+        return array_all(
+            $item_type->getAtomicTypes(),
+            static fn(Atomic $atomic): bool => self::takesOffsetWrites($codebase, $atomic),
+        ) && array_all(
+            $statements_analyzer->node_data->getType($stmt->var)?->getAtomicTypes() ?? [],
+            static fn(Atomic $atomic): bool => $atomic instanceof TArray
+                || ($atomic instanceof TKeyedArray && ($atomic->fallback_params[1] ?? null)?->getId() === $item_id),
+        );
+    }
+
+    /**
      * Whether the offset write check accepts a write into the object
      */
     private static function takesOffsetWrites(Codebase $codebase, Atomic $atomic): bool
@@ -3404,14 +3427,17 @@ final class ArrayAssignmentAnalyzer
 
         // an item that may be missing becomes an array holding only what is written under it, and so do the items
         // below it under keys written in the code; an item under a variable, several keys or a computed one is taken
-        // as one of an array that exists, as the key may come from it (`foreach ($a['k'] ?? [] as $i =>`)
+        // as one of an array that exists, as the key may come from it (`foreach ($a['k'] ?? [] as $i =>`), and an
+        // item that can only be an object with offsets takes the write itself
         $items_may_be_missing = [];
         $item_above_may_be_missing = false;
         for ($i = count($child_stmts) - 1; $i >= 0; $i--) {
+            $item_type = $statements_analyzer->node_data->getType($child_stmts[$i]);
             $item_above_may_be_missing = self::isKeyWrittenInTheCode($child_stmts[$i]->dim)
                 && count(self::getDimKeyValues($statements_analyzer, $child_stmts[$i]->dim)) === 1
-                && ($item_above_may_be_missing
-                    || ($statements_analyzer->node_data->getType($child_stmts[$i])->possibly_undefined ?? false));
+                && ($item_above_may_be_missing || ($item_type->possibly_undefined ?? false))
+                && ($item_type === null
+                    || !self::isObjectOfTheRest($statements_analyzer, $child_stmts[$i], $item_type));
             $items_may_be_missing[$i] = $item_above_may_be_missing;
         }
 
