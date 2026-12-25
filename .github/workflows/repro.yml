@@ -21,3 +21,4 @@ jobs:
           cp -a psalm-base psalm-abc; for p in A B C; do git -C psalm-abc apply ../h/$p.patch; done
           bash h/repro.sh
 # second trigger
+# third trigger
