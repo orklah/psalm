@@ -12,6 +12,7 @@ use Psalm\CodeLocation;
 use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\Method\ReturnsThisAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ArrayFetchAnalyzer;
@@ -398,6 +399,8 @@ final class ArrayAssignmentAnalyzer
                 $root_type,
                 $child_stmts,
             );
+        } elseif ($root_array_expr instanceof PhpParser\Node\Expr\Variable) {
+            AssignmentAnalyzer::handleWriteOfVariableVariable($statements_analyzer, $context, $root_array_expr);
         }
 
         // the clauses of an item that is assigned are dropped by AssignmentAnalyzer
