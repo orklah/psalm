@@ -7,11 +7,11 @@ permissions:
 jobs:
   repro:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shape: [append-concat, append-var, append-call, append-scalar, key-shape, nested-write, deep-key, list-concat, map-concat, map-shape, nested-config, concat-literal, concat-var, if-append]
+        shape: [append-concat, append-var, append-call, append-scalar, nested-write, if-append, key-shape, map-shape]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -25,4 +25,4 @@ jobs:
           git -C fix apply "$PWD/repro/fix.patch"
           cp -R base count-base && cp -R fix count-fix
           php repro/count.php count-base && php repro/count.php count-fix
-      - run: bash repro/run.sh "${{ matrix.shape }}" "base fix" 1000 2000 4000
+      - run: bash repro/run.sh "${{ matrix.shape }}" "base fix" 1000 2000 4000 8000

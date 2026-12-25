@@ -8,4 +8,4 @@ file_put_contents($f, $s . "\n");
 file_put_contents($argv[1] . '/src/w2count.php', '<?php final class W2Count { public static int $calls = 0; public static int $nodes = 0; }
 register_shutdown_function(static function (): void { fwrite(STDERR, "W2COUNT " . W2Count::$calls . " " . W2Count::$nodes . "\n"); });');
 $p = $argv[1] . '/psalm';
-file_put_contents($p, preg_replace('/<\?php\n/', "<?php\nrequire __DIR__ . '/src/w2count.php';\n", file_get_contents($p), 1));
+file_put_contents($p, preg_replace('/^namespace Psalm;$/m', "namespace Psalm;\nrequire __DIR__ . '/src/w2count.php';", file_get_contents($p), 1));

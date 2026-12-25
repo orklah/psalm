@@ -1,56 +1,59 @@
-From 1f928b1f3fd70e35078bf3fcefc1d526e9b9ff91 Mon Sep 17 00:00:00 2001
+From 27f4bdca5154dbde13756788717c03a800816707 Mon Sep 17 00:00:00 2001
 From: RM <ronan_morin@hotmail.com>
-Date: Fri, 25 Dec 2026 17:59:11 +0100
-Subject: [PATCH] WIP forget the nodes of array items
+Date: Fri, 25 Dec 2026 18:14:38 +0100
+Subject: [PATCH] WIP gather the nodes of array items
 
 ---
- .../Assignment/ArrayAssignmentAnalyzer.php    |  5 +++
+ .../Assignment/ArrayAssignmentAnalyzer.php    |  8 +++
  src/Psalm/Internal/PreloaderList.php          |  1 +
- .../TypeVisitor/ItemNodesForgetter.php        | 37 +++++++++++++++++++
- 3 files changed, 43 insertions(+)
- create mode 100644 src/Psalm/Internal/TypeVisitor/ItemNodesForgetter.php
+ .../TypeVisitor/ItemNodesGatherer.php         | 56 +++++++++++++++++++
+ 3 files changed, 65 insertions(+)
+ create mode 100644 src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
 
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
-index c35e1df220..2516910e2d 100644
+index c35e1df220..e55cdf2d3a 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 @@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
  use Psalm\Internal\Type\TemplateResult;
  use Psalm\Internal\Type\TypeCombiner;
  use Psalm\Internal\TypeVisitor\DisjointShapeCollapser;
-+use Psalm\Internal\TypeVisitor\ItemNodesForgetter;
++use Psalm\Internal\TypeVisitor\ItemNodesGatherer;
  use Psalm\Issue\ImpurePropertyAssignment;
  use Psalm\Issue\InvalidArrayAssignment;
  use Psalm\IssueBuffer;
-@@ -3173,6 +3174,10 @@ final class ArrayAssignmentAnalyzer
-             $offset_already_existed = true;
+@@ -343,6 +344,13 @@ final class ArrayAssignmentAnalyzer
+             $root_type = $root_type->setFromTypeVariable(true);
          }
  
 +        if ($statements_analyzer->data_flow_graph) {
-+            (new ItemNodesForgetter())->traverse($current_type);
++            (new ItemNodesGatherer(
++                $statements_analyzer->data_flow_graph,
++                new CodeLocation($statements_analyzer, $stmt),
++            ))->traverse($root_type);
 +        }
 +
-         self::updateParentTypes(
-             $statements_analyzer,
-             $codebase,
+         $statements_analyzer->node_data->setType($root_array_expr, $root_type);
+ 
+         // an element of an object (an ArrayAccess) is written by its offsetSet(), charged as that call: the
 diff --git a/src/Psalm/Internal/PreloaderList.php b/src/Psalm/Internal/PreloaderList.php
-index 7dc6e417b4..b27d8c5125 100644
+index 7dc6e417b4..695c723c27 100644
 --- a/src/Psalm/Internal/PreloaderList.php
 +++ b/src/Psalm/Internal/PreloaderList.php
 @@ -1241,6 +1241,7 @@ final class PreloaderList {
          \Psalm\Internal\TypeVisitor\GeneratedParamNamer::class,
          \Psalm\Internal\TypeVisitor\IndexedAccessOffsetExpander::class,
          \Psalm\Internal\TypeVisitor\IntersectedTemplateNarrower::class,
-+        \Psalm\Internal\TypeVisitor\ItemNodesForgetter::class,
++        \Psalm\Internal\TypeVisitor\ItemNodesGatherer::class,
          \Psalm\Internal\TypeVisitor\KeyOfListFinder::class,
          \Psalm\Internal\TypeVisitor\KeyOfListReleaser::class,
          \Psalm\Internal\TypeVisitor\LiteralStringHasher::class,
-diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesForgetter.php b/src/Psalm/Internal/TypeVisitor/ItemNodesForgetter.php
+diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
 new file mode 100644
-index 0000000000..115e98062e
+index 0000000000..6bad145dc3
 --- /dev/null
-+++ b/src/Psalm/Internal/TypeVisitor/ItemNodesForgetter.php
-@@ -0,0 +1,37 @@
++++ b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
+@@ -0,0 +1,56 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -58,34 +61,53 @@ index 0000000000..115e98062e
 +namespace Psalm\Internal\TypeVisitor;
 +
 +use Override;
-+use Psalm\Type\Atomic\TCallable;
-+use Psalm\Type\Atomic\TClosure;
++use Psalm\CodeLocation;
++use Psalm\Internal\Codebase\DataFlowGraph;
++use Psalm\Internal\DataFlow\DataFlowNode;
 +use Psalm\Type\MutableTypeVisitor;
 +use Psalm\Type\TypeNode;
 +use Psalm\Type\Union;
 +
++use function array_keys;
++use function count;
++use function implode;
++use function md5;
++
 +/**
-+ * Removes the data flow nodes of a value put into an array, and of the values it contains: they flow into the nodes of
-+ * the array, which a fetch of the item reads. Kept in the types of the items, those of every write would add up in the
-+ * type of each following one.
-+ *
-+ * Objects keep theirs, which tell them apart, as in the callable `[$object, 'method']`.
++ * Makes the data flow nodes of the items of an array flow into a single one where there are many: the type of the
++ * items has those of every value written, and each write to the array makes a new type
 + *
 + * @internal
 + */
-+final class ItemNodesForgetter extends MutableTypeVisitor
++final class ItemNodesGatherer extends MutableTypeVisitor
 +{
-+    /**
-+     * @psalm-capabilities read-props|write-this-props|write-refs
-+     */
++    private const MAX_NODES = 16;
++
++    public function __construct(
++        private readonly DataFlowGraph $graph,
++        private readonly CodeLocation $location,
++    ) {
++    }
++
 +    #[Override]
 +    protected function enterNode(TypeNode &$type): ?int
 +    {
-+        if ($type instanceof Union && $type->parent_nodes !== [] && !$type->hasObjectType()) {
-+            $type = $type->setParentNodes([]);
++        if ($type instanceof Union && count($type->parent_nodes) > self::MAX_NODES) {
++            $node = DataFlowNode::getForAssignment(
++                'array items ' . md5(implode("\n", array_keys($type->parent_nodes))),
++                $this->location,
++                label: 'array items',
++            );
++            $this->graph->addNode($node);
++
++            foreach ($type->parent_nodes as $parent_node) {
++                $this->graph->addPath($parent_node, $node, '=');
++            }
++
++            $type = $type->setParentNodes([$node->id => $node]);
 +        }
 +
-+        return $type instanceof TClosure || $type instanceof TCallable ? self::DONT_TRAVERSE_CHILDREN : null;
++        return null;
 +    }
 +}
 -- 
