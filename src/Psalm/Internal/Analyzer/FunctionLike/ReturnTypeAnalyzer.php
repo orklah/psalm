@@ -46,6 +46,7 @@ use Psalm\Internal\Type\TypeTokenizer;
 use Psalm\Internal\TypeVisitor\ConditionTypeCollector;
 use Psalm\Internal\TypeVisitor\TypeChecker;
 use Psalm\Internal\TypeVisitor\TypeVariableResolver;
+use Psalm\Internal\TypeVisitor\UnknownClassReplacer;
 use Psalm\Issue\ImplicitToStringCast;
 use Psalm\Issue\InvalidFalsableReturnType;
 use Psalm\Issue\InvalidNullableReturnType;
@@ -841,6 +842,7 @@ final class ReturnTypeAnalyzer
                         || !$inferred_return_type->isVoid()
                         || ($parent_class === null && $self_fq_class_name === $source->getFQCLN())
                     )
+                    && !UnknownClassReplacer::canFit($codebase, $inferred_return_type, $declared_return_type)
                 ) {
                     if (!$is_in_trait
                         && $codebase->shouldFixIssueType(
