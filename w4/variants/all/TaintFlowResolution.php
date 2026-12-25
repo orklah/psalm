@@ -565,6 +565,14 @@ final class TaintFlowResolution
      */
     private array $entry_regions = [];
 
+    /**
+     * Node id => the function-likes entered through their parameters in the chains its edges skip (see
+     * contractPassThroughNodes())
+     *
+     * @var array<string, list<string>>
+     */
+    private array $chain_functions = [];
+
     /** @var array<string, DataFlowNode> */
     private array $reported_nodes = [];
 
@@ -2966,6 +2974,12 @@ final class TaintFlowResolution
             return;
         }
 
+        if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL && isset($this->skipped_chains[$id])) {
+            foreach ($this->chain_functions[$id] ??= $this->getFunctionsOfSkippedChains($id) as $function_id) {
+                $this->entry_regions[$this->entry_bases[$context]][$function_id] = true;
+            }
+        }
+
         $has_edges = isset($this->walk_edges[$id]);
 
         if ($has_edges && !$outside_of_calls) {
@@ -3118,6 +3132,30 @@ final class TaintFlowResolution
             // through all its call sites (see reachCallSites())
             $this->leaveCalls($state, $id, self::LEAVE_THROUGH_CALL_SITES);
         }
+    }
+
+    /**
+     * @return list<string>
+     * @psalm-mutation-free
+     */
+    private function getFunctionsOfSkippedChains(string $from_id): array
+    {
+        $chains = $this->skipped_chains[$from_id];
+        $functions = [];
+
+        foreach (is_string($chains) ? [$chains] : $chains as $id) {
+            $end_id = $this->skipped_chain_ends[$id];
+
+            for (; $id !== $end_id; $id = $this->pass_through_next[$id]) {
+                $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
+
+                if ($function_id !== null) {
+                    $functions[] = $function_id;
+                }
+            }
+        }
+
+        return $functions;
     }
 
     /**
@@ -5097,9 +5135,6 @@ final class TaintFlowResolution
         for ($i = 0; isset($this->sink_replays[$i]); $i++) {
             [$entry, $sink_id, $state, $link, $shared_kept, $unshared_kept, $new_added] = $this->sink_replays[$i];
 
-            $sink_taints = $this->sink_taints[$sink_id];
-            $passes_taints_as_they_are = ($this->entry_hidden[$this->entry_bases[$entry]] ?? 0) === 0;
-
             // in the order of the calls, as the first to report a finding decides its trace
             foreach ($this->getCallerStates($entry) as $caller) {
                 $taints = $shared_kept === 0
@@ -5111,12 +5146,7 @@ final class TaintFlowResolution
                         : $this->entry_sink_callers[$entry][$caller] ?? 0);
                 $caller_kept = ($shared_kept & $taints) | $unshared_kept;
 
-                // most calls have no taint the sink takes
-                if ($new_added !== 0
-                    || ($passes_taints_as_they_are
-                        ? $caller_kept & $sink_taints & ($this->state_kept[$caller] | $this->state_added[$caller])
-                        : $caller_kept) !== 0
-                ) {
+                if ($caller_kept !== 0 || $new_added !== 0) {
                     $this->addSinkThroughCaller($entry, $sink_id, $state, $link, $caller_kept, $new_added, $caller);
                 }
             }

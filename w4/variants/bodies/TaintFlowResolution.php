@@ -565,6 +565,14 @@ final class TaintFlowResolution
      */
     private array $entry_regions = [];
 
+    /**
+     * Node id => the function-likes entered through their parameters in the chains its edges skip (see
+     * contractPassThroughNodes())
+     *
+     * @var array<string, list<string>>
+     */
+    private array $chain_functions = [];
+
     /** @var list<string> */
     private array $state_nodes = [];
 
@@ -2963,6 +2971,12 @@ final class TaintFlowResolution
             return;
         }
 
+        if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL && isset($this->skipped_chains[$id])) {
+            foreach ($this->chain_functions[$id] ??= $this->getFunctionsOfSkippedChains($id) as $function_id) {
+                $this->entry_regions[$this->entry_bases[$context]][$function_id] = true;
+            }
+        }
+
         $has_edges = isset($this->walk_edges[$id]);
 
         if ($has_edges && !$outside_of_calls) {
@@ -3115,6 +3129,30 @@ final class TaintFlowResolution
             // through all its call sites (see reachCallSites())
             $this->leaveCalls($state, $id, self::LEAVE_THROUGH_CALL_SITES);
         }
+    }
+
+    /**
+     * @return list<string>
+     * @psalm-mutation-free
+     */
+    private function getFunctionsOfSkippedChains(string $from_id): array
+    {
+        $chains = $this->skipped_chains[$from_id];
+        $functions = [];
+
+        foreach (is_string($chains) ? [$chains] : $chains as $id) {
+            $end_id = $this->skipped_chain_ends[$id];
+
+            for (; $id !== $end_id; $id = $this->pass_through_next[$id]) {
+                $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
+
+                if ($function_id !== null) {
+                    $functions[] = $function_id;
+                }
+            }
+        }
+
+        return $functions;
     }
 
     /**
