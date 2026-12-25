@@ -576,6 +576,12 @@ final class UnionTypeComparator
                 $union_comparison_result->to_string_cast = true;
             }
 
+            // null or false next to mixed is one of the values the mixed may already be
+            if (($input_type_part instanceof TNull || $input_type_part instanceof TFalse) && $input_type->hasMixed()) {
+                $failed_part->type_coerced = true;
+                $failed_part->type_coerced_from_mixed = true;
+            }
+
             $failed_parts[] = $failed_part;
         }
 

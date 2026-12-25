@@ -2833,6 +2833,44 @@ final class ArgTest extends TestCase
                     }',
                 'error_message' => 'MixedArgumentTypeCoercion',
             ],
+            'mixedOrNullListItemIsAMixedCoercion' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function takes(array $names): void {}
+
+                    function f(array $data): void {
+                        takes([$data["name"] ?? null]);
+                    }',
+                'error_message' => 'MixedArgumentTypeCoercion',
+            ],
+            'falseOrMixedListItemIsAMixedCoercion' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function takes(array $names): void {}
+
+                    function f(array $data): void {
+                        takes([$data["name"] ?? false]);
+                    }',
+                'error_message' => 'MixedArgumentTypeCoercion',
+            ],
+            'mixedOrNullReturnedByAClosureIsAMixedCoercion' => [
+                'code' => '<?php
+                    /** @param callable(array):bool $filter */
+                    function takes(callable $filter): void {}
+
+                    takes(fn(array $data) => $data["active"] ?? null);',
+                'error_message' => 'MixedArgumentTypeCoercion',
+            ],
+            'nullableListItemIsInvalid' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function takes(array $names): void {}
+
+                    function f(?string $name): void {
+                        takes([$name]);
+                    }',
+                'error_message' => 'InvalidArgument',
+            ],
             'arrayKeyForAnIntOrANonEmptyString' => [
                 'code' => '<?php
                     /** @param int|non-empty-string $x */
