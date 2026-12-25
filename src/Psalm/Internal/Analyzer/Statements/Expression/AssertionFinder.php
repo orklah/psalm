@@ -91,6 +91,7 @@ use Psalm\Storage\Assertion\NonEmptyCountable;
 use Psalm\Storage\Assertion\NotNonEmptyCountable;
 use Psalm\Storage\Assertion\PassesCtype;
 use Psalm\Storage\Assertion\Truthy;
+use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\Possibilities;
 use Psalm\Storage\PropertyStorage;
 use Psalm\Type;
@@ -1632,7 +1633,8 @@ final class AssertionFinder
                 $class_storage = $codebase->classlike_storage_provider->get($guarded_class);
 
                 if (!$class_storage->user_defined && !$codebase->isClassLikePolyfilled($class_storage->name)) {
-                    $since_php_version_id = $class_storage->since_php_version_id;
+                    $since_php_version_id = $class_storage->since_php_version_id
+                        ?? self::getOldestMethodPhpVersionId($class_storage);
                 }
             }
         } elseif ($function_id === 'defined'
@@ -1679,6 +1681,28 @@ final class AssertionFinder
         return $since_php_version_id !== null && $since_php_version_id > $codebase->analysis_php_version_id
             ? new IsGreaterThanOrEqualTo($since_php_version_id)
             : null;
+    }
+
+    /**
+     * The PHP version of a native class without `@since`: that of its oldest method, if the callmaps date them all
+     */
+    private static function getOldestMethodPhpVersionId(ClassLikeStorage $class_storage): ?int
+    {
+        $oldest_php_version_id = null;
+
+        foreach ($class_storage->methods as $method_name => $_) {
+            $php_version_id = InternalCallMapHandler::getIntroducingPhpVersionId(
+                $class_storage->name . '::' . $method_name,
+            );
+
+            if ($php_version_id === null) {
+                return null;
+            }
+
+            $oldest_php_version_id = min($oldest_php_version_id ?? $php_version_id, $php_version_id);
+        }
+
+        return $oldest_php_version_id;
     }
 
     /**
