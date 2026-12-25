@@ -1970,7 +1970,7 @@ final class ArrayKeyExistsTest extends TestCase
 
                         return "z";
                     }',
-                'error_message' => 'InvalidArrayOffset',
+                'error_message' => 'PossiblyInvalidArrayOffset',
                 'error_levels' => [],
                 'php_version' => '8.1',
             ],
