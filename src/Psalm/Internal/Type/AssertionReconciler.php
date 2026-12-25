@@ -5051,8 +5051,8 @@ final class AssertionReconciler extends Reconciler
                 if ($narrowed_part !== null) {
                     $narrowed_parts[] = $narrowed_part;
                 }
-            } elseif ($part instanceof TClassString && $part->as_type !== null) {
-                foreach (self::getAcceptableParts($codebase, $part->as_type, $assertion_type) as $class) {
+            } elseif ($part instanceof TClassString && ($known_class = $part->getKnownClass()) !== null) {
+                foreach (self::getAcceptableParts($codebase, $known_class, $assertion_type) as $class) {
                     if ($class instanceof TNamedObject) {
                         $narrowed_parts[] = $part->setAs($class->value, $class);
                     }
