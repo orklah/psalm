@@ -2993,6 +2993,60 @@ final class ArgTest extends TestCase
                     function h(array $o): void { g($o + ["a" => 1]); }',
                 'error_message' => 'ArgumentTypeCoercion',
             ],
+            'unsealedShapeWithAnIntOrStringKeyedFallbackPassedToASealedShapeParamIsACoercion' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array{name: string, ...<int|string, int|string>} $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
+            'arrayWithIntOrStringKeysPassedToASealedShapeParamIsACoercion' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array<int|string, int|string> $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
+            'arrayWithIntOrStringKeysPassedToAShapeParamWithOptionalKeysIsACoercion' => [
+                'code' => '<?php
+                    /** @param array{id?: int} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array<int|string, int> $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
+            'arrayWithOneOfTheKeysOfAShapeAndOtherOnesIsACoercion' => [
+                'code' => '<?php
+                    /** @param array{id?: int} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array<int|"id", int> $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
+            'arrayWithIntKeysPassedToAShapeParamWithStringKeysIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array<int, int|string> $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
+            'arrayWithIntOrStringKeysAndOtherValuesPassedToASealedShapeParamIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string} $row */
+                    function printRow(array $row): void { print_r($row); }
+
+                    /** @param array<int|string, object> $row */
+                    function f(array $row): void { printRow($row); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:61',
+            ],
             'unsealedShapePassedToASealedListParamIsACoercion' => [
                 'code' => '<?php
                     /** @param list{int} $x */
