@@ -2787,6 +2787,78 @@ final class ClassLikeStringTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'enumStringIsAClassStringOfUnitEnum' => [
+                'code' => <<<'PHP'
+                    <?php
+                    interface HasLabel {
+                        public function label(): string;
+                    }
+
+                    /**
+                     * @template T of UnitEnum
+                     * @param class-string<T> $class
+                     * @return list<T>
+                     */
+                    function cases(string $class): array {
+                        return $class::cases();
+                    }
+
+                    /** @param class-string<UnitEnum> $class */
+                    function takesUnitEnum(string $class): void {}
+
+                    /** @param enum-string $class */
+                    function f(string $class): void {
+                        takesUnitEnum($class);
+                        $cases = cases($class);
+                        /** @psalm-check-type-exact $cases = list<UnitEnum> */
+                    }
+
+                    function isA(string $class): void {
+                        if (enum_exists($class) && is_a($class, HasLabel::class, true)) {
+                            foreach ($class::cases() as $case) {
+                                echo $case->label() . $case->name;
+                            }
+                        }
+                    }
+
+                    function isSubclassOf(string $class): void {
+                        if (enum_exists($class) && is_subclass_of($class, HasLabel::class)) {
+                            foreach ($class::cases() as $case) {
+                                echo $case->label() . $case->name;
+                            }
+                        }
+                    }
+
+                    function isBacked(string $class): void {
+                        if (enum_exists($class) && is_subclass_of($class, BackedEnum::class)) {
+                            echo $class::from("a")->value;
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
+            'enumExistsKeepsTheInterfaceOfAClassString' => [
+                'code' => '<?php
+                    /** @param class-string<BackedEnum> $name */
+                    function get(string $name): string {
+                        if (!enum_exists($name)) {
+                            return "";
+                        }
+
+                        return $name;
+                    }
+
+                    /** @var class-string<BackedEnum> $name */
+                    $name = "";
+                    if (!enum_exists($name)) {
+                        exit;
+                    }',
+                'assertions' => ['$name===' => 'class-string<BackedEnum>'],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'traitStringStaysWhenTraitExistsNegated' => [
                 'code' => '<?php
                     /** @return trait-string */
@@ -3889,6 +3961,19 @@ final class ClassLikeStringTest extends TestCase
                     takes(Payable::class);
                     PHP,
                 'error_message' => 'InvalidArgument',
+                'error_levels' => [],
+                'php_version' => '8.1',
+            ],
+            'enumStringForAClassStringOfBackedEnum' => [
+                'code' => '<?php
+                    /** @param class-string<BackedEnum> $class */
+                    function takesBackedEnum(string $class): void {}
+
+                    /** @param enum-string $class */
+                    function f(string $class): void {
+                        takesBackedEnum($class);
+                    }',
+                'error_message' => 'ArgumentTypeCoercion',
                 'error_levels' => [],
                 'php_version' => '8.1',
             ],
