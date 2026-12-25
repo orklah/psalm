@@ -671,6 +671,13 @@ final class TaintFlowResolution
     private array $trace_frames = [];
 
     /**
+     * Node id => row => node, for the nodes of the traces reported (see getTraceNode())
+     *
+     * @var array<string, array<string, DataFlowNode>>
+     */
+    private array $trace_nodes = [];
+
+    /**
      * The stacks of calls a walk back is in (see buildTrace()), interned: id => the innermost call, shifted 32 bits
      * up, above the id of the stack of the calls around it. 0 is the empty stack. A walk pushes the calls of a caller
      * link at once, and pops them one by one; as arrays, each push copied the stack, and each position (see
@@ -5312,6 +5319,7 @@ final class TaintFlowResolution
         $this->trace_jump_sets = [0];
         $this->trace_origin_untils = [];
         $this->trace_frames = [];
+        $this->trace_nodes = [];
         $this->call_stacks = [-1 << 32];
         $this->call_stack_ids = [];
         $this->call_stack_pushes = [];
@@ -5343,13 +5351,17 @@ final class TaintFlowResolution
             $taints = ($secrets & -$secrets) | ($taints & ~TaintFlowGraph::STACK_TRACE_SECRETS);
         }
 
-        $sink = $this->table->decode($sink_id, $this->sinks[$sink_id]);
         $predecessor_id = $this->state_nodes[$state];
 
         // each comparison is reported once at its location, with the flows of its own operands
         $sink_key = $this->graph->isTimingSink($sink_id) ? $sink_id
             : TaintFlowGraph::getReportedId($sink_id, $this->codebase);
         $predecessor_key = TaintFlowGraph::getReportedId($predecessor_id, $this->codebase);
+
+        // the kinds of these sinks are reported apart (see TaintFlowGraph::reportTaintedFlow())
+        $kinds_share_traces = !$this->graph->isTimingSink($sink_id) && !DataFlowNode::isStackTrace($sink_id);
+        $shared_trace = [];
+        $shared_taints = 0;
 
         for ($taint = 1; $taints !== 0; $taint <<= 1) {
             if (($taints & $taint) === 0) {
@@ -5374,30 +5386,63 @@ final class TaintFlowResolution
             $this->reported_flows[$sink_key][$predecessor_key][$origin] = $reported | $taint
                 | (self::LESS_GENERAL_TAINTS[$taint] ?? 0);
 
-            $predecessor = null;
-
-            foreach ($trace as [$id, $path_type]) {
-                $row = $predecessor === null ? $this->sources[$id] ?? $this->getRow($id) : $this->getRow($id);
-
-                if ($row === null) {
-                    continue;
-                }
-
-                $node = $this->table->decode($id, $row);
-
-                $predecessor = $predecessor === null
-                    ? $node
-                    : $node->withFlow(
-                        $taint,
-                        $predecessor,
-                        $path_type === -1 ? [] : [$this->path_types[$path_type]],
-                    );
+            if ($shared_taints !== 0 && (!$kinds_share_traces || $trace !== $shared_trace)) {
+                $this->reportTrace($shared_trace, $sink_id, $shared_taints);
+                $shared_taints = 0;
             }
 
-            if ($predecessor !== null) {
-                $this->graph->reportTaintedFlow($predecessor, $sink, $taint, $this->config, $this->codebase);
-            }
+            $shared_trace = $trace;
+            $shared_taints |= $taint;
         }
+
+        if ($shared_taints !== 0) {
+            $this->reportTrace($shared_trace, $sink_id, $shared_taints);
+        }
+    }
+
+    /**
+     * Reports the taints $taints that go through $trace (see buildTrace()) into the sink
+     *
+     * @param list<array{string, int}> $trace
+     */
+    private function reportTrace(array $trace, string $sink_id, int $taints): void
+    {
+        $predecessor = null;
+
+        foreach ($trace as [$id, $path_type]) {
+            $row = $predecessor === null ? $this->sources[$id] ?? $this->getRow($id) : $this->getRow($id);
+
+            if ($row === null) {
+                continue;
+            }
+
+            $node = $this->getTraceNode($id, $row);
+
+            $predecessor = $predecessor === null
+                ? $node
+                : $node->withFlow(
+                    $taints,
+                    $predecessor,
+                    $path_type === -1 ? [] : [$this->path_types[$path_type]],
+                );
+        }
+
+        if ($predecessor !== null) {
+            $sink = $this->getTraceNode($sink_id, $this->sinks[$sink_id]);
+            $this->graph->reportTaintedFlow($predecessor, $sink, $taints, $this->config, $this->codebase);
+        }
+    }
+
+    /**
+     * The node of id $id with row $row, whose location finds its line and column once for all the traces
+     *
+     * @psalm-external-mutation-free
+     */
+    private function getTraceNode(string $id, string|DataFlowNode $row): DataFlowNode
+    {
+        return $row instanceof DataFlowNode
+            ? $row
+            : $this->trace_nodes[$id][$row] ??= $this->table->decode($id, $row);
     }
 
     /**
