@@ -3112,6 +3112,39 @@ final class ArgTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'mixedOrNullMakesItPossiblyValidForANullParameter' => [
+                'code' => '<?php
+                    /** @param null $unused */
+                    function takes($unused): void {}
+
+                    function f(array $data): void {
+                        takes($data["key"] ?? null);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['MixedArgument'],
+            ],
+            'falseOrMixedMakesItPossiblyValidForAFalseParameter' => [
+                'code' => '<?php
+                    /** @param false $flag */
+                    function takes($flag): void {}
+
+                    /** @param mixed $value */
+                    function f($value, bool $b): void {
+                        takes($b ? false : $value);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['MixedArgument'],
+            ],
+            'nullOfAValueDoesNotMakeItPossiblyValidForANullParameter' => [
+                'code' => '<?php
+                    /** @param null $unused */
+                    function takes($unused): void {}
+
+                    function f(?string $value): void {
+                        takes($value);
+                    }',
+                'error_message' => 'InvalidArgument',
+            ],
             'boolOfAValueMakesItPossiblyValidForABoolParameter' => [
                 'code' => '<?php
                     final class Foo {}
