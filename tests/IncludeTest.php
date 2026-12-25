@@ -1427,6 +1427,37 @@ final class IncludeTest extends TestCase
                 ],
                 'error_message' => 'EmptyArrayAccess',
             ],
+            'variableReadAfterAnUnresolvableIncludeIsUndefined' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
+                        function config(string $file): void {
+                            /** @psalm-suppress UnresolvableInclude */
+                            require $file;
+                            echo $title;
+                        }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php',
+                ],
+                'error_message' => 'UndefinedVariable',
+            ],
+            'variableCheckedInAnotherFunctionThanTheUnresolvableIncludeIsUndefined' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
+                        function load(string $file): void {
+                            /** @psalm-suppress UnresolvableInclude */
+                            require $file;
+                        }
+
+                        function title(): string {
+                            return isset($title) ? "a" : "b";
+                        }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php',
+                ],
+                'error_message' => 'UndefinedVariable',
+            ],
             'includedFileUnsetsAPropertyTheConstructorAssignedFirst' => [
                 'files' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'file1.php' => '<?php
@@ -1848,6 +1879,40 @@ final class IncludeTest extends TestCase
                 IssueBuffer::getIssuesDataForFile($main),
             ),
         );
+    }
+
+    public function testIssetOfAVariableAnUnresolvableIncludeMayDefine(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->config->skip_checks_on_unresolvable_includes = false;
+
+        $main = (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php';
+        $this->addFile($main, '<?php
+            /** @psalm-suppress UnresolvableInclude */
+            function config(string $file): array {
+                if (is_file($file)) {
+                    include $file;
+                }
+                if (!isset($config) || !is_array($config)) {
+                    return [];
+                }
+                return $config;
+            }
+
+            function missing(): string {
+                /** @psalm-suppress MissingFile */
+                require "doesnotexist.php";
+                if (empty($title)) {
+                    return "";
+                }
+                return (string) ($subtitle ?? "") . (string) $title;
+            }');
+
+        $codebase->addFilesToAnalyze([$main => $main]);
+        $codebase->scanFiles();
+
+        $file_analyzer = new FileAnalyzer($this->project_analyzer, $main, $codebase->config->shortenFileName($main));
+        $file_analyzer->analyze();
     }
 
     public function testVariablesTheIncludedCodeMayReadAreUsed(): void
