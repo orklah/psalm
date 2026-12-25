@@ -2724,6 +2724,34 @@ final class AnnotationTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '7.4',
             ],
+            'variadicAnnotationWithAnArrayAndAnotherType' => [
+                'code' => '<?php
+                    final class Type {}
+
+                    /** @param Type|Type[] $types */
+                    function wrap(...$types): void {
+                        foreach ($types as $type) {
+                            /** @psalm-check-type-exact $type = Type|array<Type> */;
+                            echo is_array($type) ? "a" : "b";
+                        }
+                    }
+
+                    /** @param string|int[] $values */
+                    function untyped(...$values): int {
+                        return count($values);
+                    }
+
+                    /** @param string|int[] $values */
+                    function typed(string|int ...$values): int {
+                        return count($values);
+                    }
+
+                    wrap(new Type, [new Type, new Type]);
+                    echo untyped("a", [1]) + typed("a", 1);',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'variadicListAnnotationSuppressed' => [
                 'code' => '<?php
                     /**
