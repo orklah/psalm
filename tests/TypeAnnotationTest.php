@@ -2613,6 +2613,46 @@ final class TypeAnnotationTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['UndefinedDocblockClass'],
             ],
+            'typeOfAnImportThatFailsIsNotKnown' => [
+                'code' => '<?php
+                    final class Prices {}
+
+                    /**
+                     * @psalm-import-type Price from Prices
+                     * @psalm-import-type Tax from Taxes
+                     */
+                    final class Product {
+                        /** @var Price */
+                        public array $price = [];
+
+                        /**
+                         * @param Price $price
+                         * @param Tax $tax
+                         * @param list<Tax> $taxes
+                         * @return Price
+                         */
+                        public function f(array $price, array $tax, array $taxes): array {
+                            echo count($tax), $price["amount"];
+
+                            foreach ($taxes as $other_tax) {
+                                echo $other_tax["rate"];
+                            }
+
+                            $this->price = ["amount" => 1];
+                            $this->f([], ["rate" => 1], [[]]);
+
+                            return [];
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'InvalidTypeImport',
+                    'UndefinedDocblockClass',
+                    'MixedArgument',
+                    'MixedArrayAccess',
+                    'MixedAssignment',
+                ],
+            ],
             'importFromAReservedNameWithTheIssueSuppressed' => [
                 'code' => <<<'PHP'
                 <?php
@@ -3357,7 +3397,7 @@ final class TypeAnnotationTest extends TestCase
                         /** @return StageExpression */
                         abstract public function getExpression(): ?array;
                     }',
-                'error_message' => 'MismatchingDocblockReturnType',
+                'error_message' => 'InvalidTypeImport',
             ],
         ];
     }
