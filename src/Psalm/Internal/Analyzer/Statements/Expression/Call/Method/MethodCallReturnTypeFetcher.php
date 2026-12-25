@@ -55,6 +55,7 @@ use UnexpectedValueException;
 
 use function array_values;
 use function count;
+use function str_starts_with;
 use function strtolower;
 
 /**
@@ -1922,7 +1923,10 @@ final class MethodCallReturnTypeFetcher
                 new TemplateBound(
                     $static_call_class_storage->template_extended_params
                         [$template_type->defining_class][$template_type->param_name]
-                    ?? Type::getNever(),
+                    // the argument of a param that does not bind it is any value of the param
+                    ?? (str_starts_with($template_type->param_name, 'TGeneratedFromParam')
+                        ? $template_type->as
+                        : Type::getNever()),
                 ),
             ],
         ];
