@@ -17510,7 +17510,7 @@ return array (
   array (
     0 => 'Directory|false',
     'directory' => 'string',
-    'context=' => 'resource',
+    'context=' => 'null|resource',
     -2 => 'none',
   ),
   'directory::close' => 
@@ -27251,7 +27251,7 @@ return array (
     0 => 'false|list<string>',
     'filename' => 'string',
     'flags=' => 'int',
-    'context=' => 'resource',
+    'context=' => 'null|resource',
     -2 => 'none',
   ),
   'file_exists' => 
@@ -27276,7 +27276,7 @@ return array (
     'filename' => 'string',
     'data' => 'array<array-key, string>|resource|string',
     'flags=' => 'int',
-    'context=' => 'resource',
+    'context=' => 'null|resource',
     -2 => 'none',
   ),
   'fileatime' => 
@@ -107587,7 +107587,7 @@ return array (
   array (
     0 => 'bool',
     'filename' => 'string',
-    'context=' => 'resource',
+    'context=' => 'null|resource',
     -2 => 'none',
   ),
   'unpack' => 

@@ -2259,7 +2259,7 @@ return array (
         0 => 'bool',
         'from' => 'string',
         'to' => 'string',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'cos' => 
@@ -24105,7 +24105,7 @@ return array (
       array (
         0 => 'false|resource',
         'directory' => 'string',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'openlog' => 
@@ -28349,7 +28349,7 @@ return array (
         0 => 'false|int',
         'filename' => 'string',
         'use_include_path=' => 'bool',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'readline_completion_function' => 
@@ -31667,7 +31667,7 @@ return array (
         0 => 'bool',
         'from' => 'string',
         'to' => 'string',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'reset' => 
@@ -31785,7 +31785,7 @@ return array (
       array (
         0 => 'bool',
         'directory' => 'string',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'round' => 
@@ -31864,7 +31864,7 @@ return array (
         0 => 'false|list<string>',
         'directory' => 'string',
         'sorting_order=' => 'int',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'seekableiterator::seek' => 
@@ -36981,7 +36981,7 @@ return array (
         '&w error_code=' => 'int',
         '&w error_message=' => 'string',
         'flags=' => 'int',
-        'context=' => 'resource',
+        'context=' => 'null|resource',
       ),
     ),
     'stream_socket_shutdown' => 

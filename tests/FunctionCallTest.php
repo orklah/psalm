@@ -3988,6 +3988,26 @@ final class FunctionCallTest extends TestCase
                         return file_get_contents($s);
                     }',
             ],
+            'fileFunctionsAcceptANullContext' => [
+                'code' => '<?php
+                    /** @param resource|null $context */
+                    function f($context): void {
+                        file_put_contents("a", "b", LOCK_EX, null);
+                        copy("a", "b", $context);
+                        rename("a", "b", $context);
+                        unlink("a", $context);
+                        rmdir("a", $context);
+                        readfile("a", false, $context);
+                        file("a", 0, $context);
+                        scandir("a", SCANDIR_SORT_ASCENDING, $context);
+                        opendir("a", $context);
+                        dir("a", $context);
+                        stream_socket_server("tcp://0", $code, $message, STREAM_SERVER_BIND, $context);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'fileGetContentsParametersBeforePhp80' => [
                 'code' => '<?php
                     $a = file_get_contents("foo", false, null, 0, 8);
@@ -11637,6 +11657,13 @@ final class FunctionCallTest extends TestCase
                     );',
                 'error_message' => 'InvalidArgument',
                 'error_levels' => ['PossiblyUndefinedIntArrayOffset'],
+            ],
+            'copyWithANullContextBeforePhp80' => [
+                'code' => '<?php
+                    copy("a", "b", null);',
+                'error_message' => 'NullArgument',
+                'error_levels' => [],
+                'php_version' => '7.4',
             ],
             'fileGetContentsContextIsNotTheSecondParameterBeforePhp80' => [
                 'code' => '<?php
