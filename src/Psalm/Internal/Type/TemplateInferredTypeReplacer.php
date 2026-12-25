@@ -1536,6 +1536,11 @@ final class TemplateInferredTypeReplacer
         ) {
             // a value of the template is of its bound, e.g. a mixed argument for a `T of ?string` param is a
             // string or null
+            // an array with other items than the ones of the bound is still the array part of the bound
+            if ($template_type->hasArray() && $as_type->hasArray() && !$bounded_template_type->hasArray()) {
+                $bounded_template_type = $bounded_template_type->getBuilder()->addType($as_type->getArray())->freeze();
+            }
+
             $template_type = $bounded_template_type;
         }
 

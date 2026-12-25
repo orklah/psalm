@@ -3824,17 +3824,23 @@ final class TemplateStandinTypeReplacer
 
             $input_type->removeType($atomic_key);
 
-            foreach ($bound->getAtomicTypes() as $bound_atomic_type) {
-                if (AtomicTypeComparator::isContainedBy(
+            $contained_types = array_filter(
+                $bound->getAtomicTypes(),
+                static fn(Atomic $bound_atomic_type): bool => AtomicTypeComparator::isContainedBy(
                     $codebase,
                     $bound_atomic_type,
                     $input_atomic_type,
                     false,
                     false,
-                )) {
-                    $bounded_input_types[] = $bound_atomic_type;
-                }
+                ),
+            );
+
+            // an array with other items than the ones of the bound is still the array part of the bound
+            if ($contained_types === [] && self::isArray($input_atomic_type)) {
+                $contained_types = array_filter($bound->getAtomicTypes(), self::isArray(...));
             }
+
+            $bounded_input_types = [...$bounded_input_types, ...array_values($contained_types)];
         }
 
         $has_template = false;
@@ -3848,6 +3854,14 @@ final class TemplateStandinTypeReplacer
         }
 
         return $has_template;
+    }
+
+    /**
+     * @psalm-pure
+     */
+    private static function isArray(Atomic $atomic_type): bool
+    {
+        return $atomic_type instanceof TArray || $atomic_type instanceof TKeyedArray;
     }
 
     /**
