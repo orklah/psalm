@@ -2241,6 +2241,22 @@ final class InstancePropertyAssignmentAnalyzer
                 $set_method_id,
                 true,
             )
+            // an element is written in what `&__get()` returns, as is the value of a reference to the property
+            || ($modifies_value
+                && $assignment_value === null
+                && $class_exists
+                && self::hasGetterReturningAReference($codebase, $class_storage)
+                && PropertyAccessAnalyzer::callsMagicMethod(
+                    $statements_analyzer,
+                    $stmt,
+                    $context,
+                    $fq_class_name,
+                    $prop_name,
+                    $property_exists,
+                    $lhs_var_id,
+                    new MethodIdentifier($fq_class_name, '__get'),
+                    true,
+                ))
         ) {
             $has_magic_setter = true;
             $mixin = null;
@@ -3036,6 +3052,16 @@ final class InstancePropertyAssignmentAnalyzer
         }
 
         return $lhs_type_part instanceof TGenericObject ? $lhs_type_part : null;
+    }
+
+    /**
+     * @psalm-capabilities read-props
+     */
+    private static function hasGetterReturningAReference(Codebase $codebase, ClassLikeStorage $class_storage): bool
+    {
+        $getter_id = $class_storage->declaring_method_ids['__get'] ?? null;
+
+        return $getter_id !== null && $codebase->methods->getStorage($getter_id)->returns_by_ref;
     }
 
     /**

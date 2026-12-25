@@ -1574,6 +1574,30 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'elementOfAMagicPropertyIsWrittenThroughAGetterReturningAReference' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    class ChildContainer extends Container {}
+
+                    function f(Container $container, ChildContainer $child): void {
+                        $container->params["a"] = 1;
+                        $container->params["a"]++;
+                        ksort($container->params);
+                        $child->params["b"] = 2;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'propertyOfTheChildHidesTheAnnotationOfAParentWithOnlyAMagicGetter' => [
                 'code' => '<?php
                     /**
@@ -3422,6 +3446,59 @@ final class MagicPropertyTest extends TestCase
                         $models[0]->name = 5;
                     }',
                 'error_message' => 'InvalidPropertyAssignmentValue',
+            ],
+            'magicPropertyIsNotWrittenByAGetterReturningAReference' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    (new Container())->params = [];',
+                'error_message' => 'UndefinedPropertyAssignment',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'elementOfAMagicPropertyIsNotWrittenThroughAGetterReturningAValue' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function __get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    $container = new Container();
+                    $container->params["a"] = 1;',
+                'error_message' => 'UndefinedPropertyAssignment',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'elementWrittenThroughAGetterReturningAReferenceHasTheTypeOfTheProperty' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    $container = new Container();
+                    $container->params["a"] = "b";',
+                'error_message' => 'InvalidPropertyAssignmentValue',
+                'error_levels' => [],
+                'php_version' => '8.0',
             ],
             'propertySealedDocblockUndefinedPropertyAssignment' => [
                 'code' => '<?php
