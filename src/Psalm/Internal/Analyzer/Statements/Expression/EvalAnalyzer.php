@@ -72,5 +72,6 @@ final class EvalAnalyzer
 
         $context->check_classes = false;
         $context->check_variables = false;
+        AssignmentAnalyzer::forgetValuesPossiblyWritten($context, $stmt);
     }
 }
