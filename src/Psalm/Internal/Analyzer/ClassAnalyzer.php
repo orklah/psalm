@@ -2905,7 +2905,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $extension_requirement = $codebase->classlikes->getUnAliasedName(
                     $trait_storage->extension_requirement,
                 );
-                $extensionRequirementMet = in_array($extension_requirement, $storage->parent_classes, true)
+                // the class itself may be the required one
+                $extensionRequirementMet = in_array(
+                    $extension_requirement,
+                    [$storage->name, ...$storage->parent_classes],
+                    true,
+                )
                     && self::requirementTypeArgumentsAreMet(
                         $codebase,
                         $storage,
