@@ -31,3 +31,7 @@ $edit('TaintFlowGraph.php', [
     ["startPhase(Phase::TAINT_GRAPH_RESOLUTION);\n        \$w4 = ", "startPhase(Phase::TAINT_GRAPH_RESOLUTION);\n        require \\getenv('W4_DIR') . '/ab.php';\n        \$w4 = "],
     ["        \$w4x->stop(); \\file_put_contents(", "        if (isset(\$GLOBALS['w4_child'])) {\n            require \\getenv('W4_DIR') . '/ab-end.php';\n        }\n        \$w4x->stop(); \\file_put_contents("],
 ]);
+// loaded by the children only, from their variant
+foreach (['HardcodedSecretSearch', 'TaintFlowResolution', 'WrittenCode'] as $c) {
+    $edit('../PreloaderList.php', [["        \\Psalm\\Internal\\Codebase\\$c::class,\n", '']]);
+}

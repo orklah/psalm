@@ -7,7 +7,7 @@
         $GLOBALS['w4_child'] = [$i, $variant, $out];
         foreach (glob("$variants/$variant/*.php") as $f) {
             $c = basename($f, '.php');
-            if (class_exists("Psalm\\Internal\\Codebase\\$c", false) || class_exists("Psalm\\Issue\\$c", false)) { file_put_contents("$out/ab.tsv", "$i\t$variant\t$c already loaded\n", FILE_APPEND); continue; }
+            if (class_exists("Psalm\\Internal\\Codebase\\$c", false) || class_exists("Psalm\\Issue\\$c", false)) { file_put_contents("$out/ab.tsv", "$i\t$variant\t$c already loaded\n", FILE_APPEND); posix_kill(getmypid(), SIGKILL); }
             require $f;
         }
         return;
