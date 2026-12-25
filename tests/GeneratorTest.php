@@ -1677,6 +1677,33 @@ final class GeneratorTest extends TestCase
                 ],
                 'ignored_issues' => ['MissingClosureReturnType'],
             ],
+            'yieldUnderAFalseConditionYieldsNothing' => [
+                'code' => '<?php
+                    class Node {}
+
+                    /** @return Generator<int, Node> */
+                    function a(): Generator {
+                        false && yield;
+                    }
+
+                    /** @return iterable<int, Node> */
+                    function b(): iterable {
+                        if (false) {
+                            yield;
+                        }
+                    }
+
+                    /** @return Generator<int, Node> */
+                    function c(): Generator {
+                        if (false) {
+                            yield 1;
+                        } else {
+                            yield new Node();
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['TypeDoesNotContainType'],
+            ],
             'yieldFromAGeneratorThatYieldsNothing' => [
                 'code' => '<?php
                     /**
@@ -2095,6 +2122,14 @@ final class GeneratorTest extends TestCase
                 'error_message' => 'ImpurePropertyAssignment',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'yieldUnderAConditionThatMayHoldIsCounted' => [
+                'code' => '<?php
+                    /** @return Generator<int, string> */
+                    function f(bool $b): Generator {
+                        $b && yield;
+                    }',
+                'error_message' => 'InvalidReturnType',
             ],
             'writingAnObjectInAnArrayYielded' => [
                 'code' => '<?php
