@@ -681,7 +681,8 @@ final class ReturnTypeAnalyzer
             }
 
             if (!$declared_return_type->isVoid()
-                && (!$declared_return_type->from_docblock || !$declared_return_type->isNullable())
+                && !($declared_return_type->from_docblock
+                    && ($declared_return_type->isNullable() || $declared_return_type->hasUnconstrainedMixed()))
             ) {
                 IssueBuffer::maybeAdd(
                     new InvalidReturnType(
