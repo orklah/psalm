@@ -209,6 +209,10 @@ final class CommentAnalyzer
             try {
                 $line_parts = self::splitDocLine($var_line);
 
+                if (self::isThisBeforeItsType($line_parts)) {
+                    throw new IncorrectDocblockException('Misplaced variable');
+                }
+
                 $var_comment = clone $docblock_comment;
                 $var_comment->type = self::parseVarType(
                     self::sanitizeTagType($line_parts[0]),
@@ -370,6 +374,20 @@ final class CommentAnalyzer
     public static function startsWithMisplacedVariable(string $type): bool
     {
         return str_starts_with($type, '$') && preg_match('/^\$this *(?:\[ *\] *)*(?:\||::|$)/', $type) !== 1;
+    }
+
+    /**
+     * Whether a `@var` line names `$this` before its class (`$this View`, `$this \yii\web\View`), where the class
+     * would otherwise be the description of the type `$this`
+     *
+     * @param non-empty-list<string> $line_parts
+     * @psalm-pure
+     */
+    private static function isThisBeforeItsType(array $line_parts): bool
+    {
+        return $line_parts[0] === '$this'
+            && count($line_parts) === 2
+            && preg_match('/^(?:[A-Z]\w*|\\\\?\w+(?:\\\\\w+)+|\\\\\w+)$/', $line_parts[1]) === 1;
     }
 
     /**
