@@ -2081,6 +2081,19 @@ final class ClassLikeStringTest extends TestCase
                         }
                     }',
             ],
+            'keyOfAnUnknownKindMayNameAClass' => [
+                'code' => '<?php
+                    /** @param array<list<int>> $classes */
+                    function f(array $classes): void {
+                        foreach ($classes as $class => $_) {
+                            $object = new $class();
+                            /** @psalm-check-type-exact $object = object */
+                            $class::run();
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedMethodCall', 'InvalidStringClass'],
+            ],
             'failedIsAOfAUnionOfClassStringsKeepsTheOthers' => [
                 'code' => '<?php
                     interface HasName {
@@ -4029,6 +4042,16 @@ final class ClassLikeStringTest extends TestCase
                         return $s;
                     }',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'keyOfAnUnknownKindInstantiatedIsAStringUsedAsAClass' => [
+                'code' => '<?php
+                    /** @param array<list<int>> $classes */
+                    function f(array $classes): void {
+                        foreach ($classes as $class => $_) {
+                            new $class();
+                        }
+                    }',
+                'error_message' => 'InvalidStringClass',
             ],
             'genericTypeWithoutAnyValidType' => [
                 'code' => '<?php
