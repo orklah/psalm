@@ -2249,7 +2249,7 @@ final class FunctionCallTest extends TestCase
             'domXPathEvaluateReturnsATypedResult' => [
                 'code' => '<?php
                     $xpath = new DOMXPath(new DOMDocument());
-                    $value = $xpath->evaluate("count(//a)");
+                    $value = $xpath->evaluate("//a");
 
                     if (is_numeric($value)) {
                         echo "number";
