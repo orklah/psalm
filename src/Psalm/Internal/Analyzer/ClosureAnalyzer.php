@@ -59,6 +59,7 @@ use Psalm\Type\Atomic\TTrue;
 use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 
+use function array_any;
 use function array_diff;
 use function count;
 use function in_array;
@@ -772,30 +773,13 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         Context $context,
     ): Union {
         // elsewhere, not knowing what the variable is given would only hide what is known of it
-        if (!SharedVariableVisitor::isTested($stmt, $var_name)) {
+        if (!SharedVariableVisitor::isTested($stmt, $var_name)
+            && !($type->isNull() && SharedVariableVisitor::isUsedAsAValue($stmt, $var_name))
+        ) {
             return $type;
         }
 
-        $scope = $statements_analyzer;
-        $function = $scope->getSource();
-
-        // a closure that captured the variable by reference shares it with the scope it was made in
-        while ($function instanceof self
-            && $function->storage instanceof FunctionStorage
-            && isset($function->storage->byref_uses[$var_name])
-            && $function->source instanceof StatementsAnalyzer
-        ) {
-            $scope = $function->source;
-            $function = $scope->getSource();
-        }
-
-        $writes = SharedVariableVisitor::getWrites(
-            $function instanceof FunctionLikeAnalyzer
-                ? $function->function->getStmts() ?? []
-                : $scope->getOutermostStatements(),
-            $var_name,
-            $stmt,
-        );
+        $writes = self::getWritesToSharedVariable($statements_analyzer, $stmt, $var_name);
 
         if ($writes === []) {
             return $type;
@@ -837,6 +821,72 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
     }
 
     /**
+     * The shape of an array that a closure captures by reference, open when the scopes it is shared with may write
+     * another offset after the closure is made
+     */
+    private static function openShapeWrittenByOthers(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\Closure $stmt,
+        string $var_name,
+        Union $type,
+    ): Union {
+        $atomic_types = [];
+        $keys = [];
+
+        foreach ($type->getAtomicTypes() as $atomic) {
+            if ($atomic instanceof TKeyedArray && !$atomic->is_list && $atomic->fallback_params === null) {
+                $keys += $atomic->properties;
+                $atomic = TKeyedArray::make(
+                    $atomic->properties,
+                    $atomic->class_strings,
+                    [Type::getArrayKey(), Type::getMixed()],
+                );
+            }
+
+            $atomic_types[] = $atomic;
+        }
+
+        return $keys !== [] && array_any(
+            self::getWritesToSharedVariable($statements_analyzer, $stmt, $var_name),
+            static fn(PhpParser\Node $write): bool => SharedVariableVisitor::writesAnOffset($write, $var_name, $keys),
+        )
+            ? $type->setTypes($atomic_types)
+            : $type;
+    }
+
+    /**
+     * What may write the variable once the closure is made, but the closure itself
+     *
+     * @return list<PhpParser\Node>
+     */
+    private static function getWritesToSharedVariable(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\Closure $stmt,
+        string $var_name,
+    ): array {
+        $scope = $statements_analyzer;
+        $function = $scope->getSource();
+
+        // a closure that captured the variable by reference shares it with the scope it was made in
+        while ($function instanceof self
+            && $function->storage instanceof FunctionStorage
+            && isset($function->storage->byref_uses[$var_name])
+            && $function->source instanceof StatementsAnalyzer
+        ) {
+            $scope = $function->source;
+            $function = $scope->getSource();
+        }
+
+        return SharedVariableVisitor::getWrites(
+            $function instanceof FunctionLikeAnalyzer
+                ? $function->function->getStmts() ?? []
+                : $scope->getOutermostStatements(),
+            $var_name,
+            $stmt,
+        );
+    }
+
+    /**
      * What the node leaves in the variable it writes, as far as it can be told before the node is analysed
      */
     private static function getWrittenType(
@@ -855,7 +905,9 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             return Type::getMixed();
         }
 
-        if ($write->expr instanceof PhpParser\Node\Expr\Closure) {
+        if ($write->expr instanceof PhpParser\Node\Expr\Closure
+            || $write->expr instanceof PhpParser\Node\Expr\ArrowFunction
+        ) {
             return new Union([new TNamedObject('Closure')]);
         }
 
@@ -1311,7 +1363,12 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
                             $captured_type,
                             $context,
                         )
-                        : $captured_type,
+                        : self::openShapeWrittenByOthers(
+                            $statements_analyzer,
+                            $stmt,
+                            $use->var->name,
+                            $captured_type,
+                        ),
                 )->setByRef(true);
 
                 $use_context->references_to_external_scope[$use_var_id] = true;
