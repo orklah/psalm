@@ -2015,7 +2015,7 @@ final class IntersectionTypeTest extends TestCase
                     function test($x): void {
                         takesBoth(f($x));
                     }',
-                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:20:35 - Argument 1 of takesBoth expects class-string<Foo&A&B>, but class-string<Foo&A>|class-string<Foo&B> provided',
+                'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:20:35 - Argument 1 of takesBoth expects class-string<Foo&A&B>, but parent type class-string<Foo&A>|class-string<Foo&B> provided',
             ],
             'staticIntersectedWithAnInterfaceIsNotTheIntersectionOfAnySubclass' => [
                 'code' => '<?php
@@ -2043,6 +2043,85 @@ final class IntersectionTypeTest extends TestCase
                 'error_message' => 'LessSpecificReturnStatement',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'partOfAnIntersectionGivenForItIsACoercion' => [
+                'code' => '<?php
+                    interface I {}
+                    class A {}
+
+                    /** @param A&I $_a */
+                    function takesBoth(A $_a): void {}
+
+                    function f(A $a): void {
+                        takesBoth($a);
+                    }',
+                'error_message' => 'ArgumentTypeCoercion',
+            ],
+            'secondPartOfAnIntersectionGivenForItIsACoercion' => [
+                'code' => '<?php
+                    interface I {}
+                    class A {}
+
+                    /** @param A&I $_a */
+                    function takesBoth(A $_a): void {}
+
+                    function f(I $i): void {
+                        takesBoth($i);
+                    }',
+                'error_message' => 'ArgumentTypeCoercion',
+            ],
+            'smallerIntersectionGivenForAnIntersectionIsACoercion' => [
+                'code' => '<?php
+                    interface I {}
+                    class A {}
+                    class B extends A {}
+
+                    /** @param B&I $_b */
+                    function takesBoth(B $_b): void {}
+
+                    /** @param A&I $a */
+                    function f(A $a): void {
+                        takesBoth($a);
+                    }',
+                'error_message' => 'ArgumentTypeCoercion',
+            ],
+            'partOfAnIntersectionReturnedForItIsLessSpecific' => [
+                'code' => '<?php
+                    interface I {}
+                    class A {}
+
+                    /** @return A&I */
+                    function f(A $a): A {
+                        return $a;
+                    }',
+                'error_message' => 'LessSpecificReturnStatement',
+            ],
+            'otherClassGivenForAnIntersectionIsInvalid' => [
+                'code' => '<?php
+                    interface I {}
+                    class A {}
+                    class Z {}
+
+                    /** @param A&I $_a */
+                    function takesBoth($_a): void {}
+
+                    function f(Z $z): void {
+                        takesBoth($z);
+                    }',
+                'error_message' => 'InvalidArgument',
+            ],
+            'partOfAnIntersectionWithOtherTypeArgumentsIsInvalid' => [
+                'code' => '<?php
+                    interface I {}
+
+                    /** @param ArrayObject<int, int>&I $_o */
+                    function takesBoth(ArrayObject $_o): void {}
+
+                    /** @param ArrayObject<int, string> $o */
+                    function f(ArrayObject $o): void {
+                        takesBoth($o);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'objectShapesOfAnIntersectionGivingAPropertyIncompatibleTypes' => [
                 'code' => '<?php
