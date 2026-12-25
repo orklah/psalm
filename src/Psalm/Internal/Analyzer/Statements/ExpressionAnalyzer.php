@@ -60,6 +60,8 @@ use Psalm\Internal\Scanner\DocblockParser;
 use Psalm\Internal\Type\Comparator\CallableTypeComparator;
 use Psalm\Internal\Type\TemplateResult;
 use Psalm\Issue\DeprecatedSyntax;
+use Psalm\Issue\NoValue;
+use Psalm\Issue\NoValueGivenDocblockType;
 use Psalm\Issue\RiskyTruthyFalsyComparison;
 use Psalm\Issue\UnrecognizedExpression;
 use Psalm\Issue\UnsupportedReferenceUsage;
@@ -80,6 +82,7 @@ use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TMixed;
+use Psalm\Type\Union;
 
 use function array_all;
 use function array_filter;
@@ -772,6 +775,30 @@ final class ExpressionAnalyzer
         );
 
         return false;
+    }
+
+    /**
+     * Reports the use of a value whose type is never: nothing is known to be wrong with what is done with it
+     *
+     * @param string $use what the value is given to
+     */
+    public static function reportNoValue(
+        StatementsAnalyzer $statements_analyzer,
+        Union $type,
+        PhpParser\Node $stmt,
+        string $use,
+    ): void {
+        $location = new CodeLocation($statements_analyzer, $stmt);
+
+        IssueBuffer::maybeAdd(
+            $type->kind_from_docblock
+                ? new NoValueGivenDocblockType('The docblock types leave no possible value for this ' . $use, $location)
+                : new NoValue(
+                    'All possible types for this ' . $use . ' were invalidated - This may be dead code',
+                    $location,
+                ),
+            $statements_analyzer->getSuppressedIssues(),
+        );
     }
 
     /**
