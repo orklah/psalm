@@ -103,7 +103,14 @@ final class IncDecExpressionAnalyzer
         $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
 
         if ($stmt instanceof PostInc || $stmt instanceof PostDec) {
-            $statements_analyzer->node_data->setType($stmt, $stmt_var_type ?? Type::getMixed());
+            $value_type = $stmt_var_type ?? Type::getMixed();
+
+            // an item of an empty array has the type never, but reading it gives null and does not end the branch
+            if ($value_type->isNever()) {
+                $value_type = Type::getNull()->setParentNodes($value_type->parent_nodes);
+            }
+
+            $statements_analyzer->node_data->setType($stmt, $value_type);
         }
 
         if (($stmt_var_type = $statements_analyzer->node_data->getType($stmt->var))
