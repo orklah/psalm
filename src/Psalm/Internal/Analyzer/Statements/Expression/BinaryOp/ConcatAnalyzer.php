@@ -917,6 +917,7 @@ final class ConcatAnalyzer
             if ($operand_type_part instanceof TString
                 || $operand_type_part instanceof TInt
                 || $operand_type_part instanceof TArrayKey
+                || CastAnalyzer::isOfUnknownClass($codebase, $operand_type_part)
             ) {
                 $has_valid_type = true;
 
