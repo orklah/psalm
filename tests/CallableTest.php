@@ -806,6 +806,17 @@ final class CallableTest extends TestCase
                         }
                     }',
             ],
+            'arrayCallableOnAnUnknownClassString' => [
+                'code' => '<?php
+                    /**
+                     * @param class-string $class
+                     * @param list<string> $items
+                     */
+                    function f(string $class, array $items, object $o): void {
+                        usort($items, [$class, "compare"]);
+                        usort($items, [get_class($o), "compare"]);
+                    }',
+            ],
             'invokableObjectGivenForAnIntersectionWithACallableSignature' => [
                 'code' => '<?php
                     final class CountedInt implements Countable {
@@ -10026,6 +10037,19 @@ final class CallableTest extends TestCase
                 'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:43',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'arrayCallableOnAClassStringWithoutTheMethod' => [
+                'code' => '<?php
+                    final class Sorter {}
+
+                    /**
+                     * @param class-string<Sorter> $class
+                     * @param list<string> $items
+                     */
+                    function f(string $class, array $items): void {
+                        usort($items, [$class, "compare"]);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'privateMethodCallableOfASubclassObjectGivenToAMethodOfAnotherClass' => [
                 'code' => '<?php
