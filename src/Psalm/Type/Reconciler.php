@@ -842,6 +842,7 @@ class Reconciler
                         $is_surely_not_set,
                         $is_surely_absent,
                         true,
+                        false,
                         $codebase,
                     ))
             ) {
@@ -1073,6 +1074,11 @@ class Reconciler
                         $is_surely_not_set,
                         $is_surely_absent,
                         $has_inverted_isset || $has_inverted_key_exists,
+                        // reading an offset the shape doesn't have gives null, which the type only holds where the
+                        // read was reported
+                        !$has_isset
+                            && !$has_inverted_isset
+                            && (self::mayHoldNull($result_type) || self::isSurelyFalsy($new_type_parts)),
                         $codebase,
                     )
                 ) {
@@ -4116,10 +4122,26 @@ class Reconciler
     }
 
     /**
+     * @param  array<array<int, Assertion>> $assertions
+     * @psalm-pure
+     */
+    private static function isSurelyFalsy(array $assertions): bool
+    {
+        foreach ($assertions as $alternatives) {
+            if (count($alternatives) === 1 && reset($alternatives) instanceof Falsy) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Narrows a union of shapes by what is known of one offset: a shape that cannot have the offset so is left out.
      * Returns false where the array is no union of shapes, or the offset is not a literal. $not_set and
      * $key_does_not_exist hold where the negated isset() or array_key_exists() is a clause of its own, $may_be_unset
-     * also where it is one alternative of a clause.
+     * also where it is one alternative of a clause. $may_be_read_unset holds where the offset is read without a check
+     * that it is set, and may be null.
      *
      * @param  list<string>          $key_parts
      * @param  array<string, Union>  $existing_types
@@ -4133,6 +4155,7 @@ class Reconciler
         bool $not_set,
         bool $key_does_not_exist,
         bool $may_be_unset,
+        bool $may_be_read_unset,
         Codebase $codebase,
     ): bool {
         if (count($key_parts) < 4) {
@@ -4165,7 +4188,7 @@ class Reconciler
         $shapes = [];
         foreach ($base_atomic_type->getDisjointMembers() as $shape) {
             if (!$shape instanceof TKeyedArray || !isset($shape->properties[$offset])) {
-                if ($may_be_unset || $result_type->possibly_undefined) {
+                if ($may_be_unset || $may_be_read_unset || $result_type->possibly_undefined) {
                     $shapes[] = $shape;
                 }
                 continue;
@@ -4194,7 +4217,9 @@ class Reconciler
                 continue;
             }
 
-            if (!UnionTypeComparator::canExpressionTypesBeIdentical($codebase, $property, $result_type)) {
+            if ($result_type->isNever()
+                || !UnionTypeComparator::canExpressionTypesBeIdentical($codebase, $property, $result_type)
+            ) {
                 continue;
             }
 
@@ -4207,7 +4232,7 @@ class Reconciler
                 allow_float_int_equality: false,
             )
                 ? $property
-                : $result_type
+                : Type::intersectUnionTypes($result_type, $property, $codebase, false, false) ?? $result_type
             )->setPossiblyUndefined($property->possibly_undefined && $result_type->possibly_undefined);
             $shapes[] = $shape->setProperties($properties);
         }
