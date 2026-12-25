@@ -13064,6 +13064,72 @@ final class ConditionalTest extends TestCase
                 'error_message' => 'PossiblyUndefinedArrayOffset',
                 'error_levels' => ['RiskyTruthyFalsyComparison'],
             ],
+            'typeCheckedByAnIfThatEndsStaysFromDocblockAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typesCheckedByEachBranchStayFromDocblockAfterTheIf' => [
+                'code' => '<?php
+                    /** @param int|DateTime $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        } elseif ($value instanceof DateTime) {
+                            echo 2;
+                        } else {
+                            echo 3;
+                        }
+
+                        if (is_array($value)) {
+                            echo 4;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction - src' . DIRECTORY_SEPARATOR . 'somefile.php:12:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typeCheckedByAnIfWhoseElseLeavesIsCertainAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        } else {
+                            return;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:10:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typeAssignedInAnIfIsCertainAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            $value = 5;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
             'typeLeftByNegatedTypeChecksStaysFromDocblock' => [
                 'code' => '<?php
                     /** @param string|float|int|bool|null $x */

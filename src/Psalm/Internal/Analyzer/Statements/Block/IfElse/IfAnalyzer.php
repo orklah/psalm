@@ -736,13 +736,23 @@ final class IfAnalyzer
                 if (!isset($redefined_vars[$redefined_var])) {
                     unset($if_scope->redefined_vars[$redefined_var]);
                 } else {
-                    $if_scope->redefined_vars[$redefined_var] = Type::combineUnionTypes(
-                        $redefined_vars[$redefined_var],
-                        $type,
-                        $codebase,
-                    );
-
                     $outer_type = $outer_context->vars_in_scope[$redefined_var] ?? null;
+                    $combined_type = Type::combineUnionTypes($redefined_vars[$redefined_var], $type, $codebase);
+
+                    // the branch no value is left for ends too: there the docblock is wrong, and the type the other
+                    // branch checked is still only what the docblock says
+                    if ($outer_type !== null
+                        && $outer_type->from_docblock
+                        && !$combined_type->from_docblock
+                        && $type->isNever() !== $redefined_vars[$redefined_var]->isNever()
+                        && !isset($if_scope->possibly_assigned_var_ids[$redefined_var])
+                        && !isset($assigned_in_conditional_var_ids[$redefined_var])
+                        && $combined_type->getId() === $outer_type->getId()
+                    ) {
+                        $combined_type = $outer_type->setParentNodes($combined_type->parent_nodes);
+                    }
+
+                    $if_scope->redefined_vars[$redefined_var] = $combined_type;
 
                     // a value that is fresh in every branch but not before, like `new B` and a null, isn't redefined:
                     // the type from before is kept, without the freshness
