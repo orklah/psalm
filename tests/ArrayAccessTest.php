@@ -8337,6 +8337,28 @@ final class ArrayAccessTest extends TestCase
                     $y = $x["b"];',
                 'error_message' => 'InvalidArrayOffset',
             ],
+            'scalarOffsetOfAnArrayIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string> $items */
+                    function item(array $items, mixed $key): string {
+                        if (!is_scalar($key)) {
+                            return "";
+                        }
+
+                        return $items[$key];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:32',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'boolOffsetOfAnArrayIsInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string> $items */
+                    function item(array $items, bool $key): string {
+                        return $items[$key];
+                    }',
+                'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:32',
+            ],
             'numericOffsetOfAnArrayIsPossiblyInvalid' => [
                 'code' => '<?php
                     /** @param array<int, string> $items */
