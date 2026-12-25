@@ -19,6 +19,7 @@ use Psalm\Type\Atomic\TNonEmptyArray;
 use Psalm\Type\Union;
 
 use function array_any;
+use function array_filter;
 use function array_key_first;
 use function assert;
 use function count;
@@ -224,11 +225,14 @@ final class ArrayTypeComparator
             return false;
         }
 
+        $container_array = $container->getGenericArrayType();
+        $input_with_keys_of_shape = self::withoutKeysOutside($codebase, $input, $container_array->type_params[0]);
+
         if (!self::isArrayContainedByArray(
             $codebase,
-            $input,
+            $input_with_keys_of_shape,
             null,
-            $container->getGenericArrayType(),
+            $container_array,
             $allow_interface_equality,
             $atomic_comparison_result,
             $allow_float_int_equality,
@@ -242,8 +246,10 @@ final class ArrayTypeComparator
             return false;
         }
 
-        // the array isn't known to have the keys the shape requires
-        if (array_any($container->properties, static fn(Union $property): bool => !$property->possibly_undefined)) {
+        // the array may have other keys, or isn't known to have the keys the shape requires
+        if ($input_with_keys_of_shape !== $input
+            || array_any($container->properties, static fn(Union $property): bool => !$property->possibly_undefined)
+        ) {
             if ($atomic_comparison_result) {
                 $atomic_comparison_result->type_coerced = true;
             }
@@ -278,6 +284,32 @@ final class ArrayTypeComparator
         }
 
         return $all_types_contain;
+    }
+
+    /**
+     * The array without the types of keys that $keys never has (`int` of `int|string` for `'a'|'b'`): it may have no
+     * key of these types. An array that only has such keys is left as it is.
+     */
+    private static function withoutKeysOutside(Codebase $codebase, TArray $array, Union $keys): TArray
+    {
+        $key_types = $array->type_params[0]->getAtomicTypes();
+
+        if (count($key_types) === 1) {
+            return $array;
+        }
+
+        $shared_key_types = array_filter(
+            $key_types,
+            static fn(Atomic $key_type): bool => UnionTypeComparator::canExpressionTypesBeIdentical(
+                $codebase,
+                new Union([$key_type]),
+                $keys,
+            ),
+        );
+
+        return $shared_key_types === [] || count($shared_key_types) === count($key_types)
+            ? $array
+            : $array->setTypeParams([new Union($shared_key_types), $array->type_params[1]]);
     }
 
     /**
