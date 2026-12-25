@@ -13,6 +13,7 @@ use Psalm\Context;
 use Psalm\Exception\CircularReferenceException;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\FileAnalyzer;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\NamespaceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
@@ -1018,6 +1019,9 @@ final class ConstFetchAnalyzer
             return Type::getResource();
         }
 
+        IncludedBodies::ask('d', $const_name);
+        IncludedBodies::ask('c', $const_name);
+
         [$namespace_name, $short_const_name] = self::splitName($const_name);
         $namespace_constants = NamespaceAnalyzer::getConstantsForNamespace($namespace_name);
 
@@ -1057,6 +1061,7 @@ final class ConstFetchAnalyzer
         StatementsAnalyzer $statements_analyzer,
         string $const_name,
     ): ?FileStorage {
+        IncludedBodies::ask('d', $const_name);
         $file_storage_provider = $statements_analyzer->codebase->file_storage_provider;
 
         foreach ([$statements_analyzer->getRootFilePath(), $statements_analyzer->getFilePath()] as $file_path) {
