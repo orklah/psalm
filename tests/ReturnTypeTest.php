@@ -1679,6 +1679,29 @@ final class ReturnTypeTest extends TestCase
                     $items = (new Child())->items();',
                 'assertions' => ['$items===' => 'array<int, stdClass>'],
             ],
+            'possiblyMixedValueMayFitTheReturnType' => [
+                'code' => '<?php
+                    final class A {}
+                    final class B {}
+
+                    /** @return mixed|A|B */
+                    function load() {
+                        return new A();
+                    }
+
+                    function b(): B {
+                        return load();
+                    }
+
+                    /** @return list<int> */
+                    function ints(array $post): array {
+                        return $post["ints"] ?? (rand(0, 1) ? [1] : "");
+                    }
+
+                    $b = fn(): B => load();',
+                'assertions' => [],
+                'ignored_issues' => ['MixedReturnStatement'],
+            ],
             'iterableDocblockReturnTypeOfNativeArrayOrObject' => [
                 'code' => '<?php
                     /**
@@ -5598,6 +5621,34 @@ final class ReturnTypeTest extends TestCase
                         return array_pop($arr);
                     }',
                 'error_message' => 'MixedReturnStatement',
+            ],
+            'possiblyMixedReturnStatement' => [
+                'code' => '<?php
+                    final class A {}
+                    final class B {}
+
+                    /** @return mixed|A|B */
+                    function load() {
+                        return new A();
+                    }
+
+                    function b(): B {
+                        return load();
+                    }',
+                'error_message' => 'MixedReturnStatement',
+            ],
+            'possiblyMixedReturnStatementWithNull' => [
+                'code' => '<?php
+                    /** @return mixed|string|int|null */
+                    function load() {
+                        return null;
+                    }
+
+                    function s(): string {
+                        return load();
+                    }',
+                'error_message' => 'NullableReturnStatement',
+                'error_levels' => ['MixedReturnStatement'],
             ],
             'invalidClassOnCall' => [
                 'code' => '<?php
