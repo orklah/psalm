@@ -113,6 +113,45 @@ final class ExtDomStubTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'cloneNode keeps the class of the node' => [
+                'code' => <<<'PHP'
+                    <?php
+                    function copy_element(DOMElement $element): DOMElement {
+                        $copy = $element->cloneNode(true);
+                        $copy->setAttribute('type', 'a');
+                        return $copy;
+                    }
+
+                    function copy_document(DOMDocument $document): DOMDocument {
+                        return $document->cloneNode();
+                    }
+                    PHP,
+            ],
+            'the nodes of an XPath query can be named in a docblock' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @return DOMNodeList<DOMNode|DOMNameSpaceNode>|false */
+                    function nodes(DOMXPath $xpath): DOMNodeList|false {
+                        return $xpath->query('//namespace::*');
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'DOMNodeList without type argument holds nodes' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param DOMNodeList<DOMElement> $elements */
+                    function names(DOMNodeList $list, DOMNodeList $elements): string {
+                        $names = '';
+                        foreach ($list as $node) {
+                            $names .= $node->nodeName;
+                        }
+                        return $names . names($elements, $elements);
+                    }
+                    PHP,
+            ],
             'Dom\Node class constant resolves' => [
                 'code' => <<<'PHP'
                     <?php
