@@ -5944,6 +5944,53 @@ final class TypeVariableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'callResultOfACovariantTemplateIsWidenedByTheNextCall' => [
+                'code' => '<?php
+                    /** @template-covariant T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /**
+                         * @psalm-suppress InvalidTemplateParam
+                         * @param T $item
+                         */
+                        public function add(mixed $item): void { $this->items[] = $item; }
+
+                        /**
+                         * @template R
+                         * @param callable(T): R $callback
+                         * @return Collection<R>
+                         */
+                        public function map(callable $callback): Collection
+                        {
+                            return new Collection(array_map($callback, $this->items));
+                        }
+                    }
+
+                    /**
+                     * @template T
+                     * @param list<T> $items
+                     * @return Collection<T>
+                     */
+                    function collect(array $items): Collection
+                    {
+                        return new Collection($items);
+                    }
+
+                    /** @param Collection<int> $ids */
+                    function widened(Collection $ids): void
+                    {
+                        $columns = $ids->map(fn(int $id): array => ["source" => "a", "id" => $id]);
+                        $columns->add(["source" => "b", "id" => 5]);
+                        $letters = collect(["a"]);
+                        $letters->add("b");
+                        /** @psalm-check-type-exact $letters = Collection<"a"|"b"> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'callResultReadAsAnArray' => [
                 'code' => '<?php
                     /** @template T */

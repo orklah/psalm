@@ -38,11 +38,11 @@ use function str_starts_with;
 final class ReturnTypeVariables
 {
     /**
-     * A template of the called function-like that its arguments only bind from below may be any wider type: as an
-     * invariant type argument of the object it returns (`Collection<R>`), it stays open to widening, as the templates
-     * of a `new` do: as a type variable, or as an inferred argument (TypeArgumentProjection::Inferred) if nothing can
-     * constrain it later. A template the call also gives out in another type (`Pair<R, list<R>>`, `@param-out R`,
-     * `@psalm-self-out self<R>`), which widening would not reach, is pinned.
+     * A template of the called function-like that its arguments only bind from below may be any wider type: as a
+     * type argument of the object it returns (`Collection<R>`), it stays open to widening, as the templates of a `new`
+     * do: as a type variable, or as an inferred argument (TypeArgumentProjection::Inferred) if nothing can constrain
+     * it later and it is invariant. A template the call also gives out in another type (`Pair<R, list<R>>`,
+     * `@param-out R`, `@psalm-self-out self<R>`), which widening would not reach, is pinned.
      *
      * @param FunctionLikeStorage|MethodIdentifier $callee what declares the parameters
      */
@@ -88,7 +88,7 @@ final class ReturnTypeVariables
                         && str_starts_with($template->defining_class, 'fn-')
                         && isset($template_result->lower_bounds[$template->param_name][$template->defining_class])
                         && isset($template_names[$offset])
-                        && $storage->getTemplateVariance($offset) === TemplateVariance::Invariant
+                        && $storage->getTemplateVariance($offset) !== TemplateVariance::Contravariant
                         && $atomic_type->getProjection($offset) === null
                         && !self::isPartOfAnother($template, $types_of_the_object)
                         && self::isOnlyGivenValues($statements_analyzer, $stmt, $callee, $template, $template_result)
@@ -104,13 +104,15 @@ final class ReturnTypeVariables
                                 $template_result,
                             );
                             $opened = true;
-                        } elseif (!self::getUpperBound(
-                            $statements_analyzer,
-                            self::getArgs($stmt),
-                            self::getParams($statements_analyzer, $callee),
-                            $template,
-                            MethodCallReturnTypeFetcher::withCallerStaticResolved($template_result),
-                        )) {
+                        } elseif ($storage->getTemplateVariance($offset) === TemplateVariance::Invariant
+                            && !self::getUpperBound(
+                                $statements_analyzer,
+                                self::getArgs($stmt),
+                                self::getParams($statements_analyzer, $callee),
+                                $template,
+                                MethodCallReturnTypeFetcher::withCallerStaticResolved($template_result),
+                            )
+                        ) {
                             $projections[$offset] = TypeArgumentProjection::Inferred;
                             $opened = true;
                         }
