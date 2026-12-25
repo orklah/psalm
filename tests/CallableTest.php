@@ -7604,6 +7604,25 @@ final class CallableTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['RedundantCondition'],
             ],
+            'xmlHandlersNamedAfterMethodsOfTheObjectOfTheParser' => [
+                'code' => '<?php
+                    final class Reader {
+                        public function parse(string $xml): void {
+                            $parser = xml_parser_create();
+                            xml_set_object($parser, $this);
+                            xml_set_element_handler($parser, "onStart", "onEnd");
+                            xml_set_character_data_handler($parser, "onData");
+                            xml_parse($parser, $xml);
+                        }
+
+                        public function onStart(XMLParser $parser, string $name): void {}
+                        public function onEnd(XMLParser $parser, string $name): void {}
+                        public function onData(XMLParser $parser, string $data): void {}
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DeprecatedFunction'],
+                'php_version' => '8.3',
+            ],
             'nativeFunctionNameGivenForAStringOrACallable' => [
                 'code' => '<?php
                     /** @param callable(string, string):bool|string|null $c */
@@ -12902,6 +12921,19 @@ final class CallableTest extends TestCase
                         }
                     }',
                 'error_message' => 'expects a public static callable, but a non-static callable provided',
+            ],
+            'xmlHandlerNamingAMissingMethodInAPair' => [
+                'code' => '<?php
+                    final class Reader {
+                        public function parse(string $xml): void {
+                            $parser = xml_parser_create();
+                            xml_set_character_data_handler($parser, [$this, "onData"]);
+                            xml_parse($parser, $xml);
+                        }
+                    }',
+                'error_message' => 'InvalidArgument',
+                'error_levels' => [],
+                'php_version' => '8.3',
             ],
             'nonStaticSessionHandlerNamedByAParentClass' => [
                 'code' => '<?php

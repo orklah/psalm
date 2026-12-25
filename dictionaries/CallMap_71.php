@@ -110165,43 +110165,43 @@ return array (
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_default_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_element_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'shdl' => 'callable[impure]',
-    'ehdl' => 'callable[impure]',
+    'shdl' => 'callable[impure]|string',
+    'ehdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_end_namespace_decl_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_external_entity_ref_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_notation_decl_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_object' => 
@@ -110215,21 +110215,21 @@ return array (
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_start_namespace_decl_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xml_set_unparsed_entity_decl_handler' => 
   array (
     0 => 'true',
     'parser' => 'resource',
-    'hdl' => 'callable[impure]',
+    'hdl' => 'callable[impure]|string',
     -2 => 'none',
   ),
   'xmldiff\\base::__construct' => 

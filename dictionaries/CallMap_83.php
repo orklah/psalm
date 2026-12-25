@@ -107220,38 +107220,38 @@ return array (
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_default_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_element_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'start_handler' => 'callable[impure]',
-    'end_handler' => 'callable[impure]',
+    'start_handler' => 'callable[impure]|string',
+    'end_handler' => 'callable[impure]|string',
   ),
   'xml_set_end_namespace_decl_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_external_entity_ref_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_notation_decl_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_object' => 
   array (
@@ -107263,19 +107263,19 @@ return array (
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_start_namespace_decl_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xml_set_unparsed_entity_decl_handler' => 
   array (
     -1 => 'true',
     'parser' => 'XMLParser',
-    'handler' => 'callable[impure]',
+    'handler' => 'callable[impure]|string',
   ),
   'xmldiff\\base::__construct' => 
   array (

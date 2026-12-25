@@ -1830,13 +1830,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_default_handler' => 
@@ -1845,13 +1845,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_element_handler' => 
@@ -1860,15 +1860,15 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'start_handler' => 'callable[impure]',
-        'end_handler' => 'callable[impure]',
+        'start_handler' => 'callable[impure]|string',
+        'end_handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'start_handler' => 'callable[impure]|null',
-        'end_handler' => 'callable[impure]|null',
+        'start_handler' => 'callable[impure]|null|string',
+        'end_handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_end_namespace_decl_handler' => 
@@ -1877,13 +1877,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_external_entity_ref_handler' => 
@@ -1892,13 +1892,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_notation_decl_handler' => 
@@ -1907,13 +1907,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_processing_instruction_handler' => 
@@ -1922,13 +1922,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_start_namespace_decl_handler' => 
@@ -1937,13 +1937,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xml_set_unparsed_entity_decl_handler' => 
@@ -1952,13 +1952,13 @@ return array (
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]',
+        'handler' => 'callable[impure]|string',
       ),
       'new' => 
       array (
         0 => 'true',
         'parser' => 'XMLParser',
-        'handler' => 'callable[impure]|null',
+        'handler' => 'callable[impure]|null|string',
       ),
     ),
     'xmlreader::close' => 
