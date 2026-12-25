@@ -6,6 +6,7 @@ namespace Psalm\Internal\Type\Comparator;
 
 use Psalm\Codebase;
 use Psalm\Internal\Type\StarProjection;
+use Psalm\Internal\Type\TemplateDefaults;
 use Psalm\Internal\Type\TemplateInferredTypeReplacer;
 use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TemplateStandinTypeReplacer;
@@ -321,6 +322,10 @@ final class GenericTypeComparator
                 if (!$container_is_covariant
                     && !$contravariant
                     && !$input_type_part instanceof TIterable
+                    // `Collection<Tag>` takes any key
+                    && !($i === 0
+                        && $container_type_part instanceof TGenericObject
+                        && TemplateDefaults::hasLeftOutKey($container_type_part))
                     // the own template of an input without type arguments is an unknown type, not one that has to match
                     && !(isset($input_unbound_offsets[$i]) && $input_param->hasTemplate())
                     && !self::fitsInvariantParam(
