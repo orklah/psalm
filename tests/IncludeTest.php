@@ -1293,6 +1293,34 @@ final class IncludeTest extends TestCase
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'limit.php',
                 ],
             ],
+            'conditionsAtTheSamePositionOfTwoFiles' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
+                        function may(string $name): bool { return strlen($name) > random_int(0, 9); }
+                        require "subject.php";
+                        require "heading.php";',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'subject.php' => '<?php
+                        if (!may("subject")) { return; }',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'heading.php' => '<?php
+                        if (!may("heading")) { return; }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+                ],
+            ],
+            'conditionAtTheSamePositionOfAFileAndTheFileThatIncludesIt' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
+                        if (!may("subject")) { exit; }
+                        require "heading.php";
+                        function may(string $name): bool { return strlen($name) > random_int(0, 9); }',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'heading.php' => '<?php
+                        if (!may("heading")) { return; }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+                ],
+            ],
             'requireOfATernaryBetweenTwoFiles' => [
                 'files' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
