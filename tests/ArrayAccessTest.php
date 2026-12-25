@@ -7043,6 +7043,41 @@ final class ArrayAccessTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyInvalidArrayAccess'],
             ],
+            'scalarAsAnArrayKey' => [
+                'code' => '<?php
+                    /**
+                     * @param scalar $key
+                     * @param array<array-key, int> $array
+                     * @return array<array-key, int>
+                     */
+                    function f($key, array $array): array {
+                        echo $array[$key];
+                        $array[$key] = 1;
+
+                        return $array;
+                    }',
+            ],
+            'callableOrNumericAsAnArrayKeyIsNotCertainlyInvalid' => [
+                'code' => '<?php
+                    /**
+                     * @param numeric $number
+                     * @param scalar $scalar
+                     * @param array<array-key, int> $array
+                     */
+                    function f(callable $callable, $number, $scalar, array $array, ?array $nullable): void {
+                        echo $array[$callable];
+                        $array[$callable] = 1;
+                        $array[$number] = 1;
+                        $nullable[$callable] = 1;
+
+                        $callables = [$callable => 1];
+                        $scalars = [$scalar => 1];
+                        /** @psalm-check-type-exact $callables = non-empty-array<array-key, 1> */;
+                        /** @psalm-check-type-exact $scalars = non-empty-array<array-key, 1> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyInvalidArrayOffset'],
+            ],
             'offsetOfAnObjectShapeThatIsAnArrayAccess' => [
                 'code' => '<?php
                     /** @param object{a: int}&ArrayAccess<int, string> $s */
@@ -8745,6 +8780,25 @@ final class ArrayAccessTest extends TestCase
                         if ($i === new stdClass) {}
                     }',
                 'error_message' => 'TypeDoesNotContainType',
+            ],
+            'callableAsAnArrayKeyMayBeInvalid' => [
+                'code' => '<?php
+                    /** @param array<array-key, int> $array */
+                    function f(callable $callable, array $array): int {
+                        return $array[$callable];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset',
+            ],
+            'callableArrayAsAnArrayKeyIsInvalid' => [
+                'code' => '<?php
+                    /**
+                     * @param callable-array $callable
+                     * @param array<array-key, int> $array
+                     */
+                    function f($callable, array $array): int {
+                        return $array[$callable];
+                    }',
+                'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:32',
             ],
             'forbidNegativeStringOffsetOutOfRange' => [
                 'code' => '<?php

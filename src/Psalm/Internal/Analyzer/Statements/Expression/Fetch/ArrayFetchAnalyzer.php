@@ -1305,7 +1305,9 @@ final class ArrayFetchAnalyzer
                         if ($invalid_offset_types !== []) {
                             $expected_offset_types[] = 'array-key';
 
-                            if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())) {
+                            if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())
+                                || self::canBeAnArrayKey($invalid_offset_types, $codebase)
+                            ) {
                                 $has_valid_expected_offset = true;
                             }
                         }
@@ -2275,7 +2277,9 @@ final class ArrayFetchAnalyzer
             if ($invalid_offset_types !== []) {
                 $expected_offset_types[] = 'array-key';
 
-                if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())) {
+                if (count($invalid_offset_types) < count($offset_type->getAtomicTypes())
+                    || self::canBeAnArrayKey($invalid_offset_types, $codebase)
+                ) {
                     $has_valid_offset = true;
                 }
             } else {
@@ -3911,6 +3915,9 @@ final class ArrayFetchAnalyzer
                 || $offset_type instanceof TInt
                 || $offset_type instanceof TArrayKey
                 || $offset_type instanceof TNumeric
+                || $offset_type instanceof TScalar
+                // the name of a function
+                || $offset_type instanceof TCallable
                 || $offset_type instanceof TMixed
             ) {
                 return true;
@@ -3975,6 +3982,7 @@ final class ArrayFetchAnalyzer
             if (!$atomic_type instanceof TNull
                 && !$atomic_type instanceof TBool
                 && !$atomic_type instanceof TFloat
+                && !$atomic_type instanceof TScalar
             ) {
                 $uncastable[] = $atomic_type;
             }
