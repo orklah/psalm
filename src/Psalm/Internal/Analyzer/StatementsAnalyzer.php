@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Analyzer;
 
+use Closure;
 use InvalidArgumentException;
 use Override;
 use PhpParser;
@@ -81,6 +82,7 @@ use Psalm\Plugin\EventHandler\Event\BeforeStatementAnalysisEvent;
 use Psalm\Storage\Capabilities;
 use Psalm\Type;
 use Psalm\Type\Atomic\TNamedObject;
+use Psalm\Type\Atomic\TNever;
 use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 use Throwable;
@@ -290,6 +292,11 @@ final class StatementsAnalyzer extends SourceAnalyzer
 
     /** Whether the code is followed to collect the properties the constructor of a class initialises */
     public bool $collects_initializations = false;
+
+    /**
+     * @see self::analyzeForAnotherUserOfTheTrait()
+     */
+    public bool $analyzes_for_another_user_of_the_trait = false;
 
     /**
      * Tracks bounds for the type variables minted while these statements are
@@ -528,6 +535,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             }
 
             $stmts = array_values($stmts);
+            $this_type = $context->vars_in_scope['$this'] ?? null;
 
             foreach ($stmts as $offset => $stmt) {
                 if ($context->isUnreachableForThis()) {
@@ -535,6 +543,21 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 }
 
                 $this->last_stmt_start = $stmt->getStartFilePos();
+
+                if ($this->isRunByAnotherUserOfTheTraitOnly($context)) {
+                    $rest = array_slice($stmts, $offset);
+                    $this->analyzeForAnotherUserOfTheTrait(
+                        $context,
+                        fn(): ?bool => $this->analyze($rest, $context, $global_context),
+                    );
+
+                    // the class that goes on after the block is the analysed one
+                    if ($this_type !== null) {
+                        $context->vars_in_scope['$this'] = $this_type;
+                    }
+
+                    break;
+                }
 
                 if ($stmt instanceof PhpParser\Node\Stmt\Label) {
                     $this->markJumpsBack($stmt, array_slice($stmts, $offset + 1));
@@ -610,6 +633,65 @@ final class StatementsAnalyzer extends SourceAnalyzer
                     UnanalyzedCodeReferences::add($this, $this->unanalyzed_code, $context);
                 }
             }
+        }
+    }
+
+    /**
+     * Whether only another class using the trait runs the code: after `$this instanceof Other`
+     */
+    public function isRunByAnotherUserOfTheTraitOnly(Context $context): bool
+    {
+        if ($this->analyzes_for_another_user_of_the_trait) {
+            return false;
+        }
+
+        $this_type = $context->vars_in_scope['$this'] ?? null;
+
+        if ($this_type === null || !$this_type->isSingleAtomic()) {
+            return false;
+        }
+
+        $this_object = $this_type->getSingleAtomic();
+
+        if ($this_object instanceof TNamedObject
+            ? $this_object->is_static || $this_object->value === $context->self || $context->self === null
+            : !$this_object instanceof TNever
+        ) {
+            return false;
+        }
+
+        return $this->getSource()->getSource() instanceof TraitAnalyzer
+            && !$context->collect_initializations
+            && (!$this_object instanceof TNamedObject
+                || !$this->codebase->classExtendsOrImplements($this_object->value, $context->self));
+    }
+
+    /**
+     * Analyses code that only another class using the trait runs: what it does to the variables counts, as every class
+     * runs the code after it, but its issues are left to the analysis for that other class
+     *
+     * @param Closure(): (bool|null) $analyze
+     */
+    public function analyzeForAnotherUserOfTheTrait(Context $context, Closure $analyze): void
+    {
+        $was_stopped = $this->analysis_stopped;
+        $self = $context->self;
+        $this_object = ($context->vars_in_scope['$this'] ?? null)?->getSingleAtomic();
+
+        if ($this_object instanceof TNamedObject) {
+            $context->self = $this_object->value;
+        }
+
+        $this->analyzes_for_another_user_of_the_trait = true;
+        $edits_before = IssueBuffer::startDiscardedRecording();
+
+        try {
+            $analyze();
+        } finally {
+            $this->analysis_stopped = $was_stopped;
+            IssueBuffer::stopDiscardedRecording($edits_before);
+            $this->analyzes_for_another_user_of_the_trait = false;
+            $context->self = $self;
         }
     }
 
