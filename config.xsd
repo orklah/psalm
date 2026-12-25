@@ -916,11 +916,13 @@
             <xs:enumeration value="gmp"/>
             <xs:enumeration value="ibm_db2"/>
             <xs:enumeration value="imagick"/>
+            <xs:enumeration value="interbase"/>
             <xs:enumeration value="intl"/>
             <xs:enumeration value="ldap"/>
             <xs:enumeration value="memcached"/>
             <xs:enumeration value="mongodb"/>
             <xs:enumeration value="mysqli"/>
+            <xs:enumeration value="oci8"/>
             <xs:enumeration value="openssl"/>
             <xs:enumeration value="pdo"/>
             <xs:enumeration value="pgsql"/>
@@ -929,8 +931,10 @@
             <xs:enumeration value="rdkafka"/>
             <xs:enumeration value="redis"/>
             <xs:enumeration value="simplexml"/>
+            <xs:enumeration value="snmp"/>
             <xs:enumeration value="soap"/>
             <xs:enumeration value="xdebug"/>
+            <xs:enumeration value="xhprof"/>
             <xs:enumeration value="zip"/>
             <xs:enumeration value="zstd"/>
         </xs:restriction>
