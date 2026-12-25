@@ -1,5 +1,5 @@
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
-index c35e1df220..62979b7a14 100644
+index c35e1df220..79a867b76e 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
 @@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
@@ -10,19 +10,25 @@ index c35e1df220..62979b7a14 100644
  use Psalm\Issue\ImpurePropertyAssignment;
  use Psalm\Issue\InvalidArrayAssignment;
  use Psalm\IssueBuffer;
-@@ -343,6 +344,8 @@ final class ArrayAssignmentAnalyzer
+@@ -343,6 +344,10 @@ final class ArrayAssignmentAnalyzer
              $root_type = $root_type->setFromTypeVariable(true);
          }
  
-+        self::gatherItemNodes($statements_analyzer, $stmt, $root_type);
++        if ($key_values === []) {
++            self::gatherItemNodes($statements_analyzer, $stmt, $root_type);
++        }
 +
          $statements_analyzer->node_data->setType($root_array_expr, $root_type);
  
          // an element of an object (an ArrayAccess) is written by its offsetSet(), charged as that call: the
-@@ -424,6 +427,19 @@ final class ArrayAssignmentAnalyzer
+@@ -424,6 +429,23 @@ final class ArrayAssignmentAnalyzer
          return null;
      }
  
++    /**
++     * For a write under a key that is not known, which adds the nodes of the value to those of the other items: under a
++     * known key, going through all the items for each write would take a time growing with the square of their number
++     */
 +    private static function gatherItemNodes(
 +        StatementsAnalyzer $statements_analyzer,
 +        PhpParser\Node\Expr\ArrayDimFetch $stmt,
@@ -39,11 +45,13 @@ index c35e1df220..62979b7a14 100644
      /**
       * @param list<PhpParser\Node\Expr\ArrayDimFetch> $child_stmts
       */
-@@ -3497,6 +3513,7 @@ final class ArrayAssignmentAnalyzer
+@@ -3497,6 +3519,9 @@ final class ArrayAssignmentAnalyzer
                  $new_child_type->possibly_missing_offset = false;
                  $new_child_type = $new_child_type->freeze();
              }
-+            self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
++            if (self::getDimKeyValues($statements_analyzer, $current_dim) === []) {
++                self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
++            }
              // an object that may be missing is replaced by an array where it is, as one that may be null, unless the
              // key is an object, which an array doesn't take
              $child_stmt_type = self::writeMakesAnArrayOf($child_stmt_type)
@@ -61,7 +69,7 @@ index 7dc6e417b4..695c723c27 100644
          \Psalm\Internal\TypeVisitor\LiteralStringHasher::class,
 diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
 new file mode 100644
-index 0000000000..6bad145dc3
+index 0000000000..9235d6dc43
 --- /dev/null
 +++ b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
 @@ -0,0 +1,56 @@
@@ -81,8 +89,8 @@ index 0000000000..6bad145dc3
 +
 +use function array_keys;
 +use function count;
++use function hash;
 +use function implode;
-+use function md5;
 +
 +/**
 + * Makes the data flow nodes of the items of an array flow into a single one where there are many: the type of the
@@ -105,7 +113,7 @@ index 0000000000..6bad145dc3
 +    {
 +        if ($type instanceof Union && count($type->parent_nodes) > self::MAX_NODES) {
 +            $node = DataFlowNode::getForAssignment(
-+                'array items ' . md5(implode("\n", array_keys($type->parent_nodes))),
++                'array items ' . hash('xxh128', implode("\n", array_keys($type->parent_nodes))),
 +                $this->location,
 +                label: 'array items',
 +            );
