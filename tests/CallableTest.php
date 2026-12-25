@@ -7945,6 +7945,42 @@ final class CallableTest extends TestCase
                         use Visits;
                     }',
             ],
+            'closureParamWithSelfOfATraitMethodIsTheClassUsingIt' => [
+                'code' => '<?php
+                    trait Checks {
+                        /** @param callable(self): void $callback */
+                        public function each(callable $callback): void {}
+
+                        /** @param list<callable(self): void> $callbacks */
+                        public function all(array $callbacks): void {}
+                    }
+
+                    final class Item {
+                        use Checks;
+
+                        public function use(): void {}
+                    }
+
+                    class Box {
+                        use Checks;
+                    }
+
+                    final class SmallBox extends Box {}
+
+                    final class Controller {
+                        public function run(Item $item, SmallBox $box): void {
+                            $item->each(function ($checked): void {
+                                $checked->use();
+                            });
+                            $item->all([function ($checked): void {
+                                $checked->use();
+                            }]);
+                            $box->each(function ($checked): void {
+                                /** @psalm-check-type-exact $checked = Box */;
+                            });
+                        }
+                    }',
+            ],
             'finalGenericClassForwardsItsClosureOfStaticParamFromATrait' => [
                 'code' => '<?php
                     trait HasConditions {
