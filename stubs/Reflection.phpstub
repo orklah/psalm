@@ -74,7 +74,6 @@ class ReflectionClass implements Reflector {
     public function getMethod(string $name): ReflectionMethod {}
 
     /**
-     * @param int-mask-of<ReflectionMethod::IS_*>|null $filter
      * @return list<ReflectionMethod>
      * @psalm-capabilities read-props
      */
@@ -92,7 +91,6 @@ class ReflectionClass implements Reflector {
     public function getProperty(string $name): ReflectionProperty {}
 
     /**
-     * @param int-mask-of<ReflectionProperty::IS_*>|null $filter
      * @return list<ReflectionProperty>
      *
      * @psalm-capabilities read-props
@@ -119,7 +117,6 @@ class ReflectionClass implements Reflector {
     public function getReflectionConstant(string $name) {}
 
     /**
-     * @param int-mask-of<ReflectionClassConstant::IS_*>|null $filter
      * @return array<non-empty-string, mixed>
      *
      * @psalm-capabilities read-props
@@ -127,7 +124,6 @@ class ReflectionClass implements Reflector {
     public function getConstants(?int $filter = null): array {}
 
     /**
-     * @param int-mask-of<ReflectionClassConstant::IS_*>|null $filter
      * @return list<ReflectionClassConstant>
      *
      * @psalm-capabilities read-props
