@@ -1,0 +1,38 @@
+name: W1 stability of the taints of TeamPass
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/w1-teampass-stability.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1", TAINTS: "on"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        c:
+          - {n: "one-process", rounds: 1, threads: 1, files: ""}
+          - {n: "part", rounds: 25, threads: 4, files: "app/sources/recovery*.php app/scripts/disaster-recovery.php app/scripts/recovery-migrate.php public/install/recovery.php"}
+          - {n: "full-1", rounds: 2, threads: 4, files: ""}
+          - {n: "full-2", rounds: 2, threads: 4, files: ""}
+          - {n: "full-3", rounds: 2, threads: 4, files: ""}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -a psalm-base psalm-abc; for p in A B C; do git -C psalm-abc apply ../h/$p.patch; done
+          bash h/setup.sh 019
+      - run: |
+          files=$(cd project; for f in ${{ matrix.c.files }}; do echo "$f"; done | tr '\n' ' ')
+          bash h/ab.sh ${{ matrix.c.rounds }} ${{ matrix.c.threads }} "base abc" $files
+          for f in out/*.txt; do echo "COUNT $f recovery ssrf $(grep -c 'TaintedSSRF app/sources/recovery' "$f") tainted $(grep -c Tainted "$f") all $(wc -l < "$f")"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stability-${{ matrix.c.n }}", path: out, retention-days: 14, if-no-files-found: ignore}
