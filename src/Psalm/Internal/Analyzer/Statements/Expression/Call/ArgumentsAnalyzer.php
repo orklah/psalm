@@ -338,6 +338,7 @@ final class ArgumentsAnalyzer
         ?string $method_id,
         int $argument_offset,
         PhpParser\Node\Arg $arg,
+        FunctionLikeParameter $param,
         Context $context,
     ): ?bool {
         AssignmentAnalyzer::checkConstantObjectWrite($statements_analyzer, $arg->value);
@@ -345,6 +346,14 @@ final class ArgumentsAnalyzer
 
         if (self::isNeverPassedByReference($arg->value)) {
             return null;
+        }
+
+        if ($arg->value instanceof PhpParser\Node\Expr\PropertyFetch) {
+            $passed_type = $param->signature_type ?? $param->type;
+
+            if ($passed_type === null || $passed_type->hasMixed() || $passed_type->isNullable()) {
+                $arg->value->setAttribute(InstancePropertyFetchAnalyzer::REFERENCE_TO_NULL_ATTRIBUTE, true);
+            }
         }
 
         return self::handleByRefFunctionArg(
@@ -571,6 +580,7 @@ final class ArgumentsAnalyzer
                     $method_id,
                     $argument_offset,
                     $arg,
+                    $param,
                     $context,
                 );
 
@@ -699,27 +709,14 @@ final class ArgumentsAnalyzer
                 );
             }
 
-            $inferred_arg_type = $statements_analyzer->node_data->getType($arg->value);
-
-            if (null !== $inferred_arg_type
-                && null !== $template_result
-                // only the callee's templates get bounds: the bindings of the receiver's class are read, not filled
-                && $template_result->template_types !== []
-                && null !== $param
-                && null !== $param->type
-                && !$arg->unpack
-            ) {
-                $codebase = $statements_analyzer->codebase;
-
-                TemplateStandinTypeReplacer::fillTemplateResult(
-                    $param->type,
-                    $template_result,
-                    $codebase,
+            if ($template_result !== null && $param !== null) {
+                self::bindTemplatesOfParam(
                     $statements_analyzer,
-                    $inferred_arg_type,
                     $argument_offset,
-                    $context->self,
-                    $context->calling_method_id ?: $context->calling_function_id,
+                    $arg,
+                    $param,
+                    $context,
+                    $template_result,
                 );
             }
 
@@ -729,6 +726,37 @@ final class ArgumentsAnalyzer
         }
 
         return null;
+    }
+
+    private static function bindTemplatesOfParam(
+        StatementsAnalyzer $statements_analyzer,
+        int $argument_offset,
+        PhpParser\Node\Arg $arg,
+        FunctionLikeParameter $param,
+        Context $context,
+        TemplateResult $template_result,
+    ): void {
+        $inferred_arg_type = $statements_analyzer->node_data->getType($arg->value);
+
+        if ($inferred_arg_type === null
+            || $param->type === null
+            || $arg->unpack
+            // only the callee's templates get bounds: the bindings of the receiver's class are read, not filled
+            || $template_result->template_types === []
+        ) {
+            return;
+        }
+
+        TemplateStandinTypeReplacer::fillTemplateResult(
+            $param->type,
+            $template_result,
+            $statements_analyzer->codebase,
+            $statements_analyzer,
+            $inferred_arg_type,
+            $argument_offset,
+            $context->self,
+            $context->calling_method_id ?: $context->calling_function_id,
+        );
     }
 
     private static function handleArrayMapFilterArrayArg(
