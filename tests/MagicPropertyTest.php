@@ -2071,6 +2071,53 @@ final class MagicPropertyTest extends TestCase
                         }
                     }',
             ],
+            'undeclaredPropertyWrittenThroughSetIsReadThroughGet' => [
+                'code' => '<?php
+                    final class Prop {
+                        public function __construct(public string $value) {}
+                    }
+
+                    final class Event {
+                        /** @var array<string, Prop> */
+                        private array $props = [];
+
+                        public function __get(string $name): ?Prop {
+                            return $this->props[$name] ?? null;
+                        }
+
+                        public function __set(string $name, string $value): void {
+                            $this->props[$name] = new Prop($value);
+                        }
+                    }
+
+                    final class Bag {
+                        /** @var array<string, int|string> */
+                        private array $items = [];
+
+                        public function __get(string $name): int|string|null {
+                            return $this->items[$name] ?? null;
+                        }
+
+                        public function __set(string $name, int|string $value): void {
+                            $this->items[$name] = $value;
+                        }
+                    }
+
+                    $event = new Event();
+                    $written = $event->start = "2020-01-01";
+                    $read = $event->start;
+
+                    $bag = new Bag();
+                    $bag->item = "a";
+                    $item = $bag->item;',
+                'assertions' => [
+                    '$written===' => "'2020-01-01'",
+                    '$read===' => 'Prop|null',
+                    '$item===' => "'a'",
+                ],
+                'ignored_issues' => ['UndefinedMagicPropertyAssignment', 'UndefinedMagicPropertyFetch'],
+                'php_version' => '8.0',
+            ],
             /**
              * With a magic getter and no annotations specifying properties or types, we can
              * get anything we want with any variable name. The magic getter is trusted to figure
