@@ -115,6 +115,16 @@ final class ArithmeticOpAnalyzer
 
         [$left_type, $right_type] = self::getOperandTypes($codebase, $nodes->getType($left), $nodes->getType($right));
 
+        // the item of an empty array has the type never, and counts as 0
+        if ($left instanceof PhpParser\Node\Expr\ArrayDimFetch
+            && ($parent instanceof PhpParser\Node\Expr\BinaryOp\Plus
+                || $parent instanceof PhpParser\Node\Expr\BinaryOp\Minus)
+            && $nodes->getType($left)?->isNever()
+            && ($right_type?->isInt() || $right_type?->isFloat())
+        ) {
+            $left_type = Type::getInt(false, 0);
+        }
+
         if ($left_type && $right_type) {
             if (self::reportNullOperand($statements_source, $left, $left_type, 'Left')
                 || self::reportNullOperand($statements_source, $right, $right_type, 'Right')
