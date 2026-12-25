@@ -2435,6 +2435,10 @@ final class AssignmentAnalyzer
             self::createBoundOffsetInShape($statements_analyzer, $stmt->expr, $context, $rhs_var_id);
         }
 
+        if ($stmt->var instanceof PhpParser\Node\Expr\Variable && $stmt->expr instanceof ArrayDimFetch) {
+            self::forgetItemOfArrayLeft($statements_analyzer, $stmt->expr, $context, $lhs_var_id, $rhs_var_id);
+        }
+
         FunctionLikeAnalyzer::unbindByRefParam($statements_analyzer->codebase, $context, $lhs_var_id);
         $context->forgetReferencesPossiblyBound($lhs_var_id);
 
@@ -2804,6 +2808,44 @@ final class AssignmentAnalyzer
     }
 
     /**
+     * With `$r = &$a`, `$r = &$r['k']` leaves `$a` for one of its items, which no known id names from there: what is
+     * written to `$r` next may be in `$a['k']`
+     */
+    private static function forgetItemOfArrayLeft(
+        StatementsAnalyzer $statements_analyzer,
+        ArrayDimFetch $expr,
+        Context $context,
+        string $lhs_var_id,
+        string $rhs_var_id,
+    ): void {
+        if (!str_starts_with($rhs_var_id, $lhs_var_id . '[')
+            // a property, a global or a parameter by reference holds what it is declared to hold
+            || ($context->references_to_external_scope[$lhs_var_id] ?? false)
+            || !self::isLocalArrayWithPlainOffsets($expr)
+            || array_all(
+                $context->getVarsBoundTo($lhs_var_id),
+                static fn(string $var_id): bool => str_starts_with($var_id, $lhs_var_id . '['),
+            )
+        ) {
+            return;
+        }
+
+        $item_type = $context->vars_in_scope[$rhs_var_id];
+
+        ArrayAssignmentAnalyzer::updateArrayType(
+            $statements_analyzer,
+            $expr,
+            null,
+            Type::getMixed(),
+            $context,
+            true,
+            false,
+        );
+
+        $context->vars_in_scope[$rhs_var_id] = $item_type;
+    }
+
+    /**
      * Whether $expr fetches an offset of a variable through keys that are a literal, a constant or a variable, which
      * can be analysed again without evaluating anything twice
      *
@@ -2823,7 +2865,7 @@ final class AssignmentAnalyzer
     }
 
     /**
-     * @psalm-pure
+     * @psalm-capabilities read-props
      */
     private static function isPlainOffset(?Expr $dim): bool
     {
@@ -2831,7 +2873,8 @@ final class AssignmentAnalyzer
             || $dim instanceof PhpParser\Node\Scalar\Int_
             || $dim instanceof PhpParser\Node\Expr\ConstFetch
             || $dim instanceof PhpParser\Node\Expr\ClassConstFetch
-            || $dim instanceof PhpParser\Node\Expr\Variable;
+            || $dim instanceof PhpParser\Node\Expr\Variable
+            || ($dim instanceof ArrayDimFetch && self::isLocalArrayWithPlainOffsets($dim));
     }
 
     /**
