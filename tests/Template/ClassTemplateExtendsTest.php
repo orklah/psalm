@@ -2815,6 +2815,21 @@ final class ClassTemplateExtendsTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['MissingTemplateParam', 'MissingTypeArguments', 'MixedAssignment'],
             ],
+            'missingTypeArgumentOfAnExtendedClassMayBeATemplateOfTheFunction' => [
+                'code' => '<?php
+                    final class RawIterator extends IteratorIterator {}
+
+                    /**
+                     * @template T
+                     * @param T $item
+                     * @return Iterator<mixed, T>
+                     */
+                    function f($item): Iterator {
+                        return new RawIterator(new ArrayIterator([$item]));
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingTemplateParam'],
+            ],
             'extendedIntersectionWithATemplateOfTwoParentsOfAnInterface' => [
                 'code' => '<?php
                     interface Marked {
@@ -10003,6 +10018,31 @@ final class ClassTemplateExtendsTest extends TestCase
                     /** @extends Q */
                     final class C extends P {}',
                 'error_message' => 'InvalidDocblock - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:21 - @template-extends must include the name of an extended class, got Q',
+            ],
+            'missingTypeArgumentOfAnExtendedClassIsNotATemplateOutsideItsBound' => [
+                'code' => '<?php
+                    /**
+                     * @template T of Countable
+                     * @implements IteratorAggregate<int, T>
+                     */
+                    class Items implements IteratorAggregate {
+                        public function getIterator(): Iterator {
+                            return new EmptyIterator();
+                        }
+                    }
+
+                    /** @psalm-suppress MissingTemplateParam */
+                    final class RawItems extends Items {}
+
+                    /**
+                     * @template T of string
+                     * @param T $item
+                     * @return IteratorAggregate<int, T>
+                     */
+                    function f(string $item): IteratorAggregate {
+                        return new RawItems();
+                    }',
+                'error_message' => 'InvalidReturnStatement',
             ],
             'templatedMethodOfAMiddleParentDoesNotImplementTheInterfaceOfTheChildWithAnotherType' => [
                 'code' => '<?php
