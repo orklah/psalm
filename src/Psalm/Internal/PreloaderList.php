@@ -1262,6 +1262,7 @@ final class PreloaderList {
         \Psalm\Internal\TypeVisitor\TypeLocalizer::class,
         \Psalm\Internal\TypeVisitor\TypeScanner::class,
         \Psalm\Internal\TypeVisitor\TypeVariableResolver::class,
+        \Psalm\Internal\TypeVisitor\WrittenShapePropertyWidener::class,
         \Psalm\Internal\Type\ArrayType::class,
         \Psalm\Internal\Type\ArrayValueAssertionReconciler::class,
         \Psalm\Internal\Type\AssertionReconciler::class,

@@ -12721,6 +12721,71 @@ final class PropertyTypeTest extends TestCase
                         /** @psalm-check-type-exact $p = \'a\'|1 */
                     }',
             ],
+            'propertyOfACastObjectInAnArrayWrittenThroughItsItemIsWidened' => [
+                'code' => '<?php
+                    function f(string $k, int $id): void {
+                        $list = [$k => (object) ["p" => []]];
+                        $list[$k]->p[$id] = 1;
+                        foreach ($list as $object) {
+                            if (!empty($object->p)) {
+                                echo count($object->p);
+                            }
+                        }
+                    }',
+            ],
+            'propertyOfACastObjectWrittenThroughALiteralOffsetHasTheWrittenType' => [
+                'code' => '<?php
+                    $list = [(object) ["n" => 0]];
+                    $list[0]->n = 1;
+                    $n = $list[0]->n;',
+                'assertions' => [
+                    '$n===' => '1',
+                    '$list===' => 'list{object{n:0|1}&stdClass}',
+                ],
+            ],
+            'propertyOfACastObjectWrittenInAForeachIsWidenedInTheArray' => [
+                'code' => '<?php
+                    function f(string $k): void {
+                        $list = [$k => (object) ["n" => 0]];
+                        foreach ($list as $object) {
+                            $object->n = 5;
+                        }
+                        foreach ($list as $object) {
+                            if ($object->n === 5) {
+                                echo "five";
+                            }
+                        }
+                    }',
+            ],
+            'propertyOfACastObjectWrittenThroughAnotherVariableIsWidened' => [
+                'code' => '<?php
+                    $object = (object) ["n" => 0];
+                    $list = [$object];
+                    $holder = (object) ["held" => $object];
+                    $other = $object;
+                    $other->n = 1;',
+                'assertions' => [
+                    '$object===' => 'object{n:0|1}&stdClass',
+                    '$list===' => 'list{object{n:0|1}&stdClass}',
+                    '$holder===' => 'object{held:object{n:0|1}&stdClass}&stdClass',
+                    '$other===' => 'object{n:1}&stdClass',
+                ],
+            ],
+            'propertyOfACastObjectKeepsItsTypeWhenAnObjectOfAnotherShapeIsWritten' => [
+                'code' => '<?php
+                    $string = (object) ["n" => "a"];
+                    $larger = (object) ["n" => 0, "m" => 0];
+                    /** @var object{n: 0} */
+                    $declared = json_decode("");
+                    $written = (object) ["n" => 0];
+                    $written->n = 1;',
+                'assertions' => [
+                    '$string===' => "object{n:'a'}&stdClass",
+                    '$larger===' => 'object{n:0, m:0}&stdClass',
+                    '$declared===' => 'object{n:0}',
+                    '$written===' => 'object{n:1}&stdClass',
+                ],
+            ],
             'propertyHoldingAClosureThatCapturesItsObjectKeepsItsTypeAfterACallItIsPassedTo' => [
                 'code' => '<?php
                     function f(string $s): void {
