@@ -1,0 +1,41 @@
+name: W1 A/B of the three fixes
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/ab2.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 552d23eac4, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        c:
+          - {n: "repro"}
+          - {n: "620", rounds: 3, variants: "base abc", taints: "on off"}
+          - {n: "243", rounds: 2, variants: "base c abc", taints: "on off"}
+          - {n: "019", rounds: 2, variants: "base abc", taints: "on off"}
+          - {n: "004", rounds: 2, variants: "base abc", taints: "on off"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          for v in c abc; do cp -a psalm-base psalm-$v; done
+          git -C psalm-abc apply ../h/A.patch; git -C psalm-abc apply ../h/B.patch
+          for v in c abc; do git -C psalm-$v apply ../h/C.patch; done
+          [ ${{ matrix.c.n }} = repro ] || bash h/setup.sh ${{ matrix.c.n }}
+      - if: matrix.c.n == 'repro'
+        run: bash h/repro.sh
+      - if: matrix.c.n != 'repro'
+        env: {TAINTS: "${{ matrix.c.taints }}"}
+        run: bash h/ab.sh ${{ matrix.c.rounds }} 4 "${{ matrix.c.variants }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ab2-${{ matrix.c.n }}", path: out, retention-days: 14, if-no-files-found: ignore}

@@ -1,0 +1,175 @@
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
+index 2fe1e0a893..bc46c5d3c0 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
+@@ -855,7 +855,8 @@ final class ArrayAnalyzer
+             $graph->addPath($parent_node, $item_node, $path_type, $added_taints, $removed_taints);
+         }
+ 
+-        $array_creation_info->parent_taint_nodes += [$item_node->id => $item_node];
++        // `+=` would copy the nodes of all the items before this one
++        $array_creation_info->parent_taint_nodes[$item_node->id] ??= $item_node;
+     }
+ 
+     /**
+diff --git a/src/Psalm/Internal/DataFlow/DataFlowNode.php b/src/Psalm/Internal/DataFlow/DataFlowNode.php
+index a2a57545bb..759c4eab22 100644
+--- a/src/Psalm/Internal/DataFlow/DataFlowNode.php
++++ b/src/Psalm/Internal/DataFlow/DataFlowNode.php
+@@ -918,10 +918,19 @@ final class DataFlowNode implements Stringable
+ 
+         $parent_nodes += $other_parent_nodes;
+ 
+-        if (count($parent_nodes) === 1) {
+-            return $parent_nodes;
+-        }
++        return count($parent_nodes) === 1 ? $parent_nodes : self::withoutNodesOfOthers($parent_nodes);
++    }
+ 
++    /**
++     * $parent_nodes without the nodes combineParentNodes() leaves out. Combining many arrays of nodes one at a time
++     * goes through all the nodes held each time; leaving nodes out of all of them at the end gives the same nodes.
++     *
++     * @param array<string, self> $parent_nodes
++     * @return array<string, self>
++     * @psalm-pure
++     */
++    public static function withoutNodesOfOthers(array $parent_nodes): array
++    {
+         foreach ($parent_nodes as $parent_node_id => $_) {
+             $base_id = $parent_node_id;
+ 
+diff --git a/src/Psalm/Internal/Type/TypeCombination.php b/src/Psalm/Internal/Type/TypeCombination.php
+index 6073075d37..80323d5004 100644
+--- a/src/Psalm/Internal/Type/TypeCombination.php
++++ b/src/Psalm/Internal/Type/TypeCombination.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Psalm\Internal\Type;
+ 
++use Psalm\Internal\DataFlow\DataFlowNode;
+ use Psalm\Type\Atomic;
+ use Psalm\Type\Atomic\TArrayKey;
+ use Psalm\Type\Atomic\TCallableObject;
+@@ -91,6 +92,14 @@ final class TypeCombination
+      */
+     public array $objectlike_entry_literals = [];
+ 
++    /**
++     * The parent nodes of the entries of objectlike_entries that have many, as combining them once per array would
++     * go through all of them each time. The type of such an entry holds none.
++     *
++     * @var array<string|int, array<string, DataFlowNode>>
++     */
++    public array $objectlike_entry_parent_nodes = [];
++
+     /** @var array<string, bool> */
+     public array $objectlike_class_string_keys = [];
+ 
+diff --git a/src/Psalm/Internal/Type/TypeCombiner.php b/src/Psalm/Internal/Type/TypeCombiner.php
+index b96785a35e..e64bb9028e 100644
+--- a/src/Psalm/Internal/Type/TypeCombiner.php
++++ b/src/Psalm/Internal/Type/TypeCombiner.php
+@@ -7,6 +7,7 @@ namespace Psalm\Internal\Type;
+ use Psalm\Codebase;
+ use Psalm\Config;
+ use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
++use Psalm\Internal\DataFlow\DataFlowNode;
+ use Psalm\Internal\Perf;
+ use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
+ use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+@@ -164,6 +165,11 @@ final class TypeCombiner
+      */
+     private const GATHERED_ENTRY_MIN_LITERALS = 16;
+ 
++    /**
++     * The number of parent nodes an entry of the keyed arrays has from which combineObjectlikeEntry() gathers them
++     */
++    private const GATHERED_ENTRY_MIN_PARENT_NODES = 16;
++
+     /**
+      * Combines the parts of a declared type. A type variable that stands for `never` until bound adds no value to a
+      * union, and neither does the class-string of a template to a `scalar`, but what is passed for a param of that type
+@@ -333,6 +339,11 @@ final class TypeCombiner
+             );
+         }
+ 
++        foreach ($combination->objectlike_entry_parent_nodes as $key => $parent_nodes) {
++            $combination->objectlike_entries[$key] = $combination->objectlike_entries[$key]
++                ->setParentNodes(DataFlowNode::withoutNodesOfOthers($parent_nodes));
++        }
++
+         if (count($combination->value_types) === 1
+             && !count($combination->objectlike_entries)
+             && (!$combination->array_type_params
+@@ -780,6 +791,53 @@ final class TypeCombiner
+     /**
+      * Combines into an entry of the keyed arrays the type another keyed array gives it.
+      *
++     * Once the entry has many parent nodes, they are gathered in objectlike_entry_parent_nodes, and the entry gets
++     * them at the end.
++     *
++     * @psalm-external-mutation-free
++     * @psalm-suppress ImpurePropertyAssignment We're not actually mutating any external instance
++     */
++    private static function combineObjectlikeEntry(
++        TypeCombination $combination,
++        string|int $key,
++        Union $entry,
++        Union $type,
++        ?Codebase $codebase,
++        bool $overwrite_empty_array,
++    ): Union {
++        $parent_nodes = $combination->objectlike_entry_parent_nodes[$key] ?? null;
++
++        if ($entry !== $type
++            && ($parent_nodes !== null || count($entry->parent_nodes) >= self::GATHERED_ENTRY_MIN_PARENT_NODES)
++            && $type->parent_nodes !== []
++        ) {
++            // so that adding to $parent_nodes does not copy them
++            unset($combination->objectlike_entry_parent_nodes[$key]);
++
++            if ($entry->failed_reconciliation === $type->failed_reconciliation) {
++                $parent_nodes ??= $entry->parent_nodes;
++                $entry = $entry->setParentNodes([]);
++                $parent_nodes += $type->parent_nodes;
++                $type = $type->setParentNodes([]);
++                $combination->objectlike_entry_parent_nodes[$key] = $parent_nodes;
++            } elseif ($parent_nodes !== null) {
++                $entry = $entry->setParentNodes(DataFlowNode::withoutNodesOfOthers($parent_nodes));
++            }
++        }
++
++        return self::combineTypesOfObjectlikeEntry(
++            $combination,
++            $key,
++            $entry,
++            $type,
++            $codebase,
++            $overwrite_empty_array,
++        );
++    }
++
++    /**
++     * Combines the types of an entry of the keyed arrays and of the one another keyed array gives it.
++     *
+      * While both only hold literal strings and ints, and the entry holds many, the literals are gathered in
+      * objectlike_entry_literals and only the flags are combined: combining the literals once per array would
+      * rebuild every literal held each time. Combining the gathered literals at the end gives what combining them
+@@ -788,7 +846,7 @@ final class TypeCombiner
+      * @psalm-external-mutation-free
+      * @psalm-suppress ImpurePropertyAssignment We're not actually mutating any external instance
+      */
+-    private static function combineObjectlikeEntry(
++    private static function combineTypesOfObjectlikeEntry(
+         TypeCombination $combination,
+         string|int $key,
+         Union $entry,
+@@ -1979,6 +2037,7 @@ final class TypeCombiner
+             if ($combination->objectlike_entries !== [] && $combination->all_arrays_callable) {
+                 $combination->objectlike_entries = [];
+                 $combination->objectlike_entry_literals = [];
++                $combination->objectlike_entry_parent_nodes = [];
+                 $combination->objectlike_unsettled_keys = [];
+                 $combination->all_arrays_lists = null;
+             }
