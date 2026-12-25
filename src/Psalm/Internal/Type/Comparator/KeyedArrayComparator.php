@@ -36,6 +36,7 @@ use Psalm\Type\Atomic\TTraitString;
 use Psalm\Type\Union;
 
 use function array_all;
+use function array_diff_key;
 use function array_filter;
 use function array_values;
 use function count;
@@ -243,6 +244,9 @@ final class KeyedArrayComparator
             // the keys an unsealed input may hold beyond those it declares fit as an array<K, V> would
             if ($input_fallback_params !== null) {
                 $fallback_comparison = new TypeComparisonResult();
+                $undeclared_properties = $container_type_part->is_list
+                    ? []
+                    : array_diff_key($container_type_part->properties, $input_type_part->properties);
 
                 if (!ArrayTypeComparator::isContainedBy(
                     $codebase,
@@ -251,7 +255,15 @@ final class KeyedArrayComparator
                     $allow_interface_equality,
                     $fallback_comparison,
                     $allow_float_int_equality,
-                )) {
+                ) && ($undeclared_properties === [] || !ArrayTypeComparator::isContainedBy(
+                    $codebase,
+                    new TArray($input_fallback_params),
+                    // the other keys are none of those the input declares, which the container may require
+                    TKeyedArray::make($undeclared_properties),
+                    $allow_interface_equality,
+                    null,
+                    $allow_float_int_equality,
+                ))) {
                     $all_types_contain = false;
                     $atomic_comparison_result?->mergeFailedPart($fallback_comparison);
                 }
