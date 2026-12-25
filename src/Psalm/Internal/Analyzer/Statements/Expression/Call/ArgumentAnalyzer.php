@@ -2364,6 +2364,9 @@ final class ArgumentAnalyzer
 
                                 if (!$codebase->methodExists($function_id_part, with_pseudo: true)
                                     && !$codebase->methodExists($call_method_id)
+                                    && ($is_instance || !$codebase->methodExists(
+                                        new MethodIdentifier($callable_fq_class_name, '__callstatic'),
+                                    ))
                                     && ($is_instance
                                         || !self::isMagicStaticMethod($codebase, $function_id_part))
                                     && !$codebase->methods->isPrivateMethodOfScope(
@@ -2374,6 +2377,20 @@ final class ArgumentAnalyzer
                                     && !isset($context->phantom_functions['::' . $function_id_part->method_name])
                                 ) {
                                     $non_existent_method_ids[] = $function_id_part;
+                                }
+
+                                if (count($function_id_parts) === 1
+                                    && $context->check_methods
+                                    && self::isUndefinedMagicMethod($codebase, $function_id_part, $is_instance)
+                                ) {
+                                    MethodAnalyzer::checkMethodExists(
+                                        $codebase,
+                                        $function_id_part,
+                                        $arg_location,
+                                        $statements_analyzer->getSuppressedIssues(),
+                                        null,
+                                        true,
+                                    );
                                 }
                             }
 
@@ -2413,6 +2430,26 @@ final class ArgumentAnalyzer
                 }
             }
         }
+    }
+
+    /**
+     * Whether only `__call()` or `__callStatic()` answers for the method, in a class whose methods are sealed: a call
+     * of it is reported too
+     */
+    private static function isUndefinedMagicMethod(
+        Codebase $codebase,
+        MethodIdentifier $method_id,
+        bool $is_instance,
+    ): bool {
+        $class_storage = $codebase->classlikes->getStorageFor($method_id->fq_class_name);
+
+        return $class_storage !== null
+            && $class_storage->hasSealedMethods($codebase->config)
+            && !$codebase->methodExists($method_id, with_pseudo: true)
+            && !self::isMagicStaticMethod($codebase, $method_id)
+            && $codebase->methodExists(
+                new MethodIdentifier($method_id->fq_class_name, $is_instance ? '__call' : '__callstatic'),
+            );
     }
 
     /**
