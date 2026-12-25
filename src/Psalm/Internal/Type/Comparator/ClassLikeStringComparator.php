@@ -229,6 +229,20 @@ final class ClassLikeStringComparator
             && !$input_type_part->as_type
             && $input_union_bound === null
         ) {
+            if ($input_type_part->is_enum
+                && $container_union_bound === null
+                && $container_type_part instanceof TClassString
+                && $container_type_part->as_type !== null
+                && !$container_type_part->is_interface
+                && AtomicTypeComparator::isContainedBy(
+                    $codebase,
+                    new TNamedObject('UnitEnum'),
+                    $container_type_part->as_type,
+                )
+            ) {
+                return true;
+            }
+
             if ($atomic_comparison_result) {
                 $atomic_comparison_result->type_coerced = true;
                 $atomic_comparison_result->type_coerced_from_scalar = true;
