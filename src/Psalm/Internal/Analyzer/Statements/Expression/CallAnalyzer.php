@@ -3216,16 +3216,21 @@ abstract class CallAnalyzer
                                     $bound_with_equality->type,
                                     union_comparison_result: $comparison_result,
                                 )) {
-                                    $template_result->conflicting_templates[$template_name][$defining_id] = true;
+                                    $may_be_compatible = $lower_bound->type->hasMixed()
+                                        || $comparison_result->type_coerced_from_mixed;
+
+                                    if (!$may_be_compatible) {
+                                        $template_result->conflicting_templates[$template_name][$defining_id] = true;
+                                    }
+
+                                    $message = 'Incompatible types found for ' . $template_name . ' (' .
+                                        $lower_bound->type->getId() . ' is not in ' .
+                                        implode(', ', $equality_types) . ')';
 
                                     IssueBuffer::maybeAdd(
-                                        new InvalidArgument(
-                                            'Incompatible types found for ' . $template_name . ' (' .
-                                            $lower_bound->type->getId() . ' is not in ' .
-                                            implode(', ', $equality_types) . ')',
-                                            $code_location,
-                                            $function_id,
-                                        ),
+                                        $may_be_compatible
+                                            ? new MixedArgumentTypeCoercion($message, $code_location, $function_id)
+                                            : new InvalidArgument($message, $code_location, $function_id),
                                         $statements_analyzer->getSuppressedIssues(),
                                     );
 
