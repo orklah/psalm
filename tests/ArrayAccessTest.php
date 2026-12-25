@@ -3110,6 +3110,20 @@ final class ArrayAccessTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'offsetOfAResourceBundleIsRead' => [
+                'code' => '<?php
+                    function read(ResourceBundle $bundle, int|string $key): void {
+                        $by_name = $bundle["Currencies"];
+                        $by_position = $bundle[0];
+                        $by_either = $bundle[$key];
+                        /** @psalm-check-type-exact $by_name = ResourceBundle|array<array-key, mixed>|int|string|null */
+                        /** @psalm-check-type-exact $by_position = ResourceBundle|array<array-key, mixed>|int|string|null */
+                        /** @psalm-check-type-exact $by_either = ResourceBundle|array<array-key, mixed>|int|string|null */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.4',
+            ],
             'coalesceOfAnOffsetOfATemplateBoundedByAnObjectAndAShape' => [
                 'code' => '<?php
                     /**
@@ -7445,6 +7459,11 @@ final class ArrayAccessTest extends TestCase
                 'error_message' => 'InvalidArrayAssignment',
                 'error_levels' => [],
                 'php_version' => '8.2',
+            ],
+            'writeToAnOffsetOfAResourceBundleIsInvalid' => [
+                'code' => '<?php
+                    function b(ResourceBundle $bundle): void { $bundle["a"] = "b"; }',
+                'error_message' => 'InvalidArrayAssignment',
             ],
             'unsetAnOffsetOfADomNamedNodeMapIsInvalid' => [
                 'code' => '<?php
