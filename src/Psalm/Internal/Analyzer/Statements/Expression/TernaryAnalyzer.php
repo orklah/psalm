@@ -26,6 +26,7 @@ use Psalm\Internal\Scope\IfScope;
 use Psalm\Internal\Scope\TernaryBranch;
 use Psalm\Internal\Type\AssertionReconciler;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+use Psalm\Internal\Type\EmptyObjects;
 use Psalm\Node\Expr\VirtualTernary;
 use Psalm\Storage\Assertion\Truthy;
 use Psalm\Type;
@@ -582,7 +583,9 @@ final class TernaryAnalyzer
             $stmt_type = match (true) {
                 $stmt_cond_type?->isAlwaysFalsy() => $stmt_else_type,
                 $stmt_cond_type?->isAlwaysTruthy() => $lhs_type,
-                default => Type::combineUnionTypes($lhs_type, $stmt_else_type),
+                default => EmptyObjects::withoutThoseOfAKnownClass(
+                    Type::combineUnionTypes($lhs_type, $stmt_else_type),
+                ),
             };
 
             if ($stmt_cond_type?->isFromTypeVariable()) {

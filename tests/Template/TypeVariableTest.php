@@ -1695,6 +1695,90 @@ final class TypeVariableTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'objectBuiltEmptyOrOneOfAKnownTypeHasTheKnownType' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Bag {
+                        /** @var array<T> */
+                        private array $items = [];
+
+                        /** @param array<T> $items */
+                        public function __construct(array $items = []) {
+                            foreach ($items as $item) {
+                                $this->items[] = $item;
+                            }
+                        }
+
+                        /** @param T $item */
+                        public function push(mixed $item): void { $this->items[] = $item; }
+
+                        /** @param callable(T): bool $callback */
+                        public function each(callable $callback): void {
+                            foreach ($this->items as $item) {
+                                $callback($item);
+                            }
+                        }
+                    }
+
+                    final class Task {
+                        public bool $done = false;
+                    }
+
+                    /**
+                     * @template TItem of object
+                     * @param Bag<TItem> $bag
+                     */
+                    function takes_objects(Bag $bag): void {}
+
+                    /** @param Bag<Task>|null $tasks */
+                    function run(?Bag $tasks): void {
+                        takes_objects($tasks ?? new Bag([]));
+
+                        $bag = new Bag();
+
+                        if ($tasks !== null) {
+                            $bag = $tasks;
+                        }
+
+                        /** @psalm-check-type-exact $bag = Bag<Task> */;
+                        $bag->each(fn($task): bool => $task->done);
+                        $bag->push(new Task());
+                    }
+
+                    /** @param Bag<Task> $tasks */
+                    function branches(Bag $tasks, int $n): void {
+                        if ($n > 5) {
+                            $if = $tasks;
+                        } else {
+                            $if = new Bag();
+                        }
+
+                        /** @psalm-check-type-exact $if = Bag<Task> */;
+
+                        $switch = new Bag();
+
+                        switch ($n) {
+                            case 1:
+                                $switch = $tasks;
+                                break;
+                            case 2:
+                                echo "two";
+                        }
+
+                        /** @psalm-check-type-exact $switch = Bag<Task> */;
+                    }
+
+                    /** @param Bag<Task> $tasks */
+                    function filled(Bag $tasks): void {
+                        $bag = new Bag();
+                        $bag->push("a");
+                        $either = rand(0, 1) ? $bag : $tasks;
+                        /** @psalm-check-type-exact $either = Bag<"a">|Bag<Task> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UnusedParam'],
+                'php_version' => '8.1',
+            ],
             'objectsBuiltEmptyMergedIntoEachOther' => [
                 'code' => '<?php
                     /** @template T */
