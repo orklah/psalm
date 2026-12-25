@@ -9240,6 +9240,27 @@ final class PropertyTypeTest extends TestCase
                     '$a->b' => 'string',
                 ],
             ],
+            'propertyOfATemplateWithoutBound' => [
+                'code' => '<?php
+                    final class Row {
+                        public int $id = 0;
+                    }
+
+                    /**
+                     * @template T
+                     * @template U of T
+                     * @param T $a
+                     * @param U $b
+                     * @param T&Row $c
+                     */
+                    function set($a, $b, $c): void {
+                        $a->id = 1;
+                        $b->id = 1;
+                        $c->id = 1;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyAssignment'],
+            ],
             'getPropertiesOfSimpleXmlElement' => [
                 'code' => '<?php
                     $a = new SimpleXMLElement("<person><child role=\"son\"></child></person>");

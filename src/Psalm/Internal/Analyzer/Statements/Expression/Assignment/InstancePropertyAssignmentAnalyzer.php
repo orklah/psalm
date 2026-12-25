@@ -1800,7 +1800,7 @@ final class InstancePropertyAssignmentAnalyzer
             }
         }
 
-        if ($lhs_type->hasMixed()) {
+        if (self::holdsMixed($lhs_type)) {
             $statements_analyzer->countMixed($context, true);
 
             if ($stmt->name instanceof PhpParser\Node\Identifier) {
@@ -2693,6 +2693,20 @@ final class InstancePropertyAssignmentAnalyzer
                 false,
                 true,
             ) === true;
+    }
+
+    /**
+     * Whether the type is mixed, or a template that any type can be given for
+     *
+     * @psalm-mutation-free
+     */
+    private static function holdsMixed(Union $type): bool
+    {
+        return $type->hasMixed() || array_any(
+            $type->getAtomicTypes(),
+            static fn(Atomic $atomic_type): bool => $atomic_type instanceof TTemplateParam
+                && self::holdsMixed($atomic_type->as),
+        );
     }
 
     /**
