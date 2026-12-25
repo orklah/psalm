@@ -330,21 +330,34 @@ final class ArgumentsAnalyzer
     }
 
     /**
-     * @return bool|null false when the analysis failed, true when the argument is analysed, null when it is a value
-     *                   that is not a variable and is analysed as any argument
+     * @return bool|null false when the analysis failed, true when the argument is analysed, null when it is not taken
+     *                   by reference or is a value that is not a variable, and is analysed as any argument
      */
     private static function analyzeByRefArgument(
         StatementsAnalyzer $statements_analyzer,
         ?string $method_id,
         int $argument_offset,
         PhpParser\Node\Arg $arg,
+        ?FunctionLikeParameter $param,
         Context $context,
     ): ?bool {
+        if (!$param?->by_ref) {
+            return null;
+        }
+
         AssignmentAnalyzer::checkConstantObjectWrite($statements_analyzer, $arg->value);
         self::checkGlobalsByReference($statements_analyzer, $arg->value, $argument_offset, $method_id);
 
         if (self::isNeverPassedByReference($arg->value)) {
             return null;
+        }
+
+        if ($arg->value instanceof PhpParser\Node\Expr\PropertyFetch) {
+            $passed_type = $param->signature_type ?? $param->type;
+
+            if ($passed_type === null || $passed_type->hasMixed() || $passed_type->isNullable()) {
+                $arg->value->setAttribute(InstancePropertyFetchAnalyzer::REFERENCE_TO_NULL_ATTRIBUTE, true);
+            }
         }
 
         return self::handleByRefFunctionArg(
@@ -530,29 +543,7 @@ final class ArgumentsAnalyzer
                 $arg->value->setAttribute('psalm-closure-this-type', null);
             }
 
-            if ($function_params === null) {
-                if ($arg->value instanceof PhpParser\Node\Expr\Array_ && $statements_analyzer->taint_flow_graph) {
-                    NosqlEqualityOperand::markArgument(
-                        $statements_analyzer->codebase,
-                        $method_id,
-                        null,
-                        null,
-                        $arg->value,
-                    );
-                }
-
-                if (self::evaluateArbitraryParam(
-                    $statements_analyzer,
-                    $arg,
-                    $context,
-                ) === false) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            $param = self::getParamOfArg($function_params, $arg, $argument_offset);
+            $param = $function_params === null ? null : self::getParamOfArg($function_params, $arg, $argument_offset);
 
             // the operands of the `$eq` of the fields of a MongoDB filter literal
             if ($arg->value instanceof PhpParser\Node\Expr\Array_ && $statements_analyzer->taint_flow_graph) {
@@ -565,22 +556,33 @@ final class ArgumentsAnalyzer
                 );
             }
 
-            if ($param && $param->by_ref) {
-                $by_ref_result = self::analyzeByRefArgument(
+            if ($function_params === null) {
+                if (self::evaluateArbitraryParam(
                     $statements_analyzer,
-                    $method_id,
-                    $argument_offset,
                     $arg,
                     $context,
-                );
-
-                if ($by_ref_result === false) {
+                ) === false) {
                     return false;
                 }
 
-                if ($by_ref_result === true) {
-                    continue;
-                }
+                continue;
+            }
+
+            $by_ref_result = self::analyzeByRefArgument(
+                $statements_analyzer,
+                $method_id,
+                $argument_offset,
+                $arg,
+                $param,
+                $context,
+            );
+
+            if ($by_ref_result === false) {
+                return false;
+            }
+
+            if ($by_ref_result === true) {
+                continue;
             }
 
             $toggled_class_exists = false;

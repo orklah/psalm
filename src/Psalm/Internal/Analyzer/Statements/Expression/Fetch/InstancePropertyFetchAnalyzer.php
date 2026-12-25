@@ -61,6 +61,11 @@ use function strtolower;
 final class InstancePropertyFetchAnalyzer
 {
     /**
+     * Set on a fetch that takes a reference, which reads nothing: a property without a native type is null until then
+     */
+    public const REFERENCE_TO_NULL_ATTRIBUTE = 'psalmReferenceToNull';
+
+    /**
      * The property an already analyzed fetch names: an identifier or a single string literal.
      *
      * @psalm-capabilities read-props
@@ -773,6 +778,8 @@ final class InstancePropertyFetchAnalyzer
                 && $codebase->properties->findStorage($property_id)?->native_readonly === false
             )
             || ($context->inside_assignment && $stmt_type->isNullable())
+            || ($stmt->getAttribute(self::REFERENCE_TO_NULL_ATTRIBUTE) === true
+                && $codebase->properties->findStorage($property_id)?->signature_type === null)
         ) {
             return $stmt_type->setProperties(['initialized' => true, 'ignore_isset' => true]);
         }
