@@ -530,7 +530,8 @@ final class StatementsAnalyzer extends SourceAnalyzer
             $stmts = array_values($stmts);
 
             foreach ($stmts as $offset => $stmt) {
-                if ($context->isUnreachableForThis()) {
+                if ($context->isUnreachableForThis($this)) {
+                    $this->markVariablesAsUsed(array_slice($stmts, $offset), $context);
                     break;
                 }
 
@@ -2107,6 +2108,34 @@ final class StatementsAnalyzer extends SourceAnalyzer
     public function tracksVariableAssignments(): bool
     {
         return $this->data_flow_graph !== null || $this->codebase->find_unused_variables;
+    }
+
+    /**
+     * The analysis of the code for another class may use the variables that code skipped for this one reads
+     *
+     * @param array<PhpParser\Node> $nodes
+     */
+    public function markVariablesAsUsed(array $nodes, Context $context): void
+    {
+        if ($this->variable_use_graph === null || $context->collect_initializations) {
+            return;
+        }
+
+        $variables = (new PhpParser\NodeFinder())->findInstanceOf($nodes, PhpParser\Node\Expr\Variable::class);
+
+        foreach ($variables as $variable) {
+            if (!is_string($variable->name)) {
+                continue;
+            }
+
+            foreach ($context->vars_in_scope['$' . $variable->name]->parent_nodes ?? [] as $parent_node) {
+                $this->variable_use_graph->addPath(
+                    $parent_node,
+                    DataFlowNode::getForVariableUse(),
+                    'variable-use',
+                );
+            }
+        }
     }
 
     /**

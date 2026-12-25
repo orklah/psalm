@@ -390,7 +390,7 @@ final class SwitchCaseAnalyzer
             $context->mergeExceptions($case_context);
         }
 
-        if ($case_context->isUnreachableForThis()) {
+        if ($case_context->isUnreachableForThis($statements_analyzer)) {
             $case_exit_type = 'return_throw';
             $case_context->has_returned = true;
         } elseif ($case_context->has_returned && ($case_exit_type === 'break' || $case_exit_type === 'hybrid')) {

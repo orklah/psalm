@@ -144,9 +144,13 @@ final class ElseAnalyzer
         $new_possibly_assigned_var_ids = $else_context->possibly_assigned_var_ids;
         $else_context->possibly_assigned_var_ids += $pre_possibly_assigned_var_ids;
 
+        if (!$else_context->collect_initializations && $else_context->isUnreachableForThis($statements_analyzer)) {
+            $if_scope->has_branch_of_another_class = true;
+        }
+
         $final_actions = match (true) {
             $else === null => [ScopeAnalyzer::ACTION_NONE],
-            $else_context->isUnreachableForThis() => [ScopeAnalyzer::ACTION_END],
+            $else_context->isUnreachableForThis($statements_analyzer) => [ScopeAnalyzer::ACTION_END],
             default => ScopeAnalyzer::getControlActions(
                 $else->stmts,
                 $statements_analyzer->node_data,
