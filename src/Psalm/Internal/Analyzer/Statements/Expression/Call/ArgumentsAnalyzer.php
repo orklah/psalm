@@ -507,20 +507,14 @@ final class ArgumentsAnalyzer
             return $analyzed_as_array_modifier;
         }
 
-        if ($method_id === 'array_map') {
-            $args = array_reverse($args, true);
-        } elseif ($function_params !== null
-            && $template_result !== null
-            && ($template_result->template_types !== [] || $template_result->constructed_class !== null)
-        ) {
-            $args = self::withClosuresAfterTheArgumentsBindingTheirParams(
-                $statements_analyzer,
-                $context,
-                $args,
-                $function_params,
-                $template_result,
-            );
-        }
+        $args = self::inAnalysisOrder(
+            $statements_analyzer,
+            $context,
+            $args,
+            $function_params,
+            $method_id,
+            $template_result,
+        );
 
         foreach ($args as $argument_offset => $arg) {
             if ($arg->value instanceof PhpParser\Node\Expr\Closure
@@ -1179,6 +1173,61 @@ final class ArgumentsAnalyzer
         }
 
         return $final_bounds;
+    }
+
+    /**
+     * The arguments of a call in the order they are analysed: a closure comes after those that type its parameters
+     *
+     * @param list<PhpParser\Node\Arg> $args
+     * @param array<int, FunctionLikeParameter>|null $function_params
+     * @return array<int, PhpParser\Node\Arg>
+     */
+    private static function inAnalysisOrder(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        array $args,
+        ?array $function_params,
+        ?string $method_id,
+        ?TemplateResult $template_result,
+    ): array {
+        if ($method_id === 'array_map') {
+            return self::withArrayMapCallbackLast($args);
+        }
+
+        if ($function_params === null
+            || $template_result === null
+            || ($template_result->template_types === [] && $template_result->constructed_class === null)
+        ) {
+            return $args;
+        }
+
+        return self::withClosuresAfterTheArgumentsBindingTheirParams(
+            $statements_analyzer,
+            $context,
+            $args,
+            $function_params,
+            $template_result,
+        );
+    }
+
+    /**
+     * The elements of the arrays given to array_map() type the parameters of its callback
+     *
+     * @param list<PhpParser\Node\Arg> $args
+     * @return array<int, PhpParser\Node\Arg>
+     * @psalm-mutation-free
+     */
+    private static function withArrayMapCallbackLast(array $args): array
+    {
+        $callback_offset = array_search(self::getArgByPositionOrName($args, 0, 'callback'), $args, true);
+
+        if ($callback_offset !== false) {
+            $callback_arg = $args[$callback_offset];
+            unset($args[$callback_offset]);
+            $args[$callback_offset] = $callback_arg;
+        }
+
+        return $args;
     }
 
     /**
@@ -2106,8 +2155,6 @@ final class ArgumentsAnalyzer
                 foreach ($template_result->lower_bounds as $template_name => $_) {
                     $function_like_params[] = self::getTemplatedCallableParam($template_name, $method_id);
                 }
-
-                $function_like_params = array_reverse($function_like_params);
             } else {
                 // the callback receives the value, then the key (except for array_filter without a mode)
                 foreach (['ArrayValue0', 'ArrayKey0'] as $template_name) {
