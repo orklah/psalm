@@ -730,6 +730,19 @@ final class ArgTest extends TestCase
                     /** @param array{a: int, ...<"b", string>} $o */
                     function h(array $o): void { g($o); }',
             ],
+            'unsealedShapeWhoseFallbackHasOnlyTheOptionalKeysOfASealedShapeParam' => [
+                'code' => '<?php
+                    /** @param array{id: int, name?: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"mail", string>} $user */
+                    function f(array $user): void { printUser($user); }
+
+                    /** @param array<string, string> $data */
+                    function g(array $data): void {
+                        printUser(array_merge(["id" => 1], array_intersect_key($data, array_flip(["name", "mail"]))));
+                    }',
+            ],
             'namedArgumentsOfExtensionClassesUseThePhp8Names' => [
                 'code' => '<?php
                     function soap(SoapClient $client): void {
@@ -3000,6 +3013,24 @@ final class ArgTest extends TestCase
                     /** @param array<array-key, int> $o */
                     function h(array $o): void { g($o + [0 => 1]); }',
                 'error_message' => 'ArgumentTypeCoercion',
+            ],
+            'unsealedShapeWhoseFallbackHasAKeyASealedShapeParamLacksIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name?: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"phone", string>} $user */
+                    function f(array $user): void { printUser($user); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:63',
+            ],
+            'unsealedShapeWhoseFallbackHasNotTheRequiredKeyOfASealedShapeParamIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"mail", string>} $user */
+                    function f(array $user): void { printUser($user); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:63',
             ],
             'unsealedListWithAnInvalidDeclaredEntryPassedToASealedListParamIsInvalid' => [
                 'code' => '<?php
