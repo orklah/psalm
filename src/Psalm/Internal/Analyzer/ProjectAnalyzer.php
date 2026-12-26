@@ -831,6 +831,9 @@ final class ProjectAnalyzer
         }
     }
 
+    /**
+     * @psalm-capabilities read-props|write-this-props|write-refs
+     */
     private function expandWildcards(): void
     {
         foreach ($this->to_refactor as $source => $destination) {
@@ -1286,6 +1289,7 @@ final class ProjectAnalyzer
      * methods that no longer override or implement it
      *
      * @return list<MethodIdentifier>
+     * @psalm-capabilities read-props
      */
     private function getMethodsToRenameWith(MethodIdentifier $method_id, string $new_name): array
     {
@@ -1335,6 +1339,7 @@ final class ProjectAnalyzer
      * The class and those whose declaration of the property overrides its own, or is overridden by it
      *
      * @return array<lowercase-string, ClassLikeStorage>
+     * @psalm-capabilities read-props
      */
     private function getClassesToRenamePropertyIn(string $fq_class_name, string $property_name): array
     {
@@ -1372,6 +1377,7 @@ final class ProjectAnalyzer
      * The class and those whose declaration of the constant overrides its own, or is overridden by it
      *
      * @return array<lowercase-string, ClassLikeStorage>
+     * @psalm-capabilities read-props
      */
     private function getClassesToRenameConstantIn(string $fq_class_name, string $constant_name): array
     {
