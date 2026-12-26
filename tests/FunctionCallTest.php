@@ -3582,6 +3582,53 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.3',
             ],
+            'aVariableVariableDefinesVariables' => [
+                'code' => <<<'PHP'
+                    <?php
+                    function assigned(string $name): string {
+                        $$name = 'a';
+
+                        return isset($title) ? (string) $title : (string) $subtitle;
+                    }
+
+                    function inALoop(): int {
+                        for ($i = 0; $i < 3; $i++) {
+                            ${"arg$i"} = $i;
+                        }
+
+                        return (int) $arg0 + (int) ($arg1 ?? 0);
+                    }
+
+                    function item(string $name): int {
+                        $$name[] = 1;
+
+                        return isset($list) ? count((array) $list) : 0;
+                    }
+
+                    function destructured(string $name): string {
+                        [$$name] = ['a'];
+
+                        return (string) $title;
+                    }
+
+                    /** @param list<string> $values */
+                    function ofAForeach(array $values, string $name): string {
+                        foreach ($values as $$name) {
+                        }
+
+                        return isset($title) ? (string) $title : '';
+                    }
+
+                    function argument(string $name): string {
+                        preg_match('/a/', 'a', $$name);
+
+                        return isset($matches) ? 'a' : '';
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedArrayAssignment', 'MixedAssignment'],
+                'php_version' => '8.3',
+            ],
             'extractInWhileDefinesVariablesAfterIt' => [
                 'code' => <<<'PHP'
                     <?php
