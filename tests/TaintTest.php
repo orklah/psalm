@@ -723,6 +723,64 @@ final class TaintTest extends TestCase
         self::assertEqualsCanonicalizing($expected_traces, $traces);
     }
 
+    /**
+     * The kinds of a flow are reported with one trace when they share it (see
+     * TaintFlowResolution::reportRecordedFlow()), and each with its own when they don't
+     */
+    public function testTracesOfTheKindsOfAFlow(): void
+    {
+        $this->testConfig->throw_exception = false;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, '<?php
+            /**
+             * @psalm-taint-sink xpath $query
+             * @psalm-taint-sink xpath_literal $query
+             */
+            function query(string $query): void {}
+
+            /** @psalm-taint-escape html */
+            function strip(string $text): string { return $text; }
+
+            /** @psalm-taint-escape has_quotes */
+            function unquote(string $text): string { return $text; }
+
+            $a = (string) $_GET["a"];
+            query($a);
+            echo $a;
+
+            $b = (string) $_GET["b"];
+            echo rand(0, 1) ? strip($b) : unquote($b);
+        ');
+        $this->project_analyzer->trackTaintedInputs();
+        $this->analyzeFile($file_path, new Context(), false);
+
+        $traces = [];
+
+        foreach (IssueBuffer::getIssuesDataForFile($file_path) as $issue) {
+            if (str_starts_with($issue->type, 'Tainted')) {
+                $labels = array_map(
+                    static fn(DataFlowNodeData|array $node): string => $node instanceof DataFlowNodeData
+                        ? $node->label
+                        : $node['label'],
+                    $issue->taint_trace ?? [],
+                );
+                $traces[] = "$issue->type $issue->line_from: " . implode(' -> ', $labels);
+            }
+        }
+
+        self::assertEqualsCanonicalizing(
+            [
+                'TaintedHtml 16: $_GET -> $_GET[\'a\'] -> string-cast -> $a -> call to echo',
+                'TaintedHtml 19: $_GET -> $_GET[\'b\'] -> string-cast -> $b -> call to unquote -> unquote#1 -> $text -> unquote -> call to echo',
+                'TaintedTextWithQuotes 16: $_GET -> $_GET[\'a\'] -> string-cast -> $a -> call to echo',
+                'TaintedTextWithQuotes 19: $_GET -> $_GET[\'b\'] -> string-cast -> $b -> call to strip -> strip#1 -> $text -> strip -> call to echo',
+                'TaintedXpath 6: $_GET -> $_GET[\'a\'] -> string-cast -> $a -> call to query',
+            ],
+            $traces,
+        );
+    }
+
     public function testTracesOfANullsafeFetchOnACallNameTheCodeOfTheReceiver(): void
     {
         $this->testConfig->throw_exception = false;
