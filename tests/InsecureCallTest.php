@@ -75,6 +75,11 @@ final class InsecureCallTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'cookieOptionsInAnotherCase' => [
+                'code' => '<?php
+                    setcookie("a", "b", ["Secure" => true, "HttpOnly" => true]);
+                    setrawcookie("a", "b", ["SECURE" => true]);',
+            ],
             'cookieWhoseSecureFlagTheAnalysisCantTell' => [
                 'code' => '<?php
                     function remember(string $session, bool $https, array $options): void {
@@ -179,6 +184,11 @@ final class InsecureCallTest extends TestCase
                     function remember(string $session): void {
                         setcookie("session", $session, ["httponly" => true, "samesite" => "Strict"]);
                     }',
+                'error_message' => 'InsecureCookie',
+            ],
+            'cookieOptionsInAnotherCaseWithTheSecureFlagOff' => [
+                'code' => '<?php
+                    setcookie("a", "b", ["Secure" => false]);',
                 'error_message' => 'InsecureCookie',
             ],
             'xmlParsedSubstitutingEntities' => [
