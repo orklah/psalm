@@ -5781,6 +5781,34 @@ final class TypeAlgebraTest extends TestCase
                         return true;
                     }',
             ],
+            'noParadoxAfterASecondPregMatchInAnAnd' => [
+                'code' => '<?php
+                    function findNumber(string $a, string $b, bool $flag): string {
+                        if (preg_match("/a(\w+)/", $a, $match)) {
+                            return $match[1];
+                        }
+                        if ($flag && preg_match("/b(\w+)/", $b, $match)) {
+                            return $match[1];
+                        }
+                        return "";
+                    }',
+            ],
+            'noParadoxAfterAnAssignmentInAnAnd' => [
+                'code' => '<?php
+                    function get(): ?string {
+                        return rand(0, 1) ? "a" : null;
+                    }
+
+                    function find(?string $value, bool $flag): string {
+                        if ($value === "a") {
+                            return "first";
+                        }
+                        if ($flag && ($value = get()) === "a") {
+                            return "second";
+                        }
+                        return "";
+                    }',
+            ],
             'noParadoxAfterArrayAppending' => [
                 'code' => '<?php
                     /** @return array|false */
