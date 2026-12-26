@@ -8012,6 +8012,111 @@ final class ClassTemplateExtendsTest extends TestCase
                 ],
                 'ignored_issues' => ['MissingTypeArguments', 'MissingClosureReturnType'],
             ],
+            'inheritedMembersOfAnObjectWithoutTypeArgumentsAreItsBounds' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    class Items {
+                        /** @var array<TKey, TValue> */
+                        public array $data = [];
+                        /** @var TValue */
+                        public $first;
+
+                        /** @param TValue $first */
+                        public function __construct($first) {
+                            $this->first = $first;
+                        }
+
+                        /** @return TValue */
+                        public function getFirst() {
+                            return $this->first;
+                        }
+                    }
+
+                    /**
+                     * @template TItem
+                     * @extends Items<string, TItem>
+                     */
+                    class Collection extends Items {}
+
+                    /**
+                     * @template TItem of object
+                     * @extends Collection<TItem>
+                     */
+                    class Objects extends Collection {}
+
+                    function f(Collection $collection, Objects $objects): void {
+                        $data = $collection->data;
+                        /** @psalm-check-type-exact $data = array<string, mixed> */
+                        $first = $collection->getFirst();
+                        /** @psalm-check-type-exact $first = mixed */
+                        $objects_data = $objects->data;
+                        /** @psalm-check-type-exact $objects_data = array<string, object> */
+                        $object = $objects->getFirst();
+                        /** @psalm-check-type-exact $object = object */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment'],
+            ],
+            'inheritedPropertyOfAnObjectWithoutTypeArgumentsIsWritable' => [
+                'code' => '<?php
+                    /** @template T */
+                    class Box {
+                        /** @var T */
+                        public $value;
+                        /** @var list<T> */
+                        public array $values = [];
+
+                        /** @param T $value */
+                        public function __construct($value) {
+                            $this->value = $value;
+                        }
+                    }
+
+                    /**
+                     * @template T
+                     * @extends Box<T>
+                     */
+                    class ChildBox extends Box {
+                        /** @param T $value */
+                        public function with($value): static {
+                            $box = clone $this;
+                            $box->value = $value;
+                            return $box;
+                        }
+                    }
+
+                    function f(Box $box, ChildBox $child): void {
+                        $box->value = 1;
+                        $box->values = [1];
+                        $child->value = 1;
+                        $child->values = [1];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'methodInheritedInTheClassReturnsItsTemplate' => [
+                'code' => '<?php
+                    /** @template T */
+                    abstract class Box {
+                        /** @return T */
+                        abstract public function get();
+                    }
+
+                    /**
+                     * @template T
+                     * @extends Box<T>
+                     */
+                    abstract class ChildBox extends Box {
+                        /** @return list<T> */
+                        public function all(): array {
+                            return [$this->get(), (clone $this)->get()];
+                        }
+                    }',
+            ],
             'yieldOfAUnionKeepsThePartsWithoutAYieldType' => [
                 'code' => '<?php
                     /**
