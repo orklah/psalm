@@ -128,6 +128,7 @@ use function spl_object_id;
 use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
+use function strcspn;
 use function strlen;
 use function strrpos;
 use function strtolower;
@@ -630,6 +631,47 @@ abstract class CallAnalyzer
     }
 
     /**
+     * The ids of the properties of the object in $var_id that a class of PHP declares and that something is known of
+     *
+     * @return list<string>
+     * @psalm-capabilities read-props
+     */
+    private static function getKnownNativeProperties(Codebase $codebase, Context $context, string $var_id): array
+    {
+        $prefix = $var_id . '->';
+        $atomics = isset($context->vars_in_scope[$var_id])
+            ? $context->vars_in_scope[$var_id]->getAtomicTypes()
+            : [];
+        $native_ids = [];
+
+        foreach ($context->getKnownVarIds() as $known_id) {
+            if (!str_starts_with($known_id, $prefix)) {
+                continue;
+            }
+
+            $name = substr($known_id, strlen($prefix));
+            $name = substr($name, 0, strcspn($name, '[-('));
+
+            foreach ($atomics as $atomic) {
+                if (!$atomic instanceof TNamedObject || !$codebase->classlike_storage_provider->has($atomic->value)) {
+                    continue;
+                }
+
+                $declaring_class = $codebase->classlike_storage_provider->get($atomic->value)
+                    ->declaring_property_ids[$name] ?? null;
+
+                if ($declaring_class !== null
+                    && !$codebase->classlike_storage_provider->get($declaring_class)->user_defined
+                ) {
+                    $native_ids[] = $prefix . $name;
+                }
+            }
+        }
+
+        return array_values(array_unique($native_ids));
+    }
+
+    /**
      * @param array<string, bool> $mutations the properties of $var_id written, as in
      *                                       FunctionLikeStorage::$param_property_mutations
      */
@@ -644,6 +686,12 @@ abstract class CallAnalyzer
 
             if ($name === ParamPropertyMutationResolver::UNKNOWN_PROPERTY) {
                 // a builtin changes what the methods return, not the properties user code declares
+                $native_ids = self::getKnownNativeProperties($statements_analyzer->codebase, $context, $var_id);
+
+                foreach ($native_ids as $native_id) {
+                    $context->forgetAssignedProperty($native_id);
+                }
+
                 $context->forgetMethodResultsDependingOn($property_id);
                 continue;
             }
