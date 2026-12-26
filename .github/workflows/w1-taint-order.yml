@@ -1,0 +1,37 @@
+name: W1 taints and order of the files
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/w1-taint-order.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 6e58ed4cba, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: {part: [teampass, s0, s1, s2, s3, s4, s5, s6, s7]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -a psalm-base psalm-fix; git -C psalm-fix apply ../h/order-fix.patch
+          cp -a psalm-base psalm-base-rev; cp -a psalm-fix psalm-fix-rev; cp -a psalm-fix psalm-fix-log
+          php h/order-variant.php psalm-base-rev rev; php h/order-variant.php psalm-fix-rev rev; php h/order-variant.php psalm-fix-log log
+          for v in base-rev fix-rev fix-log; do php -l "psalm-$v/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; done
+      - run: |
+          if [ "${{ matrix.part }}" = teampass ]; then
+            VARIANTS="base fix base-rev fix-rev" LIMIT=5400 bash h/order.sh 019 nilsteampassnet/TeamPass 00f223b6190cd94124df0123efb1c12e660f79d9
+          else
+            p=${{ matrix.part }}; awk -v n="${p#s}" 'NR % 8 == n' h/order-projects.tsv | while IFS=$'\t' read -r id r s _; do bash h/order.sh "$id" "$r" "$s" < /dev/null; done
+          fi
+          for f in out/*/base.txt; do d=$(dirname "$f"); for v in base-rev fix fix-rev; do diff "$f" "$d/$v.txt" | grep '^[<>]' | head -n 12 | sed "s|^|DIFF $(basename "$d") $v |"; done; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "order-${{ matrix.part }}", path: out, retention-days: 14, if-no-files-found: ignore}
