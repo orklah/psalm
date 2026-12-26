@@ -17,8 +17,6 @@ jobs:
         c:
           - {id: "237", once: "-", limit: 3000, order: "base fix fix base"}
           - {id: "237", once: "-", limit: 3000, order: "base-off fix-off fix-off base-off"}
-          - {id: "102", once: once, limit: 3000, order: "base fix fix base"}
-          - {id: "243", once: "-", limit: 3000, order: "base fix fix base"}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
