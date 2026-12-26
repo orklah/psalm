@@ -1381,6 +1381,8 @@ final class AssertionFinder
             && $source instanceof StatementsAnalyzer
         ) {
             return self::getIsaAssertions($args, $function_id, $source, $this_class_name, $first_var_name);
+        } elseif ($function_id === 'version_compare') {
+            return self::getPhpVersionAssertions($args, $source);
         } elseif ($function_id === 'is_callable') {
             if ($first_arg !== null) {
                 $if_types = self::getIsCallableAssertions(
@@ -2619,6 +2621,54 @@ final class AssertionFinder
         }
 
         return null;
+    }
+
+    /**
+     * What a check of the running PHP version says of PHP_VERSION_ID: `version_compare(PHP_VERSION, '8.2.0', '>=')` is
+     * `PHP_VERSION_ID >= 80200`
+     *
+     * @param array<int, PhpParser\Node\Arg> $args
+     * @return list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>
+     */
+    private static function getPhpVersionAssertions(array $args, FileSource $source): array
+    {
+        $version = ($args[0] ?? null)?->value;
+        $other_version = ($args[1] ?? null)?->value;
+        $operator = ($args[2] ?? null)?->value;
+
+        if (!$other_version instanceof PhpParser\Node\Scalar\String_
+            || !$operator instanceof PhpParser\Node\Scalar\String_
+            // a development version comes before the release, and has its PHP_VERSION_ID
+            || !preg_match('/^(\d)(?:\.(\d{1,2}))?(?:\.(\d{1,2}))?(-dev)?$/D', $other_version->value, $matches)
+        ) {
+            return [];
+        }
+
+        $is_running_version = $version instanceof PhpParser\Node\Expr\ConstFetch
+            ? strtolower($version->name->getLast()) === 'php_version'
+            : $version instanceof PhpParser\Node\Expr\FuncCall
+                && $version->args === []
+                && self::getCalledFunctionId($version, $source) === 'phpversion';
+
+        if (!$is_running_version) {
+            return [];
+        }
+
+        $version_id = (int) $matches[1] * 1_00_00 + (int) ($matches[2] ?? 0) * 1_00 + (int) ($matches[3] ?? 0);
+        // `8.2.0` is greater than `8.2` and `8.2.0-dev`
+        $is_below_release = ($matches[3] ?? '') === '' || isset($matches[4]);
+
+        $assertion = match (strtolower($operator->value)) {
+            '>=', 'ge' => new IsGreaterThanOrEqualTo($version_id),
+            '<', 'lt' => new IsLessThan($version_id),
+            '>', 'gt' => $is_below_release
+                ? new IsGreaterThanOrEqualTo($version_id)
+                : new IsGreaterThan($version_id),
+            '<=', 'le' => $is_below_release ? new IsLessThan($version_id) : new IsLessThanOrEqualTo($version_id),
+            default => null,
+        };
+
+        return $assertion !== null ? [[Context::PHP_VERSION_ID_VAR_ID => [[$assertion]]]] : [];
     }
 
     /**
