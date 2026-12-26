@@ -1,35 +1,34 @@
 {
     "001": {
-        "patch": true,
-        "threads": 2
+        "threads": 2,
+        "limit": 1500
+    },
+    "004": {
+        "limit": 1500
+    },
+    "008": {
+        "root": "plugins/woocommerce"
     },
     "009": {
         "ignore": [
             "app/Utils/HtmlEngine.php"
         ]
     },
-    "135": {
-        "ignore": [
-            "includes/sanitizers/class-amp-allowed-tags-generated.php"
-        ]
-    },
-    "017": {
-        "once": true
-    },
-    "102": {
-        "once": true
-    },
-    "008": {
-        "root": "plugins/woocommerce"
-    },
     "012": {
         "root": "backend"
+    },
+    "017": {
+        "once": true,
+        "limit": 7520
     },
     "021": {
         "root": "app"
     },
     "029": {
         "root": "lhc_web"
+    },
+    "041": {
+        "limit": 1500
     },
     "049": {
         "root": "web",
@@ -44,11 +43,25 @@
     "081": {
         "root": "backend"
     },
+    "102": {
+        "once": true
+    },
     "108": {
         "root": "plugins/wp-graphql"
     },
+    "120": {
+        "limit": 1500
+    },
     "127": {
         "root": "api"
+    },
+    "132": {
+        "limit": 3444
+    },
+    "135": {
+        "ignore": [
+            "includes/sanitizers/class-amp-allowed-tags-generated.php"
+        ]
     },
     "143": {
         "root": "server"
@@ -62,21 +75,41 @@
     "179": {
         "root": "project"
     },
+    "208": {
+        "limit": 1500
+    },
+    "209": {
+        "limit": 2604
+    },
     "211": {
         "pre": "rm -r libs/TCPDF libs/htmlpurifier",
-        "once": true
+        "once": true,
+        "limit": 9000
+    },
+    "235": {
+        "once": true,
+        "limit": 7158
+    },
+    "237": {
+        "limit": 1500
     },
     "258": {
         "pre": "grep -rlE \"@throws +[0-9]\" --include=\"*.php\" . | xargs -r sed -i -E \"s/@throws +([0-9])/@throws \\\\\\\\Exception \\\\1/\""
+    },
+    "301": {
+        "limit": 1670
+    },
+    "343": {
+        "pre": "for s in base head; do f=../psalm-$s/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php; sed -i \"/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\\$context->vars_in_scope), true),/}\" $f && php -l $f; done"
+    },
+    "413": {
+        "limit": 1500
     },
     "638": {
         "pre": "grep -rlE \"@throws +[0-9]\" --include=\"*.php\" . | xargs -r sed -i -E \"s/@throws +([0-9])/@throws \\\\\\\\Exception \\\\1/\""
     },
     "711": {
         "pre": "rm .gitattributes"
-    },
-    "343": {
-        "pre": "f=../psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php; sed -i \"/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\\$context->vars_in_scope), true),/}\" $f && php -l $f && git -C ../psalm diff"
     },
     "847": {
         "pre": "jq '.require.php=\">=8.1\"' composer.json > c.tmp && mv c.tmp composer.json"

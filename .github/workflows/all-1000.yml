@@ -1,0 +1,57 @@
+name: All the prepared fixes on 1000 projects
+on:
+  push:
+    branches: [all-1000/run]
+    paths: [bins.json]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      bins: ${{ steps.p.outputs.bins }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: p
+        run: echo "bins=$(jq -c . bins.json)" >> "$GITHUB_OUTPUT"
+  psalm:
+    name: ${{ matrix.b.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        b: ${{ fromJSON(needs.plan.outputs.bins) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
+      - run: |
+          while read -r side repo sha; do
+            git init -q "psalm-$side"
+            git -C "psalm-$side" fetch -q --depth 1 "https://github.com/$repo" "$sha"
+            git -C "psalm-$side" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir="psalm-$side" --no-dev --no-scripts --no-interaction --no-progress
+          done < sides.txt
+      - env:
+          IDS: ${{ matrix.b.ids }}
+        run: bash bin.sh "$IDS"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-${{ matrix.b.name }}
+          path: out
+          compression-level: 0
+          retention-days: 30
