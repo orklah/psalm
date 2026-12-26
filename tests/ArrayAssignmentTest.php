@@ -1388,6 +1388,33 @@ final class ArrayAssignmentTest extends TestCase
                     '$r===' => 'ArrayObject<string, int>|array{n: 2}',
                 ],
             ],
+            'nestedWriteUnderAnItemThatIsAnArrayAccessObjectLeavesTheArrayAsItIs' => [
+                'code' => '<?php
+                    final class Scopes {
+                        /** @var array<int, ArrayObject<string, int>> */
+                        private array $scopes = [];
+
+                        public function write(string $name, int $scope): void {
+                            $this->scopes[0][$name] = 1;
+                            $this->scopes[0]["x"] = 1;
+                            $this->scopes[$scope][$name] = 1;
+                        }
+                    }
+
+                    /**
+                     * @param array<int, ArrayObject<string, int>> $scopes
+                     * @param array<int, array<string, ArrayObject<string, int>>> $nested
+                     * @param array<int, ArrayObject<string, int>|null> $nullable
+                     */
+                    function f(array $scopes, array $nested, array $nullable, string $name): void {
+                        $scopes[0][$name] = 1;
+                        $nested[0]["a"][$name] = 1;
+                        $nullable[0][$name] = 1;
+                        /** @psalm-check-type-exact $scopes = array{0: ArrayObject<string, int>, ...<int, ArrayObject<string, int>>} */;
+                        /** @psalm-check-type-exact $nested = array{0: array{a: ArrayObject<string, int>, ...<string, ArrayObject<string, int>>}, ...<int, array<string, ArrayObject<string, int>>>} */;
+                        /** @psalm-check-type-exact $nullable = array{0: ArrayObject<string, int>|non-empty-array<string, 1>, ...<int, ArrayObject<string, int>|null>} */;
+                    }',
+            ],
             'writeIntoANullableArrayAccessObjectMakesAnArrayOfTheNull' => [
                 'code' => '<?php
                     /** @return ArrayObject<string, string>|null */
