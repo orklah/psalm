@@ -4883,6 +4883,7 @@ final class ArgumentsAnalyzer
                 $check_null_ref,
                 $out_type_holds_value,
                 $function_param->may_keep_reference,
+                $function_param->signature_type === null ? $method_id : null,
             );
         }
 

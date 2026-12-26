@@ -12946,6 +12946,42 @@ final class FunctionCallTest extends TestCase
                     }',
                 'error_message' => 'NullReference',
             ],
+            'undefinedVariableGivenToAReferenceWithOnlyADocblockType' => [
+                'code' => '<?php
+                    /** @param string $error */
+                    function check(string $value, &$error): bool {
+                        $error = "bad " . $value;
+
+                        return false;
+                    }
+
+                    check("a", $error);',
+                'error_message' => 'NullArgument',
+            ],
+            'undefinedVariableGivenToAReferenceOfAMethodWithOnlyADocblockType' => [
+                'code' => '<?php
+                    final class Checker {
+                        /** @param list<string> $errors */
+                        public function check(string $value, &$errors): bool {
+                            $errors = [$value];
+
+                            return false;
+                        }
+                    }
+
+                    (new Checker())->check("a", $errors);',
+                'error_message' => 'NullArgument',
+            ],
+            'nonNullableByRefWithAMorePreciseDocblockType' => [
+                'code' => '<?php
+                    /** @param non-empty-string $s */
+                    function foo(string &$s) : void {}
+
+                    function bar() : void {
+                        foo($bar);
+                    }',
+                'error_message' => 'NullReference',
+            ],
             'intCastByRef' => [
                 'code' => '<?php
                     function foo(int &$i) : void {}
