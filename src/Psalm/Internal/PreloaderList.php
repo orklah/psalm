@@ -1028,6 +1028,7 @@ final class PreloaderList {
         \Psalm\Internal\PhpVisitor\ShortClosureVisitor::class,
         \Psalm\Internal\PhpVisitor\SimpleNameResolver::class,
         \Psalm\Internal\PhpVisitor\ThisReturnVisitor::class,
+        \Psalm\Internal\PhpVisitor\ThisVariableVisitor::class,
         \Psalm\Internal\PhpVisitor\TraitFinder::class,
         \Psalm\Internal\PhpVisitor\WrittenNamesVisitor::class,
         \Psalm\Internal\PhpVisitor\YieldTypeCollector::class,
