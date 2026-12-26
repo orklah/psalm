@@ -2367,25 +2367,22 @@ final class TypeExpander
     }
 
     /**
-     * The types of a class type alias, or the alias while it is not known
+     * The types of a class type alias: `mixed` for one that no class declares, which is reported where it is imported
      *
      * @return non-empty-list<Atomic>
      */
     private function expandTypeAlias(TTypeAlias $return_type): array
     {
-        $class_storage = $this->evaluate_class_constants
-            ? self::getStorageOfAlias($this->codebase, $return_type, $this->self_class)
-            : null;
-
-        if ($class_storage === null) {
+        if (!$this->evaluate_class_constants) {
             return [$return_type];
         }
 
+        $class_storage = self::getStorageOfAlias($this->codebase, $return_type, $this->self_class);
         $type_alias_name = $return_type->alias_name;
         $replacement_atomic_types = $class_storage->type_aliases[$type_alias_name]->replacement_atomic_types ?? [];
 
-        if ($replacement_atomic_types === []) {
-            return [$return_type];
+        if ($class_storage === null || $replacement_atomic_types === []) {
+            return [new TMixed(false, $return_type->from_docblock)];
         }
 
         $type_alias_id = $class_storage->name . '::' . $type_alias_name;
