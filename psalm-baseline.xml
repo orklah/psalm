@@ -1897,14 +1897,6 @@
             )]]></code>
     </ImpureMethodCall>
   </file>
-  <file src="src/Psalm/Type/Atomic/HasIntersectionTrait.php">
-    <ImpureMethodCall>
-      <code><![CDATA[TemplateStandinTypeReplacer::getReadTypeFromBounds(
-                    $template_result->lower_bounds[$extra_type->param_name][$extra_type->defining_class],
-                    $codebase,
-                )]]></code>
-    </ImpureMethodCall>
-  </file>
   <file src="src/Psalm/Type/Atomic/TCallable.php">
     <ImmutableDependency>
       <code><![CDATA[#[Override]]]></code>
