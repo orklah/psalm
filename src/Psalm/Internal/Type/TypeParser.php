@@ -1354,6 +1354,19 @@ final class TypeParser
                     continue;
                 }
 
+                // every class-string names the class of an object
+                if ($type::class === TObject::class) {
+                    $types[] = new TClassString(
+                        'object',
+                        null,
+                        false,
+                        $generic_type_value === 'interface-string',
+                        $generic_type_value === 'enum-string',
+                        $from_docblock,
+                    );
+                    continue;
+                }
+
                 throw new TypeParseTreeException('class-string param can only target to named or callable objects');
             }
 
