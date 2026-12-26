@@ -1943,6 +1943,15 @@ final class ArrayFetchAnalyzer
             } elseif ($atomic_type instanceof TNull) {
                 $atomic_type = TLiteralString::make('', $atomic_type->from_docblock);
                 $changed = true;
+            } elseif ($atomic_type instanceof TFalse) {
+                $changed = true;
+
+                // replaceOffsetTypeWithInts() leaves the `false` whose issues are ignored
+                if (!$offset_type->isSingleAtomic()) {
+                    continue;
+                }
+
+                $atomic_type = new TLiteralInt(0, $atomic_type->from_docblock);
             } elseif ($atomic_type instanceof TObject
                 || $atomic_type instanceof TNamedObject
                 || $atomic_type instanceof TArray
