@@ -514,7 +514,7 @@ final class PropertyAccessAnalyzer
             return;
         }
 
-        $kind = $is_static_property ? 'Static' : ($through_magic_method && !$on_this ? 'Magic instance' : 'Instance');
+        $kind = $is_static_property ? 'Static' : ($through_magic_method ? 'Magic instance' : 'Instance');
         $message = $kind . ' property ' . $property_id . ' is not defined';
 
         if (!$is_static_property && !$through_magic_method) {
@@ -523,14 +523,14 @@ final class PropertyAccessAnalyzer
 
         $code_location = new CodeLocation($statements_analyzer, $stmt);
 
-        if ($on_this) {
-            $issue = $is_write
-                ? new UndefinedThisPropertyAssignment($message, $code_location, $property_id)
-                : new UndefinedThisPropertyFetch($message, $code_location, $property_id);
-        } elseif ($through_magic_method) {
+        if ($through_magic_method) {
             $issue = $is_write
                 ? new UndefinedMagicPropertyAssignment($message, $code_location, $property_id)
                 : new UndefinedMagicPropertyFetch($message, $code_location, $property_id);
+        } elseif ($on_this) {
+            $issue = $is_write
+                ? new UndefinedThisPropertyAssignment($message, $code_location, $property_id)
+                : new UndefinedThisPropertyFetch($message, $code_location, $property_id);
         } else {
             $issue = $is_write
                 ? new UndefinedPropertyAssignment($message, $code_location, $property_id)
