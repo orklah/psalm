@@ -13,7 +13,7 @@ at() {
   git -C psalm checkout -q "${commits[$1]}" || return 1
   [ -z "$(jq -r --arg i "$ID" '.[$i].alias // empty' overrides.json)" ] || php alias.patch.php psalm
   # what overrides.json changes in Psalm for this project (see its "pre")
-  [ "$ID" != 343 ] || sed -i "/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\\$context->vars_in_scope), true),/}" psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
+  [ "$ID" != 343 ] || sed -i "/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\$context->vars_in_scope), true),/}" psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
   (cd project; rm -f ../report.json; PSALM_ALLOW_XDEBUG=1 timeout -k 30 1500 php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
     "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > /dev/null 2> ../psalm.stderr < /dev/null)
   php -d memory_limit=-1 compact.php report.json "results/$1.tsv" > /dev/null || { tail -n 5 psalm.stderr; : > "results/$1.tsv"; echo "merge $1 failed"; }
