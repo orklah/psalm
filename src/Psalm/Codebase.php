@@ -1776,7 +1776,7 @@ final class Codebase
 
     /**
      * @return array<string, CodeLocation>
-     * @psalm-capabilities read-props|write-this-props|write-props|write-refs
+     * @psalm-capabilities read-props
      */
     public function findReferencesToClassConstant(string $const_id): array
     {
