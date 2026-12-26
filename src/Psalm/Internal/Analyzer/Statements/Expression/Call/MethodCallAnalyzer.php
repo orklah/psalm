@@ -202,6 +202,17 @@ final class MethodCallAnalyzer extends CallAnalyzer
             $literal_method_names,
         );
 
+        // the call may return what the __call() of a type of the receiver without the method does
+        if ($result->return_type !== null) {
+            foreach ($result->non_existent_magic_method_ids as $magic_method_id) {
+                $result->return_type = Type::combineUnionTypes(
+                    $result->return_type,
+                    $result->undefined_magic_method_return_types[$magic_method_id] ?? null,
+                    $codebase,
+                );
+            }
+        }
+
         MethodCallPurityAnalyzer::keepPropertiesNotWrittenForEveryReceiverType($codebase, $context, $result);
 
         AttributesAnalyzer::analyzeGetAttributesCall($statements_analyzer, $result, $stmt);

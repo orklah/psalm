@@ -63,6 +63,13 @@ final class AtomicMethodCallAnalysisResult
     public array $non_existent_magic_method_ids = [];
 
     /**
+     * Method ids of $non_existent_magic_method_ids => what the `__call()` of their class returns
+     *
+     * @var array<string, Union>
+     */
+    public array $undefined_magic_method_return_types = [];
+
+    /**
      * Method ids => the classes whose __call() implements their calls, analyzed as those of other methods (see
      * MagicCallTaints)
      *
