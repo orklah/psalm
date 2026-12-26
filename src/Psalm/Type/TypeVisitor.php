@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Type;
 
 /**
+ * @psalm-purity-template TPurity
  * @api
  */
 abstract class TypeVisitor
@@ -20,12 +21,16 @@ abstract class TypeVisitor
     private array $visited_recursive = [];
 
     /**
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-props
+     * @psalm-purity-from-template TPurity
      * @return self::STOP_TRAVERSAL|self::DONT_TRAVERSE_CHILDREN|null
      */
     abstract protected function enterNode(TypeNode $type): ?int;
 
-    /** @psalm-external-mutation-free */
+    /**
+     * @psalm-capabilities read-props|write-this-props
+     * @psalm-purity-from-template TPurity
+     */
     public function traverse(TypeNode $node): bool
     {
         $result = $this->enterNode($node);

@@ -1163,7 +1163,7 @@ final class DataFlowNode implements Stringable
     }
 
 
-    private static self $forVariableUse;
+    private static ?self $forVariableUse = null;
     /**
      * @psalm-external-mutation-free
      */
@@ -1173,7 +1173,7 @@ final class DataFlowNode implements Stringable
     }
 
 
-    private static self $forUnknownOrigin;
+    private static ?self $forUnknownOrigin = null;
     /**
      * @psalm-external-mutation-free
      */
@@ -1182,7 +1182,7 @@ final class DataFlowNode implements Stringable
         return self::$forUnknownOrigin ??= new self('unknown-origin', null, null, 'unknown origin');
     }
 
-    private static self $forClosureUse;
+    private static ?self $forClosureUse = null;
     /**
      * @psalm-external-mutation-free
      */

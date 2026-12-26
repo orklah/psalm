@@ -1404,8 +1404,8 @@ final class Config
                 self::CONFIG_NAMESPACE,
                 $deprecated_element,
             );
-            if ($deprecated_elements_xml->length) {
-                $deprecated_element_xml = $deprecated_elements_xml->item(0);
+            $deprecated_element_xml = $deprecated_elements_xml->item(0);
+            if ($deprecated_element_xml !== null) {
                 self::processDeprecatedElement($deprecated_element_xml, $file_contents, $config, $config_path);
             }
         }

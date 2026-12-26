@@ -27,7 +27,7 @@ use const ENT_SUBSTITUTE;
 use const ENT_XML1;
 
 /**
- * @psalm-external-mutation-free
+ * @psalm-mutable
  * @api
  */
 abstract class Report

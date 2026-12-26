@@ -1902,7 +1902,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 && $mean > $codebase->config->max_avg_path_length
                 && $average_destination_branches_converging > 1.1
             ) {
-                $graph_stats = ' (method graph size = ' . $count .', average path length = ' . round($mean) . ')';
+                $graph_stats = ' (method graph size = ' . $count .', average path length = ' . (int) round($mean) . ')';
 
                 IssueBuffer::maybeAdd(
                     $source instanceof FunctionAnalyzer

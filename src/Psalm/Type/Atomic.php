@@ -924,7 +924,6 @@ abstract class Atomic implements TypeNode, Stringable
     }
 
     /**
-     * @return static
      * @psalm-mutation-free
      */
     public function replaceTemplateTypesWithStandins(
@@ -944,7 +943,6 @@ abstract class Atomic implements TypeNode, Stringable
     }
 
     /**
-     * @return static
      * @psalm-mutation-free
      */
     public function replaceTemplateTypesWithArgTypes(

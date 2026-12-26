@@ -104,6 +104,7 @@ use const SORT_STRING;
  *     variadic_offset: ?int,
  * }
  * @internal
+ * @psalm-capabilities read-props|write-this-props|write-props|write-refs
  */
 final class TaintFlowGraph extends DataFlowGraph
 {

@@ -74,6 +74,10 @@ final class Providers
 
         fclose($fp);
 
+        if ($content === false) {
+            throw new RuntimeException('Could not read ' . $path);
+        }
+
         return $content;
     }
 }

@@ -9,7 +9,11 @@ namespace Psalm\Type;
  */
 interface TypeNode
 {
-    /** @internal Should only be used by the TypeVisitor */
+    /**
+     * @param TypeVisitor[_] $visitor
+     * @internal Should only be used by the TypeVisitor
+     * @psalm-capabilities read-props
+     */
     public function visit(TypeVisitor $visitor): bool;
 
     /**

@@ -75,7 +75,7 @@ final class TTemplateValueOf extends Atomic
             $codebase,
         );
         $mixed = $as->getAtomicTypes()['mixed'] ?? null;
-        if ($mixed !== null) {
+        if ($mixed instanceof TMixed) {
             return $mixed;
         }
         if ($as === $this->as) {

@@ -7,7 +7,7 @@ namespace Psalm\Progress;
 use LogicException;
 use Override;
 
-use function floor;
+use function intdiv;
 use function microtime;
 use function round;
 use function sprintf;
@@ -191,7 +191,7 @@ class LongProgress extends Progress
 
         $leadingSpaces = 1 + strlen((string) $this->number_of_tasks) - strlen((string) $this->progress);
         // Don't show 100% unless this is the last line of the progress bar.
-        $percentage = floor($this->progress / $this->number_of_tasks * 100);
+        $percentage = intdiv($this->progress * 100, $this->number_of_tasks);
 
         return sprintf(
             '%s%s / %s (%s%%)',

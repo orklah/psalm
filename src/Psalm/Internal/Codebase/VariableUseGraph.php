@@ -17,6 +17,7 @@ use function str_starts_with;
 
 /**
  * @internal
+ * @psalm-capabilities read-props|write-this-props|write-props|write-refs
  */
 final class VariableUseGraph extends DataFlowGraph
 {
