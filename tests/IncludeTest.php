@@ -2626,6 +2626,37 @@ final class IncludeTest extends TestCase
     }
 
     /**
+     * The autoloader loads the function of a package: the guarded one of the project is not declared
+     */
+    public function testGuardedFunctionThatTheAutoloaderDefined(): void
+    {
+        $name = 'psalm_test_function_of_a_package';
+        $path = (string) tempnam(sys_get_temp_dir(), 'psalm');
+        file_put_contents($path, '<?php function ' . $name . '(): int { return 1; }');
+
+        try {
+            /** @psalm-suppress UnresolvableInclude */
+            require_once $path;
+        } finally {
+            unlink($path);
+        }
+
+        $this->project_analyzer->getCodebase()->config->collectPredefinedFunctions();
+
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile(
+            $directory . 'guarded.php',
+            '<?php if (!function_exists("' . $name . '")) { function ' . $name . '(): int { return 2; } }',
+        );
+        $this->addFile($directory . 'unguarded.php', '<?php function ' . $name . '(): int { return 2; }');
+
+        $this->assertSame(
+            ['unguarded.php: DuplicateFunction@1'],
+            $this->analyzeFilesInOrder(['guarded.php', 'unguarded.php']),
+        );
+    }
+
+    /**
      * The body of a polyfill is checked against its own signature, whether or not another file used the native
      * function before. The file that includes it calls the native function if the analysed version has it.
      *
