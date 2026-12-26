@@ -515,23 +515,9 @@ final class ClassLikeNodeScanner
                     }
                 }
 
-                $known_type_aliases = $this->type_aliases + $used_type_aliases;
-
-                foreach ($type_aliases as $type_alias) {
-                    // finds issues, if there are any; `_` is checked where the alias is used
-                    TypeParser::parseTokens(
-                        $type_alias->replacement_tokens,
-                        null,
-                        [],
-                        $known_type_aliases,
-                        false,
-                        true,
-                    );
-                }
-
                 $this->type_aliases += $used_type_aliases;
                 $this->classlike_type_aliases += $type_aliases;
-            } catch (DocblockParseException | TypeParseTreeException $e) {
+            } catch (DocblockParseException $e) {
                 $storage->docblock_issues[] = new InvalidDocblock($e->getMessage(), $class_line_location);
             }
         }
@@ -2675,9 +2661,10 @@ final class ClassLikeNodeScanner
 
     /**
      * @param  array<string, TypeAlias> $type_aliases
-     * @param Closure(DocblockParseException): void $report what to do with an unknown `@psalm-` tag
+     * @param Closure(DocblockParseException): void $report what to do with an unknown `@psalm-` tag or a malformed
+     *                                                        alias, which is mixed
      * @return array<string, InlineTypeAlias>
-     * @throws DocblockParseException if an alias is malformed
+     * @throws DocblockParseException if there was a problem parsing the docblock
      */
     public static function getTypeAliasesFromComment(
         PhpParser\Comment\Doc $comment,
@@ -2727,6 +2714,7 @@ final class ClassLikeNodeScanner
             $type_aliases,
             $self_fqcln,
             $template_names,
+            $report,
         );
     }
 
@@ -2734,9 +2722,8 @@ final class ClassLikeNodeScanner
      * @param array<string>    $type_alias_comment_lines
      * @param array<string, TypeAlias> $type_aliases
      * @param array<string, true> $template_names
+     * @param Closure(DocblockParseException): void $report
      * @return array<string, InlineTypeAlias>
-     * @throws DocblockParseException if there was a problem parsing the docblock
-     * @psalm-external-mutation-free
      */
     private static function getTypeAliasesFromCommentLines(
         array $type_alias_comment_lines,
@@ -2744,11 +2731,12 @@ final class ClassLikeNodeScanner
         ?array $type_aliases,
         ?string $self_fqcln,
         array $template_names,
+        Closure $report,
     ): array {
         $declarations = [];
 
         foreach ($type_alias_comment_lines as $var_line) {
-            $declaration = self::parseTypeAliasDeclarationLine($var_line);
+            $declaration = self::parseTypeAliasDeclarationLine($var_line, $report);
 
             if ($declaration !== null) {
                 // Last declaration wins; dedupe before ordering so an earlier
@@ -2776,16 +2764,23 @@ final class ClassLikeNodeScanner
         }
 
         foreach ($declarations as $type_alias => $type_string) {
+            $known_type_aliases = $recursive_aliases + $type_alias_tokens + $type_aliases;
+            // what a malformed alias stays
+            $type_alias_tokens[$type_alias] = new InlineTypeAlias([['mixed', 0]]);
+
             try {
                 $type_tokens = TypeTokenizer::getFullyQualifiedTokens(
                     $type_string,
                     $aliases,
                     $template_names,
-                    $recursive_aliases + $type_alias_tokens + $type_aliases,
+                    $known_type_aliases,
                     $self_fqcln,
                 );
+                // finds issues, if there are any; `_` is checked where the alias of a class is used
+                TypeParser::parseTokens($type_tokens, null, [], $known_type_aliases, false, $self_fqcln !== null);
             } catch (TypeParseTreeException $e) {
-                throw new DocblockParseException($type_string . ' is not a valid type: '.$e->getMessage(), 0, $e);
+                $report(new DocblockParseException($type_string . ' is not a valid type: '.$e->getMessage(), 0, $e));
+                continue;
             }
 
             // the template a class-string-map binds (class-string-map<T as object, T>) is its own inside its brackets
@@ -2820,9 +2815,10 @@ final class ClassLikeNodeScanner
                     && !in_array($type_token[0], array_column($bound_templates, 0), true)
                     && !TypeTokenizer::isShapeKey($type_tokens, $i)
                 ) {
-                    throw new DocblockParseException(
+                    $report(new DocblockParseException(
                         'Type alias ' . $type_alias . ' cannot use the template ' . $type_token[0] . ' of its class',
-                    );
+                    ));
+                    continue 2;
                 }
             }
 
@@ -2836,11 +2832,11 @@ final class ClassLikeNodeScanner
     }
 
     /**
+     * @param Closure[_](DocblockParseException): void $report
      * @return array{0: string, 1: string}|null
-     * @throws DocblockParseException if there was a problem parsing the docblock
      * @psalm-pure
      */
-    private static function parseTypeAliasDeclarationLine(string $var_line): ?array
+    private static function parseTypeAliasDeclarationLine(string $var_line, Closure $report): ?array
     {
         // `Alias = type`, where the `=` is optional
         if (!preg_match('/^(=|[^ =]++) *+=?+ *+(.+)$/s', trim($var_line), $matches)) {
@@ -2854,7 +2850,9 @@ final class ClassLikeNodeScanner
         try {
             $type_string = CommentAnalyzer::splitDocLine($type_string)[0];
         } catch (DocblockParseException $e) {
-            throw new DocblockParseException($type_string . ' is not a valid type: '.$e->getMessage(), 0, $e);
+            $report(new DocblockParseException($type_string . ' is not a valid type: '.$e->getMessage(), 0, $e));
+
+            return [$type_alias, 'mixed'];
         }
 
         return [$type_alias, CommentAnalyzer::sanitizeDocblockType($type_string)];
