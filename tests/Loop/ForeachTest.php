@@ -5558,6 +5558,58 @@ final class ForeachTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyNullIterator'],
             ],
+            'foreachOverAVariableTheConditionTestsKeepsWhatItWrites' => [
+                'code' => '<?php
+                    function addTotals(bool $show): void {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = ["n" => 1];
+                        }
+                        if (rand(0, 1)) {
+                            $rows["b"] = ["n" => 2];
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $key => $row) {
+                                $rows[$key]["total"] = $row["n"] * 2;
+                            }
+                        }
+
+                        foreach ($rows as $row) {
+                            echo $row["total"] ?? "";
+                        }
+                    }
+
+                    function replace(bool $show): bool {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = 1;
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $_) {
+                                $rows = ["c" => 3];
+                            }
+                        }
+
+                        return isset($rows["c"]);
+                    }
+
+                    function onlyRead(bool $show): void {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = 1;
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $row) {
+                                echo $row;
+                            }
+                        }
+
+                        /** @psalm-check-type-exact $rows = array{a?: 1} */
+                    }',
+            ],
             'foreachOverANonEmptyArrayWithAContinueRunsAtLeastOnce' => [
                 'code' => '<?php
                     final class Flag {
