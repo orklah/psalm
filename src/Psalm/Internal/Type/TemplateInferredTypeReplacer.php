@@ -1430,7 +1430,12 @@ final class TemplateInferredTypeReplacer
                     ? self::replaceConditionalBranch(
                         $codebase,
                         $conditional,
-                        $template_result,
+                        self::bindTemplatesOfCondition(
+                            $codebase,
+                            $conditional,
+                            $template_result,
+                            $if_candidate_type,
+                        ),
                         $conditional->if_type,
                         $if_candidate_type,
                     )
@@ -1672,6 +1677,73 @@ final class TemplateInferredTypeReplacer
         }
 
         return [$if_candidate_type, $else_candidate_type, $from_type_variable];
+    }
+
+    /**
+     * The templates only the condition names are bound where it holds: the `T` of
+     * `($id is class-string<T> ? T : mixed)`, with `@param string $id`
+     */
+    private static function bindTemplatesOfCondition(
+        Codebase $codebase,
+        TConditional $conditional,
+        TemplateResult $template_result,
+        Union $candidate_type,
+    ): TemplateResult {
+        $template_collector = new TemplateTypeCollector(true);
+        $template_collector->traverse($conditional->conditional_type);
+
+        $unbound_templates = [];
+
+        foreach ($template_collector->getTemplateTypes() as $template) {
+            $bounds = $template_result->lower_bounds[$template->param_name][$template->defining_class] ?? [];
+
+            // the `never` a template that no argument binds stands for
+            if (count($bounds) === 1 && $bounds[0]->arg_offset === null && $bounds[0]->type->isNever()) {
+                $unbound_templates[$template->param_name][$template->defining_class] = $template->as;
+            }
+        }
+
+        if ($unbound_templates === []) {
+            return $template_result;
+        }
+
+        $condition_result = new TemplateResult($unbound_templates, []);
+        TemplateStandinTypeReplacer::fillTemplateResult(
+            $conditional->conditional_type,
+            $condition_result,
+            $codebase,
+            null,
+            $candidate_type,
+        );
+
+        $template_result = clone $template_result;
+
+        foreach ($condition_result->lower_bounds as $param_name => $bounds_by_class) {
+            foreach ($bounds_by_class as $defining_class => $bounds) {
+                if (!isset($unbound_templates[$param_name][$defining_class])) {
+                    continue;
+                }
+
+                $bound_types = [];
+
+                foreach ($bounds as $bound) {
+                    foreach ($bound->type->getAtomicTypes() as $bound_type) {
+                        // a string that may be the name of any class leaves the template unknown
+                        $bound_types[] = $bound_type instanceof TTemplateParam
+                            && $bound_type->param_name === $param_name
+                            && $bound_type->defining_class === $defining_class
+                            ? $bound_type->as
+                            : new Union([$bound_type]);
+                    }
+                }
+
+                $template_result->lower_bounds[$param_name][$defining_class] = [
+                    new TemplateBound(Type::combineUnionTypeArray($bound_types, $codebase)),
+                ];
+            }
+        }
+
+        return $template_result;
     }
 
     /**
