@@ -113,6 +113,53 @@ final class ExtDomStubTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'the function of an XPath expression tells what evaluate() returns' => [
+                'code' => <<<'PHP'
+                    <?php
+                    final class Reader {
+                        private string $prefix = '/rss';
+
+                        public function title(DOMXPath $xpath): string {
+                            return $xpath->evaluate('string(' . $this->prefix . '/title)');
+                        }
+
+                        public function link(DOMXPath $xpath, string $rel): string {
+                            return $xpath->evaluate("normalize-space(//link[@rel = ')$rel'])");
+                        }
+
+                        public function text(DOMXPath $xpath, string $tag): string {
+                            return $xpath->evaluate(sprintf('string(//%s)', $tag));
+                        }
+
+                        public function count(DOMXPath $xpath): float {
+                            return $xpath->evaluate(expression: 'count(//item)');
+                        }
+
+                        public function hasItems(DOMXPath $xpath): bool {
+                            return $xpath->evaluate(' boolean( //item[contains(@a, "b")] ) ');
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'an XPath expression that is more than a function call can return anything' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @var DOMXPath $xpath */
+                    $compared = $xpath->evaluate('string(//a) = string(//b)');
+                    $nodes = $xpath->evaluate('//a');
+                    $unknown = $xpath->evaluate('id(//a)');
+                    $unclosed = $xpath->evaluate('string(//a');
+                    PHP,
+                'assertions' => [
+                    '$compared===' => 'DOMNodeList<DOMNode>|bool|float|string',
+                    '$nodes===' => 'DOMNodeList<DOMNode>|bool|float|string',
+                    '$unknown===' => 'DOMNodeList<DOMNode>|bool|float|string',
+                    '$unclosed===' => 'DOMNodeList<DOMNode>|bool|float|string',
+                ],
+            ],
             'Dom\Node class constant resolves' => [
                 'code' => <<<'PHP'
                     <?php

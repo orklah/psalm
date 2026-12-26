@@ -1296,11 +1296,12 @@ final class DatabaseTaints
     }
 
     /**
-     * The text of the SQL, where each part whose text the analysis doesn't know is a hole (see SqlStatement)
+     * The text of an SQL statement or of an XPath expression, where each part whose text the analysis doesn't know is a
+     * hole (see SqlStatement)
      *
      * @param list<Expr> $holes the parts that are holes, in their order
      */
-    private static function getText(StatementsAnalyzer $statements_analyzer, Expr $expr, array &$holes): string
+    public static function getText(StatementsAnalyzer $statements_analyzer, Expr $expr, array &$holes): string
     {
         $type = $statements_analyzer->node_data->getType($expr);
 
