@@ -1,67 +1,163 @@
 [
     {
-        "name": "p151",
-        "id": "151",
+        "name": "p017",
+        "id": "017",
         "issues": [
             {
                 "group": "added 1",
-                "type": "UndefinedConstant",
-                "file": "src/ExecutionLoop/RunkitReloader.php",
-                "message": "Const RUNKIT_IMPORT_FUNCTIONS is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases"
-            },
-            {
-                "group": "added 5",
-                "type": "TooFewArguments",
-                "file": "src/ExecutionLoop/ProcessForker.php",
-                "message": "Too few arguments for pcntl_async_signals - expecting on to be passed"
-            },
-            {
-                "group": "added 6",
-                "type": "InvalidPropertyAssignmentValue",
-                "file": "src/ExecutionLoop/ProcessForker.php",
-                "message": "$this->up with declared type 'resource' cannot be assigned type 'closed-resource'"
-            },
-            {
-                "group": "added 7",
-                "type": "UndefinedMethod",
-                "file": "src/Shell.php",
-                "message": "Method Symfony\\Component\\Console\\Application::add does not exist"
-            },
-            {
-                "group": "added 8",
-                "type": "InvalidThrow",
-                "file": "src/Shell.php",
-                "message": "Cannot throw null as it does not extend Exception or implement Throwable"
-            }
-        ]
-    },
-    {
-        "name": "p068",
-        "id": "068",
-        "issues": [
-            {
-                "group": "added 2",
-                "type": "InvalidArgument",
-                "file": "application/common/util/Collection.php",
-                "message": "Argument 2 of preg_replace_callback expects callable[impure](array<array-key, string>):(Stringable[impure]|null|scalar), but list{'collection', 'download_img_callback'} provided"
+                "type": "UndefinedThisPropertyFetch",
+                "file": "modules/AOR_Charts/lib/pChart/class/pDraw.class.php",
+                "message": "Instance property pDraw::$DataSet is not defined"
             },
             {
                 "group": "added 3",
+                "type": "UndefinedPropertyFetch",
+                "file": "include/MVC/View/views/view.quickcreate.php",
+                "message": "Instance property EditView::$view is not defined"
+            },
+            {
+                "group": "added 4",
+                "type": "InvalidPropertyFetch",
+                "file": "modules/Activities/EmailReminder.php",
+                "message": "Cannot fetch property on non-object $user of type bool"
+            },
+            {
+                "group": "added 9",
+                "type": "InvalidGlobal",
+                "file": "modules/Audit/Popup_picker.php",
+                "message": "Cannot use global scope here (unless this file is included from a non-global scope)"
+            },
+            {
+                "group": "added 17",
+                "type": "UndefinedVariable",
+                "file": "include/SugarObjects/VardefManager.php",
+                "message": "Cannot find referenced variable $custom_disabled_modules"
+            },
+            {
+                "group": "added 18",
                 "type": "InvalidArgument",
-                "file": "thinkphp/library/think/console/command/Make.php",
-                "message": "Argument 2 of str_replace expects array<array-key, null|scalar>|string, but list{array<array-key, string>|string, string, string} provided"
+                "file": "modules/UpgradeWizard/SugarMerge/SugarMerge.php",
+                "message": "Argument 3 of SugarMerge::mergeFile expects string, but bool provided"
             }
         ]
     },
     {
-        "name": "p094",
-        "id": "094",
+        "name": "p413",
+        "id": "413",
         "issues": [
             {
-                "group": "added 4",
-                "type": "InvalidArgument",
-                "file": "system/HTTP/ResponseTrait.php",
-                "message": "Argument 3 of CodeIgniter\\Cookie\\Cookie::__construct expects array{'max-age'?: int|numeric-string, domain?: null|string, expires?: DateTimeInterface|int|string, httponly?: bool, path?: null|string, prefix?: null|string, raw?: bool, samesite?: string, secure?: bool}, but array{domain: mixed|string, expires: float|int, httponly: bool|mixed, path: mixed|string, prefix: mixed|string, samesite: mixed|string, secure: bool|mixed} provided offsets 'domain', 'path', 'prefix' expect null|string, mixed|string provided offset 'expires' expects DateTimeInterface|int|string, float|int provided offsets 'httponly', 'secure' expect bool, bool|mixed provided offset 'samesite' expects string, mixed|string provided"
+                "group": "added 1",
+                "type": "UndefinedThisPropertyFetch",
+                "file": "wwwroot/inc/code.php",
+                "message": "Instance property RackCodeParser::$token is not defined"
+            }
+        ]
+    },
+    {
+        "name": "p001",
+        "id": "001",
+        "issues": [
+            {
+                "group": "added 2",
+                "type": "UndefinedGlobalVariable",
+                "file": "public/grade/import/key.php",
+                "message": "Cannot find referenced variable $CFG in global scope"
+            },
+            {
+                "group": "added 21",
+                "type": "UndefinedDocblockClass",
+                "file": "public/question/type/calculated/datasetitems_form.php",
+                "message": "Docblock-defined class, interface or enum named question_dataset_dependent_questiontype does not exist"
+            },
+            {
+                "group": "added 23",
+                "type": "ParadoxicalCondition",
+                "file": "public/lib/adodb/drivers/adodb-db2.inc.php",
+                "message": "Condition ($parameterType is ~int(2)) contradicts a previously-established condition ($parameterType is not ~int(2))"
+            },
+            {
+                "group": "added 24",
+                "type": "UndefinedPropertyAssignment",
+                "file": "public/lib/grade/grade_category.php",
+                "message": "Instance property grade_object::$grade_item is not defined"
+            },
+            {
+                "group": "changed 19",
+                "type": "InvalidPropertyAssignment",
+                "file": "public/login/index.php",
+                "message": "$frm with non-object type 'bool' cannot treated as an object"
+            }
+        ]
+    },
+    {
+        "name": "p120",
+        "id": "120",
+        "issues": [
+            {
+                "group": "added 2",
+                "type": "UndefinedGlobalVariable",
+                "file": "public/app/subnets/subnet-slaves.php",
+                "message": "Cannot find referenced variable $User in global scope"
+            },
+            {
+                "group": "changed 1",
+                "type": "InvalidReturnType",
+                "file": "functions/classes/class.Addresses.php",
+                "message": "The declared return type 'void' for Addresses::validate_address is incorrect, got 'bool'"
+            }
+        ]
+    },
+    {
+        "name": "p004",
+        "id": "004",
+        "issues": [
+            {
+                "group": "added 6",
+                "type": "InvalidArrayOffset",
+                "file": "htdocs/compta/tva/clients.php",
+                "message": "Cannot access value on variable $fields using offset value of 'ftotal_ttc', expecting 'datep', 'datef', 'ddate_start', 'ddate_end', 'descr' or 'pid'"
+            },
+            {
+                "group": "added 7",
+                "type": "UndefinedFunction",
+                "file": "htdocs/core/menus/standard/empty.php",
+                "message": "Function getDolGlobalString does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 8",
+                "type": "UndefinedFunction",
+                "file": "htdocs/core/menus/standard/empty.php",
+                "message": "Function dol_escape_htmltag does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 10",
+                "type": "MissingDependency",
+                "file": "htdocs/emailcollector/class/emailcollector.class.php",
+                "message": "Webklex\\PHPIMAP\\Support\\FolderCollection depends on class or interface illuminate\\support\\collection that does not exist"
+            },
+            {
+                "group": "added 11",
+                "type": "NoValue",
+                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
+                "message": "All possible types for this return were invalidated - This may be dead code"
+            },
+            {
+                "group": "added 25",
+                "type": "InvalidReturnType",
+                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
+                "message": "The declared return type 'int' for FPDF_TPL::beginTemplate is incorrect, got 'void'"
+            },
+            {
+                "group": "added 26",
+                "type": "InvalidArrayOffset",
+                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
+                "message": "Cannot access value on variable $this->_res['tpl'] using a never offset $this->tpl, expecting array-key"
+            },
+            {
+                "group": "added 27",
+                "type": "NoValue",
+                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
+                "message": "All possible types for this argument were invalidated - This may be dead code"
             }
         ]
     },
@@ -70,16 +166,28 @@
         "id": "343",
         "issues": [
             {
-                "group": "added 9",
+                "group": "added 16",
                 "type": "InvalidArgument",
                 "file": "web/concrete/libraries/3rdparty/Zend/Db/Statement.php",
                 "message": "Argument 1 of Zend_Db_Profiler::queryEnd expects int, but Zend_Db_Profiler_Query provided"
+            }
+        ]
+    },
+    {
+        "name": "p209",
+        "id": "209",
+        "issues": [
+            {
+                "group": "added 19",
+                "type": "InvalidArgument",
+                "file": "app/extensions/extension_edit.php",
+                "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but non-empty-list<array<int|non-empty-string, string>|mixed|null|string> provided"
             },
             {
-                "group": "added 10",
+                "group": "added 20",
                 "type": "NullArgument",
-                "file": "web/concrete/libraries/3rdparty/getid3/module.misc.cue.php",
-                "message": "Argument 2 of str_replace cannot be null, null value provided to parameter with type array<array-key, null|scalar>|string"
+                "file": "resources/templates/engine/smarty/sysplugins/smarty_internal_templatelexer.php",
+                "message": "Argument 1 of preg_match cannot be null, null value provided to parameter with type non-empty-string"
             }
         ]
     }

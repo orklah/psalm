@@ -5,6 +5,8 @@ mkdir -p out results
 ID=$(jq -r .id <<< "$B") base=$(awk '$1 == "base" {print $3}' sides.txt) head=$(awk '$1 == "head" {print $3}' sides.txt)
 read -r repo sha < <(jq -r --arg i "$ID" '.[] | select(.id[0:3] == $i) | "\(.repo) \(.sha)"' projects.json)
 mapfile -t commits < <(echo "$base"; git -C psalm rev-list --first-parent --reverse "$base..$head")
+# only the files of the issues are analysed: everything is scanned all the same
+mapfile -t files < <(jq -r ".issues[].file" <<< "$B" | sort -u)
 last=$((${#commits[@]} - 1)); echo "$last merges"
 source prepare.sh
 # at <index>: the issues of the project with the merges up to this one
@@ -15,7 +17,7 @@ at() {
   # what overrides.json changes in Psalm for this project (see its "pre")
   [ "$ID" != 343 ] || sed -i "/written_var_ids += array_filter(/{n;s/.*/array_fill_keys(array_keys(\$context->vars_in_scope), true),/}" psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
   (cd project; rm -f ../report.json; PSALM_ALLOW_XDEBUG=1 timeout -k 30 1500 php -d memory_limit=-1 ../psalm/psalm --root="$PWD" -c psalm-l6.xml --no-cache --no-progress --memory-limit=14G \
-    "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false > /dev/null 2> ../psalm.stderr < /dev/null)
+    "${extra[@]}" --output-format=compact --report=../report.json --report-show-info=false "${files[@]}" > /dev/null 2> ../psalm.stderr < /dev/null)
   php -d memory_limit=-1 compact.php report.json "results/$1.tsv" > /dev/null || { tail -n 5 psalm.stderr; : > "results/$1.tsv"; echo "merge $1 failed"; }
   git -C psalm checkout -q .
 }
