@@ -345,7 +345,7 @@ final class TestRun
         $stmts = StatementsProvider::parseFile(
             $contents,
             $this->codebase->analysis_php_version_id,
-            $this->codebase->scanner->isStubFile($path),
+            $this->codebase->scanner->isStubFile($path) || $this->codebase->scanner->isLibraryFile($path),
             $parse_errors,
         );
         $ends = [];
