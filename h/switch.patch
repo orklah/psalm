@@ -1,0 +1,145 @@
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Block/SwitchCaseAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Block/SwitchCaseAnalyzer.php
+index 6b5c086bb2..4b92ee2545 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Block/SwitchCaseAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Block/SwitchCaseAnalyzer.php
+@@ -246,6 +246,12 @@ final class SwitchCaseAnalyzer
+         }
+ 
+         $fall_through_if = $switch_scope->fall_through_if;
++
++        // empty cases run nothing before the statements they fall into
++        if ($fall_through_if && !$fall_through_if->stmts && ($has_leaving_statements || $is_last)) {
++            $fall_through_if = null;
++        }
++
+         $case_stmts = $fall_through_if ? [$fall_through_if, ...$case->stmts] : $case->stmts;
+ 
+         if (!$has_leaving_statements && !$is_last) {
+@@ -285,9 +291,10 @@ final class SwitchCaseAnalyzer
+         }
+ 
+         if ($case_equality_expr
+-            && $switch_condition instanceof PhpParser\Node\Expr\Variable
+-            && is_string($switch_condition->name)
+-            && isset($context->vars_in_scope['$' . $switch_condition->name])
++            && (($switch_condition instanceof PhpParser\Node\Expr\Variable
++                    && is_string($switch_condition->name)
++                    && isset($context->vars_in_scope['$' . $switch_condition->name]))
++                || self::isCoalescedWithLiteral($switch_condition))
+         ) {
+             $new_case_equality_expr = self::simplifyCaseEqualityExpression(
+                 $case_equality_expr,
+@@ -1528,9 +1535,18 @@ final class SwitchCaseAnalyzer
+         return null;
+     }
+ 
++    /**
++     * @psalm-assert-if-true PhpParser\Node\Expr\BinaryOp\Coalesce $expr
++     * @psalm-capabilities read-props
++     */
++    private static function isCoalescedWithLiteral(PhpParser\Node\Expr $expr): bool
++    {
++        return $expr instanceof PhpParser\Node\Expr\BinaryOp\Coalesce && $expr->right instanceof PhpParser\Node\Scalar;
++    }
++
+     private static function simplifyCaseEqualityExpression(
+         PhpParser\Node\Expr $case_equality_expr,
+-        PhpParser\Node\Expr\Variable $var,
++        PhpParser\Node\Expr $needle,
+     ): ?PhpParser\Node\Expr\FuncCall {
+         if (!$case_equality_expr instanceof PhpParser\Node\Expr\BinaryOp\BooleanOr) {
+             return null;
+@@ -1540,8 +1556,9 @@ final class SwitchCaseAnalyzer
+ 
+         foreach (self::getOredTerms($case_equality_expr) as $term) {
+             if (!$term instanceof PhpParser\Node\Expr\BinaryOp\Identical
+-                || !$term->left instanceof PhpParser\Node\Expr\Variable
+-                || $term->left->name !== $var->name
++                || ($needle instanceof PhpParser\Node\Expr\Variable
++                    ? !$term->left instanceof PhpParser\Node\Expr\Variable || $term->left->name !== $needle->name
++                    : !$term->right instanceof PhpParser\Node\Scalar)
+             ) {
+                 return null;
+             }
+@@ -1550,7 +1567,7 @@ final class SwitchCaseAnalyzer
+         }
+ 
+         return self::getInArrayCall(
+-            $var,
++            $needle,
+             $options,
+             $case_equality_expr->getAttributes(),
+             ['switchCaseCondition' => true],
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/AssertionFinder.php b/src/Psalm/Internal/Analyzer/Statements/Expression/AssertionFinder.php
+index ef6dbeafba..5b15a17cd8 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/AssertionFinder.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/AssertionFinder.php
+@@ -5447,6 +5447,11 @@ final class AssertionFinder
+             return $non_empty_haystack;
+         }
+ 
++        if ($first_arg instanceof PhpParser\Node\Expr\BinaryOp\Coalesce) {
++            return self::getCoalescedInArrayAssertions($first_arg, $second_arg_type, $source, $this_class_name)
++                ?: $non_empty_haystack;
++        }
++
+         $if_types = [];
+ 
+         if ($first_var_name !== null
+@@ -5487,6 +5492,56 @@ final class AssertionFinder
+         return $if_types !== [] ? [$if_types] : $non_empty_haystack;
+     }
+ 
++    /**
++     * `in_array($a ?? D, [V, ...], true)` with literals, see getCoalescedLiteralComparisonAssertions()
++     *
++     * @return list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>
++     */
++    private static function getCoalescedInArrayAssertions(
++        PhpParser\Node\Expr\BinaryOp\Coalesce $coalesce,
++        Union $haystack_type,
++        StatementsAnalyzer $source,
++        ?string $this_class_name,
++    ): array {
++        $var_id = ExpressionIdentifier::getExtendedVarId($coalesce->left, $this_class_name, $source);
++        $haystack = $haystack_type->isSingleAtomic() ? $haystack_type->getSingleAtomic() : null;
++
++        if ($var_id === null
++            || !$coalesce->right instanceof PhpParser\Node\Scalar
++            || !($default_type = $source->node_data->getType($coalesce->right))
++            || !self::isSingleScalarLiteral($default_type)
++            || !$haystack instanceof TKeyedArray
++            || $haystack->fallback_params !== null
++            || !array_all(
++                $haystack->properties,
++                static fn(Union $value): bool => !$value->possibly_undefined && self::isSingleScalarLiteral($value),
++            )
++        ) {
++            return [];
++        }
++
++        $assertions = self::getInArrayNeedleAssertions(
++            $source->node_data->getType($coalesce->left),
++            $haystack_type,
++            null,
++            $source->getCodebase(),
++        );
++
++        if ($assertions === []) {
++            return [];
++        }
++
++        $holds_default = array_any(
++            $haystack->properties,
++            static fn(Union $value): bool => $value->getId() === $default_type->getId(),
++        );
++
++        return [[$var_id => $holds_default
++            ? [[new IsNotIsset(), ...$assertions]]
++            : [[new IsEqualIsset()], $assertions],
++        ]];
++    }
++
+     /**
+      * What a value strictly found in the haystack can be. The negation excludes the values that each of the arrays the
+      * haystack can be always holds: any other value may be missing from it.
