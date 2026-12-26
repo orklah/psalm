@@ -24961,7 +24961,7 @@ return array (
     0 => 'false|int<0, max>',
     -1 => 'false|int',
     'filename' => 'string',
-    'data' => 'array<array-key, string>|resource|string',
+    'data' => 'Stringable|array<array-key, Stringable|float|int|string>|float|int|resource|string',
     'flags=' => 'int',
     'context=' => 'resource',
   ),

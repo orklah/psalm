@@ -9179,6 +9179,28 @@ final class FunctionCallTest extends TestCase
                     acceptsStringableObject(new C);
                 ',
             ],
+            'filePutContentsCastsItsDataUnderStrictTypes' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    final class Page {
+                        public function __toString(): string {
+                            return "page";
+                        }
+                    }
+
+                    /** @param list<string|int|float|Page> $lines */
+                    function f(Page $page, Stringable $stringable, array $lines): void {
+                        file_put_contents("a.txt", $page);
+                        file_put_contents("a.txt", $stringable);
+                        file_put_contents("a.txt", 5);
+                        file_put_contents("a.txt", 1.5);
+                        file_put_contents("a.txt", $lines);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'passingExplicitStringableObjectToStringableObjectParam' => [
                 'code' => '<?php
                     /** @param stringable-object $o */
@@ -12622,6 +12644,16 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'filePutContentsOfFalse' => [
+                'code' => '<?php
+                    file_put_contents("a.txt", false);',
+                'error_message' => 'InvalidArgument',
+            ],
+            'filePutContentsOfAnObjectWithoutToString' => [
+                'code' => '<?php
+                    file_put_contents("a.txt", new ArrayObject([]));',
+                'error_message' => 'InvalidArgument',
             ],
             'untypedObjectToStringReturnCoercesToLowercaseStringParameter' => [
                 'code' => '<?php
