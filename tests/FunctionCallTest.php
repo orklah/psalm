@@ -3399,6 +3399,81 @@ final class FunctionCallTest extends TestCase
                         takesInt($a ?? 0);
                     }',
             ],
+            'aVariableVariableMayChangeTheTypeOfEachVariable' => [
+                'code' => '<?php
+                    /** @param array<string, string> $args */
+                    function inALoop(array $args): void {
+                        $date = "";
+                        $n = null;
+                        foreach ($args as $k => $v) {
+                            $$k = $v;
+                        }
+                        if (!empty($date)) {
+                            echo strtotime((string) $date);
+                        }
+                        if ($n !== null) {
+                            echo (string) $n;
+                        }
+                    }
+
+                    function item(string $k): void {
+                        $list = [];
+                        $$k[] = "x";
+                        foreach ($list as $x) {
+                            echo (string) $x;
+                        }
+                    }
+
+                    function nestedItem(string $k): void {
+                        $str = ["search" => []];
+                        ${$k}["search"][] = "x";
+                        foreach ($str["search"] as $x) {
+                            echo (string) $x;
+                        }
+                    }
+
+                    function byReference(string $k): void {
+                        $matches = [];
+                        preg_match("/a/", "a", $$k);
+                        if ($matches !== []) {
+                            echo "matched";
+                        }
+                    }
+
+                    function evaluated(string $code): void {
+                        $date = "";
+                        eval($code);
+                        if ($date !== "") {
+                            echo (string) $date;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArrayAssignment', 'MixedArrayAccess', 'MixedAssignment'],
+            ],
+            'aVariableVariableOfAKnownNameChangesTheVariablesItNames' => [
+                'code' => '<?php
+                    function f(int $i): void {
+                        $limit = null;
+                        $offset = null;
+                        $list = [];
+                        foreach (["limit", "offset"] as $name) {
+                            $$name = $i;
+                        }
+                        /** @psalm-check-type-exact $limit = int|null */
+                        /** @psalm-check-type-exact $offset = int|null */
+                        /** @psalm-check-type-exact $list = array<never, never> */
+                    }',
+            ],
+            'aVariableVariableThatIsOnlyReadChangesNoType' => [
+                'code' => '<?php
+                    function f(string $name): string {
+                        $date = "a";
+                        echo (string) $$name;
+                        return $date;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument'],
+            ],
             'extractKeepsConstants' => [
                 'code' => '<?php
                     /** @param array<string, mixed> $vars */
