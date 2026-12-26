@@ -2662,12 +2662,12 @@ final class AnalysisStopTest extends TestCase
                 '<?php
                     /** @return list<Missing> */
                     function native(array $rows, bool $b): array {
-                        if ($b) { return [1]; }
+                        if ($b) { return ["a" => 1]; }
                         return $rows;
                     }
                     /** @return list<Missing> */
                     function docblock(array $rows, bool $b) {
-                        if ($b) { return [1]; }
+                        if ($b) { return ["a" => 1]; }
                         return $rows;
                     }',
                 [
@@ -2711,7 +2711,7 @@ final class AnalysisStopTest extends TestCase
                     /** @return Generator<int, Missing> */
                     function f(array $rows): Generator {
                         echo strlen([]);
-                        yield 1 => $rows;
+                        yield "a" => $rows;
                     }',
                 ['UndefinedDocblockClass 2', 'InvalidArgument 4', 'InvalidReturnType 2'],
             ],

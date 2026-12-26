@@ -3849,6 +3849,28 @@ final class ArgTest extends TestCase
                     }',
                 'error_message' => 'InvalidArgument',
             ],
+            'arrayOfAMissingClassPassedForAStringIsInvalid' => [
+                'code' => '<?php
+                    function takesString(string $s): void {}
+
+                    /** @return array<string, MissingDir> */
+                    function getDirs(): array {
+                        return [];
+                    }
+
+                    takesString(getDirs());',
+                'error_message' => 'InvalidArgument',
+                'error_levels' => ['UndefinedDocblockClass'],
+            ],
+            'valueForAnArrayOfAMissingClassIsInvalid' => [
+                'code' => '<?php
+                    /** @return array<string, MissingDir> */
+                    function getDirs() {
+                        return 5;
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+                'error_levels' => ['UndefinedDocblockClass'],
+            ],
             'unpackClassStringMapOrInt' => [
                 'code' => '<?php
                     class A {}

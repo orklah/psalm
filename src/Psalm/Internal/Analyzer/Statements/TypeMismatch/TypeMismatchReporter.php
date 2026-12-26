@@ -10,6 +10,7 @@ use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\TypeVisitor\TypeVariableResolver;
+use Psalm\Internal\TypeVisitor\UnknownClassReplacer;
 use Psalm\Issue\CodeIssue;
 use Psalm\IssueBuffer;
 use Psalm\Type\Atomic\TConditional;
@@ -72,7 +73,15 @@ abstract class TypeMismatchReporter
             $this->add($this->toStringCast());
         }
 
-        if ($type_match_found || $result->type_coerced) {
+        if ($type_match_found
+            || $result->type_coerced
+            // the unknown class is reported where it is named
+            || UnknownClassReplacer::canFit(
+                $this->statements_analyzer->getCodebase(),
+                $this->value_type,
+                $this->expected_type,
+            )
+        ) {
             return true;
         }
 
