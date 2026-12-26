@@ -1,0 +1,1437 @@
+diff --git a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
+index e5be853987..d2103330fb 100644
+--- a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
+@@ -3510,10 +3510,18 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
+ 
+         $type_provider = new NodeDataProvider();
+ 
++        $global_context = $global_context ? clone $global_context : null;
++        $body_id = $included_file_path . "\0" . $trait_safe_method_id . "\0" . $start;
++        $is_in_recorded_body = IncludedBodies::isRecording();
++
++        if (!IncludedBodies::start($body_id, $source, $method_context, $global_context)) {
++            return $method_analyzer;
++        }
++
+         $method_analyzer->analyze(
+             $method_context,
+             $type_provider,
+-            $global_context ? clone $global_context : null,
++            $global_context,
+         );
+ 
+         if ($stmt->name->name !== '__construct' && $class_context->self) {
+@@ -3531,6 +3539,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
+             );
+         }
+ 
++        IncludedBodies::end($body_id, !$is_in_recorded_body);
++
+         // a diff run never skips the own methods of an anonymous class: it is only reached when the code around it is
+         // analysed again, which deletes its issues
+         $is_method_of_anonymous_class = $this->class->name === null && $actual_method_id_str === $trait_safe_method_id;
+diff --git a/src/Psalm/Internal/Analyzer/FileAnalyzer.php b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
+index 59b5214d6d..70fc51be53 100644
+--- a/src/Psalm/Internal/Analyzer/FileAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
+@@ -42,6 +42,7 @@ use UnexpectedValueException;
+ use function count;
+ use function str_starts_with;
+ use function strtolower;
++use function substr;
+ 
+ /**
+  * @internal
+@@ -674,6 +675,7 @@ class FileAnalyzer extends SourceAnalyzer
+         IssueBuffer::clearCache();
+         FileManipulationBuffer::clearCache();
+         FunctionLikeAnalyzer::clearCache();
++        IncludedBodies::clearCache();
+         ClassLikeStorageProvider::deleteAll();
+         FileStorageProvider::deleteAll();
+         FileReferenceProvider::clearCache();
+@@ -761,6 +763,22 @@ class FileAnalyzer extends SourceAnalyzer
+         return $this->required_file_paths;
+     }
+ 
++    /**
++     * @param string $include 1 for include_once, 1 for command-line code, then the path of the file
++     * @psalm-mutation-free
++     */
++    public function getIncludeState(string $include): string
++    {
++        $file_path = substr($include, 2);
++
++        return match (true) {
++            $this->hasParentFilePath($file_path) => 'including',
++            $this->isRequiredOnlyFromCliOnlyCode($file_path) => 'included by command-line code',
++            $this->hasAlreadyRequiredFilePath($file_path) => 'included',
++            default => 'new',
++        };
++    }
++
+     /** @psalm-mutation-free */
+     #[Override]
+     public function getRequireNesting(): int
+diff --git a/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
+index 9cb48accbd..60a60b50a9 100644
+--- a/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
+@@ -117,6 +117,13 @@ final class FunctionAnalyzer extends FunctionLikeAnalyzer
+             $function_analyzer = $statements_analyzer->getFunctionAnalyzer($fq_function_name);
+ 
+             if ($function_analyzer && $function_analyzer->getFunctionLikeNode() === $stmt) {
++                $body_id = $statements_analyzer->getFilePath() . "\0" . $stmt->getStartFilePos();
++                $is_in_recorded_body = IncludedBodies::isRecording();
++
++                if (!IncludedBodies::start($body_id, $function_analyzer, $function_context, $context)) {
++                    return;
++                }
++
+                 $function_analyzer->analyze(
+                     $function_context,
+                     $statements_analyzer->node_data,
+@@ -141,6 +148,8 @@ final class FunctionAnalyzer extends FunctionLikeAnalyzer
+                     $return_type_location,
+                     $function_context->has_returned,
+                 );
++
++                IncludedBodies::end($body_id, !$is_in_recorded_body);
+             }
+         }
+     }
+diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+new file mode 100644
+index 0000000000..6e13aec631
+--- /dev/null
++++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+@@ -0,0 +1,302 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\Internal\Analyzer;
++
++use Psalm\Context;
++use Psalm\Internal\Analyzer\Statements\Expression\Call\ParamPropertyMutationResolver;
++use Psalm\Internal\Analyzer\Statements\Expression\ObjectHandOffAnalyzer;
++use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
++use Psalm\Internal\Provider\FileStorageProvider;
++use Psalm\IssueBuffer;
++use Psalm\Type\Union;
++
++use function array_keys;
++use function array_shift;
++use function count;
++use function implode;
++use function strtolower;
++
++/**
++ * The body of a function or method of a file that others include is analysed for each of them, as what it reads may
++ * depend on the file that includes it. Here is what each analysis read of that file: the body isn't analysed again
++ * for a file giving it the same.
++ *
++ * @psalm-type Answers = array<string, array<string, Union|string|null>>
++ * @internal
++ */
++final class IncludedBodies
++{
++    public const FUNCTION = 'function';
++    public const CONSTANT = 'constant';
++    public const DECLARED_CONSTANT = 'declared constant';
++    public const GLOBAL = 'global';
++    public const INCLUDE = 'include';
++
++    /** Beyond it, looking for the same answers costs more than it saves */
++    private const MAX_ANALYSES = 50;
++
++    /** @var array<string, non-empty-list<array{string, Answers}>> the scope and the answers of the analyses of each body */
++    private static array $analyses = [];
++
++    /** @var ?array<string, array<string, true>> what the recorded body read, null when no body is recorded */
++    private static ?array $read = null;
++
++    private static bool $is_reusable = true;
++
++    private static string $scope = '';
++
++    private static string $root_file_path = '';
++
++    private static ?Context $global_context = null;
++
++    private static ?FileAnalyzer $file_analyzer = null;
++
++    /** @psalm-capabilities write-globals */
++    public static function clearCache(): void
++    {
++        self::$analyses = [];
++        self::$read = null;
++        self::release();
++    }
++
++    /**
++     * Whether the body has to be analysed; end() must follow when it has
++     */
++    public static function start(string $id, SourceAnalyzer $source, Context $context, ?Context $global_context): bool
++    {
++        $codebase = $source->getCodebase();
++
++        if (self::$read !== null
++            || $codebase->alter_code
++            || $codebase->store_node_types
++            || $context->collect_initializations
++            || !$codebase->file_storage_provider->get($source->getFilePath())->required_by_file_paths
++        ) {
++            return true;
++        }
++
++        self::$file_analyzer = $source->getFileAnalyzer();
++        self::$root_file_path = $source->getRootFilePath();
++        self::$global_context = $global_context;
++        self::$scope = self::describeScope($context);
++
++        // the analysis of the file itself counts the types it knows
++        if (self::$root_file_path !== $source->getFilePath() && self::isAnswered($id)) {
++            self::release();
++
++            return false;
++        }
++
++        // recorded issues may be discarded
++        if (IssueBuffer::isRecording()) {
++            self::release();
++
++            return true;
++        }
++
++        // what they memoize was read for another body
++        GlobalAnalyzer::clearCache();
++        ParamPropertyMutationResolver::clearCache();
++        ObjectHandOffAnalyzer::clearCache();
++
++        self::$read = [];
++        self::$is_reusable = true;
++
++        return true;
++    }
++
++    /**
++     * @param bool $was_recording whether the body is the one start() records, and not one inside of it
++     */
++    public static function end(string $id, bool $was_recording): void
++    {
++        if (!$was_recording || self::$read === null) {
++            return;
++        }
++
++        if (self::$is_reusable) {
++            $answers = [];
++
++            foreach (self::$read as $kind => $names) {
++                foreach ($names as $name => $_) {
++                    $answers[$kind][$name] = self::answer($kind, (string) $name);
++                }
++            }
++
++            self::$analyses[$id][] = [self::$scope, $answers];
++
++            if (count(self::$analyses[$id]) > self::MAX_ANALYSES) {
++                array_shift(self::$analyses[$id]);
++            }
++        }
++
++        self::$read = null;
++        self::release();
++    }
++
++    /**
++     * The analyzer holds the project, whose caches lock their directory
++     *
++     * @psalm-capabilities write-globals
++     */
++    private static function release(): void
++    {
++        self::$global_context = null;
++        self::$file_analyzer = null;
++    }
++
++    /** @psalm-capabilities read-globals */
++    public static function isRecording(): bool
++    {
++        return self::$read !== null;
++    }
++
++    /**
++     * The code being analysed reads something that depends on the file including it. Recording it changes no result, so
++     * it is typed as writing no more than references, which code of any purity may call.
++     *
++     * @psalm-capabilities write-refs
++     * @psalm-suppress ImpureStaticProperty
++     */
++    public static function read(string $kind, string $name): void
++    {
++        if (self::$read !== null) {
++            self::$read[$kind][$name] = true;
++        }
++    }
++
++    /**
++     * The code of an included file is about to be analysed, with the variables of the body
++     *
++     * @return ?array<string, array<string, true>>
++     */
++    public static function suspend(): ?array
++    {
++        $read = self::$read;
++        self::$read = null;
++
++        return $read;
++    }
++
++    /**
++     * @param ?array<string, array<string, true>> $read
++     */
++    public static function resume(?array $read): void
++    {
++        self::$read = $read;
++
++        if ($read !== null) {
++            self::$is_reusable = false;
++        }
++    }
++
++    private static function isAnswered(string $id): bool
++    {
++        foreach (self::$analyses[$id] ?? [] as [$scope, $answers]) {
++            if ($scope !== self::$scope || !self::hasSameAnswers($answers)) {
++                continue;
++            }
++
++            // the variables of the includer that the body binds are used
++            foreach ($answers[self::GLOBAL] ?? [] as $var_id => $_) {
++                if (self::$global_context?->hasVariable($var_id)) {
++                    self::$global_context->referenced_globals[$var_id] = true;
++                }
++            }
++
++            return true;
++        }
++
++        return false;
++    }
++
++    /**
++     * @param Answers $answers
++     */
++    private static function hasSameAnswers(array $answers): bool
++    {
++        foreach ($answers as $kind => $answers_by_name) {
++            foreach ($answers_by_name as $name => $answer) {
++                $new_answer = self::answer($kind, (string) $name);
++
++                if ($answer instanceof Union && $new_answer instanceof Union
++                    // a variable bound to a global has its own node
++                    ? !self::isSameType($answer, $new_answer, $kind !== self::GLOBAL)
++                    : $answer !== $new_answer
++                ) {
++                    return false;
++                }
++            }
++        }
++
++        return true;
++    }
++
++    private static function answer(string $kind, string $name): Union|string|null
++    {
++        switch ($kind) {
++            case self::FUNCTION:
++                return FileStorageProvider::getAll()[strtolower(self::$root_file_path)]->declaring_function_ids[$name]
++                    ?? null;
++            case self::DECLARED_CONSTANT:
++                $file_storages = FileStorageProvider::getAll();
++                $file_path = $file_storages[strtolower(self::$root_file_path)]->declaring_constants[$name] ?? null;
++                $file_storage = $file_path !== null ? $file_storages[strtolower($file_path)] ?? null : null;
++
++                // each of the files including it may define the constant
++                return isset($file_storage->unresolved_constants[$name])
++                    || isset($file_storage->deprecated_constants[$name])
++                    ? $file_path
++                    : $file_storage->constants[$name] ?? $file_path;
++            case self::CONSTANT:
++                return self::$global_context->constants[$name] ?? null;
++            case self::GLOBAL:
++                $file_context = self::$global_context;
++                // included from a function, only the variables it binds by `global` are globals
++                $is_included_from_function = $file_context !== null && !$file_context->is_global;
++
++                return ($is_included_from_function ? $file_context->bound_globals[$name] ?? null : null)
++                    ?? GlobalAnalyzer::getTypeFoundByFunctions(
++                        ProjectAnalyzer::getInstance()->getCodebase(),
++                        $is_included_from_function ? null : $file_context,
++                        $name,
++                    );
++            default:
++                return self::$file_analyzer?->getIncludeState($name);
++        }
++    }
++
++    /** @psalm-pure */
++    private static function isSameType(Union $type, Union $other, bool $compare_nodes): bool
++    {
++        return $type->equals($other, true, $compare_nodes)
++            && $type->kind_from_docblock === $other->kind_from_docblock
++            && $type->from_array_key === $other->from_array_key
++            && $type->int_mask_bits === $other->int_mask_bits
++            && $type->from_property === $other->from_property
++            && $type->from_static_property === $other->from_static_property
++            && $type->from_global_state === $other->from_global_state
++            && $type->possibly_missing_offset === $other->possibly_missing_offset
++            && $type->ignore_isset === $other->ignore_isset
++            && $type->explicit_never === $other->explicit_never
++            && $type->from_template_default === $other->from_template_default
++            && $type->allow_mutations === $other->allow_mutations
++            && $type->has_mutations === $other->has_mutations;
++    }
++
++    private static function describeScope(Context $context): string
++    {
++        // a function of a file included from a method runs outside of the class, but is analysed with it
++        return $context->self
++            . '|' . (int) $context->check_classes
++            . (int) $context->check_variables . (int) $context->check_methods
++            . (int) $context->check_consts . (int) $context->check_functions
++            . (int) (self::$file_analyzer->cli_only ?? false)
++            . (int) (self::$global_context !== null) . (int) (self::$global_context->is_global ?? false)
++            . '|' . implode(',', array_keys($context->phantom_classes))
++            . '|' . implode(',', array_keys($context->negated_phantom_classes))
++            . '|' . implode(',', array_keys($context->phantom_functions));
++    }
++}
+diff --git a/src/Psalm/Internal/Analyzer/ProjectAnalyzer.php b/src/Psalm/Internal/Analyzer/ProjectAnalyzer.php
+index 68a7c6084a..44565ec3aa 100644
+--- a/src/Psalm/Internal/Analyzer/ProjectAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/ProjectAnalyzer.php
+@@ -1964,6 +1964,14 @@ final class ProjectAnalyzer
+ 
+     private int $mutation_statements_bytes = 0;
+ 
++    /**
++     * The last file whose statements alone take more than the budget, kept in addition to $mutation_statements: the
++     * larger the file, the longer it takes to read its statements again.
++     *
++     * @var array{string, list<Stmt>}|null
++     */
++    private ?array $large_mutation_statements = null;
++
+     /**
+      * Files fetched once already. A file is only retained from its second fetch,
+      * so files needed once never push out the ones needed again and again.
+@@ -1980,6 +1988,7 @@ final class ProjectAnalyzer
+     {
+         $this->mutation_statements = [];
+         $this->mutation_statements_bytes = 0;
++        $this->large_mutation_statements = null;
+         $this->mutation_statements_seen = [];
+     }
+ 
+@@ -2001,6 +2010,10 @@ final class ProjectAnalyzer
+             return $entry[0];
+         }
+ 
++        if ($this->large_mutation_statements !== null && $this->large_mutation_statements[0] === $file_path) {
++            return $this->large_mutation_statements[1];
++        }
++
+         $memory_before = memory_get_usage();
+         $stmts = $this->codebase->getStatementsForFile($file_path);
+ 
+@@ -2018,6 +2031,8 @@ final class ProjectAnalyzer
+         $bytes = max(1024, memory_get_usage() - $memory_before);
+ 
+         if ($bytes > self::MUTATION_STATEMENTS_BUDGET) {
++            $this->large_mutation_statements = [$file_path, $stmts];
++
+             return $stmts;
+         }
+ 
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
+index 2fe1e0a893..bc46c5d3c0 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/ArrayAnalyzer.php
+@@ -855,7 +855,8 @@ final class ArrayAnalyzer
+             $graph->addPath($parent_node, $item_node, $path_type, $added_taints, $removed_taints);
+         }
+ 
+-        $array_creation_info->parent_taint_nodes += [$item_node->id => $item_node];
++        // `+=` would copy the nodes of all the items before this one
++        $array_creation_info->parent_taint_nodes[$item_node->id] ??= $item_node;
+     }
+ 
+     /**
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
+index c35e1df220..7120b16584 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Assignment/ArrayAssignmentAnalyzer.php
+@@ -36,6 +36,7 @@ use Psalm\Internal\Type\TemplateInferredTypeReplacer;
+ use Psalm\Internal\Type\TemplateResult;
+ use Psalm\Internal\Type\TypeCombiner;
+ use Psalm\Internal\TypeVisitor\DisjointShapeCollapser;
++use Psalm\Internal\TypeVisitor\ItemNodesGatherer;
+ use Psalm\Issue\ImpurePropertyAssignment;
+ use Psalm\Issue\InvalidArrayAssignment;
+ use Psalm\IssueBuffer;
+@@ -424,6 +425,26 @@ final class ArrayAssignmentAnalyzer
+         return null;
+     }
+ 
++    /**
++     * For the first write under a key that is not known, which adds the nodes of the value to those of the other items.
++     * The next ones under this key start from the array before it, and a write under a known key adds to no other item:
++     * going through all the items for each of them would take a time growing with the square of their number
++     */
++    private static function gatherItemNodes(
++        StatementsAnalyzer $statements_analyzer,
++        PhpParser\Node\Expr\ArrayDimFetch $stmt,
++        Union $array_type,
++    ): Union {
++        if ($statements_analyzer->data_flow_graph) {
++            (new ItemNodesGatherer(
++                $statements_analyzer->data_flow_graph,
++                new CodeLocation($statements_analyzer, $stmt),
++            ))->traverse($array_type);
++        }
++
++        return $array_type;
++    }
++
+     /**
+      * @param list<PhpParser\Node\Expr\ArrayDimFetch> $child_stmts
+      */
+@@ -788,6 +809,10 @@ final class ArrayAssignmentAnalyzer
+         );
+         $new_child_type = self::withoutDisjointShapesOfAWrite($new_child_type, $array_type, $current_type);
+ 
++        if ($array_before_item_writes === null) {
++            $new_child_type = self::gatherItemNodes($statements_analyzer, $child_stmts[0], $new_child_type);
++        }
++
+         self::rememberArrayBeforeItemWrites(
+             $context,
+             $item_var_id,
+@@ -938,7 +963,7 @@ final class ArrayAssignmentAnalyzer
+         [$array_before_item_writes, $array_type_id] = $context->arrays_before_item_writes[$item_var_id];
+ 
+         return $array_type_id === $array_type->getId()
+-            ? $array_before_item_writes->addParentNodes($array_type->parent_nodes)
++            ? $array_before_item_writes->setParentNodes($array_type->parent_nodes)
+             : null;
+     }
+ 
+@@ -3429,6 +3454,7 @@ final class ArrayAssignmentAnalyzer
+             $new_child_type = self::writeItemOfChild(
+                 $statements_analyzer,
+                 $codebase,
++                $child_stmt,
+                 $child_stmt_type,
+                 $current_type,
+                 $current_dim,
+@@ -3446,6 +3472,7 @@ final class ArrayAssignmentAnalyzer
+             $write_below = static function (Union $item_type) use (
+                 $statements_analyzer,
+                 $codebase,
++                $child_stmt,
+                 $current_type,
+                 $current_dim,
+                 $is_nested,
+@@ -3465,6 +3492,7 @@ final class ArrayAssignmentAnalyzer
+                 $written_item_type = self::writeItemOfChild(
+                     $statements_analyzer,
+                     $codebase,
++                    $child_stmt,
+                     $item_type,
+                     $current_type,
+                     $current_dim,
+@@ -3599,6 +3627,7 @@ final class ArrayAssignmentAnalyzer
+     private static function writeItemOfChild(
+         StatementsAnalyzer $statements_analyzer,
+         Codebase $codebase,
++        PhpParser\Node\Expr\ArrayDimFetch $child_stmt,
+         Union $child_stmt_type,
+         Union $current_type,
+         ?PhpParser\Node\Expr $current_dim,
+@@ -3699,6 +3728,10 @@ final class ArrayAssignmentAnalyzer
+             $new_child_type = self::withAnArrayOfTheWrittenOffsetOnly($new_child_type, $array_assignment_type);
+         }
+ 
++        if ($array_before_item_writes === null) {
++            $new_child_type = self::gatherItemNodes($statements_analyzer, $child_stmt, $new_child_type);
++        }
++
+         self::rememberArrayBeforeItemWrites($context, $item_var_id, $array_var_id, $array_type, $new_child_type);
+ 
+         return $new_child_type;
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
+index de4a60bc77..c4011348e3 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
+@@ -13,6 +13,7 @@ use Psalm\Context;
+ use Psalm\Exception\CircularReferenceException;
+ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
+ use Psalm\Internal\Analyzer\FileAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\NamespaceAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
+@@ -1018,6 +1019,9 @@ final class ConstFetchAnalyzer
+             return Type::getResource();
+         }
+ 
++        IncludedBodies::read(IncludedBodies::DECLARED_CONSTANT, $const_name);
++        IncludedBodies::read(IncludedBodies::CONSTANT, $const_name);
++
+         [$namespace_name, $short_const_name] = self::splitName($const_name);
+         $namespace_constants = NamespaceAnalyzer::getConstantsForNamespace($namespace_name);
+ 
+@@ -1057,6 +1061,7 @@ final class ConstFetchAnalyzer
+         StatementsAnalyzer $statements_analyzer,
+         string $const_name,
+     ): ?FileStorage {
++        IncludedBodies::read(IncludedBodies::DECLARED_CONSTANT, $const_name);
+         $file_storage_provider = $statements_analyzer->codebase->file_storage_provider;
+ 
+         foreach ([$statements_analyzer->getRootFilePath(), $statements_analyzer->getFilePath()] as $file_path) {
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
+index fbff41e849..d1eb228b20 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
+@@ -12,6 +12,7 @@ use Psalm\Context;
+ use Psalm\Exception\FileIncludeException;
+ use Psalm\Exception\UnpreparedAnalysisException;
+ use Psalm\Internal\Analyzer\FileAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
+ use Psalm\Internal\Analyzer\StatementsAnalyzer;
+@@ -152,6 +153,10 @@ final class IncludeAnalyzer
+         $is_include_once = $stmt->type === PhpParser\Node\Expr\Include_::TYPE_INCLUDE_ONCE
+             || $stmt->type === PhpParser\Node\Expr\Include_::TYPE_REQUIRE_ONCE;
+ 
++        // the included code runs in the process of the code including it
++        $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
++        IncludedBodies::read(IncludedBodies::INCLUDE, (int) $is_include_once . (int) $cli_only . $path_to_file);
++
+         if ($statements_analyzer->hasParentFilePath($path_to_file)) {
+             // a file including itself, as a recursive template does, runs again with the variables it has here
+             if (!$is_include_once) {
+@@ -163,9 +168,6 @@ final class IncludeAnalyzer
+ 
+         $file_analyzer = $statements_analyzer->getFileAnalyzer();
+ 
+-        // the included code runs in the process of the code including it
+-        $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
+-
+         if ($statements_analyzer->hasAlreadyRequiredFilePath($path_to_file)
+             && (!$codebase->file_storage_provider->get($path_to_file)->has_extra_statements
+                 || ($config->respect_include_once
+@@ -210,7 +212,13 @@ final class IncludeAnalyzer
+         $context->strict_types = false;
+ 
+         try {
+-            $include_file_analyzer->analyze($context, $statements_analyzer->global_context);
++            $recorded_body = IncludedBodies::suspend();
++
++            try {
++                $include_file_analyzer->analyze($context, $statements_analyzer->global_context);
++            } finally {
++                IncludedBodies::resume($recorded_body);
++            }
+ 
+             if ($include_file_analyzer->analysis_stopped) {
+                 // the code that isn't analysed may define any variable
+diff --git a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
+index db3b17d05c..703970d7b4 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
+@@ -10,6 +10,7 @@ use Psalm\Codebase;
+ use Psalm\Context;
+ use Psalm\Internal\Analyzer\ClosureAnalyzer;
+ use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
+ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
+@@ -145,18 +146,13 @@ final class GlobalAnalyzer
+             $declared_type = $comment_type
+                 ?? self::getDeclaredType($statements_analyzer, $context, $function_storage, $var_id);
+ 
++            IncludedBodies::read(IncludedBodies::GLOBAL, $var_id);
++
+             // at file scope, the variable already is the global
+             $scope_context = $context->is_global ? $context : $global_context;
+-            $held_type = $declared_type ?? $types_bound_around[$var_id] ?? null;
+-
+-            if ($held_type === null) {
+-                $held_type = self::getTypeHeldInFileScope($codebase, $scope_context, $var_id);
+-
+-                // the function may be called after another value is assigned
+-                if (!$context->is_global) {
+-                    $held_type = self::getTypeWritableByCalls($codebase, $var_id, $held_type);
+-                }
+-            }
++            $held_type = $declared_type ?? $types_bound_around[$var_id] ?? ($context->is_global
++                ? self::getTypeHeldInFileScope($codebase, $scope_context, $var_id)
++                : self::getTypeFoundByFunctions($codebase, $scope_context, $var_id));
+ 
+             if (!$context->is_global) {
+                 AssignmentAnalyzer::releaseVariable(
+@@ -265,6 +261,18 @@ final class GlobalAnalyzer
+             : $type;
+     }
+ 
++    /**
++     * What a function finds in a global without a declared type: it may be called after another value is assigned
++     */
++    public static function getTypeFoundByFunctions(Codebase $codebase, ?Context $file_context, string $var_id): Union
++    {
++        return self::getTypeWritableByCalls(
++            $codebase,
++            $var_id,
++            self::getTypeHeldInFileScope($codebase, $file_context, $var_id),
++        );
++    }
++
+     /**
+      * What a function may find in a global without a declared type, when it starts or after a call: a value of the
+      * type the file scope holds, $held_type. null, false and an empty array only are what the global is initialized
+@@ -347,13 +355,17 @@ final class GlobalAnalyzer
+                 ? $context->vars_in_scope[$var_id]->parent_nodes
+                 : [];
+ 
+-            if ($parent_nodes === [] || !self::isBoundToGlobal($context, $var_id)) {
++            if ($parent_nodes === []
++                // most variables hold what they did after the previous statement
++                || $taint_flow_graph->areNodesOfGlobal($var_id, $parent_nodes)
++                || !self::isBoundToGlobal($context, $var_id)
++            ) {
+                 continue;
+             }
+ 
+             $name = substr($var_id, 1);
++            $taint_flow_graph->setNodesOfGlobal($var_id, $parent_nodes);
+ 
+-            // most variables hold what they did after the previous statement
+             if ($taint_flow_graph->hasPlainPaths($parent_nodes, DataFlowNode::getForGlobalVariable($name))) {
+                 continue;
+             }
+diff --git a/src/Psalm/Internal/Codebase/Functions.php b/src/Psalm/Internal/Codebase/Functions.php
+index 1a4c971856..a02926b6d7 100644
+--- a/src/Psalm/Internal/Codebase/Functions.php
++++ b/src/Psalm/Internal/Codebase/Functions.php
+@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
+ use PhpParser\Node\Name;
+ use Psalm\Aliases;
+ use Psalm\Codebase;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
+@@ -129,6 +130,8 @@ final class Functions
+             return self::$stubbed_functions[$function_id];
+         }
+ 
++        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
++
+         if ($statements_analyzer) {
+             $root_file_path = $statements_analyzer->getRootFilePath();
+             $checked_file_path = $statements_analyzer->getFilePath();
+@@ -205,6 +208,8 @@ final class Functions
+             return true;
+         }
+ 
++        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
++
+         return $file_path !== null
+             && $this->file_storage_provider->has($file_path)
+             && isset($this->file_storage_provider->get($file_path)->declaring_function_ids[$function_id]);
+@@ -366,6 +371,8 @@ final class Functions
+         StatementsAnalyzer $statements_analyzer,
+         string $function_id,
+     ): bool {
++        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
++
+         if ($this->existence_provider->has($function_id)) {
+             $function_exists = $this->existence_provider->doesFunctionExist($statements_analyzer, $function_id);
+ 
+diff --git a/src/Psalm/Internal/Codebase/HardcodedSecretSearch.php b/src/Psalm/Internal/Codebase/HardcodedSecretSearch.php
+index 79a337d92b..a36295023e 100644
+--- a/src/Psalm/Internal/Codebase/HardcodedSecretSearch.php
++++ b/src/Psalm/Internal/Codebase/HardcodedSecretSearch.php
+@@ -1310,7 +1310,7 @@ final class HardcodedSecretSearch
+                 }
+             }
+ 
+-            foreach (WrittenCode::getReturned($around) as $returned) {
++            foreach ($this->code->getReturned($file_path, $around) as $returned) {
+                 $this->read($state, new WrittenExpr($returned, $file_path, $class), $keys);
+             }
+ 
+diff --git a/src/Psalm/Internal/Codebase/TaintFlowGraph.php b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
+index 3d4b47c828..db9c5e0d09 100644
+--- a/src/Psalm/Internal/Codebase/TaintFlowGraph.php
++++ b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
+@@ -537,6 +537,15 @@ final class TaintFlowGraph extends DataFlowGraph
+      */
+     private array $memory_streams = [];
+ 
++    /**
++     * The nodes that have a plain path to the node of a global variable, by the id of the variable: those it held after
++     * the last statement (see GlobalAnalyzer::taintBoundGlobals()). Only used while analysing, so never serialized nor
++     * merged by addGraph().
++     *
++     * @var array<string, array<string, DataFlowNode>>
++     */
++    private array $nodes_of_globals = [];
++
+     /**
+      * The code each `psalm-suppress` of a taint issue other than TaintedInput covers, where an issue of it is
+      * suppressed if reported: file path => (offset of the issue name => [issue name, start, end])
+@@ -843,6 +852,15 @@ final class TaintFlowGraph extends DataFlowGraph
+             return;
+         }
+ 
++        // it may replace a plain path
++        if ($this->nodes_of_globals !== []
++            && ($path_type !== '=' || $added_taints !== 0 || $removed_taints !== 0 || $position_removed_taints !== 0
++                || $restored_taints !== 0)
++            && str_starts_with($to->id, '$GLOBALS[')
++        ) {
++            $this->nodes_of_globals = [];
++        }
++
+         // a key or a name in a path type can have a + too
+         if (str_contains($path_type, '+') && preg_match(self::STEPS_REGEX, $path_type) === 1) {
+             // each step leads to a node of its own, as two nodes have one path
+@@ -903,6 +921,28 @@ final class TaintFlowGraph extends DataFlowGraph
+         return true;
+     }
+ 
++    /**
++     * Whether each of $nodes has a plain path to the node of the global variable $var_id since setNodesOfGlobal()
++     *
++     * @param array<string, DataFlowNode> $nodes
++     * @psalm-mutation-free
++     */
++    public function areNodesOfGlobal(string $var_id, array $nodes): bool
++    {
++        return ($this->nodes_of_globals[$var_id] ?? null) === $nodes;
++    }
++
++    /**
++     * Records that each of $nodes has a plain path (see hasPlainPaths()) to the node of the global variable $var_id
++     *
++     * @param array<string, DataFlowNode> $nodes
++     * @psalm-external-mutation-free
++     */
++    public function setNodesOfGlobal(string $var_id, array $nodes): void
++    {
++        $this->nodes_of_globals[$var_id] = $nodes;
++    }
++
+     /**
+      * Adds a path between two nodes from the graph of another worker (see addGraph()), which may have added one
+      * already, from another file: then a flow can take either. Whichever came first, so that the resolution doesn't
+@@ -2291,6 +2331,7 @@ final class TaintFlowGraph extends DataFlowGraph
+             $data['override_array_sinks'],
+             $data['variadic_overrides'],
+             $data['memory_streams'],
++            $data['nodes_of_globals'],
+             $data['keep_edges'],
+             $data['object_parameters'],
+             $data['output_streams'],
+diff --git a/src/Psalm/Internal/Codebase/TaintFlowResolution.php b/src/Psalm/Internal/Codebase/TaintFlowResolution.php
+index e6f93de6e5..405ad1de1f 100644
+--- a/src/Psalm/Internal/Codebase/TaintFlowResolution.php
++++ b/src/Psalm/Internal/Codebase/TaintFlowResolution.php
+@@ -224,6 +224,13 @@ final class TaintFlowResolution
+      */
+     private const MAX_FILTERS = 64;
+ 
++    /**
++     * How many states the walks of the filters of an entry make before the flows of the entry converge at any node
++     * reached in many states, even one that a single function-like reaches (see enterConvergence()): each filter walks
++     * again everything reachable from the fetches it passes.
++     */
++    private const MAX_FILTER_STATES = 5_000;
++
+     /**
+      * The taints reportFlow() reports the most general of for a flow, dropping the others: they depend on each other,
+      * so they are never told apart from a call's taints when sinks are replayed (see getSinkCallerTaints())
+@@ -670,6 +677,13 @@ final class TaintFlowResolution
+      */
+     private array $trace_frames = [];
+ 
++    /**
++     * Node id => row => node, for the nodes of the traces reported (see getTraceNode())
++     *
++     * @var array<string, array<string, DataFlowNode>>
++     */
++    private array $trace_nodes = [];
++
+     /**
+      * The stacks of calls a walk back is in (see buildTrace()), interned: id => the innermost call, shifted 32 bits
+      * up, above the id of the stack of the calls around it. 0 is the empty stack. A walk pushes the calls of a caller
+@@ -874,6 +888,13 @@ final class TaintFlowResolution
+      */
+     private array $entry_bases = [];
+ 
++    /**
++     * Entry that isn't a filter => how many states the walks of its filters made
++     *
++     * @var array<int, int>
++     */
++    private array $filter_state_counts = [];
++
+     /**
+      * Entry that isn't a filter => the shadows (see TaintShadows) the calls entering it may have, but not their taints
+      * (see getHiddenShadows() and getPassedTaints())
+@@ -1328,6 +1349,7 @@ final class TaintFlowResolution
+         $this->open_assignment_closed_pairs = [];
+         $this->convergence_open_assignments = [];
+         $this->call_entries_reaching = [];
++        $this->filter_state_counts = [];
+         $this->reported_pointers = [];
+         $this->unwalked_nodes = [];
+         $this->entering_nodes = [];
+@@ -2865,6 +2887,11 @@ final class TaintFlowResolution
+                 $this->call_entries_reaching[$node_id][$this->entry_functions[$this->entry_bases[$context]]] = true;
+             }
+ 
++            if ($context !== -1 && $this->entry_bases[$context] !== $context) {
++                $base = $this->entry_bases[$context];
++                $this->filter_state_counts[$base] = ($this->filter_state_counts[$base] ?? 0) + 1;
++            }
++
+             $state = count($this->state_nodes);
+             $this->state_ids[$node_id][$id_key] = $state;
+             $this->state_nodes[] = $node_id;
+@@ -2972,6 +2999,7 @@ final class TaintFlowResolution
+                 && !$this->isRoot($state)
+                 && ($outside_of_calls
+                     || count($this->call_entries_reaching[$id] ?? []) > 1
++                    || ($this->filter_state_counts[$this->entry_bases[$context]] ?? 0) > self::MAX_FILTER_STATES
+                     || !$this->hasLocation($id))
+             ) {
+                 if (!$this->revealHiddenTaints($state)) {
+@@ -3494,7 +3522,8 @@ final class TaintFlowResolution
+      * anymore. (The filters of an entry share its node, so a property only their walks reach would otherwise be
+      * walked in each of them, with all that its value reaches.) The entries of the parameters of one function-like
+      * all reach the nodes of its body, but each call has its own: a flow entered through one call leaves through
+-     * that call only.
++     * that call only. Past MAX_FILTER_STATES states of the filters of an entry, its flows converge at those nodes too,
++     * and may leave through the other calls: the flow may take taints it doesn't have, but takes all those it has.
+      *
+      * @psalm-capabilities read-props|write-this-props|write-refs
+      */
+@@ -5312,6 +5341,7 @@ final class TaintFlowResolution
+         $this->trace_jump_sets = [0];
+         $this->trace_origin_untils = [];
+         $this->trace_frames = [];
++        $this->trace_nodes = [];
+         $this->call_stacks = [-1 << 32];
+         $this->call_stack_ids = [];
+         $this->call_stack_pushes = [];
+@@ -5343,7 +5373,6 @@ final class TaintFlowResolution
+             $taints = ($secrets & -$secrets) | ($taints & ~TaintFlowGraph::STACK_TRACE_SECRETS);
+         }
+ 
+-        $sink = $this->table->decode($sink_id, $this->sinks[$sink_id]);
+         $predecessor_id = $this->state_nodes[$state];
+ 
+         // each comparison is reported once at its location, with the flows of its own operands
+@@ -5351,6 +5380,11 @@ final class TaintFlowResolution
+             : TaintFlowGraph::getReportedId($sink_id, $this->codebase);
+         $predecessor_key = TaintFlowGraph::getReportedId($predecessor_id, $this->codebase);
+ 
++        // the kinds of these sinks are reported apart (see TaintFlowGraph::reportTaintedFlow())
++        $kinds_share_traces = !$this->graph->isTimingSink($sink_id) && !DataFlowNode::isStackTrace($sink_id);
++        $shared_trace = [];
++        $shared_taints = 0;
++
+         for ($taint = 1; $taints !== 0; $taint <<= 1) {
+             if (($taints & $taint) === 0) {
+                 continue;
+@@ -5374,32 +5408,65 @@ final class TaintFlowResolution
+             $this->reported_flows[$sink_key][$predecessor_key][$origin] = $reported | $taint
+                 | (self::LESS_GENERAL_TAINTS[$taint] ?? 0);
+ 
+-            $predecessor = null;
++            if ($shared_taints !== 0 && (!$kinds_share_traces || $trace !== $shared_trace)) {
++                $this->reportTrace($shared_trace, $sink_id, $shared_taints);
++                $shared_taints = 0;
++            }
+ 
+-            foreach ($trace as [$id, $path_type]) {
+-                $row = $predecessor === null ? $this->sources[$id] ?? $this->getRow($id) : $this->getRow($id);
++            $shared_trace = $trace;
++            $shared_taints |= $taint;
++        }
+ 
+-                if ($row === null) {
+-                    continue;
+-                }
++        if ($shared_taints !== 0) {
++            $this->reportTrace($shared_trace, $sink_id, $shared_taints);
++        }
++    }
+ 
+-                $node = $this->table->decode($id, $row);
++    /**
++     * Reports the taints $taints that go through $trace (see buildTrace()) into the sink
++     *
++     * @param list<array{string, int}> $trace
++     */
++    private function reportTrace(array $trace, string $sink_id, int $taints): void
++    {
++        $predecessor = null;
+ 
+-                $predecessor = $predecessor === null
+-                    ? $node
+-                    : $node->withFlow(
+-                        $taint,
+-                        $predecessor,
+-                        $path_type === -1 ? [] : [$this->path_types[$path_type]],
+-                    );
+-            }
++        foreach ($trace as [$id, $path_type]) {
++            $row = $predecessor === null ? $this->sources[$id] ?? $this->getRow($id) : $this->getRow($id);
+ 
+-            if ($predecessor !== null) {
+-                $this->graph->reportTaintedFlow($predecessor, $sink, $taint, $this->config, $this->codebase);
++            if ($row === null) {
++                continue;
+             }
++
++            $node = $this->getTraceNode($id, $row);
++
++            $predecessor = $predecessor === null
++                ? $node
++                : $node->withFlow(
++                    $taints,
++                    $predecessor,
++                    $path_type === -1 ? [] : [$this->path_types[$path_type]],
++                );
++        }
++
++        if ($predecessor !== null) {
++            $sink = $this->getTraceNode($sink_id, $this->sinks[$sink_id]);
++            $this->graph->reportTaintedFlow($predecessor, $sink, $taints, $this->config, $this->codebase);
+         }
+     }
+ 
++    /**
++     * The node of id $id with row $row, whose location finds its line and column once for all the traces
++     *
++     * @psalm-external-mutation-free
++     */
++    private function getTraceNode(string $id, string|DataFlowNode $row): DataFlowNode
++    {
++        return $row instanceof DataFlowNode
++            ? $row
++            : $this->trace_nodes[$id][$row] ??= $this->table->decode($id, $row);
++    }
++
+     /**
+      * Keeps origin $origin for the positions of the current walk back (see $trace_positions), whose rest jumped to
+      * the states of $trace_jumps after each, and then to those of the set $later_jumps (see $trace_jump_sets), and
+diff --git a/src/Psalm/Internal/Codebase/TaintStore.php b/src/Psalm/Internal/Codebase/TaintStore.php
+index adcb3bc49b..ec72ff7bd2 100644
+--- a/src/Psalm/Internal/Codebase/TaintStore.php
++++ b/src/Psalm/Internal/Codebase/TaintStore.php
+@@ -23,6 +23,7 @@ use Psalm\CodeLocation;
+ use Psalm\Codebase;
+ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
+ use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\MethodAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\FunctionCallReturnTypeFetcher;
+@@ -900,6 +901,8 @@ final class TaintStore
+     {
+         $codebase = $statements_analyzer->codebase;
+ 
++        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
++
+         return isset($codebase->file_storage_provider->get($statements_analyzer->getRootFilePath())
+                 ->declaring_function_ids[$function_id])
+             || $codebase->functions->hasStubbedFunction($function_id);
+diff --git a/src/Psalm/Internal/Codebase/WrittenCode.php b/src/Psalm/Internal/Codebase/WrittenCode.php
+index 21b362e606..ce7a08b729 100644
+--- a/src/Psalm/Internal/Codebase/WrittenCode.php
++++ b/src/Psalm/Internal/Codebase/WrittenCode.php
+@@ -73,6 +73,21 @@ final class WrittenCode
+     /** @var array<string, list<Stmt>> those of the files read last, the last one read at the end */
+     private array $statements = [];
+ 
++    /**
++     * Path of a file of $statements => offsets, packed => the nodes around them (see getNodesAround()): each search
++     * goes back through many of the nodes of the others
++     *
++     * @var array<string, array<int, list<Node>>>
++     */
++    private array $nodes_around = [];
++
++    /**
++     * Path of a file of $statements => start of a function-like => what it returns (see getReturned())
++     *
++     * @var array<string, array<int, list<Expr>>>
++     */
++    private array $returned = [];
++
+     /** @var array<lowercase-string, string>|null the paths of the files, by the names specialization keys have */
+     private ?array $file_paths = null;
+ 
+@@ -100,15 +115,21 @@ final class WrittenCode
+      */
+     public function getNodesAround(string $file_path, int $start, int $end): array
+     {
+-        $around = [];
+         $nodes = $this->getStatements($file_path);
++        $key = ($start << 32) | $end;
++
++        if (isset($this->nodes_around[$file_path][$key])) {
++            return $this->nodes_around[$file_path][$key];
++        }
++
++        $around = [];
+ 
+         while (($node = self::getChildAround($nodes, $start, $end)) !== null) {
+             $around[] = $node;
+             $nodes = self::getChildren($node);
+         }
+ 
+-        return $around;
++        return $this->nodes_around[$file_path][$key] = $around;
+     }
+ 
+     /** @return list<Node> */
+@@ -132,13 +153,13 @@ final class WrittenCode
+     }
+ 
+     /**
+-     * What the innermost function-like of $around returns, nothing for a generator: what it returns isn't what its
+-     * calls give back
++     * What the innermost function-like of $around, in the file $file_path, returns, nothing for a generator: what it
++     * returns isn't what its calls give back
+      *
+      * @param list<Node> $around
+      * @return list<Expr>
+      */
+-    public static function getReturned(array $around): array
++    public function getReturned(string $file_path, array $around): array
+     {
+         foreach (array_reverse($around) as $function) {
+             if ($function instanceof Expr\ArrowFunction) {
+@@ -146,7 +167,8 @@ final class WrittenCode
+             }
+ 
+             if ($function instanceof FunctionLike) {
+-                return self::getReturnedBy($function->getStmts() ?? []);
++                return $this->returned[$file_path][$function->getStartFilePos()]
++                    ??= self::getReturnedBy($function->getStmts() ?? []);
+             }
+         }
+ 
+@@ -198,7 +220,8 @@ final class WrittenCode
+         $this->statements[$file_path] = $statements;
+ 
+         if (count($this->statements) > self::KEPT_FILES) {
+-            unset($this->statements[array_key_first($this->statements)]);
++            $evicted = array_key_first($this->statements);
++            unset($this->statements[$evicted], $this->nodes_around[$evicted], $this->returned[$evicted]);
+         }
+ 
+         return $statements;
+diff --git a/src/Psalm/Internal/DataFlow/DataFlowNode.php b/src/Psalm/Internal/DataFlow/DataFlowNode.php
+index a2a57545bb..759c4eab22 100644
+--- a/src/Psalm/Internal/DataFlow/DataFlowNode.php
++++ b/src/Psalm/Internal/DataFlow/DataFlowNode.php
+@@ -918,10 +918,19 @@ final class DataFlowNode implements Stringable
+ 
+         $parent_nodes += $other_parent_nodes;
+ 
+-        if (count($parent_nodes) === 1) {
+-            return $parent_nodes;
+-        }
++        return count($parent_nodes) === 1 ? $parent_nodes : self::withoutNodesOfOthers($parent_nodes);
++    }
+ 
++    /**
++     * $parent_nodes without the nodes combineParentNodes() leaves out. Combining many arrays of nodes one at a time
++     * goes through all the nodes held each time; leaving nodes out of all of them at the end gives the same nodes.
++     *
++     * @param array<string, self> $parent_nodes
++     * @return array<string, self>
++     * @psalm-pure
++     */
++    public static function withoutNodesOfOthers(array $parent_nodes): array
++    {
+         foreach ($parent_nodes as $parent_node_id => $_) {
+             $base_id = $parent_node_id;
+ 
+diff --git a/src/Psalm/Internal/PreloaderList.php b/src/Psalm/Internal/PreloaderList.php
+index 9c9c123a8c..8a4e69b085 100644
+--- a/src/Psalm/Internal/PreloaderList.php
++++ b/src/Psalm/Internal/PreloaderList.php
+@@ -1244,6 +1244,7 @@ final class PreloaderList {
+         \Psalm\Internal\TypeVisitor\GeneratedParamNamer::class,
+         \Psalm\Internal\TypeVisitor\IndexedAccessOffsetExpander::class,
+         \Psalm\Internal\TypeVisitor\IntersectedTemplateNarrower::class,
++        \Psalm\Internal\TypeVisitor\ItemNodesGatherer::class,
+         \Psalm\Internal\TypeVisitor\KeyOfListFinder::class,
+         \Psalm\Internal\TypeVisitor\KeyOfListReleaser::class,
+         \Psalm\Internal\TypeVisitor\LiteralStringHasher::class,
+diff --git a/src/Psalm/Internal/RuntimeCaches.php b/src/Psalm/Internal/RuntimeCaches.php
+index 608f93f9c9..3cf235c711 100644
+--- a/src/Psalm/Internal/RuntimeCaches.php
++++ b/src/Psalm/Internal/RuntimeCaches.php
+@@ -6,6 +6,7 @@ namespace Psalm\Internal;
+ 
+ use Psalm\Internal\Analyzer\FileAnalyzer;
+ use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Codebase\Functions;
+ use Psalm\Internal\Codebase\Reflection;
+ use Psalm\Internal\FileManipulation\ClassDocblockManipulator;
+@@ -42,6 +43,7 @@ abstract class RuntimeCaches
+         PropertyDocblockManipulator::clearCache();
+         FileAnalyzer::clearCache();
+         FunctionLikeAnalyzer::clearCache();
++        IncludedBodies::clearCache();
+         ClassLikeStorageProvider::deleteAll();
+         FileStorageProvider::deleteAll();
+         StatementsProvider::clearParser();
+diff --git a/src/Psalm/Internal/Type/TypeCombination.php b/src/Psalm/Internal/Type/TypeCombination.php
+index 6073075d37..80323d5004 100644
+--- a/src/Psalm/Internal/Type/TypeCombination.php
++++ b/src/Psalm/Internal/Type/TypeCombination.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Psalm\Internal\Type;
+ 
++use Psalm\Internal\DataFlow\DataFlowNode;
+ use Psalm\Type\Atomic;
+ use Psalm\Type\Atomic\TArrayKey;
+ use Psalm\Type\Atomic\TCallableObject;
+@@ -91,6 +92,14 @@ final class TypeCombination
+      */
+     public array $objectlike_entry_literals = [];
+ 
++    /**
++     * The parent nodes of the entries of objectlike_entries that have many, as combining them once per array would
++     * go through all of them each time. The type of such an entry holds none.
++     *
++     * @var array<string|int, array<string, DataFlowNode>>
++     */
++    public array $objectlike_entry_parent_nodes = [];
++
+     /** @var array<string, bool> */
+     public array $objectlike_class_string_keys = [];
+ 
+diff --git a/src/Psalm/Internal/Type/TypeCombiner.php b/src/Psalm/Internal/Type/TypeCombiner.php
+index b96785a35e..e64bb9028e 100644
+--- a/src/Psalm/Internal/Type/TypeCombiner.php
++++ b/src/Psalm/Internal/Type/TypeCombiner.php
+@@ -7,6 +7,7 @@ namespace Psalm\Internal\Type;
+ use Psalm\Codebase;
+ use Psalm\Config;
+ use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
++use Psalm\Internal\DataFlow\DataFlowNode;
+ use Psalm\Internal\Perf;
+ use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
+ use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+@@ -164,6 +165,11 @@ final class TypeCombiner
+      */
+     private const GATHERED_ENTRY_MIN_LITERALS = 16;
+ 
++    /**
++     * The number of parent nodes an entry of the keyed arrays has from which combineObjectlikeEntry() gathers them
++     */
++    private const GATHERED_ENTRY_MIN_PARENT_NODES = 16;
++
+     /**
+      * Combines the parts of a declared type. A type variable that stands for `never` until bound adds no value to a
+      * union, and neither does the class-string of a template to a `scalar`, but what is passed for a param of that type
+@@ -333,6 +339,11 @@ final class TypeCombiner
+             );
+         }
+ 
++        foreach ($combination->objectlike_entry_parent_nodes as $key => $parent_nodes) {
++            $combination->objectlike_entries[$key] = $combination->objectlike_entries[$key]
++                ->setParentNodes(DataFlowNode::withoutNodesOfOthers($parent_nodes));
++        }
++
+         if (count($combination->value_types) === 1
+             && !count($combination->objectlike_entries)
+             && (!$combination->array_type_params
+@@ -780,6 +791,53 @@ final class TypeCombiner
+     /**
+      * Combines into an entry of the keyed arrays the type another keyed array gives it.
+      *
++     * Once the entry has many parent nodes, they are gathered in objectlike_entry_parent_nodes, and the entry gets
++     * them at the end.
++     *
++     * @psalm-external-mutation-free
++     * @psalm-suppress ImpurePropertyAssignment We're not actually mutating any external instance
++     */
++    private static function combineObjectlikeEntry(
++        TypeCombination $combination,
++        string|int $key,
++        Union $entry,
++        Union $type,
++        ?Codebase $codebase,
++        bool $overwrite_empty_array,
++    ): Union {
++        $parent_nodes = $combination->objectlike_entry_parent_nodes[$key] ?? null;
++
++        if ($entry !== $type
++            && ($parent_nodes !== null || count($entry->parent_nodes) >= self::GATHERED_ENTRY_MIN_PARENT_NODES)
++            && $type->parent_nodes !== []
++        ) {
++            // so that adding to $parent_nodes does not copy them
++            unset($combination->objectlike_entry_parent_nodes[$key]);
++
++            if ($entry->failed_reconciliation === $type->failed_reconciliation) {
++                $parent_nodes ??= $entry->parent_nodes;
++                $entry = $entry->setParentNodes([]);
++                $parent_nodes += $type->parent_nodes;
++                $type = $type->setParentNodes([]);
++                $combination->objectlike_entry_parent_nodes[$key] = $parent_nodes;
++            } elseif ($parent_nodes !== null) {
++                $entry = $entry->setParentNodes(DataFlowNode::withoutNodesOfOthers($parent_nodes));
++            }
++        }
++
++        return self::combineTypesOfObjectlikeEntry(
++            $combination,
++            $key,
++            $entry,
++            $type,
++            $codebase,
++            $overwrite_empty_array,
++        );
++    }
++
++    /**
++     * Combines the types of an entry of the keyed arrays and of the one another keyed array gives it.
++     *
+      * While both only hold literal strings and ints, and the entry holds many, the literals are gathered in
+      * objectlike_entry_literals and only the flags are combined: combining the literals once per array would
+      * rebuild every literal held each time. Combining the gathered literals at the end gives what combining them
+@@ -788,7 +846,7 @@ final class TypeCombiner
+      * @psalm-external-mutation-free
+      * @psalm-suppress ImpurePropertyAssignment We're not actually mutating any external instance
+      */
+-    private static function combineObjectlikeEntry(
++    private static function combineTypesOfObjectlikeEntry(
+         TypeCombination $combination,
+         string|int $key,
+         Union $entry,
+@@ -1979,6 +2037,7 @@ final class TypeCombiner
+             if ($combination->objectlike_entries !== [] && $combination->all_arrays_callable) {
+                 $combination->objectlike_entries = [];
+                 $combination->objectlike_entry_literals = [];
++                $combination->objectlike_entry_parent_nodes = [];
+                 $combination->objectlike_unsettled_keys = [];
+                 $combination->all_arrays_lists = null;
+             }
+diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
+new file mode 100644
+index 0000000000..ba2f83b953
+--- /dev/null
++++ b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
+@@ -0,0 +1,83 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\Internal\TypeVisitor;
++
++use Override;
++use Psalm\CodeLocation;
++use Psalm\Internal\Codebase\DataFlowGraph;
++use Psalm\Internal\DataFlow\DataFlowNode;
++use Psalm\Type\MutableTypeVisitor;
++use Psalm\Type\TypeNode;
++use Psalm\Type\Union;
++
++use function array_keys;
++use function count;
++use function hash;
++use function implode;
++
++/**
++ * Makes the data flow nodes of the items of an array flow into a single one where there are many: the type of the
++ * items has those of every value written, and each write to the array makes a new type
++ *
++ * @internal
++ */
++final class ItemNodesGatherer extends MutableTypeVisitor
++{
++    private const LABEL = 'array items';
++    private const MAX_NODES = 16;
++
++    public function __construct(
++        private readonly DataFlowGraph $graph,
++        private readonly CodeLocation $location,
++    ) {
++    }
++
++    #[Override]
++    protected function enterNode(TypeNode &$type): ?int
++    {
++        if ($type instanceof Union && self::hasManyNodes($type)) {
++            $node = DataFlowNode::getForAssignment(
++                self::LABEL . ' ' . hash('xxh128', implode("\n", array_keys($type->parent_nodes))),
++                $this->location,
++                label: self::LABEL,
++            );
++            $this->graph->addNode($node);
++
++            foreach ($type->parent_nodes as $parent_node) {
++                $this->graph->addPath($parent_node, $node, '=');
++            }
++
++            $type = $type->setParentNodes([$node->id => $node]);
++        }
++
++        return null;
++    }
++
++    /**
++     * After `if (...) { $a[] = ...; }`, the items have both the nodes gathered in the block and the one they flow into:
++     * the limit doubles with each of these, or every block would make all the nodes flow into another one
++     *
++     * @psalm-mutation-free
++     */
++    private static function hasManyNodes(Union $type): bool
++    {
++        $count = count($type->parent_nodes);
++        if ($count <= self::MAX_NODES) {
++            return false;
++        }
++
++        $limit = self::MAX_NODES;
++        foreach ($type->parent_nodes as $node) {
++            if ($node->label === self::LABEL) {
++                $limit *= 2;
++                if ($count <= $limit) {
++                    return false;
++                }
++            }
++        }
++
++        return true;
++    }
++}
