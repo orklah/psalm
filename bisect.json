@@ -1,163 +1,211 @@
 [
     {
-        "name": "p017",
-        "id": "017",
+        "name": "p207",
+        "id": "207",
         "issues": [
             {
                 "group": "added 1",
-                "type": "UndefinedThisPropertyFetch",
-                "file": "modules/AOR_Charts/lib/pChart/class/pDraw.class.php",
-                "message": "Instance property pDraw::$DataSet is not defined"
-            },
-            {
-                "group": "added 3",
                 "type": "UndefinedPropertyFetch",
-                "file": "include/MVC/View/views/view.quickcreate.php",
-                "message": "Instance property EditView::$view is not defined"
+                "file": "Zend/Layout.php",
+                "message": "Instance property Zend_Controller_Action_Helper_Abstract::$view is not defined"
             },
             {
-                "group": "added 4",
-                "type": "InvalidPropertyFetch",
-                "file": "modules/Activities/EmailReminder.php",
-                "message": "Cannot fetch property on non-object $user of type bool"
+                "group": "added 7",
+                "type": "UndefinedMethod",
+                "file": "Zend/Feed/Reader/Extension/Podcast/Feed.php",
+                "message": "Method DOMNode::getAttribute does not exist"
             },
             {
-                "group": "added 9",
-                "type": "InvalidGlobal",
-                "file": "modules/Audit/Popup_picker.php",
-                "message": "Cannot use global scope here (unless this file is included from a non-global scope)"
+                "group": "added 10",
+                "type": "InvalidArgument",
+                "file": "Zend/Db/Statement.php",
+                "message": "Argument 1 of Zend_Db_Profiler::queryEnd expects int, but Zend_Db_Profiler_Query provided"
+            },
+            {
+                "group": "added 49",
+                "type": "InvalidReturnStatement",
+                "file": "application/modules/default/models/Interviewrounddetails.php",
+                "message": "The inferred type ''0'' does not match the declared return type 'int' for Default_Model_Interviewrounddetails::getRoundCnt"
+            }
+        ]
+    },
+    {
+        "name": "p029",
+        "id": "029",
+        "issues": [
+            {
+                "group": "added 1",
+                "type": "UndefinedPropertyFetch",
+                "file": "lib/core/lhmailconv/lhmailconvparser.php",
+                "message": "Instance property PhpImap\\IncomingMailHeader::$raw is not defined"
+            },
+            {
+                "group": "added 6",
+                "type": "UnanalyzedCode",
+                "file": "ezcomponents/Graph/src/charts/pie.php",
+                "message": "The code from here to the end of the scope is not analyzed, as it may depend on a value that the issue reported before it leaves unknown"
             },
             {
                 "group": "added 17",
-                "type": "UndefinedVariable",
-                "file": "include/SugarObjects/VardefManager.php",
-                "message": "Cannot find referenced variable $custom_disabled_modules"
+                "type": "InvalidMethodCall",
+                "file": "lib/core/lhform/PHPExcel/Calculation.php",
+                "message": "Cannot call method on array<array-key, mixed> variable $this->_cyclicReferenceStack"
             },
             {
-                "group": "added 18",
-                "type": "InvalidArgument",
-                "file": "modules/UpgradeWizard/SugarMerge/SugarMerge.php",
-                "message": "Argument 3 of SugarMerge::mergeFile expects string, but bool provided"
-            }
-        ]
-    },
-    {
-        "name": "p413",
-        "id": "413",
-        "issues": [
-            {
-                "group": "added 1",
-                "type": "UndefinedThisPropertyFetch",
-                "file": "wwwroot/inc/code.php",
-                "message": "Instance property RackCodeParser::$token is not defined"
-            }
-        ]
-    },
-    {
-        "name": "p001",
-        "id": "001",
-        "issues": [
-            {
-                "group": "added 2",
-                "type": "UndefinedGlobalVariable",
-                "file": "public/grade/import/key.php",
-                "message": "Cannot find referenced variable $CFG in global scope"
+                "group": "added 19",
+                "type": "UndefinedDocblockClass",
+                "file": "ezcomponents/Graph/src/charts/horizontal_bar.php",
+                "message": "Cannot get properties of undefined docblock class ezcGraphChartConfig"
             },
             {
                 "group": "added 21",
                 "type": "UndefinedDocblockClass",
-                "file": "public/question/type/calculated/datasetitems_form.php",
-                "message": "Docblock-defined class, interface or enum named question_dataset_dependent_questiontype does not exist"
-            },
-            {
-                "group": "added 23",
-                "type": "ParadoxicalCondition",
-                "file": "public/lib/adodb/drivers/adodb-db2.inc.php",
-                "message": "Condition ($parameterType is ~int(2)) contradicts a previously-established condition ($parameterType is not ~int(2))"
-            },
-            {
-                "group": "added 24",
-                "type": "UndefinedPropertyAssignment",
-                "file": "public/lib/grade/grade_category.php",
-                "message": "Instance property grade_object::$grade_item is not defined"
-            },
-            {
-                "group": "changed 19",
-                "type": "InvalidPropertyAssignment",
-                "file": "public/login/index.php",
-                "message": "$frm with non-object type 'bool' cannot treated as an object"
+                "file": "ezcomponents/Graph/src/charts/line.php",
+                "message": "Cannot set properties of undefined docblock class ezcGraphChartConfig"
             }
         ]
     },
     {
-        "name": "p120",
-        "id": "120",
+        "name": "p342",
+        "id": "342",
+        "issues": [
+            {
+                "group": "added 1",
+                "type": "UndefinedPropertyFetch",
+                "file": "packages/zend-db/src/Adapter/Driver/Mysqli/Result.php",
+                "message": "Instance property mysqli_result::$error is not defined"
+            },
+            {
+                "group": "added 5",
+                "type": "MissingDependency",
+                "file": "api/src/core/Directus/Application/CoreServicesProvider.php",
+                "message": "Directus\\Application\\Container depends on class or interface pimple\\container that does not exist"
+            },
+            {
+                "group": "added 70",
+                "type": "InvalidArgument",
+                "file": "packages/zend-db/src/Sql/Select.php",
+                "message": "Argument 1 of Zend\\Db\\Adapter\\Platform\\PlatformInterface::quoteIdentifier expects string, but int<1, max> provided"
+            }
+        ]
+    },
+    {
+        "name": "p933",
+        "id": "933",
         "issues": [
             {
                 "group": "added 2",
-                "type": "UndefinedGlobalVariable",
-                "file": "public/app/subnets/subnet-slaves.php",
-                "message": "Cannot find referenced variable $User in global scope"
-            },
-            {
-                "group": "changed 1",
-                "type": "InvalidReturnType",
-                "file": "functions/classes/class.Addresses.php",
-                "message": "The declared return type 'void' for Addresses::validate_address is incorrect, got 'bool'"
+                "type": "UndefinedThisPropertyFetch",
+                "file": "application/libraries/Grocery_CRUD.php",
+                "message": "Instance property grocery_CRUD_Layout::$order_by is not defined"
             }
         ]
     },
     {
-        "name": "p004",
-        "id": "004",
+        "name": "p223",
+        "id": "223",
         "issues": [
             {
-                "group": "added 6",
-                "type": "InvalidArrayOffset",
-                "file": "htdocs/compta/tva/clients.php",
-                "message": "Cannot access value on variable $fields using offset value of 'ftotal_ttc', expecting 'datep', 'datef', 'ddate_start', 'ddate_end', 'descr' or 'pid'"
+                "group": "added 3",
+                "type": "InvalidReturnStatement",
+                "file": "phpmyfaq/src/libs/phpseclib/phpseclib/phpseclib/Net/SFTP/Stream.php",
+                "message": "The inferred type 'int|string' does not match the declared return type 'null|string' for phpseclib4\\Net\\SFTP\\Stream::parse_path"
             },
             {
-                "group": "added 7",
-                "type": "UndefinedFunction",
-                "file": "htdocs/core/menus/standard/empty.php",
-                "message": "Function getDolGlobalString does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
-            },
-            {
-                "group": "added 8",
-                "type": "UndefinedFunction",
-                "file": "htdocs/core/menus/standard/empty.php",
-                "message": "Function dol_escape_htmltag does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
-            },
-            {
-                "group": "added 10",
-                "type": "MissingDependency",
-                "file": "htdocs/emailcollector/class/emailcollector.class.php",
-                "message": "Webklex\\PHPIMAP\\Support\\FolderCollection depends on class or interface illuminate\\support\\collection that does not exist"
-            },
-            {
-                "group": "added 11",
-                "type": "NoValue",
-                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
-                "message": "All possible types for this return were invalidated - This may be dead code"
-            },
-            {
-                "group": "added 25",
+                "group": "added 4",
                 "type": "InvalidReturnType",
-                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
-                "message": "The declared return type 'int' for FPDF_TPL::beginTemplate is incorrect, got 'void'"
+                "file": "phpmyfaq/src/libs/phpseclib/phpseclib/phpseclib/Net/SFTP/Stream.php",
+                "message": "The declared return type 'null|string' for phpseclib4\\Net\\SFTP\\Stream::parse_path is incorrect, got 'int|null|string'"
+            }
+        ]
+    },
+    {
+        "name": "p590",
+        "id": "590",
+        "issues": [
+            {
+                "group": "added 3",
+                "type": "InvalidReturnStatement",
+                "file": "app/Features/QueryRandomItemHandler.php",
+                "message": "The inferred type 'Illuminate\\Http\\Resources\\Json\\JsonResource' does not match the declared return type 'TResponse:App\\Features\\QueryRandomItemHandler as Illuminate\\Http\\Resources\\Json\\JsonResource|Illuminate\\Http\\Response' for App\\Features\\QueryRandomItemHandler::handle"
+            }
+        ]
+    },
+    {
+        "name": "p692",
+        "id": "692",
+        "issues": [
+            {
+                "group": "added 3",
+                "type": "InvalidReturnStatement",
+                "file": "src/Models/Relations/Relation.php",
+                "message": "The inferred type 'LdapRecord\\Models\\Collection|LdapRecord\\Models\\Model|null' does not match the declared return type 'LdapRecord\\Models\\Model|null' for LdapRecord\\Models\\Relations\\Relation::getForeignModelByValue"
             },
             {
-                "group": "added 26",
-                "type": "InvalidArrayOffset",
-                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
-                "message": "Cannot access value on variable $this->_res['tpl'] using a never offset $this->tpl, expecting array-key"
+                "group": "added 4",
+                "type": "InvalidReturnType",
+                "file": "src/Models/Relations/Relation.php",
+                "message": "The declared return type 'LdapRecord\\Models\\Model|null' for LdapRecord\\Models\\Relations\\Relation::getForeignModelByValue is incorrect, got 'LdapRecord\\Models\\Collection|LdapRecord\\Models\\Model|null'"
+            }
+        ]
+    },
+    {
+        "name": "p028",
+        "id": "028",
+        "issues": [
+            {
+                "group": "added 5",
+                "type": "MissingDependency",
+                "file": "laravel-php/filament/src/Actions/ResourceAction.php",
+                "message": "Filament\\Actions\\Action depends on class or interface illuminate\\contracts\\support\\htmlable that does not exist"
             },
             {
-                "group": "added 27",
-                "type": "NoValue",
-                "file": "htdocs/includes/tcpdi/fpdf_tpl.php",
-                "message": "All possible types for this argument were invalidated - This may be dead code"
+                "group": "added 6",
+                "type": "UnanalyzedCode",
+                "file": "packages/query-builder/src/Constraints/RelationshipConstraint/Operators/IsRelatedToOperator.php",
+                "message": "The code from here to the end of the scope is not analyzed, as it may depend on a value that the issue reported before it leaves unknown"
+            },
+            {
+                "group": "added 9",
+                "type": "UndefinedClass",
+                "file": "packages/query-builder/src/Constraints/RelationshipConstraint/Operators/IsRelatedToOperator.php",
+                "message": "Class, interface or enum named Illuminate\\Database\\Eloquent\\Builder does not exist"
+            },
+            {
+                "group": "added 18",
+                "type": "UnanalyzedCode",
+                "file": "laravel-php/filament/src/Actions/ResourceAction.php",
+                "message": "The code from here to the end of the class is not analyzed, as a class or an interface it inherits from does not exist"
+            },
+            {
+                "group": "added 24",
+                "type": "UndefinedFunction",
+                "file": "laravel-php/filament/src/Collaboration/PresenceSession.php",
+                "message": "Function Filament\\Collaboration\\abort does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 67",
+                "type": "DuplicateClass",
+                "file": "packages/notifications/.stubs.php",
+                "message": "Class Livewire\\Features\\SupportTesting\\Testable has already been defined in /home/runner/work/psalm/psalm/project/packages/actions/.stubs.php"
+            },
+            {
+                "group": "added 68",
+                "type": "DuplicateClass",
+                "file": "packages/schemas/.stubs.php",
+                "message": "Class Livewire\\Features\\SupportTesting\\Testable has already been defined in /home/runner/work/psalm/psalm/project/packages/notifications/.stubs.php"
+            }
+        ]
+    },
+    {
+        "name": "p145",
+        "id": "145",
+        "issues": [
+            {
+                "group": "added 9",
+                "type": "UndefinedClass",
+                "file": "spec/PhpSpec/Mock/Double.spec.php",
+                "message": "Class, interface or enum named DoubleSpecParentSource does not exist"
             }
         ]
     },
@@ -166,7 +214,7 @@
         "id": "343",
         "issues": [
             {
-                "group": "added 16",
+                "group": "added 10",
                 "type": "InvalidArgument",
                 "file": "web/concrete/libraries/3rdparty/Zend/Db/Statement.php",
                 "message": "Argument 1 of Zend_Db_Profiler::queryEnd expects int, but Zend_Db_Profiler_Query provided"
@@ -174,20 +222,92 @@
         ]
     },
     {
-        "name": "p209",
-        "id": "209",
+        "name": "p309",
+        "id": "309",
         "issues": [
             {
-                "group": "added 19",
+                "group": "added 51",
+                "type": "DuplicateClass",
+                "file": "bonfire/modules/ui/controllers/Settings.php",
+                "message": "Class Settings has already been defined in /home/runner/work/psalm/psalm/project/bonfire/modules/emailer/controllers/Settings.php"
+            }
+        ]
+    },
+    {
+        "name": "p329",
+        "id": "329",
+        "issues": [
+            {
+                "group": "added 69",
                 "type": "InvalidArgument",
-                "file": "app/extensions/extension_edit.php",
-                "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but non-empty-list<array<int|non-empty-string, string>|mixed|null|string> provided"
+                "file": "src/Engine.php",
+                "message": "Argument 1 of PDepend\\Input\\Iterator::__construct expects Iterator<int, SplFileInfo>, but GlobIterator provided"
+            }
+        ]
+    },
+    {
+        "name": "p356",
+        "id": "356",
+        "issues": [
+            {
+                "group": "added 71",
+                "type": "InvalidArgument",
+                "file": "shard-query/include/Net/Gearman/Connection.php",
+                "message": "Argument 1 of Net_Gearman_Connection::read expects resource, but Socket provided"
+            }
+        ]
+    },
+    {
+        "name": "p636",
+        "id": "636",
+        "issues": [
+            {
+                "group": "added 2",
+                "type": "UndefinedThisPropertyFetch",
+                "file": "src/Form/Related/HasUniqueValidation.php",
+                "message": "Instance property SleepingOwl\\Admin\\Form\\Related\\Forms\\HasManyLocal::$relationName is not defined"
             },
             {
-                "group": "added 20",
+                "group": "added 3",
+                "type": "InvalidReturnStatement",
+                "file": "src/Form/Element/Upload.php",
+                "message": "The inferred type 'Illuminate\\Http\\UploadedFile|array<array-key, Illuminate\\Http\\UploadedFile>|null' does not match the declared return type 'Illuminate\\Http\\UploadedFile|null' for SleepingOwl\\Admin\\Form\\Element\\Upload::getValueFromRequest"
+            },
+            {
+                "group": "added 9",
+                "type": "UndefinedClass",
+                "file": "src/Form/FormDefault.php",
+                "message": "Class, interface or enum named Validator does not exist"
+            },
+            {
+                "group": "added 28",
+                "type": "InvalidArgument",
+                "file": "src/Form/Related/Elements.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::put expects never, but array-key provided"
+            },
+            {
+                "group": "added 37",
                 "type": "NullArgument",
-                "file": "resources/templates/engine/smarty/sysplugins/smarty_internal_templatelexer.php",
-                "message": "Argument 1 of preg_match cannot be null, null value provided to parameter with type non-empty-string"
+                "file": "src/Form/Element/Select.php",
+                "message": "Argument 2 of asort cannot be null, null value provided to parameter with type int"
+            },
+            {
+                "group": "added 53",
+                "type": "InvalidArgument",
+                "file": "src/Display/Column/Filter/BaseColumnFilter.php",
+                "message": "Argument 1 of onFilterSearch expects SleepingOwl\\Admin\\Contracts\\Display\\NamedColumnInterface, but SleepingOwl\\Admin\\Contracts\\Display\\ColumnInterface provided"
+            },
+            {
+                "group": "added 62",
+                "type": "InvalidFunctionCall",
+                "file": "src/Http/Controllers/FormElementController.php",
+                "message": "Cannot treat type never as callable"
+            },
+            {
+                "group": "added 64",
+                "type": "InvalidArgument",
+                "file": "src/Widgets/EnvEditor.php",
+                "message": "Argument 1 of view expects null|string, but SleepingOwl\\Admin\\Facades\\Template provided"
             }
         ]
     }
