@@ -7,7 +7,7 @@ index 6e13aec631..71bf32d9fe 100644
  
      private static bool $is_reusable = true;
 +    public static string $why = '';
-+    private static float $t0 = 0.0;
++    private static float $t0 = 0.0; private static float $flushed = 0.0;
 +    /** @var array<string, array{int, float}> */
 +    private static array $log = [];
 +    private static function log(string $id): void
@@ -46,7 +46,7 @@ index 6e13aec631..71bf32d9fe 100644
              return;
          }
 +        self::log($id);
-+        if (\count(self::$log) > 3000) { self::dump(); }
++        if (\count(self::$log) > 3000 || \microtime(true) - self::$flushed > 2) { self::$flushed = \microtime(true); self::dump(); }
  
          if (self::$is_reusable) {
              $answers = [];
@@ -56,7 +56,7 @@ index 6e13aec631..71bf32d9fe 100644
      {
 +        self::$why = isset(self::$analyses[$id]) ? '' : 'first';
          foreach (self::$analyses[$id] ?? [] as [$scope, $answers]) {
-+            if ($scope !== self::$scope) { self::$why = 'scope ' . $scope . ' / ' . self::$scope; }
++            if ($scope !== self::$scope && self::$why === "") { self::$why = 'scope ' . $scope . ' / ' . self::$scope; }
              if ($scope !== self::$scope || !self::hasSameAnswers($answers)) {
                  continue;
              }
