@@ -565,11 +565,7 @@ final class UnionTypeComparator
                 return false;
             }
 
-            $failed_part = self::mergeFailedResults(
-                $failed_results,
-                $input_type_part instanceof TNamedObject || $input_type_part instanceof TObjectWithProperties,
-                $input_type->from_template_default && $input_type->from_docblock,
-            );
+            $failed_part = self::mergeFailedResults($failed_results, $input_type_part, $input_type, $container_type);
 
             if ($failed_part->to_string_cast) {
                 $union_comparison_result->to_string_cast = true;
@@ -587,6 +583,21 @@ final class UnionTypeComparator
         }
 
         return false;
+    }
+
+    /**
+     * Whether the part is the object that a mixed value with a checked offset may be, next to the array it may be: the
+     * value is as little known as the mixed it was where an array is expected
+     *
+     * @psalm-pure
+     */
+    private static function isObjectOfMixedWithOffset(Atomic $part, Union $input_type, Union $container_type): bool
+    {
+        return $part instanceof TNamedObject
+            && $part->from_mixed
+            && $part->value === 'ArrayAccess'
+            && isset($input_type->getAtomicTypes()['array'])
+            && $container_type->hasArray();
     }
 
     /**
@@ -674,16 +685,18 @@ final class UnionTypeComparator
      * What an input part no container part accepts is to the whole container
      *
      * @param list<TypeComparisonResult> $failed_results one per container part it was compared with
-     * @param bool $can_be_cast_to_string whether the input part is an object
-     * @param bool $is_docblock_template_default whether the input is the default of a template, from a docblock
      * @psalm-capabilities read-props
      */
     private static function mergeFailedResults(
         array $failed_results,
-        bool $can_be_cast_to_string,
-        bool $is_docblock_template_default,
+        Atomic $input_type_part,
+        Union $input_type,
+        Union $container_type,
     ): TypeComparisonResult {
         $merged = new TypeComparisonResult();
+        $can_be_cast_to_string = $input_type_part instanceof TNamedObject
+            || $input_type_part instanceof TObjectWithProperties;
+        $is_docblock_template_default = $input_type->from_template_default && $input_type->from_docblock;
         $all_coerced_from_as_mixed = true;
         $reasons = [];
 
@@ -706,6 +719,11 @@ final class UnionTypeComparator
         // the reasons of the one container part the input part was compared with part by part, none if there are
         // several such parts
         $merged->mismatch_reasons = count($reasons) === 1 ? $reasons[0] : null;
+
+        if (self::isObjectOfMixedWithOffset($input_type_part, $input_type, $container_type)) {
+            $merged->type_coerced = true;
+            $merged->type_coerced_from_mixed = true;
+        }
 
         return $merged;
     }
