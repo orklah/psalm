@@ -1313,6 +1313,17 @@ final class TypeExpander
             ) {
                 $class_storage = $this->codebase->classlike_storage_provider->get($return_type->value);
 
+                // the key `Collection<Tag>` leaves out
+                if (TemplateDefaults::leavesOutKey($type_params, $class_storage)) {
+                    $projections = [TypeArgumentProjection::Omitted];
+
+                    foreach ($return_type->getProjections() as $offset => $projection) {
+                        $projections[$offset + 1] = $projection;
+                    }
+
+                    $return_type = $return_type->setProjections($projections);
+                }
+
                 // the variance of the template's declaration written again (`Source<covariant X>` for
                 // `@template-covariant T`) is the same type as without it
                 if ($return_type->getProjections() !== []) {
