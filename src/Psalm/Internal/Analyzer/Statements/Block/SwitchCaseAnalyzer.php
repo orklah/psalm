@@ -246,6 +246,12 @@ final class SwitchCaseAnalyzer
         }
 
         $fall_through_if = $switch_scope->fall_through_if;
+
+        // empty cases run nothing before the statements they fall into
+        if ($fall_through_if && !$fall_through_if->stmts && ($has_leaving_statements || $is_last)) {
+            $fall_through_if = null;
+        }
+
         $case_stmts = $fall_through_if ? [$fall_through_if, ...$case->stmts] : $case->stmts;
 
         if (!$has_leaving_statements && !$is_last) {
@@ -285,9 +291,10 @@ final class SwitchCaseAnalyzer
         }
 
         if ($case_equality_expr
-            && $switch_condition instanceof PhpParser\Node\Expr\Variable
-            && is_string($switch_condition->name)
-            && isset($context->vars_in_scope['$' . $switch_condition->name])
+            && (($switch_condition instanceof PhpParser\Node\Expr\Variable
+                    && is_string($switch_condition->name)
+                    && isset($context->vars_in_scope['$' . $switch_condition->name]))
+                || self::isCoalescedWithLiteral($switch_condition))
         ) {
             $new_case_equality_expr = self::simplifyCaseEqualityExpression(
                 $case_equality_expr,
@@ -336,6 +343,16 @@ final class SwitchCaseAnalyzer
         $is_impossible_default = !$case->cond
             && $switch_var_id !== null
             && ($case_context->vars_in_scope[$switch_var_id] ?? null)?->isNever() === true;
+
+        if ($fall_through_if && self::isCoalescedWithLiteral($switch_condition)) {
+            $switch_var_id = self::compareCoalescedVarInFallThroughIfs(
+                $statements_analyzer,
+                $fall_through_if,
+                $last_label_expr,
+                $switch_condition,
+                $case_context,
+            );
+        }
 
         if ($fall_through_if
             && $last_label_expr instanceof PhpParser\Node\Expr\BinaryOp\Identical
@@ -1528,9 +1545,82 @@ final class SwitchCaseAnalyzer
         return null;
     }
 
+    /**
+     * In a group of cases that doesn't hold `D`, `$a ?? D` is always `$a`: the conditions of the statements the cases
+     * fall through compare `$a`, as they are analysed where it is known to be set.
+     *
+     * @return ?string the id of `$a`, null when nothing was changed
+     */
+    private static function compareCoalescedVarInFallThroughIfs(
+        StatementsAnalyzer $statements_analyzer,
+        VirtualIf $fall_through_if,
+        ?PhpParser\Node\Expr &$last_label_expr,
+        PhpParser\Node\Expr\BinaryOp\Coalesce $switch_condition,
+        Context $case_context,
+    ): ?string {
+        $var_id = ExpressionIdentifier::getExtendedVarId($switch_condition->left, null, $statements_analyzer);
+        $var_type = $var_id !== null ? $case_context->vars_in_scope[$var_id] ?? null : null;
+        $default_id = $statements_analyzer->node_data->getType($switch_condition->right)?->getId();
+
+        if ($last_label_expr === null
+            || $default_id === null
+            || $var_type === null
+            || $var_type->possibly_undefined
+            || $var_type->isNullable()
+            || !array_all(
+                [$last_label_expr, ...self::getOredTerms($fall_through_if->cond)],
+                static fn(PhpParser\Node\Expr $term): bool
+                    => $term instanceof PhpParser\Node\Expr\BinaryOp\Identical
+                        && $term->right instanceof PhpParser\Node\Scalar
+                        && $statements_analyzer->node_data->getType($term->right)?->getId() !== $default_id,
+            )
+        ) {
+            return null;
+        }
+
+        $last_label_expr = self::compareCoalescedVar($last_label_expr);
+        $if = $fall_through_if;
+
+        do {
+            $if->cond = self::compareCoalescedVar($if->cond);
+        } while ($if = self::getInnerFallThroughIf($if->stmts));
+
+        return $var_id;
+    }
+
+    /**
+     * Turns the `($a ?? D) === V || ...` condition of a group of cases into `$a === V || ...`
+     *
+     * @psalm-capabilities read-props
+     */
+    private static function compareCoalescedVar(PhpParser\Node\Expr $expr): PhpParser\Node\Expr
+    {
+        if ($expr instanceof PhpParser\Node\Expr\BinaryOp\BooleanOr) {
+            return new VirtualBooleanOr(
+                self::compareCoalescedVar($expr->left),
+                self::compareCoalescedVar($expr->right),
+                $expr->getAttributes(),
+            );
+        }
+
+        return $expr instanceof PhpParser\Node\Expr\BinaryOp\Identical
+            && $expr->left instanceof PhpParser\Node\Expr\BinaryOp\Coalesce
+            ? new VirtualIdentical($expr->left->left, $expr->right, $expr->getAttributes())
+            : $expr;
+    }
+
+    /**
+     * @psalm-assert-if-true PhpParser\Node\Expr\BinaryOp\Coalesce $expr
+     * @psalm-capabilities read-props
+     */
+    private static function isCoalescedWithLiteral(PhpParser\Node\Expr $expr): bool
+    {
+        return $expr instanceof PhpParser\Node\Expr\BinaryOp\Coalesce && $expr->right instanceof PhpParser\Node\Scalar;
+    }
+
     private static function simplifyCaseEqualityExpression(
         PhpParser\Node\Expr $case_equality_expr,
-        PhpParser\Node\Expr\Variable $var,
+        PhpParser\Node\Expr $needle,
     ): ?PhpParser\Node\Expr\FuncCall {
         if (!$case_equality_expr instanceof PhpParser\Node\Expr\BinaryOp\BooleanOr) {
             return null;
@@ -1540,8 +1630,9 @@ final class SwitchCaseAnalyzer
 
         foreach (self::getOredTerms($case_equality_expr) as $term) {
             if (!$term instanceof PhpParser\Node\Expr\BinaryOp\Identical
-                || !$term->left instanceof PhpParser\Node\Expr\Variable
-                || $term->left->name !== $var->name
+                || ($needle instanceof PhpParser\Node\Expr\Variable
+                    ? !$term->left instanceof PhpParser\Node\Expr\Variable || $term->left->name !== $needle->name
+                    : !$term->right instanceof PhpParser\Node\Scalar)
             ) {
                 return null;
             }
@@ -1550,7 +1641,7 @@ final class SwitchCaseAnalyzer
         }
 
         return self::getInArrayCall(
-            $var,
+            $needle,
             $options,
             $case_equality_expr->getAttributes(),
             ['switchCaseCondition' => true],
