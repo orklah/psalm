@@ -35,8 +35,12 @@ use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FileStorage;
 use Psalm\Type;
 use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\Scalar;
+use Psalm\Type\Atomic\TBool;
 use Psalm\Type\Atomic\TClassConstant;
+use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TGlobalConstant;
+use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TNamedObject;
@@ -900,13 +904,45 @@ final class ConstFetchAnalyzer
     }
 
     /**
-     * Whether a type is a constant, which TypeExpander replaces by the type of its value
+     * The scalar a capitalized name written as a docblock type is (`Boolean`, `Integer`), or null if it is the name of
+     * a class or of nothing
+     */
+    public static function getDocblockScalar(Codebase $codebase, TNamedObject $type): ?Scalar
+    {
+        if ($type->offset_start === null) {
+            return null;
+        }
+
+        $scalar = match (strtolower($type->text ?? $type->value)) {
+            'boolean' => new TBool($type->from_docblock),
+            'integer' => new TInt($type->from_docblock),
+            'double' => new TFloat($type->from_docblock),
+            default => null,
+        };
+
+        if ($scalar === null
+            || $type::class !== TNamedObject::class
+            || $type->is_static
+            || $type->extra_types
+            || $type->imported_constant !== null
+            || $codebase->classOrInterfaceOrEnumExists($type->value)
+        ) {
+            return null;
+        }
+
+        return $scalar;
+    }
+
+    /**
+     * Whether a type is a constant, or a capitalized scalar, which TypeExpander replaces by the type it stands for
      */
     public static function isConstantType(Codebase $codebase, Atomic $type): bool
     {
         return $type instanceof TClassConstant
             || $type instanceof TGlobalConstant
-            || ($type instanceof TNamedObject && self::getDocblockConstant($codebase, $type) !== null);
+            || ($type instanceof TNamedObject
+                && (self::getDocblockConstant($codebase, $type) !== null
+                    || self::getDocblockScalar($codebase, $type) !== null));
     }
 
     /**
