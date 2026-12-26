@@ -1221,6 +1221,14 @@ final class SimpleAssertionReconciler extends Reconciler
                     ? self::addMethodToShape($type, $method_name)
                     : self::addMethodToIntersection($codebase, $type, $method_name);
                 $redundant = $redundant && $type_with_method === $type;
+            } elseif ($type instanceof TCallable) {
+                // a function name or an array has no method
+                $object_types[] = self::addMethodToIntersection(
+                    $codebase,
+                    new TCallableObject($type->from_docblock, $type),
+                    $method_name,
+                );
+                $redundant = false;
             } elseif ($type instanceof TObject || $type instanceof TMixed) {
                 $object_types[] = new TObjectWithProperties(
                     [],

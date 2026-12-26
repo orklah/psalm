@@ -7203,6 +7203,38 @@ final class CallableTest extends TestCase
                         $obj();
                     }',
             ],
+            'methodExistsOfACallableKeepsTheObjects' => [
+                'code' => '<?php
+                    /** @psalm-suppress InvalidArgument */
+                    function invokable(callable $callable): object {
+                        if (!method_exists($callable, "__invoke")) {
+                            throw new InvalidArgumentException("no");
+                        }
+                        $callable();
+                        return $callable;
+                    }
+
+                    /**
+                     * @param callable(int): string $callable
+                     * @psalm-suppress InvalidArgument
+                     */
+                    function named($callable): string {
+                        if (method_exists($callable, "name")) {
+                            $callable->name();
+                        }
+                        return $callable(1);
+                    }
+
+                    /**
+                     * @param callable(int): string $callable
+                     * @psalm-suppress InvalidArgument
+                     */
+                    function signature($callable): string {
+                        return method_exists($callable, "__invoke") ? $callable(1) : "";
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedMethodCall'],
+            ],
             'correctParamType' => [
                 'code' => '<?php
                     $take_string = function(string $s): string { return $s; };
