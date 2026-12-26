@@ -27,6 +27,7 @@ use function array_map;
 use function define;
 use function dirname;
 use function getcwd;
+use function ksort;
 use function preg_quote;
 use function set_include_path;
 use function set_time_limit;
@@ -2068,6 +2069,189 @@ final class IncludeTest extends TestCase
         }
 
         $this->assertSame(1, $hook::$count);
+    }
+
+    /**
+     * The body of a function of an included file is analysed with its file, and at most once for all the files
+     * including it when it reads the same from each of them
+     *
+     * @param list<string> $file_names
+     * @param array<string, int> $counts
+     */
+    #[DataProvider('providerIncludersInFileOrders')]
+    public function testBodiesOfAnIncludedFileAreAnalysedOnceForTheFilesIncludingIt(
+        array $file_names,
+        array $counts,
+        bool $taint,
+    ): void {
+        if ($taint) {
+            $this->project_analyzer->trackTaintedInputs();
+        }
+
+        $hook = new class implements AfterExpressionAnalysisInterface {
+            /** @var array<string, int> */
+            public static array $counts = [];
+
+            #[Override]
+            public static function afterExpressionAnalysis(AfterExpressionAnalysisEvent $event): ?bool
+            {
+                $expr = $event->getExpr();
+
+                if ($expr instanceof FuncCall && $expr->name instanceof Name) {
+                    self::$counts[$expr->name->toString()] = (self::$counts[$expr->name->toString()] ?? 0) + 1;
+                }
+
+                return null;
+            }
+        };
+
+        $hook::$counts = [];
+        $this->project_analyzer->getCodebase()->config->eventDispatcher->after_expression_checks[] = $hook::class;
+
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile($directory . 'library.php', '<?php
+            const LIMIT = 5 * 2;
+
+            function shorten(string $s): string {
+                global $prefix;
+
+                return $prefix . substr($s, 0, LIMIT) . SUFFIX;
+            }
+
+            final class Text {
+                public function getLength(string $s): int {
+                    return strlen(shorten($s));
+                }
+            }
+        ');
+
+        foreach (['first', 'second', 'third'] as $name) {
+            $this->addFile($directory . $name . '.php', '<?php
+                const SUFFIX = "...";
+                $prefix = "' . $name . '";
+                require_once __DIR__ . "/library.php";
+                echo (new Text())->getLength($prefix);
+            ');
+        }
+
+        $this->analyzeFilesInOrder($file_names);
+
+        ksort($hook::$counts);
+        $this->assertSame($counts, $hook::$counts);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, array<string, int>, bool}>
+     * @psalm-pure
+     */
+    public static function providerIncludersInFileOrders(): iterable
+    {
+        // only shorten() reads a variable of the files including it
+        foreach (['' => false, ', with taints' => true] as $suffix => $taint) {
+            yield 'included file first' . $suffix => [
+                ['library.php', 'first.php', 'second.php', 'third.php'],
+                ['shorten' => 1, 'strlen' => 1, 'substr' => 2],
+                $taint,
+            ];
+            yield 'included file last' . $suffix => [
+                ['first.php', 'second.php', 'third.php', 'library.php'],
+                ['shorten' => 2, 'strlen' => 2, 'substr' => 2],
+                $taint,
+            ];
+        }
+    }
+
+    /**
+     * @param list<string> $file_names
+     */
+    #[DataProvider('providerIncludersGivingOtherThingsToAFunction')]
+    public function testBodyOfAnIncludedFunctionIsAnalysedAgainWhenItReadsSomethingElse(
+        string $body,
+        string $includer,
+        string $other_includer,
+        string $expected_issue,
+        array $file_names,
+    ): void {
+        $this->project_analyzer->getCodebase()->config->respect_include_once = true;
+
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile($directory . 'title.php', '<?php $title = TITLE;');
+        $this->addFile($directory . 'constant.php', '<?php define("TITLE", $title);');
+        $this->addFile($directory . 'library.php', '<?php
+            function read(): void {
+                ' . $body . '
+            }
+        ');
+        $this->addFile($directory . 'includer.php', '<?php ' . $includer);
+        $this->addFile($directory . 'other_includer.php', '<?php ' . $other_includer);
+
+        $this->analyzeFilesInOrder($file_names);
+
+        $this->assertContains($expected_issue, array_map(
+            static fn(IssueData $issue): string => $issue->message,
+            IssueBuffer::getIssuesDataForFile($directory . 'library.php'),
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string, list<string>}>
+     * @psalm-pure
+     */
+    public static function providerIncludersGivingOtherThingsToAFunction(): iterable
+    {
+        $cases = [
+            'function' => [
+                'echo strlen(getTitle());',
+                'require_once __DIR__ . "/library.php"; function getTitle(): string { return "a"; }',
+                'require_once __DIR__ . "/library.php"; /** @return list<int> */ function getTitle(): array { return []; }',
+                'Argument 1 of strlen expects string, but list<int> provided',
+            ],
+            'constant' => [
+                'echo strlen(TITLE);',
+                'const TITLE = "a"; require_once __DIR__ . "/library.php";',
+                'const TITLE = ["a"]; require_once __DIR__ . "/library.php";',
+                "Argument 1 of strlen expects string, but list{'a'} provided",
+            ],
+            'constant declared after the include' => [
+                'echo strlen(TITLE);',
+                'require_once __DIR__ . "/library.php"; const TITLE = "a";',
+                'require_once __DIR__ . "/library.php"; const TITLE = ["a"];',
+                "Argument 1 of strlen expects string, but list{'a'} provided",
+            ],
+            'constant defined with a variable' => [
+                'echo strlen(TITLE);',
+                '$title = "a"; require_once __DIR__ . "/constant.php"; require_once __DIR__ . "/library.php";',
+                '$title = ["a"]; require_once __DIR__ . "/constant.php"; require_once __DIR__ . "/library.php";',
+                "Argument 1 of strlen expects string, but list{'a'} provided",
+            ],
+            'global' => [
+                'global $title; echo strlen($title);',
+                '$title = "a"; require_once __DIR__ . "/library.php";',
+                '$title = new stdClass(); require_once __DIR__ . "/library.php";',
+                'Argument 1 of strlen expects string, but stdClass provided',
+            ],
+            'class whose method includes the file' => [
+                'echo (new Exception("a"))->message;',
+                'final class Problem extends Exception {
+                    public function load(): void { require_once __DIR__ . "/library.php"; }
+                }',
+                'final class Reader {
+                    public function load(): void { require_once __DIR__ . "/library.php"; }
+                }',
+                'Cannot access protected property Exception::$message from context Reader',
+            ],
+            'file included before' => [
+                'require_once __DIR__ . "/title.php"; echo strlen($title);',
+                'const TITLE = ["a"]; require_once __DIR__ . "/title.php"; require_once __DIR__ . "/library.php";',
+                'const TITLE = ["a"]; require_once __DIR__ . "/library.php";',
+                "Argument 1 of strlen expects string, but list{'a'} provided",
+            ],
+        ];
+
+        foreach ($cases as $name => $case) {
+            yield $name => [...$case, ['library.php', 'includer.php', 'other_includer.php']];
+            yield $name . ', other includer first' => [...$case, ['library.php', 'other_includer.php', 'includer.php']];
+        }
     }
 
     /**
