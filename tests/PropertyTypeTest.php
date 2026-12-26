@@ -10903,6 +10903,36 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
             ],
+            'uninitializedPropertyWithoutNativeTypeTakenByReference' => [
+                'code' => '<?php
+                    final class Matcher {
+                        /** @var array<array-key, string> */
+                        private $matches;
+                        /** @var array<int, int> */
+                        private $filled;
+                        /** @var list<string> */
+                        private $aliased;
+
+                        public function __construct() {
+                            preg_match("/a/", "a", $this->matches);
+                            $this->fill($this->filled);
+                            $aliased = &$this->aliased;
+                            $aliased = ["a"];
+                        }
+
+                        /**
+                         * @param mixed $x
+                         * @param-out array<int, int> $x
+                         */
+                        private function fill(&$x): void {
+                            $x = [1 => 1];
+                        }
+
+                        public function count(): int {
+                            return count($this->matches) + count($this->filled) + count($this->aliased);
+                        }
+                    }',
+            ],
             'dontCarryAssertionsOver' => [
                 'code' => '<?php
                     class A

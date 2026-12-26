@@ -262,6 +262,10 @@ final class ArgumentsAnalyzer
         Context $context,
         ?TemplateResult $template_result = null,
     ): ?bool {
+        if ($function_params !== null) {
+            self::markPropertiesThatAReferenceMakesNull($args, $function_params);
+        }
+
         // what is negated is the call, not what its arguments are made of: a `class_exists()` in an argument of a
         // negated call checks the class where the argument is evaluated
         $was_inside_negation = $context->inside_negation;
@@ -461,6 +465,31 @@ final class ArgumentsAnalyzer
             || $expr instanceof PhpParser\Node\Expr\Ternary
             || $expr instanceof PhpParser\Node\Expr\BinaryOp
             || $expr instanceof VirtualPipeValue;
+    }
+
+    /**
+     * @param list<PhpParser\Node\Arg> $args
+     * @param array<int, FunctionLikeParameter> $function_params
+     */
+    private static function markPropertiesThatAReferenceMakesNull(array $args, array $function_params): void
+    {
+        foreach ($args as $argument_offset => $arg) {
+            if (!$arg->value instanceof PhpParser\Node\Expr\PropertyFetch) {
+                continue;
+            }
+
+            $param = self::getParamOfArg($function_params, $arg, $argument_offset);
+
+            if (!$param?->by_ref) {
+                continue;
+            }
+
+            $passed_type = $param->signature_type ?? $param->type;
+
+            if ($passed_type === null || $passed_type->hasMixed() || $passed_type->isNullable()) {
+                $arg->value->setAttribute(InstancePropertyFetchAnalyzer::REFERENCE_TO_NULL_ATTRIBUTE, true);
+            }
+        }
     }
 
     /**
