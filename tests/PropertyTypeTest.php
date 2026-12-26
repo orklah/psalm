@@ -457,6 +457,35 @@ final class PropertyTypeTest extends TestCase
         $this->analyzeFile('somefile.php', new Context());
     }
 
+    public function testCallOfAnUnknownMethodForgetsPropertyAssignmentsOfOtherObjects(): void
+    {
+        Config::getInstance()->remember_property_assignments_after_call = false;
+
+        $this->addFile(
+            'somefile.php',
+            '<?php
+                final class Holder {
+                    public ?string $name = null;
+                }
+
+                function f(object $o, Holder $h): string {
+                    if ($h->name === null) {
+                        return "";
+                    }
+
+                    /** @psalm-suppress MixedMethodCall */
+                    $o->query("a");
+
+                    return $h->name;
+                }',
+        );
+
+        $this->expectExceptionMessage('NullableReturnStatement');
+        $this->expectException(CodeException::class);
+
+        $this->analyzeFile('somefile.php', new Context());
+    }
+
     public function testForgetPropertyAssignmentsPassesNormally(): void
     {
         $this->addFile(
@@ -4385,6 +4414,105 @@ final class PropertyTypeTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => [],
                 'php_version' => '8.1',
+            ],
+            'callOfAnUnknownMethodForgetsThePropertiesOfTheReceiver' => [
+                'code' => '<?php
+                    final class Holder {
+                        public ?object $db = null;
+
+                        public static ?object $shared = null;
+                    }
+
+                    final class Db {
+                        public string $error = "";
+                    }
+
+                    function ofObject(object $o): void {
+                        if ($o->error) {
+                            return;
+                        }
+
+                        $o->query("a");
+
+                        if ($o->error) {
+                            echo "error";
+                        }
+                    }
+
+                    function ofMixed(mixed $o): void {
+                        if ($o->error) {
+                            return;
+                        }
+
+                        $o->query("a");
+
+                        if ($o->error) {
+                            echo "error";
+                        }
+                    }
+
+                    function ofAProperty(Holder $h): void {
+                        if ($h->db === null || $h->db->error) {
+                            return;
+                        }
+
+                        $h->db->query("a");
+
+                        if ($h->db->error) {
+                            echo "error";
+                        }
+                    }
+
+                    function ofAStaticProperty(): void {
+                        if (Holder::$shared === null || Holder::$shared->error) {
+                            return;
+                        }
+
+                        Holder::$shared->query("a");
+
+                        if (Holder::$shared->error) {
+                            echo "error";
+                        }
+                    }
+
+                    function ofAnUndefinedMethod(Db $db): void {
+                        if ($db->error) {
+                            return;
+                        }
+
+                        $db->query("a");
+
+                        if ($db->error) {
+                            echo "error";
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'MixedMethodCall',
+                    'MixedPropertyFetch',
+                    'NoInterfaceProperties',
+                    'RiskyTruthyFalsyComparison',
+                    'UndefinedMethod',
+                ],
+                'php_version' => '8.0',
+            ],
+            'callOfAnUnknownMethodKeepsThePropertiesOfOtherObjects' => [
+                'code' => '<?php
+                    final class Holder {
+                        public ?string $name = null;
+                    }
+
+                    function f(object $o, Holder $h): string {
+                        if ($h->name === null) {
+                            return "";
+                        }
+
+                        $o->query("a");
+
+                        return $h->name;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedMethodCall'],
             ],
             'propertyPassedByNameToAByReferenceVariadicIsForgottenAfterTheCall' => [
                 'code' => '<?php
