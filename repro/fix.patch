@@ -114,10 +114,10 @@ index 9578f5371e..8d06eb358e 100644
          \Psalm\Internal\TypeVisitor\LiteralStringHasher::class,
 diff --git a/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
 new file mode 100644
-index 0000000000..9235d6dc43
+index 0000000000..ba2f83b953
 --- /dev/null
 +++ b/src/Psalm/Internal/TypeVisitor/ItemNodesGatherer.php
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,83 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -145,6 +145,7 @@ index 0000000000..9235d6dc43
 + */
 +final class ItemNodesGatherer extends MutableTypeVisitor
 +{
++    private const LABEL = 'array items';
 +    private const MAX_NODES = 16;
 +
 +    public function __construct(
@@ -156,11 +157,11 @@ index 0000000000..9235d6dc43
 +    #[Override]
 +    protected function enterNode(TypeNode &$type): ?int
 +    {
-+        if ($type instanceof Union && count($type->parent_nodes) > self::MAX_NODES) {
++        if ($type instanceof Union && self::hasManyNodes($type)) {
 +            $node = DataFlowNode::getForAssignment(
-+                'array items ' . hash('xxh128', implode("\n", array_keys($type->parent_nodes))),
++                self::LABEL . ' ' . hash('xxh128', implode("\n", array_keys($type->parent_nodes))),
 +                $this->location,
-+                label: 'array items',
++                label: self::LABEL,
 +            );
 +            $this->graph->addNode($node);
 +
@@ -172,5 +173,31 @@ index 0000000000..9235d6dc43
 +        }
 +
 +        return null;
++    }
++
++    /**
++     * After `if (...) { $a[] = ...; }`, the items have both the nodes gathered in the block and the one they flow into:
++     * the limit doubles with each of these, or every block would make all the nodes flow into another one
++     *
++     * @psalm-mutation-free
++     */
++    private static function hasManyNodes(Union $type): bool
++    {
++        $count = count($type->parent_nodes);
++        if ($count <= self::MAX_NODES) {
++            return false;
++        }
++
++        $limit = self::MAX_NODES;
++        foreach ($type->parent_nodes as $node) {
++            if ($node->label === self::LABEL) {
++                $limit *= 2;
++                if ($count <= $limit) {
++                    return false;
++                }
++            }
++        }
++
++        return true;
 +    }
 +}

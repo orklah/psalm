@@ -22,7 +22,7 @@ for ($i = 0; $i < $n; $i++) {
         'concat-literal' => "\$s .= 'some text number $i of a long page';\n",
         'concat-var' => "\$s .= '<p title=\"t$i\">' . \$x . '</p>';\n",
         'repeated-key' => "\$a[\$x]['k$i'] = \$x . '/File$i.php';\n",
-        'if-append' => "if (\$x === 'k$i') { \$a[] = ['path' => \$x . '/File$i.php']; }\n",
+        'if-append', 'if-append-long' => "if (\$x === 'k$i') { \$a[] = ['path' => \$x . '/File$i.php']; }\n",
     };
 }
 if ($list) echo "];\n";

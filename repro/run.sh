@@ -4,7 +4,7 @@ shape=$1; shift; versions=$1; shift
 one() { # <checkout> <items> <taint>
   rm -rf w; mkdir -p w/src; php repro/gen.php "$shape" "$2" > w/src/a.php
   echo "<?xml version=\"1.0\"?><psalm errorLevel=\"8\" runTaintAnalysis=\"$3\" findUnusedCode=\"false\" xmlns=\"https://getpsalm.org/schema/config\"><projectFiles><directory name=\"src\"/></projectFiles></psalm>" > w/psalm.xml
-  PSALM_ALLOW_XDEBUG=1 /usr/bin/time -f '%e %M' -o w/time timeout 240 php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 "$1/psalm" --root="$PWD/w" -c "$PWD/w/psalm.xml" --no-cache --threads=1 --memory-limit=12G > w/log 2>&1; rc=$?
+  PSALM_ALLOW_XDEBUG=1 /usr/bin/time -f '%e %M' -o w/time timeout 400 php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 "$1/psalm" --root="$PWD/w" -c "$PWD/w/psalm.xml" --no-cache --threads=1 --memory-limit=12G > w/log 2>&1; rc=$?
   read -r s m < <(tail -n 1 w/time)
 }
 printf 'shape\titems\tversion\ttaints\texit\tseconds\trss_mb\tcombines\tnodes_combined\n'

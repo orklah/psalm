@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shape: [append-concat, append-call, append-scalar, append-var, nested-write, key-shape, deep-key, mixed-keys, if-append, repeated-key]
+        shape: [append-concat, append-call, append-scalar, nested-write, mixed-keys, if-append, if-append-long, repeated-key]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -21,8 +21,9 @@ jobs:
         with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
       - run: |
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=base --no-dev --no-scripts --no-interaction --no-progress
-          cp -R base fix
+          cp -R base fix && cp -R base fix4
           git -C fix apply "$PWD/repro/fix.patch"
-          cp -R base count-base && cp -R fix count-fix
-          php repro/count.php count-base && php repro/count.php count-fix
-      - run: bash repro/run.sh "${{ matrix.shape }}" "base fix" ${{ matrix.shape == 'if-append' && '250 500 1000 2000' || '1000 2000 4000 8000' }}
+          git -C fix4 apply "$PWD/repro/fix4.patch"
+          cp -R base count-base && cp -R fix count-fix && cp -R fix4 count-fix4
+          php repro/count.php count-base && php repro/count.php count-fix && php repro/count.php count-fix4
+      - run: bash repro/run.sh "${{ matrix.shape }}" "base fix fix4" ${{ matrix.shape == 'if-append' && '250 500' || matrix.shape == 'if-append-long' && '1000' || '2000 4000' }}
