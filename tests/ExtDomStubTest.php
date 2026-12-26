@@ -113,6 +113,20 @@ final class ExtDomStubTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'cloneNode keeps the class of the node' => [
+                'code' => <<<'PHP'
+                    <?php
+                    function copy_element(DOMElement $element): DOMElement {
+                        $copy = $element->cloneNode(true);
+                        $copy->setAttribute('type', 'a');
+                        return $copy;
+                    }
+
+                    function copy_document(DOMDocument $document): DOMDocument {
+                        return $document->cloneNode();
+                    }
+                    PHP,
+            ],
             'Dom\Node class constant resolves' => [
                 'code' => <<<'PHP'
                     <?php
