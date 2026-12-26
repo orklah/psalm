@@ -4164,6 +4164,11 @@ final class AssignmentAnalyzer
                     && !$var instanceof PhpParser\Node\Expr\StaticPropertyFetch)
                 || ($has_shape_with_key && !$assign_var_item->key);
 
+            // the items of the arrays don't tell what the mixed value holds
+            if ($item_type !== null && $assign_value_type->hasMixed() && !self::isDestructuring($var)) {
+                $item_type = Type::combineUnionTypes(Type::getMixed(), $item_type, allow_mixed_union: false);
+            }
+
             self::assignDestructuredItem(
                 $statements_analyzer,
                 $context,
