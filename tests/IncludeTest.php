@@ -2083,6 +2083,7 @@ final class IncludeTest extends TestCase
         array $file_names,
         array $counts,
         bool $taint,
+        string $include = 'require_once __DIR__ . "/library.php";',
     ): void {
         if ($taint) {
             $this->project_analyzer->trackTaintedInputs();
@@ -2129,7 +2130,7 @@ final class IncludeTest extends TestCase
             $this->addFile($directory . $name . '.php', '<?php
                 const SUFFIX = "...";
                 $prefix = "' . $name . '";
-                require_once __DIR__ . "/library.php";
+                ' . $include . '
                 echo (new Text())->getLength($prefix);
             ');
         }
@@ -2141,7 +2142,7 @@ final class IncludeTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{list<string>, array<string, int>, bool}>
+     * @return iterable<string, array{0: list<string>, 1: array<string, int>, 2: bool, 3?: string}>
      * @psalm-pure
      */
     public static function providerIncludersInFileOrders(): iterable
@@ -2159,6 +2160,14 @@ final class IncludeTest extends TestCase
                 $taint,
             ];
         }
+
+        // the scan doesn't know that the library is included: its own analysis is not kept
+        yield 'path only the analysis knows' => [
+            ['library.php', 'first.php', 'second.php', 'third.php'],
+            ['shorten' => 2, 'strlen' => 2, 'substr' => 2],
+            false,
+            '$library = "library.php"; require_once $library;',
+        ];
     }
 
     /**

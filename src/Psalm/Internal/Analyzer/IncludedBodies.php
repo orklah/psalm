@@ -72,7 +72,9 @@ final class IncludedBodies
             || $codebase->alter_code
             || $codebase->store_node_types
             || $context->collect_initializations
-            || !$codebase->file_storage_provider->get($source->getFilePath())->required_by_file_paths
+            // the scan does not know every include: one with a computed path is only found by the analysis
+            || ($source->getRootFilePath() === $source->getFilePath()
+                && !$codebase->file_storage_provider->get($source->getFilePath())->required_by_file_paths)
         ) {
             return true;
         }
