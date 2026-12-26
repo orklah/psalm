@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
 use PhpParser\Node\Name;
 use Psalm\Aliases;
 use Psalm\Codebase;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
@@ -129,6 +130,8 @@ final class Functions
             return self::$stubbed_functions[$function_id];
         }
 
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
+
         if ($statements_analyzer) {
             $root_file_path = $statements_analyzer->getRootFilePath();
             $checked_file_path = $statements_analyzer->getFilePath();
@@ -204,6 +207,8 @@ final class Functions
         if (isset(self::$stubbed_functions[$function_id]) || InternalCallMapHandler::inCallMap($function_id)) {
             return true;
         }
+
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
 
         return $file_path !== null
             && $this->file_storage_provider->has($file_path)
@@ -366,6 +371,8 @@ final class Functions
         StatementsAnalyzer $statements_analyzer,
         string $function_id,
     ): bool {
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
+
         if ($this->existence_provider->has($function_id)) {
             $function_exists = $this->existence_provider->doesFunctionExist($statements_analyzer, $function_id);
 
