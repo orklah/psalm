@@ -1,619 +1,241 @@
 [
     {
-        "name": "p520",
-        "id": "520",
+        "name": "p273",
+        "id": "273",
         "issues": [
             {
-                "group": "hang",
-                "type": "MissingTemplateParam",
-                "file": "src/Adjustments/Contracts/AdjustmentCollection.php",
-                "message": "Vanilo\\Adjustments\\Contracts\\AdjustmentCollection has missing template params when extending IteratorAggregate, expecting 2"
+                "group": "added 44",
+                "type": "InvalidArgument",
+                "file": "core/src/plugins/conf.sql/SqlConfDriver.php",
+                "message": "Argument 1 of Pydio\\Access\\Core\\Model\\Repository::setSlug expects null, but string provided"
+            },
+            {
+                "group": "added 79",
+                "type": "NullArgument",
+                "file": "core/src/plugins/access.sftp_psl/SFTPPSL_StreamWrapper.php",
+                "message": "Argument 3 of SFTPPSL_StreamWrapper::stream_open cannot be null, null value provided to parameter with type int"
+            },
+            {
+                "group": "added 124",
+                "type": "InvalidArgument",
+                "file": "core/src/plugins/editor.imagick/IMagickPreviewer.php",
+                "message": "Argument 3 of Pydio\\Core\\Services\\LocalCache::getItem cannot be false, false value provided to parameter with type callable[impure]|null"
+            },
+            {
+                "group": "added 227",
+                "type": "InvalidArgument",
+                "file": "core/src/plugins/editor.eml/EmlParser.php",
+                "message": "Argument 4 of Pydio\\Core\\Services\\LocalCache::getItem expects null|string, but list{Pydio\\Editor\\EML\\EmlParser&static, 'computeCacheId'} provided"
             }
         ]
     },
     {
-        "name": "p910",
-        "id": "910",
+        "name": "p059",
+        "id": "059",
         "issues": [
-            {
-                "group": "added 12",
-                "type": "UninitializedProperty",
-                "file": "src/Former/Traits/Field.php",
-                "message": "Cannot use uninitialized property $this->label"
-            },
-            {
-                "group": "added 31",
-                "type": "ParamNameMismatch",
-                "file": "src/Former/Populator.php",
-                "message": "Argument 1 of Former\\Populator::get has wrong name $field, expecting $key as defined by Illuminate\\Support\\Collection::get"
-            },
-            {
-                "group": "added 40",
-                "type": "InvalidArgument",
-                "file": "src/Former/FormerServiceProvider.php",
-                "message": "Argument 2 of Former\\MethodDispatcher::__construct expects array<array-key, mixed>, but 'Former\\\\Form\\\\Fields\\\\' provided"
-            },
-            {
-                "group": "added 200",
-                "type": "UnanalyzedCode",
-                "file": "src/Former/Populator.php",
-                "message": "The code from here to the end of the function is not analyzed, as a type of its signature is not valid"
-            }
-        ]
-    },
-    {
-        "name": "p948",
-        "id": "948",
-        "issues": [
-            {
-                "group": "added 13",
-                "type": "UndefinedDocblockClass",
-                "file": "src/Tasks/MongoDbTask.php",
-                "message": "Docblock-defined class, interface or enum named MongoDB does not exist"
-            },
-            {
-                "group": "added 21",
-                "type": "InvalidReturnStatement",
-                "file": "src/Coroutine/Redis.php",
-                "message": "No return values are expected for PG\\MSF\\Coroutine\\Redis::__construct"
-            },
-            {
-                "group": "added 28",
-                "type": "InvalidArgument",
-                "file": "src/Console/Controller.php",
-                "message": "Argument 2 of PG\\Log\\PGLog::pushLog expects string, but array<array-key, mixed> provided"
-            },
-            {
-                "group": "added 39",
-                "type": "InvalidArgument",
-                "file": "src/Base/Output.php",
-                "message": "Argument 2 of PG\\Log\\PGLog::pushLog expects string, but int provided"
-            },
-            {
-                "group": "added 174",
-                "type": "UndefinedDocblockClass",
-                "file": "src/Base/Output.php",
-                "message": "Docblock-defined class, interface or enum named swoole_http_response does not exist"
-            },
-            {
-                "group": "added 175",
-                "type": "UndefinedDocblockClass",
-                "file": "src/Base/Output.php",
-                "message": "Cannot get properties of undefined docblock class swoole_http_request"
-            },
-            {
-                "group": "added 176",
-                "type": "InvalidArgument",
-                "file": "src/Controllers/Rpc.php",
-                "message": "Argument 2 of PG\\Log\\PGLog::pushLog expects string, but non-empty-array<non-falsy-string, null|string> provided"
-            }
-        ]
-    },
-    {
-        "name": "p090",
-        "id": "090",
-        "issues": [
-            {
-                "group": "added 27",
-                "type": "UndefinedClass",
-                "file": "src/Form.php",
-                "message": "Type true cannot be called as a class"
-            },
-            {
-                "group": "added 37",
-                "type": "InvalidArgument",
-                "file": "src/Form/Field/HasMany.php",
-                "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but list<Illuminate\\Contracts\\View\\Factory|Illuminate\\View\\View|string> provided"
-            },
-            {
-                "group": "added 70",
-                "type": "InvalidArgument",
-                "file": "src/Form/Tools.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](mixed, array-key):string, but callable[impure](Closure[impure]|Dcat\\Admin\\Grid|Illuminate\\Contracts\\Support\\Htmlable|Illuminate\\Contracts\\Support\\Renderable|string, array<array-key, mixed>=, null|object=):string provided"
-            },
-            {
-                "group": "added 95",
-                "type": "InvalidReturnType",
-                "file": "src/Form/Concerns/HasFields.php",
-                "message": "No return statements were found for method Dcat\\Admin\\Form\\Concerns\\HasFields::pushField but return type 'Illuminate\\Support\\Collection' was expected"
-            },
-            {
-                "group": "added 96",
-                "type": "InvalidArgument",
-                "file": "src/Show/Field.php",
-                "message": "Argument 1 of Illuminate\\Support\\Arr::get expects ArrayAccess|array<array-key, mixed>, but Dcat\\Admin\\Show\\Field&static provided"
-            },
-            {
-                "group": "added 184",
-                "type": "InvalidArgument",
-                "file": "src/Console/IdeHelperCommand.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::merge expects Illuminate\\Contracts\\Support\\Arrayable<never, mixed>|iterable<never, mixed>, but Illuminate\\Support\\Collection<array-key, mixed|null> provided"
-            },
-            {
-                "group": "added 185",
-                "type": "InvalidArgument",
-                "file": "src/Form/Concerns/HasFields.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::first expects callable[impure](mixed, array-key):bool|null, but Closure[pure](Dcat\\Admin\\Form\\Field):(Dcat\\Admin\\Form\\Field|bool) provided"
-            }
-        ]
-    },
-    {
-        "name": "p222",
-        "id": "222",
-        "issues": [
-            {
-                "group": "added 29",
-                "type": "InaccessibleProperty",
-                "file": "system/ee/ExpressionEngine/Controller/Fields/Fields.php",
-                "message": "Cannot access protected property ExpressionEngine\\Model\\Channel\\ChannelField::$field_type from context ExpressionEngine\\Controller\\Fields\\Fields"
-            },
-            {
-                "group": "added 55",
-                "type": "UndefinedFunction",
-                "file": "system/ee/legacy/models/member_field_model.php",
-                "message": "Function ee does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
-            }
-        ]
-    },
-    {
-        "name": "p470",
-        "id": "470",
-        "issues": [
-            {
-                "group": "added 33",
-                "type": "InvalidArgument",
-                "file": "src/Cnab/Retorno/Cnab400/Banco/Inter.php",
-                "message": "Argument 1 of Eduardokum\\LaravelBoleto\\Util::nFloat expects string, but float provided"
-            },
-            {
-                "group": "added 34",
-                "type": "InvalidArgument",
-                "file": "src/Cnab/Retorno/Cnab400/Banco/Sisprime.php",
-                "message": "Argument 1 of Eduardokum\\LaravelBoleto\\Cnab\\Retorno\\Cnab400\\Detalhe::setValorIOF expects string, but 0 provided"
-            },
-            {
-                "group": "added 49",
-                "type": "InvalidArgument",
-                "file": "src/Cnab/Retorno/Cnab240/Banco/Ailos.php",
-                "message": "Argument 1 of Eduardokum\\LaravelBoleto\\Cnab\\Retorno\\Cnab240\\Detalhe::setNumeroControle expects int, but string provided"
-            },
-            {
-                "group": "added 89",
-                "type": "InvalidArgument",
-                "file": "src/Boleto/Mail.php",
-                "message": "Argument 1 of Eduardokum\\LaravelBoleto\\Blade::__construct expects array<array-key, mixed>, but false|string provided"
-            },
-            {
-                "group": "added 90",
-                "type": "InvalidArgument",
-                "file": "src/Cnab/Retorno/Cnab400/Banco/Bnb.php",
-                "message": "Argument 1 of Eduardokum\\LaravelBoleto\\Util::nFloat expects string, but float(0) provided"
-            },
-            {
-                "group": "added 178",
-                "type": "InvalidArgument",
-                "file": "src/Util.php",
-                "message": "Argument 2 of Eduardokum\\LaravelBoleto\\Util::decodePixCopiaECola expects null, but 26|80|false|string provided"
-            }
-        ]
-    },
-    {
-        "name": "p072",
-        "id": "072",
-        "issues": [
-            {
-                "group": "added 38",
-                "type": "InvalidReturnType",
-                "file": "app/Domain/Plugins/Services/PluginList.php",
-                "message": "The declared return type 'array{path: array<int, string>, url: null|string}|null' for Leantime\\Domain\\Plugins\\Services\\PluginList::placeOf is incorrect, got 'array{path: list<non-empty-array<array-key, mixed>|non-falsy-string>, url: null}|array{path: list{array<array-key, mixed>|null|string, non-empty-string}, url: string}|array{path: list{array<array-key, mixed>|null|string, string}, url: non-falsy-string}|null'"
-            },
-            {
-                "group": "added 143",
-                "type": "InvalidReturnStatement",
-                "file": "app/Domain/Plugins/Services/PluginList.php",
-                "message": "The inferred type 'array{path: list<non-empty-array<array-key, mixed>|non-falsy-string>, url: null}|array{path: list{array<array-key, mixed>|null|string, non-empty-string}, url: string}' does not match the declared return type 'array{path: array<int, string>, url: null|string}|null' for Leantime\\Domain\\Plugins\\Services\\PluginList::placeOf"
-            },
-            {
-                "group": "added 144",
-                "type": "InvalidReturnStatement",
-                "file": "app/Domain/Plugins/Services/PluginList.php",
-                "message": "The inferred type 'array{path: list{array<array-key, mixed>|null|string, string}, url: non-falsy-string}' does not match the declared return type 'array{path: array<int, string>, url: null|string}|null' for Leantime\\Domain\\Plugins\\Services\\PluginList::placeOf offset 'path' expects array<int, string>, list{array<array-key, mixed>|null|string, string} provided"
-            }
-        ]
-    },
-    {
-        "name": "p056",
-        "id": "056",
-        "issues": [
-            {
-                "group": "added 42",
-                "type": "UndefinedPropertyFetch",
-                "file": "protected/humhub/components/View.php",
-                "message": "Instance property __Application::$request is not defined, but a docblock of __Application declares it: add __get() to __Application, or set usePhpDocPropertiesWithoutMagicCall=\"true\" in the config"
-            }
-        ]
-    },
-    {
-        "name": "p298",
-        "id": "298",
-        "issues": [
-            {
-                "group": "added 43",
-                "type": "InvalidArgument",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/Imagine/Gmagick/Drawer.php",
-                "message": "Argument 1 of Imagine\\Image\\Point::__construct expects int, but float provided"
-            },
             {
                 "group": "added 45",
                 "type": "InvalidArgument",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/Imagine/Gd/Drawer.php",
-                "message": "Argument 1 of imagealphablending expects GdImage, but resource provided"
-            },
-            {
-                "group": "added 51",
-                "type": "MissingFile",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/phpseclib/Crypt/RSA.php",
-                "message": "Cannot find file /home/runner/work/psalm/psalm/project/Crypt/AES.php to include"
-            },
-            {
-                "group": "added 52",
-                "type": "InvalidArrayOffset",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/phpseclib/File/ASN1.php",
-                "message": "Cannot access value on variable $mapping using offset value of 'default', expecting int"
-            },
-            {
-                "group": "added 60",
-                "type": "InvalidArgument",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/Imagine/Gd/Drawer.php",
-                "message": "Argument 1 of imagesetthickness expects GdImage, but resource provided"
-            },
-            {
-                "group": "added 83",
-                "type": "InvalidArgument",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/Imagine/Gd/Drawer.php",
-                "message": "Argument 1 of imagefilledarc expects GdImage, but resource provided"
-            },
-            {
-                "group": "added 84",
-                "type": "InvalidArgument",
-                "file": "rainloop/rainloop/v/1.10.0.103/app/libraries/Imagine/Gd/Drawer.php",
-                "message": "Argument 8 of imagefilledarc expects int, but resource provided"
-            }
-        ]
-    },
-    {
-        "name": "p007",
-        "id": "007",
-        "issues": [
-            {
-                "group": "added 56",
-                "type": "InvalidArgument",
-                "file": "module/action/model.php",
-                "message": "Argument 1 of baseDAO::filterTpl cannot be false, false value provided to parameter with type string"
-            },
-            {
-                "group": "added 57",
-                "type": "InvalidArgument",
-                "file": "module/design/model.php",
-                "message": "Argument 1 of baseDAO::page expects object, but int|null provided"
-            }
-        ]
-    },
-    {
-        "name": "p227",
-        "id": "227",
-        "issues": [
-            {
-                "group": "added 59",
-                "type": "InaccessibleProperty",
-                "file": "includes/admin/views/email-editor/recipient.php",
-                "message": "Cannot access protected property EDD\\Emails\\Email::$recipient"
-            },
-            {
-                "group": "added 196",
-                "type": "UndefinedClass",
-                "file": "src/Database/Query.php",
-                "message": "Class, interface or enum named wpdb does not exist"
-            },
-            {
-                "group": "added 197",
-                "type": "DuplicateArrayKey",
-                "file": "../psalm-head/vendor/symfony/console/Command/Command.php",
-                "message": "String keys are not supported in unpacked arrays"
-            }
-        ]
-    },
-    {
-        "name": "p255",
-        "id": "255",
-        "issues": [
-            {
-                "group": "added 61",
-                "type": "InvalidArgument",
-                "file": "packages/article/src/Infrastructure/Sulu/Content/ArticleSmartContentProvider.php",
-                "message": "Argument 4 of Sulu\\Content\\Infrastructure\\Doctrine\\DimensionContentQueryEnhancer::addFilters expects array{audienceTargeting?: bool, categoryIds?: array<array-key, int>, categoryKeys?: array<array-key, string>, categoryOperator?: 'AND'|'OR', excludedIds?: array<array-key, string>, includeSubFolders?: bool, loadGhost?: bool, locale?: null|string, segmentKey?: string, stage?: null|string, tagIds?: array<array-key, int>, tagNames?: array<array-key, string>, tagOperator?: 'AND'|'OR', targetGroupId?: int, templateKeys?: array<array-key, string>, version?: int|null}, but array{audienceTargeting?: bool, categoryIds?: array<array-key, int>, categoryOperator: 'AND'|'OR', dataSource: null|string, excludeDuplicates: bool, excluded?: array<array-key, int|string>, includeSubFolders: bool, limit: int|null, locale: string, offset?: int, tagIds?: array<array-key, int>, tagOperator: 'AND'|'OR', templateKeys: array<array-key, string>, typesOperator: 'OR', websiteCategories: array<array-key, string>, websiteCategoryOperator: 'AND'|'OR', websiteTagOperator: 'AND'|'OR', websiteTags: array<array-key, string>, webspaceKey?: string} provided extra keys 'dataSource', 'excludeDuplicates', 'excluded', 'limit', 'offset' and 6 more"
-            },
-            {
-                "group": "added 172",
-                "type": "InvalidArgument",
-                "file": "packages/article/src/Infrastructure/Sulu/Content/ArticleSmartContentProvider.php",
-                "message": "Argument 1 of Sulu\\Article\\Infrastructure\\Sulu\\Content\\ArticleSmartContentProvider::mapSortBys expects array{changed?: 'asc'|'desc', created?: 'asc'|'desc', published?: 'asc'|'desc', title?: 'asc'|'desc'}, but array{authored?: 'asc'|'desc', changed?: 'asc'|'desc', created?: 'asc'|'desc', published?: 'asc'|'desc', title?: 'asc'|'desc'} provided extra key 'authored'"
-            }
-        ]
-    },
-    {
-        "name": "p051",
-        "id": "051",
-        "issues": [
-            {
-                "group": "added 67",
-                "type": "MethodSignatureMismatch",
-                "file": "src/Console/Application.php",
-                "message": "Method PhpCsFixer\\Console\\Application::dorun should accept named arguments as Symfony\\Component\\Console\\Application::dorun does"
-            },
-            {
-                "group": "added 127",
-                "type": "InvalidPropertyAssignmentValue",
-                "file": "src/Fixer/Strict/DeclareStrictTypesFixer.php",
-                "message": "$this->configuration with declared type 'array{strategy: 'add_when_missing'|'enforce'|'remove'}|null' cannot be assigned type 'array{preserve_existing_declaration?: true, strategy: 'add_when_missing', ...<string, mixed>}' extra key 'preserve_existing_declaration'"
-            }
-        ]
-    },
-    {
-        "name": "p303",
-        "id": "303",
-        "issues": [
-            {
-                "group": "added 79",
-                "type": "InvalidArrayAccess",
-                "file": "oc-includes/osclass/upgrade-funcs.php",
-                "message": "Cannot access array value on non-array variable $error_queries of type bool"
+                "file": "app/Services/Application/Handlers/Attendee/CreateAttendeeHandler.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::push expects never, but HiEvents\\DomainObjects\\TaxAndFeesDomainObject provided"
             },
             {
                 "group": "added 126",
                 "type": "InvalidArgument",
-                "file": "oc-includes/osclass/utils.php",
-                "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but string provided"
-            }
-        ]
-    },
-    {
-        "name": "p236",
-        "id": "236",
-        "issues": [
-            {
-                "group": "added 81",
-                "type": "InvalidMethodCall",
-                "file": "modules/Students/applicationFormProcess.php",
-                "message": "Cannot call method on true variable $resultLinked"
-            }
-        ]
-    },
-    {
-        "name": "p046",
-        "id": "046",
-        "issues": [
-            {
-                "group": "added 82",
-                "type": "InvalidArgument",
-                "file": "src/StaticCaching/NoCache/Session.php",
-                "message": "Argument 2 of Illuminate\\Support\\Collection::offsetSet expects Statamic\\StaticCaching\\NoCache\\Region, but string provided"
+                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, int):(int|null), but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):(int|null) provided"
             },
             {
-                "group": "added 153",
+                "group": "added 235",
+                "type": "InvalidArgument",
+                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, int):int, but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):int provided"
+            },
+            {
+                "group": "added 236",
+                "type": "InvalidArgument",
+                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, never):int, but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):int provided"
+            },
+            {
+                "group": "added 237",
+                "type": "InvalidArgument",
+                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, never):(int|null), but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):(int|null) provided"
+            }
+        ]
+    },
+    {
+        "name": "p917",
+        "id": "917",
+        "issues": [
+            {
+                "group": "added 69",
+                "type": "TooFewArguments",
+                "file": "src/DependencyInjection/CompilerPass/DataCollectorCompilerPass.php",
+                "message": "Too few arguments for Symfony\\Component\\DependencyInjection\\Definition::setDeprecated - expecting message to be passed"
+            }
+        ]
+    },
+    {
+        "name": "p192",
+        "id": "192",
+        "issues": [
+            {
+                "group": "added 73",
+                "type": "InvalidStaticInvocation",
+                "file": "app/wechat/controller/Menu.php",
+                "message": "Method app\\wechat\\service\\WechatService::wechatmenu is not static, but is called statically"
+            },
+            {
+                "group": "added 130",
+                "type": "NonStaticSelfCall",
+                "file": "app/wechat/service/WechatService.php",
+                "message": "Method app\\wechat\\service\\WechatService::thinkserviceconfig is not static, but is called using self::"
+            },
+            {
+                "group": "added 241",
+                "type": "InvalidReturnType",
+                "file": "app/admin/controller/api/Upload.php",
+                "message": "Not all code paths of app\\admin\\controller\\api\\Upload::getFile end in a return statement, return type think\\file\\UploadedFile expected"
+            }
+        ]
+    },
+    {
+        "name": "p504",
+        "id": "504",
+        "issues": [
+            {
+                "group": "added 93",
                 "type": "InvalidArrayOffset",
-                "file": "src/StaticCaching/NoCache/Session.php",
-                "message": "Cannot create offset of type Statamic\\StaticCaching\\NoCache\\Region, expecting array-key"
+                "file": "app/controller/Cert.php",
+                "message": "Cannot access value on variable $row using offset value of 'type', expecting 'typename'"
             },
-            {
-                "group": "added 154",
-                "type": "InvalidArgument",
-                "file": "src/StaticCaching/NoCache/Session.php",
-                "message": "Argument 1 of Statamic\\StaticCaching\\NoCache\\Session::region expects string, but Statamic\\StaticCaching\\NoCache\\Region provided"
-            }
-        ]
-    },
-    {
-        "name": "p076",
-        "id": "076",
-        "issues": [
-            {
-                "group": "added 86",
-                "type": "UndefinedPropertyFetch",
-                "file": "backend/controllers/AddonsController.php",
-                "message": "Instance property MyApplication::$wechatService is not defined, but a docblock of MyApplication declares it: add __get() to MyApplication, or set usePhpDocPropertiesWithoutMagicCall=\"true\" in the config"
-            }
-        ]
-    },
-    {
-        "name": "p628",
-        "id": "628",
-        "issues": [
-            {
-                "group": "added 87",
-                "type": "UnrecognizedExpression",
-                "file": "../psalm-head/vendor/symfony/console/Command/Command.php",
-                "message": "Psalm does not understand PhpParser\\Node\\Expr\\NullsafePropertyFetch for PHP 7.4"
-            }
-        ]
-    },
-    {
-        "name": "p925",
-        "id": "925",
-        "issues": [
-            {
-                "group": "added 91",
-                "type": "InvalidArgument",
-                "file": "src/DependencyInjection/NelmioSecurityExtension.php",
-                "message": "Argument 2 of Nelmio\\SecurityBundle\\DependencyInjection\\NelmioSecurityExtension::createDirectiveSetBuilder expects array{enforce?: array{browser_adaptive: array{enabled: bool, parser: string}}, report?: array{browser_adaptive: array{enabled: bool, parser: string}}}, but array{compat_headers: bool, content_types: list<string>, enabled: bool, enforce?: array{browser_adaptive: array{enabled: bool, parser: string}, level1_fallback: bool, ...<array-key, mixed>}, hash: array{algorithm: string}, hosts: list<string>, report?: array{browser_adaptive: array{enabled: bool, parser: string}, level1_fallback: bool, ...<array-key, mixed>}, report_endpoint: array{dismiss: array<string, list<string>>, filters: array{browser_bugs: bool, domains: bool, injected_scripts: bool, schemes: bool}, log_channel: null|string, log_formatter: string, log_level: string}, report_logger_service: string, request_matcher: null|string} provided extra keys ['enforce']['level1_fallback'], ['report']['level1_fallback'], 'compat_headers', 'content_types', 'enabled' and 5 more"
-            },
-            {
-                "group": "added 92",
-                "type": "InvalidArgument",
-                "file": "src/EventListener/ClickjackingListener.php",
-                "message": "Argument 2 of Nelmio\\SecurityBundle\\EventListener\\ClickjackingListener::matchesOneOf expects array<array-key, string>, but non-empty-array<int<0, 2>, false|string> provided"
-            },
-            {
-                "group": "added 180",
-                "type": "InvalidArgument",
-                "file": "src/ContentSecurityPolicy/Violation/Report.php",
-                "message": "Argument 1 of Nelmio\\SecurityBundle\\ContentSecurityPolicy\\Violation\\Report::__construct expects array{'blocked-uri'?: string, 'column-number'?: int, 'document-uri'?: string, 'effective-directive'?: string, 'line-number'?: int, 'original-policy'?: string, 'script-sample'?: string, 'source-file'?: string, 'status-code'?: int, 'violated-directive'?: string, disposition?: string, referrer?: string}, but array{'blocked-uri': null|string, 'effective-directive': null|string, ...<array-key, mixed>} provided"
-            },
-            {
-                "group": "added 181",
-                "type": "InvalidCatch",
-                "file": "src/Controller/ContentSecurityPolicyController.php",
-                "message": "Class/interface Nelmio\\SecurityBundle\\ContentSecurityPolicy\\Violation\\Exception\\ExceptionInterface cannot be caught"
-            },
-            {
-                "group": "added 182",
-                "type": "UndefinedClass",
-                "file": "src/DependencyInjection/Compiler/UAParserCompilerPass.php",
-                "message": "UnitEnum is not defined for the analysed PHP version 7.4 (it was introduced in PHP 8.1); define a polyfill (symfony/polyfill-php81 ships some of the symbols of that version), or raise the analysed PHP version"
-            }
-        ]
-    },
-    {
-        "name": "p062",
-        "id": "062",
-        "issues": [
             {
                 "group": "added 94",
+                "type": "InvalidArrayAssignment",
+                "file": "app/controller/Domain.php",
+                "message": "Cannot access array value on non-array variable $row of type think\\db\\BaseQuery"
+            }
+        ]
+    },
+    {
+        "name": "p114",
+        "id": "114",
+        "issues": [
+            {
+                "group": "added 125",
+                "type": "NullArrayAccess",
+                "file": "src/libraries/kunena/src/Forum/Announcement/KunenaAnnouncement.php",
+                "message": "Cannot access array value on null variable $this->_authcache"
+            }
+        ]
+    },
+    {
+        "name": "p006",
+        "id": "006",
+        "issues": [
+            {
+                "group": "added 127",
+                "type": "InvalidArrayOffset",
+                "file": "src/Core/System/CustomEntity/Schema/DynamicFieldFactory.php",
+                "message": "Cannot access value on variable $field using offset value of 'allowHtml', expecting 'name', 'type', 'required', 'translatable', 'reference', 'inherited', 'onDelete', 'storeApiAware', 'ignoreMissingReference' or 'default'"
+            }
+        ]
+    },
+    {
+        "name": "p040",
+        "id": "040",
+        "issues": [
+            {
+                "group": "added 226",
                 "type": "InvalidArgument",
-                "file": "src/console/controllers/FieldsController.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::keyBy expects array<array-key, mixed>|callable[impure](craft\\base\\FieldInterface, array-key):array-key|string, but Closure[read-props](craft\\base\\FieldInterface):(null|string) provided"
+                "file": "app/Services/Api/AccountProjects.php",
+                "message": "Argument 1 of abort_unless expects bool, but Illuminate\\Database\\Eloquent\\Collection<int, Illuminate\\Database\\Eloquent\\Model>|Illuminate\\Database\\Eloquent\\Model|null provided"
+            }
+        ]
+    },
+    {
+        "name": "p024",
+        "id": "024",
+        "issues": [
+            {
+                "group": "added 228",
+                "type": "InvalidArgument",
+                "file": "bootstrap/helpers/parsers.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::put expects never, but non-falsy-string provided"
             },
             {
-                "group": "added 183",
-                "type": "NamedArgumentNotAllowed",
-                "file": "src/elements/Entry.php",
-                "message": "Method array_merge called with named unpacked array array<array-key, array<array-key, craft\\models\\EntryType>> (array with string keys)"
-            }
-        ]
-    },
-    {
-        "name": "p423",
-        "id": "423",
-        "issues": [
-            {
-                "group": "added 128",
-                "type": "InvalidArgument",
-                "file": "src/Crud/src/Concerns/Page/HasListComponent.php",
-                "message": "Argument 2 of MoonShine\\Crud\\Pages\\IndexPage::getItemsComponent expects TFields:MoonShine\\Crud\\Pages\\IndexPage as MoonShine\\Crud\\Collections\\Fields<MoonShine\\Contracts\\UI\\FieldContract, MoonShine\\Contracts\\UI\\RelationFieldContract>, but MoonShine\\Crud\\Collections\\Fields provided"
-            }
-        ]
-    },
-    {
-        "name": "p769",
-        "id": "769",
-        "issues": [
-            {
-                "group": "added 129",
-                "type": "InvalidArgument",
-                "file": "src/Sentry/Laravel/Tracing/Middleware.php",
-                "message": "Argument 3 of Sentry\\DataCollection\\HttpSpanDataCollector::collectHeaders expects array<array-key, array<array-key, string>>, but array<array-key, list<null|string>> provided"
-            }
-        ]
-    },
-    {
-        "name": "p685",
-        "id": "685",
-        "issues": [
-            {
-                "group": "added 170",
-                "type": "InvalidArgument",
-                "file": "src/Concerns/InteractsWithSoftDeletes.php",
-                "message": "Argument 2 of Illuminate\\Http\\Request::query cannot be false, false value provided to parameter with type array<array-key, mixed>|null|string"
-            }
-        ]
-    },
-    {
-        "name": "p023",
-        "id": "023",
-        "issues": [
-            {
-                "group": "added 171",
-                "type": "NamedArgumentNotAllowed",
-                "file": "packages/Webkul/ProductPassport/src/Http/Resources/PassportJsonLdResource.php",
-                "message": "Method array_merge called with named unpacked array array<array-key, array<array-key, mixed>> (array with string keys)"
-            }
-        ]
-    },
-    {
-        "name": "p481",
-        "id": "481",
-        "issues": [
-            {
-                "group": "added 173",
-                "type": "InvalidArgument",
-                "file": "src/Cocorico/CoreBundle/Model/Manager/ListingAvailabilityManager.php",
-                "message": "Argument 1 of MongoId::__construct expects null|string, but int provided"
-            }
-        ]
-    },
-    {
-        "name": "p054",
-        "id": "054",
-        "issues": [
-            {
-                "group": "added 177",
-                "type": "InvalidArgument",
-                "file": "src/MTProto.php",
-                "message": "Argument 2 of danog\\MadelineProto\\TL\\TL::init expects list<danog\\MadelineProto\\TL\\TLCallback>, but list{0: danog\\MadelineProto\\MTProto&static, 1: danog\\MadelineProto\\MTProtoTools\\PeerDatabase, 2?: danog\\MadelineProto\\MTProtoTools\\MinDatabase|danog\\MadelineProto\\MTProtoTools\\ReferenceDatabase|null, 3?: danog\\MadelineProto\\MTProtoTools\\MinDatabase} provided offset 2 expects danog\\MadelineProto\\TL\\TLCallback, danog\\MadelineProto\\MTProtoTools\\MinDatabase|danog\\MadelineProto\\MTProtoTools\\ReferenceDatabase|null provided"
-            }
-        ]
-    },
-    {
-        "name": "p773",
-        "id": "773",
-        "issues": [
-            {
-                "group": "added 179",
-                "type": "InvalidArrayAccess",
-                "file": "epg/assets/phpliteadmin.php",
-                "message": "Cannot access array value on non-array variable $directory of type true"
-            }
-        ]
-    },
-    {
-        "name": "p414",
-        "id": "414",
-        "issues": [
-            {
-                "group": "added 193",
-                "type": "UndefinedFunction",
-                "file": "symphony/lib/core/class.symphony.php",
-                "message": "Function __ does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+                "group": "added 229",
+                "type": "InvalidPropertyAssignmentValue",
+                "file": "app/Jobs/DatabaseBackupJob.php",
+                "message": "$this->mysql_account with declared type 'array{0: string, 1: null|string}|null' cannot be assigned type 'list{non-empty-string|null, non-empty-string|null}|null' offset 0 expects string, non-empty-string|null provided"
             },
             {
-                "group": "added 194",
+                "group": "added 230",
+                "type": "InvalidCast",
+                "file": "app/Livewire/Project/Application/Domains.php",
+                "message": "never cannot be cast to string"
+            },
+            {
+                "group": "added 231",
                 "type": "InvalidArgument",
-                "file": "symphony/lib/toolkit/class.xsrf.php",
-                "message": "Argument 1 of XSRF::setSessionToken expects array<array-key, mixed>, but int<0, max>|null provided"
+                "file": "bootstrap/helpers/parsers.php",
+                "message": "Argument 2 of Illuminate\\Support\\Collection::put expects never, but array<string, mixed> provided"
             }
         ]
     },
     {
-        "name": "p011",
-        "id": "011",
+        "name": "p259",
+        "id": "259",
         "issues": [
             {
-                "group": "added 195",
-                "type": "UndefinedFunction",
-                "file": "projects/plugins/jetpack/_inc/lib/class.jetpack-password-checker.php",
-                "message": "Function apply_filters does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+                "group": "added 232",
+                "type": "InvalidArrayAssignment",
+                "file": "core/class/class_core.php",
+                "message": "Cannot access array value on non-array variable $_ENV['analysis'][$key][$name] of type 0"
             }
         ]
     },
     {
-        "name": "p272",
-        "id": "272",
+        "name": "p253",
+        "id": "253",
         "issues": [
             {
-                "group": "added 201",
-                "type": "ParadoxicalCondition",
-                "file": "system/helpers/captcha_helper.php",
-                "message": "Condition ($img_path is string()) contradicts a previously-established condition ($img_path is not string())"
+                "group": "added 233",
+                "type": "InvalidArrayOffset",
+                "file": "storage/app/template/lampiran/f-2.12/data.php",
+                "message": "Cannot access value on variable $input using offset value of 'cpw', expecting 'nik_pria', 'kk_pria', 'nama_pria', 'tanggal_lahir_pria', 'tempat_lahir_pria', 'umur_pria', 'pekerjaanid_pria', 'pekerjaanpria', 'alamat_pria', 'rt_pria', 'rw_pria', 'status_kawin_pria', 'wn_pria', 'desapria', 'kecpria', 'kabpria', 'provinsipria', 'pendidikan_pria', 'agama_pria', 'anak_ke_pria', 'dokumen_pasport_pria', 'telepon_pria', 'penghayat_pria', 'kawin_ke_pria', 'istri_ke_bagi_pria', 'bangsa_pria' or 'pekerjaanwanita'"
+            },
+            {
+                "group": "added 234",
+                "type": "InvalidArrayOffset",
+                "file": "storage/app/template/lampiran/kode_pelapor_saksi.php",
+                "message": "Cannot access value on variable $input using offset value of 'saksi_ii', expecting 'nik_pelapor', 'nama_pelapor', 'tanggal_lahir_pelapor', 'umur_pelapor', 'jkpelapor', 'pekerjaanid_pelapor', 'pekerjaanpelapor', 'alamat_pelapor', 'rt_pelapor', 'rw_pelapor', 'desapelapor', 'kecpelapor', 'kabpelapor', 'provinsipelapor', 'no_kk_pelapor', 'kewarganegaraan_pelapor', 'nik_saksi1', 'nama_saksi1', 'tanggal_lahir_saksi1', 'umur_saksi1', 'jksaksi11', 'pekerjaanid_saksi1', 'pekerjaansaksi1', 'alamat_saksi1', 'rt_saksi1', 'rw_saksi1', 'desasaksi1', 'kecsaksi1', 'kabsaksi1', 'provinsisaksi1', 'kewarganegaraan_saksi1', 'id_pend_saksi_i', 'jksaksi1' or 'no_kk_saksi1'"
+            }
+        ]
+    },
+    {
+        "name": "p008",
+        "id": "008",
+        "issues": [
+            {
+                "group": "added 238",
+                "type": "UndefinedClass",
+                "file": "src/Internal/Abilities/Domain/Traits/ProductAbilityTrait.php",
+                "message": "Cannot get properties of undefined class WP_Term"
+            }
+        ]
+    },
+    {
+        "name": "p214",
+        "id": "214",
+        "issues": [
+            {
+                "group": "added 242",
+                "type": "NullArgument",
+                "file": "CRM/Mailing/PseudoConstant.php",
+                "message": "Argument 1 of CRM_Core_PseudoConstant::populate cannot be null, null value provided to parameter with type array<array-key, mixed>"
             }
         ]
     }
