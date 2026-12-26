@@ -1213,6 +1213,77 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'propertyOfTheParentHidesTheAnnotationOfTheChildThatCannotNarrowIt' => [
+                'code' => '<?php
+                    class Version {}
+
+                    class Base {
+                        /** @var Version */
+                        protected $version;
+
+                        /** @var self|null */
+                        protected $next;
+
+                        public function __construct(Version $version) {
+                            $this->version = $version;
+                        }
+
+                        public function __get(string $name): mixed {
+                            return null;
+                        }
+                    }
+
+                    /**
+                     * @property int $version
+                     * @property Child $next
+                     */
+                    class Child extends Base {
+                        public function getVersion(): Version {
+                            return $this->version;
+                        }
+
+                        public function getNext(): Child {
+                            return $this->next;
+                        }
+                    }
+
+                    $version = (new Child(new Version()))->version;',
+                'assertions' => [
+                    '$version' => 'int',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'annotationOfTheChildIsKeptWhenTheClassOfThePropertyOfTheParentIsUnknown' => [
+                'code' => '<?php
+                    abstract class Chart {
+                        /**
+                         * @var ChartConfig
+                         * @psalm-suppress UndefinedDocblockClass
+                         */
+                        protected $options;
+
+                        public function __get(string $name): mixed {
+                            return $this->$name;
+                        }
+                    }
+
+                    class PieOptions {
+                        public float $width = 1.0;
+                    }
+
+                    /**
+                     * @property PieOptions $options
+                     */
+                    class Pie extends Chart {
+                        public function getWidth(): float {
+                            return $this->options->width;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingConstructor'],
+                'php_version' => '8.0',
+            ],
             'propertyOfATraitHidesThePropertyAnnotationOfTheParent' => [
                 'code' => '<?php
                     /**
