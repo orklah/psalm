@@ -9696,6 +9696,60 @@ final class RedundantConditionTest extends TestCase
                     }',
                 'error_message' => 'RedundantConditionGivenDocblockType - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25 - Docblock type 123 can never contain string',
             ],
+            'typeCheckOfAnotherNativeTypeThanTheDocblockOneIsImpossibleGivenTheDocblock' => [
+                'code' => '<?php
+                    final class Mail {
+                        /** @var string */
+                        protected string|array $to = "";
+
+                        public function send(): void {
+                            if (is_array($this->to)) {
+                                echo 1;
+                            }
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'typeCheckOfAParamWithAnotherNativeTypeThanTheDocblockOneIsImpossibleGivenTheDocblock' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f(int|float $value): void {
+                        if (is_float($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'typeCheckOfTheOnlyNativeTypeBesidesNullIsImpossible' => [
+                'code' => '<?php
+                    /** @param string $value */
+                    function f(?string $value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType',
+            ],
+            'typeCheckAfterACheckOfTheNativeTypeIsImpossible' => [
+                'code' => '<?php
+                    /** @param string $value */
+                    function f(string|array $value): void {
+                        if (!is_string($value)) {
+                            return;
+                        }
+
+                        if (is_array($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['DocblockTypeContradiction'],
+                'php_version' => '8.0',
+            ],
             'typeCheckOfACalculationWithADocblockIntIsImpossible' => [
                 'code' => '<?php
                     /** @param int $d */
