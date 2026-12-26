@@ -46,6 +46,7 @@ use Psalm\Issue\DeprecatedSyntax;
 use Psalm\Issue\InvalidArgument;
 use Psalm\Issue\InvalidLiteralArgument;
 use Psalm\Issue\MixedArgument;
+use Psalm\Issue\MixedArgumentTypeCoercion;
 use Psalm\Issue\NamedArgumentNotAllowed;
 use Psalm\Issue\NoValue;
 use Psalm\Issue\NoValueGivenDocblockType;
@@ -972,6 +973,7 @@ final class ArgumentAnalyzer
 
         $non_iterable = false;
         $invalid_key = false;
+        $unknown_key = false;
         $invalid_string_key = false;
         $possibly_matches = false;
         foreach ($arg_value_type->getAtomicTypes() as $atomic_type) {
@@ -979,12 +981,22 @@ final class ArgumentAnalyzer
                 $non_iterable = true;
             } else {
                 $key_type = $codebase->getKeyValueParamsForTraversableObject($atomic_type)[0];
+                $comparison_result = new TypeComparisonResult();
                 if (!UnionTypeComparator::isContainedBy(
                     $codebase,
                     $key_type,
                     Type::getArrayKey(),
+                    false,
+                    false,
+                    $comparison_result,
                 )) {
-                    $invalid_key = true;
+                    // nothing is known of the keys, e.g. those of `iterable<string>`
+                    if ($comparison_result->type_coerced_from_mixed) {
+                        $unknown_key = true;
+                        $possibly_matches = true;
+                    } else {
+                        $invalid_key = true;
+                    }
 
                     continue;
                 }
@@ -1016,6 +1028,19 @@ final class ArgumentAnalyzer
                     'Method ' . $cased_method_id
                         . ' called with unpacked iterable ' . $arg_value_type->getId()
                         . ' with invalid key (must be '
+                        . ($codebase->analysis_php_version_id < 8_00_00 ? 'int' : 'int|string') . ')',
+                    new CodeLocation($statements_analyzer, $arg->value),
+                    $cased_method_id,
+                ),
+                $statements_analyzer->getSuppressedIssues(),
+            );
+        }
+        if ($unknown_key) {
+            IssueBuffer::maybeAdd(
+                new MixedArgumentTypeCoercion(
+                    'Method ' . $cased_method_id
+                        . ' called with unpacked iterable ' . $arg_value_type->getId()
+                        . ' with keys of unknown type (must be '
                         . ($codebase->analysis_php_version_id < 8_00_00 ? 'int' : 'int|string') . ')',
                     new CodeLocation($statements_analyzer, $arg->value),
                     $cased_method_id,
