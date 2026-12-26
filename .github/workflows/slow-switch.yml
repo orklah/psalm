@@ -1,0 +1,21 @@
+name: Slow projects, cost of a switch
+on:
+  push:
+    branches: ["perf-probe/slow-switch"]
+permissions: {contents: read}
+env: {PSALM_REF: 6e58ed4cba, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          v=base; if [ -f h/switch.patch ]; then cp -a psalm-base psalm-fix && git -C psalm-fix apply ../h/switch.patch; v="base fix"; fi
+          bash h/scale.sh "$v" "1 15 30 60 120"
