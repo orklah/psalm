@@ -3883,6 +3883,93 @@ final class ClosureTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['RiskyTruthyFalsyComparison'],
             ],
+            'nullCapturedByRefThenAssignedIsUsedAsAValue' => [
+                'code' => '<?php
+                    final class Counter {
+                        public int $count = 1;
+
+                        public function increment(): void {
+                            $this->count++;
+                        }
+                    }
+
+                    function recursive(): int {
+                        $expression = null;
+                        $parenthesis = function () use (&$expression): int {
+                            /** @var int */
+                            return $expression();
+                        };
+                        $expression = fn(): int => 1;
+
+                        return $parenthesis();
+                    }
+
+                    function members(): void {
+                        $counter = null;
+                        $read = function () use (&$counter): void {
+                            echo $counter->count;
+                        };
+                        $call = function () use (&$counter): void {
+                            $counter->increment();
+                        };
+                        $counter = new Counter();
+                        $read();
+                        $call();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'PossiblyNullFunctionCall',
+                    'PossiblyNullPropertyFetch',
+                    'PossiblyNullReference',
+                ],
+            ],
+            'keyAddedToAShapeCapturedByRef' => [
+                'code' => '<?php
+                    function added(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["id"];
+                            echo $job["size"];
+                            if (isset($job["name"])) {
+                                echo "named";
+                            }
+                        };
+                        $job["size"] = 2;
+                        $print();
+                    }
+
+                    function anyKey(string $key): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $job[$key] = 2;
+                        $print();
+                    }
+
+                    function byAnotherClosure(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $fill = function () use (&$job): void {
+                            $job["size"] = 2;
+                        };
+                        $fill();
+                        $print();
+                    }
+
+                    function list_(): void {
+                        $ids = [1, 2];
+                        $print = function () use (&$ids): void {
+                            /** @psalm-check-type-exact $ids = list{int, int} */;
+                        };
+                        $ids[] = 3;
+                        $print();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument', 'PossiblyUndefinedArrayOffset'],
+            ],
             'nullCapturedByRefThenCaught' => [
                 'code' => '<?php
                     function f(callable $c): string {
@@ -8063,6 +8150,29 @@ final class ClosureTest extends TestCase
                 'error_message' => 'PossiblyNullReference - src' . DIRECTORY_SEPARATOR . 'somefile.php:18:38',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'nullCapturedByRefThatNothingAssigns' => [
+                'code' => '<?php
+                    function f(): void {
+                        $counter = null;
+                        $increment = function () use (&$counter): void {
+                            $counter->increment();
+                        };
+                        $increment();
+                    }',
+                'error_message' => 'NullReference',
+            ],
+            'keyNothingAddsToAShapeCapturedByRef' => [
+                'code' => '<?php
+                    function f(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $job["id"] = 2;
+                        $print();
+                    }',
+                'error_message' => 'InvalidArrayOffset',
             ],
             'byRefCaptureChangedAfterTheClosureIsMadeDropsTheInferredTypeOfAWideDeclaredReturn' => [
                 'code' => '<?php
