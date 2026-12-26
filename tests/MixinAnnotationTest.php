@@ -1494,6 +1494,51 @@ final class MixinAnnotationTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'nativeStaticOfAMixinIsTheReceiver' => [
+                'code' => '<?php
+                    class BaseBuilder {
+                        public function limit(): static {
+                            return $this;
+                        }
+                    }
+
+                    class Builder extends BaseBuilder {
+                        public function orderBy(): static {
+                            return $this;
+                        }
+
+                        /** @return list<stdClass> */
+                        public function get(): array {
+                            return [];
+                        }
+                    }
+
+                    /**
+                     * @template T of object
+                     * @mixin Builder
+                     */
+                    class Relation {
+                        public function __call(string $name, array $arguments): mixed {
+                            return null;
+                        }
+
+                        /** @return list<T> */
+                        public function get(): array {
+                            return [];
+                        }
+                    }
+
+                    /** @param Relation<Exception> $relation */
+                    function f(Relation $relation): void {
+                        $ordered = $relation->orderBy();
+                        /** @psalm-check-type-exact $ordered = Relation<Exception> */;
+                        $limited = $relation->limit()->get();
+                        /** @psalm-check-type-exact $limited = list<Exception> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'mixinOfASubclassOfTheParentKeepsStaticTheClass' => [
                 'code' => '<?php
                     /** @template TModel */

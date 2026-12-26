@@ -1600,6 +1600,18 @@ final class TypeExpander
                 $return_type->extra_types,
             );
             $is_receiver = true;
+        } elseif ($return_type->is_static
+            && !$return_type->is_static_resolved
+            && !$return_type->from_docblock
+            && $return_type::class === TNamedObject::class
+            && $this->static_class_type instanceof TNamedObject
+            && $this->self_class !== null
+            && self::isOrExtends($this->codebase, $this->self_class, $return_type->value)
+        ) {
+            // the native `static` of a method of a mixin is the object with the `@mixin`, as `@return static` is
+            $return_type = self::intersectReceiver($this->codebase, $this->static_class_type, $return_type->extra_types)
+                ->setIsStatic(!$this->final, true);
+            $is_receiver = true;
         } elseif ($return_type->is_static && !$return_type->is_static_resolved
             && ($this->static_class_type instanceof TNamedObject
                 || $this->static_class_type instanceof TTemplateParam)
