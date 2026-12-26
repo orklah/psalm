@@ -1540,7 +1540,7 @@ class Reconciler
                     ? [new IsType(new TArray([Type::getArrayKey(), Type::getMixed()]))]
                     : [
                         new IsType(new TArray([Type::getArrayKey(), Type::getMixed()])),
-                        new IsType(new TNamedObject('ArrayAccess')),
+                        new IsType((new TNamedObject('ArrayAccess'))->setFromMixed(true)),
                     ];
             } else {
                 foreach ($array_type->getAtomicTypes() as $atomic_type) {
