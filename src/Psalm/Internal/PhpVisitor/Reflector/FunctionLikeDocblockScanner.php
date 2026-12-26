@@ -78,6 +78,7 @@ use Psalm\Type\Union;
 
 use function array_all;
 use function array_any;
+use function array_chunk;
 use function array_column;
 use function array_diff;
 use function array_diff_key;
@@ -1239,11 +1240,12 @@ final class FunctionLikeDocblockScanner
             return null;
         }
 
-        if (($is_negation || $is_loose_equality || $is_strict_equality)
+        if (!$is_negation
+            && ($is_loose_equality || $is_strict_equality)
             && count($namespaced_type->getAtomicTypes()) > 1
         ) {
             $storage->docblock_issues[] = new InvalidDocblock(
-                'Docblock assertions cannot contain | characters together with a prefix',
+                'Docblock assertions cannot contain | characters together with a prefix other than !',
                 $location,
             );
 
@@ -2155,45 +2157,55 @@ final class FunctionLikeDocblockScanner
                 continue;
             }
 
-            if ($assertion['param_name'] === FunctionLikeDocblockParser::PHP_SAPI_ASSERTION_TARGET) {
-                $assertions[] = new Possibilities(Context::PHP_SAPI_VAR_ID, $assertion_type_parts);
-                continue;
+            $target = self::getAssertionTarget($storage, $location, $assertion['param_name']);
+
+            // `!A|B` is neither A nor B
+            $rules = str_starts_with($assertion['type'], '!')
+                ? array_chunk($assertion_type_parts, 1)
+                : [$assertion_type_parts];
+
+            foreach ($rules as $rule) {
+                $assertions[] = new Possibilities($target, $rule);
             }
-
-            $offset_target = self::getArrayOffsetTarget($storage, $location, $assertion['param_name']);
-
-            if ($offset_target !== null) {
-                $assertions[] = new Possibilities($offset_target, $assertion_type_parts);
-                continue;
-            }
-
-            foreach ($storage->params as $i => $param) {
-                if ($param->name === $assertion['param_name']) {
-                    $assertions[] = new Possibilities($i, $assertion_type_parts);
-                    continue 2;
-                }
-
-                if (str_starts_with($assertion['param_name'], $param->name.'->')) {
-                    $assertions[] = new Possibilities(
-                        substr_replace($assertion['param_name'], (string) $i, 0, strlen($param->name)),
-                        $assertion_type_parts,
-                    );
-                    continue 2;
-                }
-
-                if (self::isOffsetOfParameter($param, $assertion['param_name'])) {
-                    $assertions[] = new Possibilities($i . ':' . $assertion['param_name'], $assertion_type_parts);
-                    continue 2;
-                }
-            }
-
-            $assertions[] = new Possibilities(
-                (!str_contains($assertion['param_name'], '$') ? '$' : '') . $assertion['param_name'],
-                $assertion_type_parts,
-            );
         }
 
         return $assertions;
+    }
+
+    /**
+     * What an assertion is about: the offset of a parameter, with the property or array offset of it if any, or the
+     * name of another variable
+     */
+    private static function getAssertionTarget(
+        FunctionLikeStorage $storage,
+        CodeLocation $location,
+        string $param_name,
+    ): int|string {
+        if ($param_name === FunctionLikeDocblockParser::PHP_SAPI_ASSERTION_TARGET) {
+            return Context::PHP_SAPI_VAR_ID;
+        }
+
+        $offset_target = self::getArrayOffsetTarget($storage, $location, $param_name);
+
+        if ($offset_target !== null) {
+            return $offset_target;
+        }
+
+        foreach ($storage->params as $i => $param) {
+            if ($param->name === $param_name) {
+                return $i;
+            }
+
+            if (str_starts_with($param_name, $param->name.'->')) {
+                return substr_replace($param_name, (string) $i, 0, strlen($param->name));
+            }
+
+            if (self::isOffsetOfParameter($param, $param_name)) {
+                return $i . ':' . $param_name;
+            }
+        }
+
+        return (!str_contains($param_name, '$') ? '$' : '') . $param_name;
     }
 
     /**
