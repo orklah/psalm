@@ -1,241 +1,163 @@
 [
     {
-        "name": "p273",
-        "id": "273",
-        "issues": [
-            {
-                "group": "added 44",
-                "type": "InvalidArgument",
-                "file": "core/src/plugins/conf.sql/SqlConfDriver.php",
-                "message": "Argument 1 of Pydio\\Access\\Core\\Model\\Repository::setSlug expects null, but string provided"
-            },
-            {
-                "group": "added 79",
-                "type": "NullArgument",
-                "file": "core/src/plugins/access.sftp_psl/SFTPPSL_StreamWrapper.php",
-                "message": "Argument 3 of SFTPPSL_StreamWrapper::stream_open cannot be null, null value provided to parameter with type int"
-            },
-            {
-                "group": "added 124",
-                "type": "InvalidArgument",
-                "file": "core/src/plugins/editor.imagick/IMagickPreviewer.php",
-                "message": "Argument 3 of Pydio\\Core\\Services\\LocalCache::getItem cannot be false, false value provided to parameter with type callable[impure]|null"
-            },
-            {
-                "group": "added 227",
-                "type": "InvalidArgument",
-                "file": "core/src/plugins/editor.eml/EmlParser.php",
-                "message": "Argument 4 of Pydio\\Core\\Services\\LocalCache::getItem expects null|string, but list{Pydio\\Editor\\EML\\EmlParser&static, 'computeCacheId'} provided"
-            }
-        ]
-    },
-    {
-        "name": "p059",
-        "id": "059",
-        "issues": [
-            {
-                "group": "added 45",
-                "type": "InvalidArgument",
-                "file": "app/Services/Application/Handlers/Attendee/CreateAttendeeHandler.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::push expects never, but HiEvents\\DomainObjects\\TaxAndFeesDomainObject provided"
-            },
-            {
-                "group": "added 126",
-                "type": "InvalidArgument",
-                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, int):(int|null), but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):(int|null) provided"
-            },
-            {
-                "group": "added 235",
-                "type": "InvalidArgument",
-                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, int):int, but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):int provided"
-            },
-            {
-                "group": "added 236",
-                "type": "InvalidArgument",
-                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, never):int, but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):int provided"
-            },
-            {
-                "group": "added 237",
-                "type": "InvalidArgument",
-                "file": "app/Services/Domain/Auth/Access/AccountUserAccessService.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::map expects callable[impure](HiEvents\\DomainObjects\\EventDomainObject|null, never):(int|null), but Closure[pure](HiEvents\\DomainObjects\\EventDomainObject):(int|null) provided"
-            }
-        ]
-    },
-    {
-        "name": "p917",
-        "id": "917",
-        "issues": [
-            {
-                "group": "added 69",
-                "type": "TooFewArguments",
-                "file": "src/DependencyInjection/CompilerPass/DataCollectorCompilerPass.php",
-                "message": "Too few arguments for Symfony\\Component\\DependencyInjection\\Definition::setDeprecated - expecting message to be passed"
-            }
-        ]
-    },
-    {
-        "name": "p192",
-        "id": "192",
+        "name": "p109",
+        "id": "109",
         "issues": [
             {
                 "group": "added 73",
-                "type": "InvalidStaticInvocation",
-                "file": "app/wechat/controller/Menu.php",
-                "message": "Method app\\wechat\\service\\WechatService::wechatmenu is not static, but is called statically"
-            },
-            {
-                "group": "added 130",
-                "type": "NonStaticSelfCall",
-                "file": "app/wechat/service/WechatService.php",
-                "message": "Method app\\wechat\\service\\WechatService::thinkserviceconfig is not static, but is called using self::"
-            },
-            {
-                "group": "added 241",
-                "type": "InvalidReturnType",
-                "file": "app/admin/controller/api/Upload.php",
-                "message": "Not all code paths of app\\admin\\controller\\api\\Upload::getFile end in a return statement, return type think\\file\\UploadedFile expected"
-            }
-        ]
-    },
-    {
-        "name": "p504",
-        "id": "504",
-        "issues": [
-            {
-                "group": "added 93",
                 "type": "InvalidArrayOffset",
-                "file": "app/controller/Cert.php",
-                "message": "Cannot access value on variable $row using offset value of 'type', expecting 'typename'"
-            },
-            {
-                "group": "added 94",
-                "type": "InvalidArrayAssignment",
-                "file": "app/controller/Domain.php",
-                "message": "Cannot access array value on non-array variable $row of type think\\db\\BaseQuery"
+                "file": "include/staff/templates/user-register.tmpl.php",
+                "message": "Cannot access value on variable $info using offset value of 'msg', expecting 'title' or 'sendemail'"
             }
         ]
     },
     {
-        "name": "p114",
-        "id": "114",
+        "name": "p033",
+        "id": "033",
         "issues": [
             {
-                "group": "added 125",
-                "type": "NullArrayAccess",
-                "file": "src/libraries/kunena/src/Forum/Announcement/KunenaAnnouncement.php",
-                "message": "Cannot access array value on null variable $this->_authcache"
-            }
-        ]
-    },
-    {
-        "name": "p006",
-        "id": "006",
-        "issues": [
-            {
-                "group": "added 127",
-                "type": "InvalidArrayOffset",
-                "file": "src/Core/System/CustomEntity/Schema/DynamicFieldFactory.php",
-                "message": "Cannot access value on variable $field using offset value of 'allowHtml', expecting 'name', 'type', 'required', 'translatable', 'reference', 'inherited', 'onDelete', 'storeApiAware', 'ignoreMissingReference' or 'default'"
-            }
-        ]
-    },
-    {
-        "name": "p040",
-        "id": "040",
-        "issues": [
-            {
-                "group": "added 226",
+                "group": "added 90",
                 "type": "InvalidArgument",
-                "file": "app/Services/Api/AccountProjects.php",
-                "message": "Argument 1 of abort_unless expects bool, but Illuminate\\Database\\Eloquent\\Collection<int, Illuminate\\Database\\Eloquent\\Model>|Illuminate\\Database\\Eloquent\\Model|null provided"
-            }
-        ]
-    },
-    {
-        "name": "p024",
-        "id": "024",
-        "issues": [
+                "file": "app/Actions/Albums/Top.php",
+                "message": "Incompatible types found for TModelClass (must have only one of App\\Models\\TagAlbum, mixed)"
+            },
             {
-                "group": "added 228",
+                "group": "added 142",
                 "type": "InvalidArgument",
-                "file": "bootstrap/helpers/parsers.php",
-                "message": "Argument 1 of Illuminate\\Support\\Collection::put expects never, but non-falsy-string provided"
+                "file": "app/Relations/HasManyBidirectionally.php",
+                "message": "Argument 1 of Illuminate\\Database\\Eloquent\\Relations\\HasMany::__construct expects Illuminate\\Database\\Eloquent\\Builder<Illuminate\\Database\\Eloquent\\Model>, but Illuminate\\Database\\Eloquent\\Builder<TRelatedModel:App\\Relations\\HasManyBidirectionally as Illuminate\\Database\\Eloquent\\Model> provided"
             },
             {
-                "group": "added 229",
-                "type": "InvalidPropertyAssignmentValue",
-                "file": "app/Jobs/DatabaseBackupJob.php",
-                "message": "$this->mysql_account with declared type 'array{0: string, 1: null|string}|null' cannot be assigned type 'list{non-empty-string|null, non-empty-string|null}|null' offset 0 expects string, non-empty-string|null provided"
-            },
-            {
-                "group": "added 230",
-                "type": "InvalidCast",
-                "file": "app/Livewire/Project/Application/Domains.php",
-                "message": "never cannot be cast to string"
-            },
-            {
-                "group": "added 231",
+                "group": "added 260",
                 "type": "InvalidArgument",
-                "file": "bootstrap/helpers/parsers.php",
-                "message": "Argument 2 of Illuminate\\Support\\Collection::put expects never, but array<string, mixed> provided"
+                "file": "app/Relations/HasManyBidirectionally.php",
+                "message": "Argument 1 of Illuminate\\Database\\Eloquent\\Relations\\HasMany::__construct expects Illuminate\\Database\\Eloquent\\Builder<Illuminate\\Database\\Eloquent\\Model>, but Illuminate\\Database\\Eloquent\\Builder<App\\Models\\Album> provided"
             }
         ]
     },
     {
-        "name": "p259",
-        "id": "259",
+        "name": "p322",
+        "id": "322",
         "issues": [
             {
-                "group": "added 232",
-                "type": "InvalidArrayAssignment",
-                "file": "core/class/class_core.php",
-                "message": "Cannot access array value on non-array variable $_ENV['analysis'][$key][$name] of type 0"
-            }
-        ]
-    },
-    {
-        "name": "p253",
-        "id": "253",
-        "issues": [
-            {
-                "group": "added 233",
-                "type": "InvalidArrayOffset",
-                "file": "storage/app/template/lampiran/f-2.12/data.php",
-                "message": "Cannot access value on variable $input using offset value of 'cpw', expecting 'nik_pria', 'kk_pria', 'nama_pria', 'tanggal_lahir_pria', 'tempat_lahir_pria', 'umur_pria', 'pekerjaanid_pria', 'pekerjaanpria', 'alamat_pria', 'rt_pria', 'rw_pria', 'status_kawin_pria', 'wn_pria', 'desapria', 'kecpria', 'kabpria', 'provinsipria', 'pendidikan_pria', 'agama_pria', 'anak_ke_pria', 'dokumen_pasport_pria', 'telepon_pria', 'penghayat_pria', 'kawin_ke_pria', 'istri_ke_bagi_pria', 'bangsa_pria' or 'pekerjaanwanita'"
-            },
-            {
-                "group": "added 234",
-                "type": "InvalidArrayOffset",
-                "file": "storage/app/template/lampiran/kode_pelapor_saksi.php",
-                "message": "Cannot access value on variable $input using offset value of 'saksi_ii', expecting 'nik_pelapor', 'nama_pelapor', 'tanggal_lahir_pelapor', 'umur_pelapor', 'jkpelapor', 'pekerjaanid_pelapor', 'pekerjaanpelapor', 'alamat_pelapor', 'rt_pelapor', 'rw_pelapor', 'desapelapor', 'kecpelapor', 'kabpelapor', 'provinsipelapor', 'no_kk_pelapor', 'kewarganegaraan_pelapor', 'nik_saksi1', 'nama_saksi1', 'tanggal_lahir_saksi1', 'umur_saksi1', 'jksaksi11', 'pekerjaanid_saksi1', 'pekerjaansaksi1', 'alamat_saksi1', 'rt_saksi1', 'rw_saksi1', 'desasaksi1', 'kecsaksi1', 'kabsaksi1', 'provinsisaksi1', 'kewarganegaraan_saksi1', 'id_pend_saksi_i', 'jksaksi1' or 'no_kk_saksi1'"
-            }
-        ]
-    },
-    {
-        "name": "p008",
-        "id": "008",
-        "issues": [
-            {
-                "group": "added 238",
+                "group": "added 105",
                 "type": "UndefinedClass",
-                "file": "src/Internal/Abilities/Domain/Traits/ProductAbilityTrait.php",
-                "message": "Cannot get properties of undefined class WP_Term"
+                "file": "src/HttpValidate/Aop/AutoValidationAop.php",
+                "message": "Type null cannot be called as a class"
             }
         ]
     },
     {
-        "name": "p214",
-        "id": "214",
+        "name": "p092",
+        "id": "092",
         "issues": [
             {
-                "group": "added 242",
-                "type": "NullArgument",
-                "file": "CRM/Mailing/PseudoConstant.php",
-                "message": "Argument 1 of CRM_Core_PseudoConstant::populate cannot be null, null value provided to parameter with type array<array-key, mixed>"
+                "group": "added 106",
+                "type": "UndefinedFunction",
+                "file": "core/class/class_qyWechat.php",
+                "message": "Function getglobal does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 145",
+                "type": "UndefinedFunction",
+                "file": "core/class/class_qyWechat.php",
+                "message": "Function authcode does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 146",
+                "type": "UndefinedFunction",
+                "file": "core/class/class_qyWechat.php",
+                "message": "Function savecache does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 266",
+                "type": "UndefinedFunction",
+                "file": "core/class/class_qyWechat.php",
+                "message": "Function runlog does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
+            }
+        ]
+    },
+    {
+        "name": "p042",
+        "id": "042",
+        "issues": [
+            {
+                "group": "added 107",
+                "type": "InvalidMethodCall",
+                "file": "LibreNMS/DB/SyncsModels.php",
+                "message": "Cannot call method on int variable $models"
+            },
+            {
+                "group": "added 273",
+                "type": "InvalidArgument",
+                "file": "LibreNMS/Modules/Ipv6Addresses.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::reject expects App\\Models\\EntPhysical|bool|callable[impure](App\\Models\\EntPhysical, array-key):bool, but Closure[impure](App\\Models\\Ipv6Address):bool provided"
+            },
+            {
+                "group": "added 274",
+                "type": "InvalidArgument",
+                "file": "LibreNMS/Modules/Ipv6Addresses.php",
+                "message": "Argument 1 of Illuminate\\Support\\Collection::each expects callable[impure](App\\Models\\EntPhysical, array-key):mixed, but Closure[impure](App\\Models\\Ipv6Address):void provided"
+            }
+        ]
+    },
+    {
+        "name": "p268",
+        "id": "268",
+        "issues": [
+            {
+                "group": "added 258",
+                "type": "InvalidArrayOffset",
+                "file": "lib/Cake/Controller/Component/CookieComponent.php",
+                "message": "Cannot access value on variable $this->_values[$this->name] using a string offset $key, expecting int"
+            }
+        ]
+    },
+    {
+        "name": "p074",
+        "id": "074",
+        "issues": [
+            {
+                "group": "added 259",
+                "type": "InvalidArgument",
+                "file": "framework/core/src/Notification/Filter/NotificationSearcher.php",
+                "message": "Argument 1 of Flarum\\Search\\SearchResults::__construct expects Illuminate\\Database\\Eloquent\\Collection<array-key, Illuminate\\Database\\Eloquent\\Model>, but Illuminate\\Database\\Eloquent\\Collection<int, Flarum\\Notification\\Notification> provided"
+            }
+        ]
+    },
+    {
+        "name": "p819",
+        "id": "819",
+        "issues": [
+            {
+                "group": "added 261",
+                "type": "InvalidArgument",
+                "file": "app/parsers/Twig/Template.php",
+                "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but object provided"
+            }
+        ]
+    },
+    {
+        "name": "p067",
+        "id": "067",
+        "issues": [
+            {
+                "group": "added 264",
+                "type": "InvalidArgument",
+                "file": "src/Symfony/EventListener/ValidateListener.php",
+                "message": "Argument 3 of ApiPlatform\\State\\ProviderInterface::provide expects array{request?: Symfony\\Component\\HttpFoundation\\Request, resource_class?: string, ...<string, mixed>}, but array{request: Symfony\\Component\\HttpFoundation\\Request, resource_class: class-string|null, uri_variables: array<never, never>|mixed} provided offset 'resource_class' expects string, class-string|null provided"
+            }
+        ]
+    },
+    {
+        "name": "p622",
+        "id": "622",
+        "issues": [
+            {
+                "group": "added 278",
+                "type": "UndefinedFunction",
+                "file": "sandbox/core/internal/json.php",
+                "message": "Function cache_GetWrites does not exist, consider enabling the allFunctionsGlobal config option if scanning legacy codebases"
             }
         ]
     }
