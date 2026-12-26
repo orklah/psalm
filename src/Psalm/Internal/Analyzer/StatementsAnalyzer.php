@@ -288,6 +288,9 @@ final class StatementsAnalyzer extends SourceAnalyzer
     /** Whether the context after $cli_instance_guard was narrowed to the command line */
     public bool $cli_instance_guarded = false;
 
+    /** Whether an include of a file that isn't analysed was met, which may define any variable */
+    public bool $includes_unanalyzed_file = false;
+
     /** Whether the code is followed to collect the properties the constructor of a class initialises */
     public bool $collects_initializations = false;
 
