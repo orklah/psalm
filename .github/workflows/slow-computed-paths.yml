@@ -1,0 +1,36 @@
+name: Bodies of files included with a computed path
+on:
+  push:
+    branches: ["perf-probe/slow-computed-paths"]
+permissions: {contents: read}
+env: {PSALM_REF: 6e58ed4cba, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    name: ab ${{ matrix.c.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        c:
+          - {id: "132", once: once, limit: 5000, order: "all nodes nodes all"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache"}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-all && git -C psalm-all -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-all --no-dev --no-scripts --no-interaction --no-progress -q
+          git -C psalm-all apply ../h/all.patch
+          cp -a psalm-all psalm-nodes && git -C psalm-nodes apply ../h/nodes.patch
+          cp -a psalm-nodes psalm-why && git -C psalm-why apply ../h/why.patch
+          bash h/setup.sh ${{ matrix.c.id }} ${{ matrix.c.once }}
+      - run: |
+          export WHY="$GITHUB_WORKSPACE/out/why"
+          bash h/ab.sh 4 ${{ matrix.c.limit }} ${{ matrix.c.order }}
+          if ls out/why.* > /dev/null 2>&1; then php -d memory_limit=-1 h/whysum.php out/why.*; cat out/why.* | xz > out/reasons.xz; rm -f out/why.*; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ab-${{ matrix.c.id }}", path: out, retention-days: 30, if-no-files-found: ignore}

@@ -1,8 +1,19 @@
 diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
-index 6e13aec631..c1a11c0c36 100644
+index 6e13aec631..fc31b12551 100644
 --- a/src/Psalm/Internal/Analyzer/IncludedBodies.php
 +++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
-@@ -271,7 +271,9 @@ final class IncludedBodies
+@@ -72,7 +72,9 @@ final class IncludedBodies
+             || $codebase->alter_code
+             || $codebase->store_node_types
+             || $context->collect_initializations
+-            || !$codebase->file_storage_provider->get($source->getFilePath())->required_by_file_paths
++            // the scan does not know every include: one with a computed path is only found by the analysis
++            || ($source->getRootFilePath() === $source->getFilePath()
++                && !$codebase->file_storage_provider->get($source->getFilePath())->required_by_file_paths)
+         ) {
+             return true;
+         }
+@@ -271,7 +273,9 @@ final class IncludedBodies
      /** @psalm-pure */
      private static function isSameType(Union $type, Union $other, bool $compare_nodes): bool
      {
