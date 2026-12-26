@@ -881,6 +881,36 @@ final class AssertionReconciler extends Reconciler
     }
 
     /**
+     * Whether `$this`, in a trait, is asserted to be of a class that has nothing to do with the analysed one: no object
+     * is of both, so only another user of the trait runs the code
+     */
+    private static function isClassOfAnotherUserOfTheTrait(
+        StatementsAnalyzer $statements_analyzer,
+        Union $this_type,
+        TNamedObject $asserted_type,
+    ): bool {
+        $codebase = $statements_analyzer->codebase;
+        $storage_provider = $codebase->classlike_storage_provider;
+        $this_object = $this_type->isSingleAtomic() ? $this_type->getSingleAtomic() : null;
+
+        if (!$statements_analyzer->getSource()->getSource() instanceof TraitAnalyzer
+            || !$this_object instanceof TNamedObject
+            || !$storage_provider->has($this_object->value)
+            || !$codebase->classExists($asserted_type->value)
+            || $codebase->classExtends($this_object->value, $asserted_type->value)
+            || $codebase->classExtends($asserted_type->value, $this_object->value)
+            || strtolower($this_object->value) === strtolower($asserted_type->value)
+        ) {
+            return false;
+        }
+
+        // a parent that is missing may be the other class
+        return $storage_provider->get($this_object->value)->invalid_dependencies === []
+            && $storage_provider->get($codebase->classlikes->getUnAliasedName($asserted_type->value))
+                ->invalid_dependencies === [];
+    }
+
+    /**
      * What `$this` is where only other classes running the same code reach the branch: `is_callable($this)` in a parent
      * constructor or a trait is false for a final class without `__invoke()`, but not for another child or user.
      * Null when the class itself may pass the check.
@@ -890,6 +920,13 @@ final class AssertionReconciler extends Reconciler
         Union $this_type,
         ?Atomic $asserted_type,
     ): ?Union {
+        if ($asserted_type instanceof TNamedObject
+            && self::isClassOfAnotherUserOfTheTrait($statements_analyzer, $this_type, $asserted_type)
+        ) {
+            // the branch initialises nothing of the analysed class
+            return $statements_analyzer->collects_initializations ? Type::getNever() : new Union([$asserted_type]);
+        }
+
         $codebase = $statements_analyzer->codebase;
         $this_object = $this_type->isSingleAtomic() ? $this_type->getSingleAtomic() : null;
 
