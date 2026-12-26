@@ -535,6 +535,32 @@ final class ConditionalReturnTypeTest extends TestCase
                     '$set===' => "'int'",
                 ],
             ],
+            'conditionalOnAnArgumentTheDocblockTypesLeaveNoValueForTakesBothBranches' => [
+                'code' => '<?php
+                    /** @return ($value is array ? list<int> : string) */
+                    function arrayFirst(mixed $value): array|string {
+                        return is_array($value) ? [] : "";
+                    }
+
+                    /** @return ($value is string ? string : list<int>) */
+                    function stringFirst(mixed $value): array|string {
+                        return is_string($value) ? "" : [];
+                    }
+
+                    /** @param int $width */
+                    function f($width): void {
+                        if (is_string($width)) {
+                            $array_first = arrayFirst($width);
+                            /** @psalm-check-type-exact $array_first = list<int>|string */
+                            $string_first = stringFirst($width);
+                            /** @psalm-check-type-exact $string_first = list<int>|string */
+                            echo gettype([$array_first, $string_first]);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DocblockTypeContradiction', 'NoValueGivenDocblockType'],
+                'php_version' => '8.0',
+            ],
             'conditionalOnNeverIsOnlyTrueForNever' => [
                 'code' => '<?php
                     /**
