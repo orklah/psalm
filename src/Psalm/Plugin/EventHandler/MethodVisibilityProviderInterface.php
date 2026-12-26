@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\MethodVisibilityProviderEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface MethodVisibilityProviderInterface
 {

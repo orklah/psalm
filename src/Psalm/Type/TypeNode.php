@@ -6,6 +6,7 @@ namespace Psalm\Type;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface TypeNode
 {

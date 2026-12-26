@@ -7,9 +7,6 @@ namespace Psalm\Tests\FileManipulation;
 use Override;
 use Psalm\Tests\TestConfig;
 
-/**
- * @psalm-immutable
- */
 final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
 {
     /**
@@ -26,8 +23,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class Event {
                         public string $name = "";
                     }',
@@ -46,8 +42,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     /**
                      * An event
                      *
-                     * @psalm-immutable
-                     */
+                                         */
                     // phpcs:ignore
                     abstract class Event {
                         public string $name = "";
@@ -61,11 +56,9 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     abstract class A { public string $name = ""; } abstract class B { public string $name = ""; }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class A { public string $name = ""; } /**
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class B { public string $name = ""; }',
                 'php_version' => '8.2',
                 'issues_to_fix' => ['MissingImmutableAnnotation'],
@@ -76,8 +69,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     abstract class A { public string $name = ""; } final class B { public int $i = 0; public function inc(): void { $this->i++; } }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class A { public string $name = ""; } /**
                      * @psalm-capabilities read-props|write-this-props|write-refs
                      */
@@ -218,8 +210,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     class A {
                         public int $i;
 
@@ -253,8 +244,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     trait A {
                         public int $i;
 
@@ -457,8 +447,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     /**
                      * @psalm-purity-template P <= read-props
                      *
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class Handler {
                         /**
                          * @psalm-pure
@@ -485,8 +474,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     abstract class A {
                         public int $i;
 
@@ -590,8 +578,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                      *
                      * @Foo\Bar
                      *
-                     * @psalm-immutable
-                     */
+                                         */
                     class A {
                         public int $i;
 
@@ -677,8 +664,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }
 
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     class A {
                         public B $b;
 
@@ -730,8 +716,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
             'addPureAnnotationToClassThatExtends' => [
                 'input' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     class AParent {
                         public int $i;
 
@@ -751,8 +736,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }',
                 'output' => '<?php
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     class AParent {
                         public int $i;
 
@@ -766,8 +750,7 @@ final class ImmutableAnnotationAdditionTest extends FileManipulationTestCase
                     }
 
                     /**
-                     * @psalm-immutable
-                     */
+                                         */
                     class A extends AParent {
                         public function getPlus5() {
                             return $this->i + 5;

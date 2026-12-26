@@ -827,7 +827,7 @@ abstract class Atomic implements TypeNode, Stringable
      *     |'constant_keys'|'disjoint_shapes'|'disjoint_shapes_beside_empty'|'else_type'|'extra_types'
      *     |'fallback_params'|'if_type'|'offset'|'params'|'properties'|'purity'|'return_type'|'subject_type'
      *     |'templates'|'type'|'type_params'|'types'|'union_bound'|'value'|'value_param'|'values'>
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     protected function getChildNodeKeys(): array
     {

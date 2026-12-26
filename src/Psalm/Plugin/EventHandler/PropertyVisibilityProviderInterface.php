@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\PropertyVisibilityProviderEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface PropertyVisibilityProviderInterface
 {

@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\AddRemoveTaintsEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface AddTaintsInterface
 {

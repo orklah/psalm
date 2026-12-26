@@ -13,6 +13,7 @@ use Psalm\Type\Union;
 /**
  * @api
  * @psalm-import-type CapabilitySet from Capabilities
+ * @psalm-mutable
  */
 interface StatementsSource extends FileSource
 {

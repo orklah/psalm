@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\AfterAnalysisEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface AfterAnalysisInterface
 {

@@ -6,6 +6,7 @@ namespace Psalm\Plugin;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface RegistrationInterface
 {

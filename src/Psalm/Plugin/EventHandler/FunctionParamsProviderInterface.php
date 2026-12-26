@@ -9,6 +9,7 @@ use Psalm\Storage\FunctionLikeParameter;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface FunctionParamsProviderInterface
 {

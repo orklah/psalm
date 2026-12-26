@@ -6,6 +6,7 @@ namespace Psalm\Plugin\EventHandler;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface ClassFilePathProviderInterface
 {

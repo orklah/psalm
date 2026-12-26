@@ -8,6 +8,7 @@ use SimpleXMLElement;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface PluginFileExtensionsInterface extends PluginInterface
 {

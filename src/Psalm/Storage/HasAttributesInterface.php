@@ -6,6 +6,7 @@ namespace Psalm\Storage;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface HasAttributesInterface
 {

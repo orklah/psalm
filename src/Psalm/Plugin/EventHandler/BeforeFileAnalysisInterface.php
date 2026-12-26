@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\BeforeFileAnalysisEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface BeforeFileAnalysisInterface
 {

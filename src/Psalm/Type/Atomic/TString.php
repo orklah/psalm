@@ -52,7 +52,7 @@ class TString extends Scalar
     }
 
     /**
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     #[Override]
     public function getKey(bool $include_extra = true): string

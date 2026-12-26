@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\AfterClassLikeVisitEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface AfterClassLikeVisitInterface
 {

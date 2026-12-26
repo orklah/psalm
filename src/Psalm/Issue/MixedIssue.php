@@ -8,6 +8,7 @@ use Psalm\CodeLocation;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface MixedIssue
 {

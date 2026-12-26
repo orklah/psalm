@@ -9,6 +9,7 @@ use Psalm\Plugin\EventHandler\Event\DynamicFunctionStorageProviderEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface DynamicFunctionStorageProviderInterface
 {

@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\AfterCodebasePopulatedEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface AfterCodebasePopulatedInterface
 {

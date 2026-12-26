@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\AfterClassLikeExistenceCheckEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface AfterClassLikeExistenceCheckInterface
 {

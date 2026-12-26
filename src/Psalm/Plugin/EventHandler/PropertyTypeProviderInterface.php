@@ -9,6 +9,7 @@ use Psalm\Type\Union;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface PropertyTypeProviderInterface
 {

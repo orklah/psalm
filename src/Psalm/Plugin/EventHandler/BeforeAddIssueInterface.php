@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\BeforeAddIssueEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface BeforeAddIssueInterface
 {

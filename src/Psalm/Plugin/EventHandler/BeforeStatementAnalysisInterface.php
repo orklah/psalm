@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\BeforeStatementAnalysisEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface BeforeStatementAnalysisInterface
 {

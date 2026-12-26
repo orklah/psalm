@@ -9,6 +9,7 @@ use Psalm\Type\Atomic\TLiteralString;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface StringInterpreterInterface
 {

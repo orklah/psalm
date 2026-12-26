@@ -9,6 +9,7 @@ use Psalm\Internal\Scanner\FileScanner;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface FileExtensionsInterface
 {

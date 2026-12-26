@@ -8,6 +8,7 @@ use Psalm\Plugin\EventHandler\Event\MethodExistenceProviderEvent;
 
 /**
  * @api
+ * @psalm-mutable
  */
 interface MethodExistenceProviderInterface
 {

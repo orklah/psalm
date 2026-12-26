@@ -44,7 +44,7 @@ abstract class Assertion implements Stringable
     }
 
     /**
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     public function getAtomicType(): ?Atomic
     {

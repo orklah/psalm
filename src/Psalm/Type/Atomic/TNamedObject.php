@@ -354,7 +354,7 @@ class TNamedObject extends Atomic
         return $this;
     }
     /**
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     #[Override]
     protected function getChildNodeKeys(): array

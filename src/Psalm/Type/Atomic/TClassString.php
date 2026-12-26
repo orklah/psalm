@@ -106,7 +106,7 @@ class TClassString extends TString
     }
 
     /**
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     #[Override]
     public function getAssertionString(): string
