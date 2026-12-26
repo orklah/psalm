@@ -478,7 +478,7 @@ final class ClassLikeStorage implements HasAttributesInterface
      * (i.e. the same as the class name). This allows operations with the same-named template defined
      * across multiple classes to not run into trouble.
      *
-     * @var array<string, non-empty-array<string, Union>>|null
+     * @var non-empty-array<string, non-empty-array<string, Union>>|null
      */
     public ?array $template_types = null;
 

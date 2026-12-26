@@ -351,6 +351,18 @@ final class ExpressionAnalyzer
                 }
             }
 
+            // `$a ?: []` turns the falsy values of an array, null or false into the empty array: none is mistaken
+            // for another
+            if ($stmt->hasAttribute('falsy_replaced_by_empty_array')
+                && array_all(
+                    $both_types->getAtomicTypes(),
+                    static fn(Atomic $atomic): bool => $atomic instanceof Type\Atomic\TArray
+                        || $atomic instanceof Type\Atomic\TKeyedArray,
+                )
+            ) {
+                return;
+            }
+
             if (count($both_types->getAtomicTypes()) > 0 && $has_truthy_or_falsy_exclusive_type) {
                 $both_types = $both_types->freeze();
                 IssueBuffer::maybeAdd(

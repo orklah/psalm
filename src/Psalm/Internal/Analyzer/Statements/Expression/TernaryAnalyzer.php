@@ -89,6 +89,10 @@ final class TernaryAnalyzer
                 ? clone $context
                 : null;
 
+            if (!$stmt->if && $stmt->else instanceof PhpParser\Node\Expr\Array_ && $stmt->else->items === []) {
+                $stmt->cond->setAttribute('falsy_replaced_by_empty_array', true);
+            }
+
             $if_conditional_scope = IfConditionalAnalyzer::analyze(
                 $statements_analyzer,
                 $stmt->cond,

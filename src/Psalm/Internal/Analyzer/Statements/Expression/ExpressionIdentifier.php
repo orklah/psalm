@@ -116,6 +116,9 @@ final class ExpressionIdentifier
         return $names;
     }
 
+    /**
+     * @return non-falsy-string|null
+     */
     public static function getVarId(
         PhpParser\Node\Expr $stmt,
         ?string $this_class_name,
@@ -223,6 +226,9 @@ final class ExpressionIdentifier
         return $name !== null && self::isLiteralPropertyNameOfVarId($name) ? $name : null;
     }
 
+    /**
+     * @return non-falsy-string|null
+     */
     public static function getRootVarId(
         PhpParser\Node\Expr $stmt,
         ?string $this_class_name,
@@ -341,6 +347,9 @@ final class ExpressionIdentifier
         return $expr;
     }
 
+    /**
+     * @return non-falsy-string|null
+     */
     public static function getExtendedVarId(
         PhpParser\Node\Expr $stmt,
         ?string $this_class_name,
@@ -424,7 +433,7 @@ final class ExpressionIdentifier
         }
 
         if ($stmt instanceof PhpParser\Node\Expr\FuncCall && $stmt->hasAttribute('function_call_id')) {
-            /** @var non-empty-string */
+            /** @var non-falsy-string */
             return $stmt->getAttribute('function_call_id');
         }
 
