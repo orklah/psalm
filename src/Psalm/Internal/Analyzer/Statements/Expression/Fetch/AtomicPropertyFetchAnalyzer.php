@@ -295,7 +295,10 @@ final class AtomicPropertyFetchAnalyzer
             $statements_analyzer,
             $context,
             $codebase->collect_locations ? new CodeLocation($statements_analyzer, $stmt) : null,
-        );
+        )
+            // PHP doesn't find a static property through `->`
+            // when property existence is asserted by a plugin it doesn't necessarily has storage
+            && ($is_static_access || $codebase->properties->findStorage($property_id)?->is_static !== true);
 
         // add method before changing fq_class_name
         $get_method_id = new MethodIdentifier($fq_class_name, '__get');
