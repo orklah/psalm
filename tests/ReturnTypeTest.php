@@ -1769,6 +1769,33 @@ final class ReturnTypeTest extends TestCase
                         }
                     }',
             ],
+            'inheritedDocblockNullReturnTypeAcceptsReturnNull' => [
+                'code' => '<?php
+                    interface I {
+                        /** @return null */
+                        public function method(bool $b);
+                    }
+
+                    class ReturnsNull implements I {
+                        public function method(bool $b) {
+                            return null;
+                        }
+                    }
+
+                    final class Grandchild extends ReturnsNull {
+                        public function method(bool $b) {
+                            if ($b) {
+                                return;
+                            }
+
+                            return null;
+                        }
+                    }
+
+                    final class ReturnsNothing implements I {
+                        public function method(bool $b) {}
+                    }',
+            ],
             'wordPressHashNotationAfterReturnAndVarType' => [
                 'code' => '<?php
                     /**
@@ -5666,6 +5693,35 @@ final class ReturnTypeTest extends TestCase
                         $arr[$key] = "foo";
                       }
                       return $arr;
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+            ],
+            'inheritedDocblockNullReturnTypeRefusesAnotherValue' => [
+                'code' => '<?php
+                    interface I {
+                        /** @return null */
+                        public function method();
+                    }
+
+                    final class C implements I {
+                        /** @psalm-suppress InvalidReturnType */
+                        public function method() {
+                            return 1;
+                        }
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+            ],
+            'inheritedDocblockVoidReturnTypeRefusesNull' => [
+                'code' => '<?php
+                    interface I {
+                        /** @return void */
+                        public function method();
+                    }
+
+                    final class C implements I {
+                        public function method() {
+                            return null;
+                        }
                     }',
                 'error_message' => 'InvalidReturnStatement',
             ],
