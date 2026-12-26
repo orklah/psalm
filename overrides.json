@@ -37,6 +37,9 @@
     "059": {
         "root": "backend"
     },
+    "068": {
+        "nofiles": true
+    },
     "070": {
         "root": "phpBB"
     },

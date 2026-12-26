@@ -1,0 +1,86 @@
+[
+    {
+        "name": "p151",
+        "id": "151",
+        "issues": [
+            {
+                "group": "added 1",
+                "type": "UndefinedConstant",
+                "file": "src/ExecutionLoop/RunkitReloader.php",
+                "message": "Const RUNKIT_IMPORT_FUNCTIONS is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases"
+            },
+            {
+                "group": "added 5",
+                "type": "TooFewArguments",
+                "file": "src/ExecutionLoop/ProcessForker.php",
+                "message": "Too few arguments for pcntl_async_signals - expecting on to be passed"
+            },
+            {
+                "group": "added 6",
+                "type": "InvalidPropertyAssignmentValue",
+                "file": "src/ExecutionLoop/ProcessForker.php",
+                "message": "$this->up with declared type 'resource' cannot be assigned type 'closed-resource'"
+            },
+            {
+                "group": "added 7",
+                "type": "UndefinedMethod",
+                "file": "src/Shell.php",
+                "message": "Method Symfony\\Component\\Console\\Application::add does not exist"
+            },
+            {
+                "group": "added 8",
+                "type": "InvalidThrow",
+                "file": "src/Shell.php",
+                "message": "Cannot throw null as it does not extend Exception or implement Throwable"
+            }
+        ]
+    },
+    {
+        "name": "p068",
+        "id": "068",
+        "issues": [
+            {
+                "group": "added 2",
+                "type": "InvalidArgument",
+                "file": "application/common/util/Collection.php",
+                "message": "Argument 2 of preg_replace_callback expects callable[impure](array<array-key, string>):(Stringable[impure]|null|scalar), but list{'collection', 'download_img_callback'} provided"
+            },
+            {
+                "group": "added 3",
+                "type": "InvalidArgument",
+                "file": "thinkphp/library/think/console/command/Make.php",
+                "message": "Argument 2 of str_replace expects array<array-key, null|scalar>|string, but list{array<array-key, string>|string, string, string} provided"
+            }
+        ]
+    },
+    {
+        "name": "p094",
+        "id": "094",
+        "issues": [
+            {
+                "group": "added 4",
+                "type": "InvalidArgument",
+                "file": "system/HTTP/ResponseTrait.php",
+                "message": "Argument 3 of CodeIgniter\\Cookie\\Cookie::__construct expects array{'max-age'?: int|numeric-string, domain?: null|string, expires?: DateTimeInterface|int|string, httponly?: bool, path?: null|string, prefix?: null|string, raw?: bool, samesite?: string, secure?: bool}, but array{domain: mixed|string, expires: float|int, httponly: bool|mixed, path: mixed|string, prefix: mixed|string, samesite: mixed|string, secure: bool|mixed} provided offsets 'domain', 'path', 'prefix' expect null|string, mixed|string provided offset 'expires' expects DateTimeInterface|int|string, float|int provided offsets 'httponly', 'secure' expect bool, bool|mixed provided offset 'samesite' expects string, mixed|string provided"
+            }
+        ]
+    },
+    {
+        "name": "p343",
+        "id": "343",
+        "issues": [
+            {
+                "group": "added 9",
+                "type": "InvalidArgument",
+                "file": "web/concrete/libraries/3rdparty/Zend/Db/Statement.php",
+                "message": "Argument 1 of Zend_Db_Profiler::queryEnd expects int, but Zend_Db_Profiler_Query provided"
+            },
+            {
+                "group": "added 10",
+                "type": "NullArgument",
+                "file": "web/concrete/libraries/3rdparty/getid3/module.misc.cue.php",
+                "message": "Argument 2 of str_replace cannot be null, null value provided to parameter with type array<array-key, null|scalar>|string"
+            }
+        ]
+    }
+]

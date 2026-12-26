@@ -1,0 +1,54 @@
+name: Which prepared fix changes an issue
+on:
+  push:
+    branches: [all-1000/bisect]
+    paths: [bisect.json]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      bins: ${{ steps.p.outputs.bins }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: p
+        run: echo "bins=$(jq -c . bisect.json)" >> "$GITHUB_OUTPUT"
+  psalm:
+    name: ${{ matrix.b.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        b: ${{ fromJSON(needs.plan.outputs.bins) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
+      - run: |
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch all-1000/head https://github.com/orklah/psalm psalm
+          git -C psalm -c advice.detachedHead=false checkout -q "$(awk '$1 == "head" {print $3}' sides.txt)"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+      - env:
+          B: ${{ toJSON(matrix.b) }}
+        run: bash bisect.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bisect-${{ matrix.b.name }}
+          path: out
+          compression-level: 0
+          retention-days: 30
