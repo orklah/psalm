@@ -588,6 +588,13 @@ class ReflectionMethod extends ReflectionFunctionAbstract
 
     /** @psalm-capabilities read-props */
     public function getPrototype(): ReflectionMethod {}
+
+    /**
+     * @param mixed ...$args
+     *
+     * @return mixed
+     */
+    public function invoke(?object $object, ...$args) {}
 }
 
 /** @psalm-immutable */
