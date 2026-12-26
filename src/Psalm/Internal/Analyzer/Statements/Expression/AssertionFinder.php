@@ -4918,9 +4918,17 @@ final class AssertionFinder
                 $classes[] = new TNamedObject($class_name, $second_arg->class->getParts() === ['static']);
             }
         } else {
-            foreach ($source->node_data->getType($second_arg)?->getAtomicTypes() ?? [] as $atomic_type) {
+            $second_arg_types = $source->node_data->getType($second_arg)?->getAtomicTypes() ?? [];
+
+            foreach ($second_arg_types as $atomic_type) {
                 if ($atomic_type instanceof TTemplateParamClass) {
                     $classes[] = $atomic_type;
+                } elseif ($atomic_type instanceof TLiteralString
+                    // which of several names was compared isn't known where the check fails
+                    && count($second_arg_types) === 1
+                    && ltrim($atomic_type->value, '\\') !== ''
+                ) {
+                    $classes[] = new TNamedObject(ltrim($atomic_type->value, '\\'));
                 }
             }
         }
