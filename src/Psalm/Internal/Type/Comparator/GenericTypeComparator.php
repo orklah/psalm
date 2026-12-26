@@ -215,6 +215,27 @@ final class GenericTypeComparator
                 $allow_float_int_equality,
             );
 
+            // the template of a parent class that is extended without type arguments is its bound
+            if (!$fits
+                && !$contravariant
+                && isset($input_unbound_offsets[$i])
+                && $container_param->hasTemplate()
+                && $input_variable instanceof TTemplateParam
+            ) {
+                $param_comparison_result = new TypeComparisonResult();
+                $input_param = $input_variable->as->setProperties(['from_template_default' => true]);
+                $fits = UnionTypeComparator::isContainedBy(
+                    $codebase,
+                    $input_param,
+                    $container_param,
+                    false,
+                    false,
+                    $param_comparison_result,
+                    $allow_interface_equality,
+                    $allow_float_int_equality,
+                );
+            }
+
             // a `mixed` argument is only what its template allows, but another one wider than the bound is a mismatch
             if (!$fits && !$input_is_star && ($contravariant || $input_param->hasMixed())) {
                 $narrowed_param = self::narrowToBound(
