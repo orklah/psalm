@@ -53,7 +53,6 @@ use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TypeExpander;
 use Psalm\Internal\Type\TypeVariableTracker;
 use Psalm\Internal\TypeVisitor\ContainsTemplateExpressionVisitor;
-use Psalm\IssueBuffer;
 use Psalm\Node\Expr\VirtualFuncCall;
 use Psalm\Node\Expr\VirtualMethodCall;
 use Psalm\Node\Expr\VirtualPipeValue;
@@ -266,30 +265,14 @@ final class FunctionCallReturnTypeFetcher
                         $return_type = $return_type->setByRef($function_storage->returns_by_ref);
                         $stmt_type = $return_type;
 
-                        // only check the type locally if it's defined externally, reporting its issues at one call
-                        if ($return_type_location &&
-                            !$is_stubbed && // makes lookups or array_* functions quicker
-                            !$config->isInProjectDirs($return_type_location->file_path)
-                        ) {
-                            $issue_group = IssueBuffer::setIssueGroup(
-                                $return_type_location->file_path . ':' . $return_type_location->raw_file_start,
+                        if (!$is_stubbed) { // makes lookups or array_* functions quicker
+                            MethodCallReturnTypeFetcher::checkReturnTypeDeclaredAt(
+                                $statements_analyzer,
+                                $stmt,
+                                $context,
+                                $return_type_location,
+                                $return_type,
                             );
-
-                            try {
-                                /** @psalm-suppress UnusedMethodCall Actually generates issues */
-                                $return_type->check(
-                                    $statements_analyzer,
-                                    new CodeLocation($statements_analyzer, $stmt),
-                                    $statements_analyzer->getSuppressedIssues(),
-                                    $context->phantom_classes,
-                                    true,
-                                    false,
-                                    false,
-                                    $context,
-                                );
-                            } finally {
-                                IssueBuffer::setIssueGroup($issue_group);
-                            }
                         }
                     }
                 } catch (InvalidArgumentException) {
