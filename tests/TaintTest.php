@@ -23775,6 +23775,39 @@ final class TaintTest extends TestCase
                     echo (new Request())->__get("name");',
                 'error_message' => 'TaintedHtml',
             ],
+            'taintedPropertyOfACastObject' => [
+                'code' => '<?php
+                    $object = (object) ["p" => ""];
+                    $object->p = (string) $_GET["a"];
+                    echo $object->p;',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintedPropertyOfACastObjectInAnArray' => [
+                'code' => '<?php
+                    $list = [(object) ["p" => ""]];
+                    $list[0]->p = (string) $_GET["a"];
+                    echo $list[0]->p;',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintedPropertyOfACastObjectReadThroughTheArray' => [
+                'code' => '<?php
+                    $list = [(object) ["p" => ""]];
+                    foreach ($list as $object) {
+                        $object->p = (string) $_GET["a"];
+                    }
+                    foreach ($list as $object) {
+                        echo $object->p;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintedPropertyOfACastObjectUnderAVariableKey' => [
+                'code' => '<?php
+                    $k = (string) rand();
+                    $list = [$k => (object) ["p" => []]];
+                    $list[$k]->p["x"] = (string) $_GET["a"];
+                    echo $list[$k]->p["x"];',
+                'error_message' => 'TaintedHtml',
+            ],
             'taintSourceOnMagicGetterReadBehindIsset' => [
                 'code' => '<?php
                     /**
