@@ -7866,6 +7866,55 @@ final class PropertyTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.2',
             ],
+            'undeclaredPropertyOfAnObjectThatAllowsDynamicProperties' => [
+                'code' => '<?php
+                    #[AllowDynamicProperties]
+                    class Node {
+                        public function mark(): void {
+                            $this->marked = true;
+                            $this->tags["a"] = 1;
+                        }
+
+                        public function isMarked(): bool {
+                            return (bool) $this->marked;
+                        }
+                    }
+                    final class ChildNode extends Node {}
+
+                    function f(Node $node, ChildNode $child): void {
+                        $node->checked = true;
+                        $child->checked = true;
+                        unset($node->old);
+                    }
+
+                    function g(Node $node, ChildNode $child, Countable&Node $counted): void {
+                        $a = $node->checked;
+                        /** @psalm-check-type-exact $a = mixed */
+                        $b = $child->checked;
+                        /** @psalm-check-type-exact $b = mixed */
+                        $c = $counted->checked;
+                        /** @psalm-check-type-exact $c = mixed */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment', 'MixedArrayAssignment'],
+                'php_version' => '8.2',
+            ],
+            'undeclaredPropertyOfAnObjectThatAllowsDynamicPropertiesAndHasAMagicGetter' => [
+                'code' => '<?php
+                    #[AllowDynamicProperties]
+                    final class Lazy {
+                        public function __get(string $name): mixed {
+                            return $this->config = $name;
+                        }
+                    }
+
+                    function f(Lazy $lazy): string {
+                        return (string) $lazy->config;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.2',
+            ],
             'variablePropertyAssignmentUnderMoreLiteralNamesThanAreChecked' => [
                 'code' => '<?php
                     final class A
@@ -14494,7 +14543,6 @@ final class PropertyTypeTest extends TestCase
             ],
             'undeclaredPropertyWrittenByAParentMethodIsNotDefinedInTheChild' => [
                 'code' => '<?php
-                    #[AllowDynamicProperties]
                     class Counter {
                         protected function start(): void {
                             /** @psalm-suppress UndefinedThisPropertyAssignment */
@@ -15065,6 +15113,62 @@ final class PropertyTypeTest extends TestCase
                         return $d->publicid;
                     }',
                 'error_message' => 'UndefinedPropertyFetch',
+            ],
+            'undefinedPropertyFetchOnASealedClassThatAllowsDynamicProperties' => [
+                'code' => '<?php
+                    /** @psalm-seal-properties */
+                    #[AllowDynamicProperties]
+                    final class A {}
+
+                    echo (new A())->foo;',
+                'error_message' => 'UndefinedPropertyFetch',
+                'error_levels' => [],
+                'php_version' => '8.2',
+            ],
+            'undefinedPropertyFetchOnAClassThatAllowsDynamicPropertiesAndDocumentsThem' => [
+                'code' => '<?php
+                    /** @property string $bar */
+                    #[AllowDynamicProperties]
+                    final class A {}
+
+                    echo (new A())->foo;',
+                'error_message' => 'UndefinedPropertyFetch',
+                'error_levels' => [],
+                'php_version' => '8.2',
+            ],
+            'staticPropertyFetchedAsAnInstancePropertyOfAClassThatAllowsDynamicProperties' => [
+                'code' => '<?php
+                    #[AllowDynamicProperties]
+                    final class A {
+                        public static string $foo = "a";
+                    }
+
+                    echo (new A())->foo;',
+                'error_message' => 'UndefinedPropertyFetch',
+                'error_levels' => [],
+                'php_version' => '8.2',
+            ],
+            'undefinedStaticPropertyFetchOnAClassThatAllowsDynamicProperties' => [
+                'code' => '<?php
+                    #[AllowDynamicProperties]
+                    final class A {}
+
+                    echo A::$foo;',
+                'error_message' => 'UndefinedPropertyFetch',
+                'error_levels' => [],
+                'php_version' => '8.2',
+            ],
+            'propertyFetchOnAnIntOrAnObjectThatAllowsDynamicProperties' => [
+                'code' => '<?php
+                    #[AllowDynamicProperties]
+                    final class A {}
+
+                    function f(A|int $a): void {
+                        echo (string) $a->foo;
+                    }',
+                'error_message' => 'PossiblyInvalidPropertyFetch',
+                'error_levels' => [],
+                'php_version' => '8.2',
             ],
             'undefinedThisPropertyAssignment' => [
                 'code' => '<?php
@@ -17462,7 +17566,7 @@ final class PropertyTypeTest extends TestCase
                             return property_exists($this, "zz") ? $this->yy : null;
                         }
                     }',
-                'error_message' => 'UndefinedThisPropertyFetch - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:67 - Instance property A::$yy is not defined',
+                'error_message' => 'UndefinedMagicPropertyFetch - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:67 - Magic instance property A::$yy is not defined',
             ],
             'propertyExistsDoesNotGuardTheReadOnceAMethodOfAClassWithAMagicGetterUnsetsTheProperty' => [
                 'code' => '<?php
@@ -17477,7 +17581,7 @@ final class PropertyTypeTest extends TestCase
                         }
 
                         public function reset(): void {
-                            /** @psalm-suppress UndefinedThisPropertyFetch */
+                            /** @psalm-suppress UndefinedMagicPropertyFetch */
                             unset($this->zz);
                         }
 
@@ -17491,7 +17595,7 @@ final class PropertyTypeTest extends TestCase
                             return null;
                         }
                     }',
-                'error_message' => 'UndefinedThisPropertyFetch - src' . DIRECTORY_SEPARATOR . 'somefile.php:21:40 - Instance property A::$zz is not defined',
+                'error_message' => 'UndefinedMagicPropertyFetch - src' . DIRECTORY_SEPARATOR . 'somefile.php:21:40 - Magic instance property A::$zz is not defined',
             ],
             'propertyExistsDoesNotGuardTheAssignmentOnceItsValueUnsetsThePropertyInAClassWithAMagicSetter' => [
                 'code' => '<?php
@@ -17516,7 +17620,7 @@ final class PropertyTypeTest extends TestCase
                             }
                         }
                     }',
-                'error_message' => 'UndefinedThisPropertyAssignment - src' . DIRECTORY_SEPARATOR . 'somefile.php:19:33 - Instance property A::$zz is not defined',
+                'error_message' => 'UndefinedMagicPropertyAssignment - src' . DIRECTORY_SEPARATOR . 'somefile.php:19:33 - Magic instance property A::$zz is not defined',
             ],
             'propertyExistsDoesNotGuardTheAssignmentOnceAPropertyNamedByAVariableIsUnset' => [
                 'code' => '<?php

@@ -2069,6 +2069,10 @@ final class AtomicPropertyFetchAnalyzer
             $var_id,
             $missing_in_isset,
         );
+
+        if (PropertyAccessAnalyzer::allowsUndeclaredProperty($codebase, $property_id)) {
+            $has_valid_fetch_type = true;
+        }
     }
 
     /**
