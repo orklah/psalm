@@ -11055,6 +11055,16 @@ final class ConditionalTest extends TestCase
                     '$r===' => '1|non-empty-array<array-key, string>',
                 ],
             ],
+            'issetOfAVarAssignedInAnOrInsideAnAnd' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): int {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {
+                            return isset($v) ? 1 : 0;
+                        }
+
+                        return 1;
+                    }',
+            ],
             'ternaryElseKnowsVarAssignedInNonNegatedOrCondition' => [
                 'code' => '<?php
                     function getN(): ?int { return null; }
@@ -13316,6 +13326,46 @@ final class ConditionalTest extends TestCase
                     }',
                 'error_message' => 'TypeDoesNotContainType',
                 'error_levels' => ['UndefinedClass'],
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheIfBody' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): void {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {
+                            echo $v;
+                        }
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheRightOperand' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c): bool {
+                        return ($a && ($b && ($v = rand(0, 1)) || $c)) || $v;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheTernary' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): int {
+                        return ($a && ($b && ($v = rand(0, 1)) || $c)) || $d ? $v : 0;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedAfterTheIf' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): void {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {}
+                        echo $v;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varNotAssignedInAnOrStaysUndefinedInTheIfBody' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b): void {
+                        if (($a && $b) || $b) {
+                            echo $v;
+                        }
+                    }',
+                'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:34',
             ],
             'undefinedClassInstanceofFinalClassDoesNotContainType' => [
                 'code' => '<?php
