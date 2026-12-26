@@ -802,10 +802,10 @@ final class ArrayAssignmentAnalyzer
             $context,
             $fills_items ? self::keepItemsPossiblyEmpty($array_type, $current_type, $codebase) : $current_type,
             $array_type,
-            $offset_already_existed || self::isKeyOfList(
+            ($offset_already_existed || self::isKeyOfList(
                 $current_dim ? $statements_analyzer->node_data->getType($current_dim) : null,
                 $parent_var_id,
-            ),
+            )) && ($array_before_item_writes === null || self::hasTheKeysOf($array_before_item_writes, $root_type)),
             $parent_var_id,
             $fills_items,
             $is_nested_write && $current_dim !== null && !$is_string_offset_write,
@@ -968,6 +968,27 @@ final class ArrayAssignmentAnalyzer
         return $array_type_id === $array_type->getId()
             ? $array_before_item_writes->setParentNodes($array_type->parent_nodes)
             : null;
+    }
+
+    /**
+     * Whether the first write under the key of an item added no key to the array, so that the key of the item is one
+     * the array had before it
+     *
+     * @psalm-capabilities read-props
+     */
+    private static function hasTheKeysOf(Union $array_before_item_writes, Union $array_type): bool
+    {
+        if (!$array_before_item_writes->hasArray() || !$array_type->hasArray()) {
+            return false;
+        }
+
+        $array_before = $array_before_item_writes->getArray();
+        $array = $array_type->getArray();
+
+        return !$array_before instanceof TKeyedArray
+            || ($array instanceof TKeyedArray
+                && $array_before->is_list === $array->is_list
+                && $array_before->getGenericKeyType()->getId() === $array->getGenericKeyType()->getId());
     }
 
     private static function rememberArrayBeforeItemWrites(

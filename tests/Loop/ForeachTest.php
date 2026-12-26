@@ -4805,6 +4805,28 @@ final class ForeachTest extends TestCase
                     '$a===' => "list{'x'|1, 'x'|2}",
                 ],
             ],
+            'foreachStackIndexedByALevelIsAppendedToAfterItsBranches' => [
+                'code' => '<?php
+                    /** @param list<string> $tokens */
+                    function parse(array $tokens): string {
+                        $level = 0;
+                        $out = [""];
+
+                        foreach ($tokens as $token) {
+                            if ($token === "(") {
+                                $level++;
+                                $out[$level] = "";
+                            } elseif ($token === ")" && $level > 0) {
+                                echo $out[$level];
+                                $level--;
+                            }
+
+                            $out[$level] .= $token;
+                        }
+
+                        return implode("", $out);
+                    }',
+            ],
             'foreachByReferenceReplacesTheItemTypesWhenTheBodyPassesTheArrayByValueToAMethod' => [
                 'code' => '<?php
                     $a = [1, 2];

@@ -9487,6 +9487,34 @@ final class ArrayAssignmentTest extends TestCase
                     '$a===' => 'array<string, array{n: string, y: int, z: int}>',
                 ],
             ],
+            'changeOfAnItemOneBranchAddedKeepsItsKey' => [
+                'code' => '<?php
+                    /** @param int<1, max> $added */
+                    function change(string $text, int $added): void {
+                        $key = 0;
+                        $out = [""];
+                        $nested = ["k" => [""]];
+
+                        if ($text === "(") {
+                            $key = $added;
+                            $out[$key] = "";
+                            $nested["k"][$key] = "";
+                        }
+
+                        $out[$key] .= $text;
+                        $nested["k"][$key] .= $text;
+                        /** @psalm-check-type-exact $out = non-empty-array<int<0, max>, string> */
+                        /** @psalm-check-type-exact $nested = array{k: non-empty-array<int<0, max>, string>} */
+                    }
+
+                    /** @param int<0, 2> $key */
+                    function changeTwice(int $key): void {
+                        $out = [1, 2, 3];
+                        $out[$key] = 5;
+                        $out[$key] = 6;
+                        /** @psalm-check-type-exact $out = list{1|6, 2|6, 3|6} */
+                    }',
+            ],
             'nestedWritesAfterAnIfInAnotherIfOrBeforeAnUnrelatedIfFillTheItems' => [
                 'code' => <<<'PHP'
                     <?php
