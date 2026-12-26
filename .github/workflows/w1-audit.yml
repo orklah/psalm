@@ -1,0 +1,38 @@
+name: W1 audit of two perf branches
+on:
+  push:
+    branches: ["perf-probe/w1-**"]
+    paths: [".github/workflows/w1-audit.yml"]
+permissions: {contents: read}
+env: {PSALM_REF: 2bf4874d70, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps: &setup
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          p=trace r=googleapis/google-cloud-php s=c5b62ed8cd0e596c3b41c702f77fceb03713e252
+          [ "$GITHUB_JOB" = trace ] || p=array-item r=sebastianbergmann/phpunit s=4821376960d0e1e5a7b7b700955ebcab33ecd71b
+          cp -a psalm-base psalm-fix; git -C psalm-fix apply "../h/audit-$p.patch"
+          git init -q project; git -C project fetch -q --depth 1 "https://github.com/$r" "$s"; git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          cd project; f=(--no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          { [ -f composer.lock ] && composer install -q "${f[@]}"; } || { jq 'del(."require-dev")' composer.json > c.tmp; mv c.tmp composer.json; COMPOSER_ROOT_VERSION=dev-main composer update -q "${f[@]}"; }
+          php ../h/config.php "$PWD"
+      - run: |
+          if [ "$GITHUB_JOB" = count ]; then
+            for v in base fix; do php h/audit-count.php psalm-$v; (cd project; AUDIT_LOG=$PWD/../$v.calls php -d memory_limit=-1 ../psalm-$v/psalm --root="$PWD" -c psalm-l6.xml --no-cache --threads=1 --no-progress --output-format=compact > ../$v.log 2>&1 || true); cat $v.calls.* > $v.tsv; echo "TOTAL $v $(awk '{s+=$1} END {print s}' $v.tsv) $(tail -n 3 $v.log | head -c 200 | tr '\n' ' ')"; done
+            php -r '$r=fn($f)=>array_reduce(file($f,2),function($o,$l){[$n,$k]=explode("\t",$l);$o[$k]=($o[$k]??0)+$n;return $o;},[]);$b=$r("base.tsv");$h=$r("fix.tsv");$d=[];foreach($b+$h as $k=>$_){$x=($h[$k]??0)-($b[$k]??0);if($x)$d[$k]=$x;}uasort($d,fn($a,$b)=>abs($b)<=>abs($a));foreach(array_slice($d,0,30,true) as $k=>$x)echo "DELTA $x $k\n";'
+          else
+            for v in fix base base fix fix base base fix; do (cd project; exec /usr/bin/time -f '%e s %U user %M kB' -o ../time php -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=0 ../psalm-$v/psalm --root="$PWD" -c psalm-l6.xml --no-cache --memory-limit=14G --threads=4 --output-format=compact --no-progress > ../log 2>&1 || true); echo "RESULT $v $(tail -n 1 time) $(grep -aoE 'graph resolution took [0-9.]+|Analysis took [0-9.]+' log | tr '\n' ' ') issues $(grep -ac Tainted log)"; done
+          fi
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps: *setup
