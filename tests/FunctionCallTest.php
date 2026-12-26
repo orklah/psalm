@@ -2027,6 +2027,52 @@ final class FunctionCallTest extends TestCase
                     $r = stream_select($read, $w = null, $e = null, 0);',
                 'assertions' => [],
             ],
+            'templateOfNullOrArrayKeepsTheArrayOfAnArgumentWithOtherItems' => [
+                'code' => '<?php
+                    /**
+                     * @template T of null|array<int>
+                     * @param T $items
+                     * @param-out (T is null ? null : array<int>) $items
+                     * @return (T is null ? null : int)
+                     */
+                    function select(?array &$items): ?int {
+                        return $items === null ? null : 1;
+                    }
+
+                    /**
+                     * @param list{mixed}|null $shape
+                     * @param array<string>|null $strings
+                     * @param array<int>|null $ints
+                     * @param non-empty-list<int>|null $list
+                     * @psalm-suppress InvalidScalarArgument, MixedArgumentTypeCoercion
+                     */
+                    function f(?array $shape, ?array $strings, ?array $ints, ?array $list): void {
+                        $a = select($shape);
+                        /** @psalm-check-type-exact $a = int|null */;
+                        /** @psalm-check-type-exact $shape = array<array-key, int>|null */;
+                        $b = select($strings);
+                        /** @psalm-check-type-exact $b = int|null */;
+                        /** @psalm-check-type-exact $strings = array<array-key, int>|null */;
+                        $c = select($ints);
+                        /** @psalm-check-type-exact $c = int|null */;
+                        $d = select($list);
+                        /** @psalm-check-type-exact $d = int|null */;
+                        $null = null;
+                        $e = select($null);
+                        /** @psalm-check-type-exact $e = null */;
+                    }
+
+                    /** @param list{mixed}|null $write */
+                    function streams(?array $write): int {
+                        $read = $except = null;
+                        /** @psalm-suppress MixedArgumentTypeCoercion */
+                        stream_select($read, $write, $except, 0);
+                        return $write !== null ? count($write) : 0;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'socketSelectKeepsOnlyTheReadySockets' => [
                 'code' => '<?php
                     function isReadable(Socket $peer): bool {
