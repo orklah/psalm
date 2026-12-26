@@ -271,7 +271,9 @@ final class IncludedBodies
     /** @psalm-pure */
     private static function isSameType(Union $type, Union $other, bool $compare_nodes): bool
     {
-        return $type->equals($other, true, $compare_nodes)
+        // the code of an included file makes new nodes, with the same ids, for each file including it
+        return $type->equals($other, true, false)
+            && (!$compare_nodes || array_keys($type->parent_nodes) === array_keys($other->parent_nodes))
             && $type->kind_from_docblock === $other->kind_from_docblock
             && $type->from_array_key === $other->from_array_key
             && $type->int_mask_bits === $other->int_mask_bits

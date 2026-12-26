@@ -2082,7 +2082,12 @@ final class IncludeTest extends TestCase
     public function testBodiesOfAnIncludedFileAreAnalysedOnceForTheFilesIncludingIt(
         array $file_names,
         array $counts,
+        bool $taint,
     ): void {
+        if ($taint) {
+            $this->project_analyzer->trackTaintedInputs();
+        }
+
         $hook = new class implements AfterExpressionAnalysisInterface {
             /** @var array<string, int> */
             public static array $counts = [];
@@ -2105,7 +2110,7 @@ final class IncludeTest extends TestCase
 
         $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
         $this->addFile($directory . 'library.php', '<?php
-            const LIMIT = 5;
+            const LIMIT = 5 * 2;
 
             function shorten(string $s): string {
                 global $prefix;
@@ -2136,20 +2141,24 @@ final class IncludeTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{list<string>, array<string, int>}>
+     * @return iterable<string, array{list<string>, array<string, int>, bool}>
      * @psalm-pure
      */
     public static function providerIncludersInFileOrders(): iterable
     {
         // only shorten() reads a variable of the files including it
-        yield 'included file first' => [
-            ['library.php', 'first.php', 'second.php', 'third.php'],
-            ['shorten' => 1, 'strlen' => 1, 'substr' => 2],
-        ];
-        yield 'included file last' => [
-            ['first.php', 'second.php', 'third.php', 'library.php'],
-            ['shorten' => 2, 'strlen' => 2, 'substr' => 2],
-        ];
+        foreach (['' => false, ', with taints' => true] as $suffix => $taint) {
+            yield 'included file first' . $suffix => [
+                ['library.php', 'first.php', 'second.php', 'third.php'],
+                ['shorten' => 1, 'strlen' => 1, 'substr' => 2],
+                $taint,
+            ];
+            yield 'included file last' . $suffix => [
+                ['first.php', 'second.php', 'third.php', 'library.php'],
+                ['shorten' => 2, 'strlen' => 2, 'substr' => 2],
+                $taint,
+            ];
+        }
     }
 
     /**
