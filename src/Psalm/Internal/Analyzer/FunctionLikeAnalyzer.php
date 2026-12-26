@@ -4646,6 +4646,32 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
     }
 
     /**
+     * PHP only checks a constructor against the abstract ones, at any level, those of interfaces included
+     *
+     * @param array<string, MethodIdentifier> $overridden_method_ids
+     * @psalm-capabilities read-props
+     */
+    private static function overridesAbstractConstructor(
+        Codebase $codebase,
+        ClassLikeStorage $class_storage,
+        array $overridden_method_ids,
+    ): bool {
+        $storage_provider = $codebase->classlike_storage_provider;
+
+        return array_any(
+            $overridden_method_ids,
+            static fn(MethodIdentifier $method_id): bool => $codebase->methods->getStorage($method_id)->abstract
+                || $storage_provider->get($method_id->fq_class_name)->is_interface,
+        ) || array_any(
+            [...$class_storage->parent_classes, ...$class_storage->class_implements],
+            static fn(string $class_name): bool => $storage_provider->has($class_name)
+                && ($ancestor_storage = $storage_provider->get($class_name))
+                && isset($ancestor_storage->methods['__construct'])
+                && ($ancestor_storage->is_interface || $ancestor_storage->methods['__construct']->abstract),
+        );
+    }
+
+    /**
      * @return array{
      *        MethodIdentifier|null,
      *        MethodIdentifier|null,
@@ -4784,7 +4810,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             );
 
             if ($has_override_attribute
-                && (!$overridden_method_ids || $storage->cased_name === '__construct')
+                && ($storage->cased_name === '__construct'
+                    ? !self::overridesAbstractConstructor($codebase, $appearing_class_storage, $overridden_method_ids)
+                    : !$overridden_method_ids)
             ) {
                 IssueBuffer::maybeAdd(
                     new InvalidOverride(
