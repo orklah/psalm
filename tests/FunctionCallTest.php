@@ -8381,6 +8381,18 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => ['InvalidScalarArgument'],
                 'php_version' => '8.1',
             ],
+            'pregReplaceCallbackConvertsWhatTheCallbackReturns' => [
+                'code' => '<?php
+                    function f(Stringable $name, string $text): void {
+                        echo preg_replace_callback("/a/", static fn(array $match): int => count($match), $text);
+                        echo preg_replace_callback("/a/", static fn(array $match): float => count($match) / 2, $text);
+                        echo preg_replace_callback("/a/", static fn(array $_): Stringable => $name, $text);
+                        echo preg_replace_callback_array(["/a/" => static fn(array $match): int => count($match)], $text);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'strReplaceWithAsManyReplacementsAsSearches' => [
                 'code' => '<?php
                     /** @var string $subject */
@@ -10402,6 +10414,41 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'ArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:45 - Argument 3 of round expects RoundingMode|int<1, 4>, but parent type int<0, max> provided',
                 'error_levels' => [],
                 'php_version' => '8.4',
+            ],
+            'strReplaceWithAnArrayInTheReplacementsIsInvalidArgument' => [
+                'code' => '<?php
+                    echo str_replace(["a", "b"], ["x", ["y"]], "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'pregReplaceCallbackReturningNullIsInvalidArgument' => [
+                'code' => '<?php
+                    echo preg_replace_callback("/a/", static function (array $_) { return null; }, "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'pregReplaceCallbackWithoutReturnIsInvalidArgument' => [
+                'code' => '<?php
+                    echo preg_replace_callback("/a/", static function (array $_): void {}, "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'pregReplaceCallbackReturningABoolIsInvalidArgument' => [
+                'code' => '<?php
+                    echo preg_replace_callback("/a/", static fn(array $match): bool => $match === [], "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'strReplaceWithANullItemIsInvalidArgument' => [
+                'code' => '<?php
+                    echo str_replace(["a"], [null], "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'strReplaceWithABoolItemIsInvalidArgument' => [
+                'code' => '<?php
+                    echo str_replace(["a"], [true], "ab");',
+                'error_message' => 'InvalidArgument',
+            ],
+            'pregReplaceCallbackReturningAnArrayIsInvalidArgument' => [
+                'code' => '<?php
+                    echo preg_replace_callback("/a/", static fn(array $match): array => $match, "ab");',
+                'error_message' => 'InvalidArgument',
             ],
             'strReplaceSubjectOfAnObjectIsInvalidArgument' => [
                 'code' => '<?php
