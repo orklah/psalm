@@ -8566,6 +8566,23 @@ final class CallableTest extends TestCase
 
                     takesCallable(function() { return; });',
             ],
+            'ignoredNullOrFalseReturnedByAClosure' => [
+                'code' => '<?php
+                    /** @param callable(string): string $cb */
+                    function apply(callable $cb): void {
+                        echo $cb("a");
+                    }
+
+                    apply(fn(string $s) => preg_replace("/a/", "b", $s));
+                    apply(fn(string $s) => file_get_contents($s));
+                    apply(function (string $s) {
+                        if ($s === "") {
+                            return "x";
+                        }
+
+                        return preg_replace("/a/", "b", $s);
+                    });',
+            ],
             'callableMethodOutOfClassContextStaticPublic' => [
                 'code' => '<?php
                 /**
@@ -12505,6 +12522,26 @@ final class CallableTest extends TestCase
 
                     bar($add_one);',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'ownNullReturnedByAClosureNextToAnIgnoredOne' => [
+                'code' => '<?php
+                    /** @param callable(string): string $cb */
+                    function apply(callable $cb): void {
+                        echo $cb("a");
+                    }
+
+                    apply(fn(string $s): ?string => $s === "" ? null : preg_replace("/a/", "b", $s));',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:27',
+            ],
+            'ignoredNullReturnedByAClosureWithAnotherInvalidPart' => [
+                'code' => '<?php
+                    /** @param callable(string): string $cb */
+                    function apply(callable $cb): void {
+                        echo $cb("a");
+                    }
+
+                    apply(fn(string $s) => $s === "" ? [] : preg_replace("/a/", "b", $s));',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:27',
             ],
             'checkCallableTypeString' => [
                 'code' => '<?php
