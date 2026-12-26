@@ -207,6 +207,9 @@ final class MissingMethodCallHandler
             )
             : null;
 
+        // the `$this` of the `@method` of a mixin is the mixin
+        $returns_this = $mixin === null && ($found_method_and_class_storage[0]->returns_this ?? false);
+
         if ($provided_return_type) {
             self::addReturnType($codebase, $result, $provided_return_type, $all_intersection_return_type);
             self::markMethodFound($result, $method_id);
@@ -245,6 +248,10 @@ final class MissingMethodCallHandler
                 $runs_on_mixin,
             );
 
+            if ($returns_this) {
+                ReturnsThisAnalyzer::markPseudoMethodCallReturningThis($stmt);
+            }
+
             return null;
         }
 
@@ -269,6 +276,10 @@ final class MissingMethodCallHandler
                 $lhs_type_part,
                 $runs_on_mixin,
             );
+
+            if ($returns_this) {
+                ReturnsThisAnalyzer::markPseudoMethodCallReturningThis($stmt);
+            }
 
             if ($pseudo_method_storage->return_type) {
                 self::addReturnType(

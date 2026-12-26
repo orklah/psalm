@@ -22,12 +22,14 @@ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\Method\ReturnsThisAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\CastAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\TypeMismatch\ReturnTypeMismatchReporter;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Analyzer\TraitAnalyzer;
 use Psalm\Internal\Codebase\PhpDeprecations;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
+use Psalm\Internal\PhpVisitor\SharedVariableVisitor;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TemplateInferredTypeReplacer;
@@ -69,6 +71,7 @@ use function array_map;
 use function array_pop;
 use function array_values;
 use function count;
+use function is_string;
 use function strtolower;
 
 /**
@@ -1176,6 +1179,50 @@ final class ReturnAnalyzer
         return false;
     }
 
+    /**
+     * Whether the expression is a variable the method only assigns `$this` to, as in
+     * `$result = parent::save(); return $result;`
+     */
+    private static function isVariableHoldingThis(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr $expr,
+        MethodStorage $storage,
+    ): bool {
+        $source = $statements_analyzer->getSource();
+
+        if (!$expr instanceof PhpParser\Node\Expr\Variable
+            || !is_string($expr->name)
+            || isset($storage->param_lookup[$expr->name])
+            || !$source instanceof FunctionLikeAnalyzer
+        ) {
+            return false;
+        }
+
+        $is_assigned = false;
+
+        foreach (SharedVariableVisitor::getWrites(
+            $source->getFunctionLikeNode()->getStmts() ?? [],
+            $expr->name,
+            null,
+        ) as $write) {
+            if ($write instanceof PhpParser\Node\Expr\Assign
+                && $write->var instanceof PhpParser\Node\Expr\Variable
+                && $write->var->name === $expr->name
+                && ReturnsThisAnalyzer::isReceiverThis($write->expr)
+            ) {
+                $is_assigned = true;
+            } elseif (!SharedVariableVisitor::writesAnOffset($write, $expr->name)
+                // a call that is given the variable is not expected to replace it
+                && (!$write instanceof PhpParser\Node\Expr\CallLike
+                    || ExpressionIdentifier::mayWriteAnyVariable($write))
+            ) {
+                return false;
+            }
+        }
+
+        return $is_assigned;
+    }
+
     private static function checkReturnsThis(
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr $expr,
@@ -1195,7 +1242,7 @@ final class ReturnAnalyzer
             : self::returnsOtherThanThisMember($statements_analyzer, $expr, $storage, $method_id)
                 ?? self::returnsOtherThanThisBranch($statements_analyzer, $expr, $storage, $method_id);
 
-        if ($declared_type !== null) {
+        if ($declared_type !== null && !self::isVariableHoldingThis($statements_analyzer, $expr, $storage)) {
             IssueBuffer::maybeAdd(
                 new InvalidReturnStatement(
                     'The declared return type \'' . $declared_type . '\' for ' . $cased_method_id
