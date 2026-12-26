@@ -3605,6 +3605,92 @@ final class MagicMethodAnnotationTest extends TestCase
                     '$c' => 'I<B>',
                 ],
             ],
+            'methodTagOverAMethodOfAParentUsesTheTemplatesOfItsClass' => [
+                'code' => '<?php
+                    final class Mail {}
+
+                    /** @template TEntity of object */
+                    class EntityRepository {
+                        /** @return TEntity|null */
+                        public function find(int $id): ?object {
+                            throw new Exception((string) $id);
+                        }
+
+                        /** @return list<TEntity> */
+                        public function findAll(): array {
+                            return [];
+                        }
+                    }
+
+                    /**
+                     * @method T|null find(int $id)
+                     * @method list<T> findAll()
+                     * @template T of object
+                     * @extends EntityRepository<T>
+                     */
+                    abstract class AbstractRepository extends EntityRepository {}
+
+                    /** @extends AbstractRepository<Mail> */
+                    final class MailRepository extends AbstractRepository {
+                        public function first(): ?Mail {
+                            return $this->find(1);
+                        }
+                    }
+
+                    /**
+                     * @param AbstractRepository<Mail> $repository
+                     * @param AbstractRepository<*> $any_repository
+                     */
+                    function f(
+                        MailRepository $mails,
+                        AbstractRepository $repository,
+                        AbstractRepository $any_repository
+                    ): void {
+                        $a = $mails->find(1);
+                        $b = $mails->findAll();
+                        $c = $repository->find(1);
+                        $d = $repository->findAll();
+                        $e = $any_repository->find(1);
+                        /** @psalm-check-type-exact $a = Mail|null */;
+                        /** @psalm-check-type-exact $b = list<Mail> */;
+                        /** @psalm-check-type-exact $c = Mail|null */;
+                        /** @psalm-check-type-exact $d = list<Mail> */;
+                        /** @psalm-check-type-exact $e = object|null */;
+                    }',
+            ],
+            'methodTagOverAMethodOfAParentUsesATemplateNamedAsTheOneOfTheParent' => [
+                'code' => '<?php
+                    final class Mail {}
+
+                    /** @template T of object */
+                    class EntityRepository {
+                        /** @return T|null */
+                        public function find(int $id): ?object {
+                            throw new Exception((string) $id);
+                        }
+
+                        /** @param T $entity */
+                        public function add(object $entity): void {}
+                    }
+
+                    /**
+                     * @method array<T, Mail>|null find(int $id)
+                     * @template T of array-key
+                     * @extends EntityRepository<Mail>
+                     */
+                    abstract class AbstractRepository extends EntityRepository {}
+
+                    /** @extends AbstractRepository<string> */
+                    final class MailRepository extends AbstractRepository {}
+
+                    function f(MailRepository $mails): void {
+                        $mails->add(new Mail());
+                        $a = $mails->find(1);
+                        /** @psalm-check-type-exact $a = array<string, Mail>|null */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['ImplementedReturnTypeMismatch'],
+            ],
             'genericsOfInheritedMethodsShouldBeResolved' => [
                 'code' => '<?php
                     /**
