@@ -11,3 +11,4 @@ for v in "$@"; do i=$((i + 1)); t=on; case $v in *-off) t=off;; esac; d=psalm-${
   [ -s "$f" ] || continue
   eval "b=\${first_$t:-}"; if [ -z "$b" ]; then eval "first_$t=\$f"; else echo "against $b: lost $(comm -23 <(sort -u "$b") <(sort -u "$f") | wc -l) new $(comm -13 <(sort -u "$b") <(sort -u "$f") | wc -l)" | tee -a out/results.txt; diff <(sort -u "$b") <(sort -u "$f") | grep '^[<>]' | head -n 12; fi
 done
+exit 0

@@ -1,0 +1,82 @@
+diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+index 6e13aec631..71bf32d9fe 100644
+--- a/src/Psalm/Internal/Analyzer/IncludedBodies.php
++++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+@@ -44,6 +44,29 @@ final class IncludedBodies
+     private static ?array $read = null;
+ 
+     private static bool $is_reusable = true;
++    public static string $why = '';
++    private static float $t0 = 0.0;
++    /** @var array<string, array{int, float}> */
++    private static array $log = [];
++    private static function log(string $id): void
++    {
++        $k = $id . "\t" . (self::$is_reusable ? '' : '[has include] ') . self::$why;
++        $l = self::$log[$k] ?? [0, 0.0];
++        self::$log[$k] = [$l[0] + 1, $l[1] + microtime(true) - self::$t0];
++        static $registered = false;
++        if (!$registered) {
++            $registered = true;
++            $pid = getmypid();
++            register_shutdown_function(static function (): void { self::dump(); });
++        }
++    }
++    public static function dump(): void
++    {
++        $o = '';
++        foreach (self::$log as $k => [$c, $t]) { $o .= $k . "\t" . $c . "\t" . round($t, 3) . "\n"; }
++        if ($o !== '') { \file_put_contents((string) \getenv('WHY') . '.' . \getmypid(), $o, FILE_APPEND); }
++        self::$log = [];
++    }
+ 
+     private static string $scope = '';
+ 
+@@ -103,6 +126,8 @@ final class IncludedBodies
+ 
+         self::$read = [];
+         self::$is_reusable = true;
++        self::$t0 = \microtime(true);
++        if (self::$root_file_path === $source->getFilePath()) { self::$why = 'own file'; }
+ 
+         return true;
+     }
+@@ -115,6 +140,8 @@ final class IncludedBodies
+         if (!$was_recording || self::$read === null) {
+             return;
+         }
++        self::log($id);
++        if (\count(self::$log) > 3000) { self::dump(); }
+ 
+         if (self::$is_reusable) {
+             $answers = [];
+@@ -194,7 +221,9 @@ final class IncludedBodies
+ 
+     private static function isAnswered(string $id): bool
+     {
++        self::$why = isset(self::$analyses[$id]) ? '' : 'first';
+         foreach (self::$analyses[$id] ?? [] as [$scope, $answers]) {
++            if ($scope !== self::$scope) { self::$why = 'scope ' . $scope . ' / ' . self::$scope; }
+             if ($scope !== self::$scope || !self::hasSameAnswers($answers)) {
+                 continue;
+             }
+@@ -226,6 +255,7 @@ final class IncludedBodies
+                     ? !self::isSameType($answer, $new_answer, $kind !== self::GLOBAL)
+                     : $answer !== $new_answer
+                 ) {
++                    self::$why = $kind . ' ' . $name . ' ' . \substr(self::show($answer) . ' => ' . self::show($new_answer), 0, 300);
+                     return false;
+                 }
+             }
+@@ -234,6 +264,11 @@ final class IncludedBodies
+         return true;
+     }
+ 
++    private static function show(Union|string|null $a): string
++    {
++        return $a instanceof Union ? \substr($a->getId(), 0, 60) . ' {' . \implode(',', \array_map(static fn(string $i): string => \substr($i, -70), \array_slice(\array_keys($a->parent_nodes), 0, 2))) . '}' . \count($a->parent_nodes) : \var_export($a, true);
++    }
++
+     private static function answer(string $kind, string $name): Union|string|null
+     {
+         switch ($kind) {
