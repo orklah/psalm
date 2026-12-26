@@ -26,6 +26,7 @@ use Psalm\Issue\UnresolvableInclude;
 use Psalm\IssueBuffer;
 use Psalm\Node\Expr\VirtualInclude;
 use Psalm\Node\Expr\VirtualTernary;
+use Psalm\Type;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\TaintKind;
@@ -353,20 +354,47 @@ final class IncludeAnalyzer
         $statements_analyzer->includes_unanalyzed_file = true;
 
         foreach ($context->vars_in_scope as $var_id => $type) {
-            if (!$type->isEmptyArray()) {
-                continue;
-            }
+            if ($type->isEmptyArray()) {
+                $filled_type = VariableFetchAnalyzer::isSuperGlobal($var_id)
+                    ? VariableFetchAnalyzer::getGlobalType(
+                        $var_id,
+                        $statements_analyzer->codebase->analysis_php_version_id,
+                    )->setParentNodes($type->parent_nodes)
+                    : $type->setProperties(['possibly_filled_by_include' => true]);
+            } else {
+                $filled_type = self::getTypeAfterUnanalyzedFile($var_id, $type);
 
-            $filled_type = VariableFetchAnalyzer::isSuperGlobal($var_id)
-                ? VariableFetchAnalyzer::getGlobalType($var_id, $statements_analyzer->codebase->analysis_php_version_id)
-                    ->setParentNodes($type->parent_nodes)
-                : $type->setProperties(['possibly_filled_by_include' => true]);
+                if ($filled_type === null) {
+                    continue;
+                }
+            }
 
             $context->removeDescendents($var_id, $type, $filled_type);
             $context->vars_in_scope[$var_id] = $filled_type;
             $context->assigned_var_ids[$var_id] = (int) $stmt->getAttribute('startFilePos');
             $context->possibly_assigned_var_ids[$var_id] = true;
         }
+    }
+
+    /**
+     * The type of a variable that was only given a value to start from (null, a boolean or an empty string) for the
+     * included file to replace, null for any other
+     */
+    private static function getTypeAfterUnanalyzedFile(string $var_id, Union $type): ?Union
+    {
+        $filled_type = match (true) {
+            $type->isNull() => Type::getMixed(),
+            $type->isFalse(), $type->isTrue() => Type::getBool(),
+            $type->isSingleStringLiteral() && $type->getSingleStringLiteral()->value === '' => Type::getString(),
+            default => null,
+        };
+
+        if ($filled_type === null || preg_match('/^\$\w+$/', $var_id) !== 1) {
+            return null;
+        }
+
+        return $filled_type->setParentNodes($type->parent_nodes)
+            ->setPossiblyUndefined($type->possibly_undefined, $type->possibly_undefined_from_try);
     }
 
     /**
