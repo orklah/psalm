@@ -19,6 +19,7 @@ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\InstancePropertyFetchAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Perf;
 use Psalm\Internal\PrettyPrinter;
@@ -607,6 +608,20 @@ final class ExpressionIdentifier
 
         return $function_id === 'extract'
             || (($function_id === 'parse_str' || $function_id === 'mb_parse_str') && count($node->getArgs()) < 2);
+    }
+
+    /**
+     * Whether code that doesn't name the variable, like a call, may change it: an offset, a property, a static
+     * property, a superglobal
+     *
+     * @psalm-pure
+     */
+    public static function canBeForgotten(string $var_id): bool
+    {
+        return str_contains($var_id, '[')
+            || str_contains($var_id, '->')
+            || str_contains($var_id, '::$')
+            || VariableFetchAnalyzer::isSuperGlobal($var_id);
     }
 
     /**

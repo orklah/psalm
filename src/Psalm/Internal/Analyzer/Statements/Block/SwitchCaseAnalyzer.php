@@ -69,7 +69,6 @@ use function is_string;
 use function preg_match;
 use function reset;
 use function spl_object_id;
-use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
 use function strlen;
@@ -1370,8 +1369,7 @@ final class SwitchCaseAnalyzer
         }
 
         foreach ($original_context->vars_in_scope as $var_id => $type) {
-            if ((!str_contains($var_id, '[')
-                    && !str_contains($var_id, '->')
+            if ((!ExpressionIdentifier::canBeForgotten($var_id)
                     && !ExpressionIdentifier::isFunctionCallId($var_id))
                 || isset($switch_scope->forgotten_vars[$var_id])
             ) {
