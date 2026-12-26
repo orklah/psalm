@@ -1,0 +1,32 @@
+name: Slow projects, Dolibarr without taints
+on:
+  push:
+    branches: ["perf-probe/slow-vary2"]
+permissions: {contents: read}
+env: {PSALM_REF: 6e58ed4cba, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    name: ab ${{ matrix.c.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        c:
+          - {id: "004", once: once, limit: 3000, order: "base-off@4 all-off@4 base-off@3 all-off@3 base-off@4 all-off@4"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache"}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -a psalm-base psalm-all && git -C psalm-all apply ../h/all.patch
+          bash h/setup.sh ${{ matrix.c.id }} ${{ matrix.c.once }}
+      - run: bash h/ab.sh ${{ matrix.c.threads || 4 }} ${{ matrix.c.limit }} ${{ matrix.c.order }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ab-${{ matrix.c.id }}", path: out, retention-days: 30, if-no-files-found: ignore}
