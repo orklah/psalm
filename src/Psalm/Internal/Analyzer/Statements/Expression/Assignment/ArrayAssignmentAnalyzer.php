@@ -129,12 +129,32 @@ final class ArrayAssignmentAnalyzer
         bool $by_reference = false,
     ): void {
         $root = $stmt->var;
+        $root_item = $stmt;
 
         while ($root instanceof PhpParser\Node\Expr\ArrayDimFetch) {
+            $root_item = $root;
             $root = $root->var;
         }
 
         $var_id = ExpressionIdentifier::getVarId($root, $statements_analyzer->getFQCLN(), $statements_analyzer);
+
+        $global_item_id = $context->is_global && $var_id === '$GLOBALS'
+            ? ExpressionIdentifier::getExtendedVarId(
+                $root_item,
+                $statements_analyzer->getFQCLN(),
+                $statements_analyzer,
+            )
+            : null;
+        $global_id = $global_item_id !== null ? GlobalAnalyzer::getVariableOfGlobalsItem($global_item_id) : null;
+
+        if ($global_item_id !== null
+            && $global_id !== null
+            && $root_item !== $stmt
+            && isset($context->vars_in_scope[$global_id])
+        ) {
+            // `$GLOBALS['x']['key'] = 1` changes what `$x` holds
+            $context->vars_in_scope[$global_item_id] = $context->vars_in_scope[$global_id];
+        }
 
         self::updateArrayType(
             $statements_analyzer,
@@ -150,6 +170,75 @@ final class ArrayAssignmentAnalyzer
         if (!$statements_analyzer->node_data->getType($stmt->var) && $var_id) {
             $context->vars_in_scope[$var_id] = Type::getMixed();
         }
+
+        if ($context->is_global && isset($context->vars_in_scope['$GLOBALS'])) {
+            if ($global_item_id !== null && $global_id !== null) {
+                self::writeToVariableOfGlobalsItem(
+                    $statements_analyzer,
+                    $context,
+                    $global_item_id,
+                    $global_id,
+                    (int) $stmt->getAttribute('startFilePos'),
+                );
+            } elseif ($root instanceof Variable && $var_id !== null && isset($context->vars_in_scope[$var_id])) {
+                self::writeToGlobalsItemOfVariable(
+                    $statements_analyzer,
+                    $context,
+                    $var_id,
+                    $context->vars_in_scope[$var_id],
+                    new CodeLocation($statements_analyzer, $stmt),
+                );
+            }
+        }
+    }
+
+    /**
+     * At file scope, `$GLOBALS['x'] = 1` writes `$x`
+     */
+    private static function writeToVariableOfGlobalsItem(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        string $item_id,
+        string $var_id,
+        int $write_pos,
+    ): void {
+        $new_type = $context->vars_in_scope[$item_id] ?? Type::getMixed();
+        $old_type = $context->vars_in_scope[$var_id] ?? null;
+
+        if ($old_type !== null) {
+            // what the variable held is no reason to report its assignment as unused
+            $context->vars_in_scope[$var_id] = $new_type->addParentNodes($old_type->parent_nodes);
+            $context->removeDescendents($var_id, $old_type, $new_type, $statements_analyzer);
+        } else {
+            $context->vars_in_scope[$var_id] = $new_type;
+            $context->removeVarFromConflictingClauses($var_id, $new_type, $statements_analyzer);
+        }
+
+        $context->vars_possibly_in_scope[$var_id] = true;
+        $context->assigned_var_ids[$var_id] = $write_pos;
+    }
+
+    /**
+     * At file scope, `$x = 1` writes `$GLOBALS['x']`
+     */
+    public static function writeToGlobalsItemOfVariable(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        string $var_id,
+        Union $type,
+        CodeLocation $location,
+    ): void {
+        $item_id = '$GLOBALS[\'' . substr($var_id, 1) . '\']';
+
+        // a reference to the item takes the new type with it
+        if (!isset($context->vars_in_scope[$item_id]) || isset($context->references_in_scope[$var_id])) {
+            return;
+        }
+
+        $old_type = $context->vars_in_scope[$item_id];
+        $context->vars_in_scope[$item_id] = $type;
+        $context->removeDescendents($item_id, $old_type, $type, $statements_analyzer);
+        self::updateArraysHoldingItem($statements_analyzer, $context, $item_id, $location);
     }
 
     /**
