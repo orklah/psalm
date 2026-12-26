@@ -935,6 +935,42 @@ final class TaintFlowGraphTest extends TestCase
     }
 
     /**
+     * The nodes recorded as those of a global variable have their plain paths until another path to a global may
+     * replace one
+     */
+    public function testNodesOfAGlobalAreForgottenOnceAnotherPathMayReplaceTheirs(): void
+    {
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $location = new Raw('$a = 1;', $file_path, 'somefile.php', 0, 4);
+
+        $graph = new TaintFlowGraph();
+        $a = DataFlowNode::getForAssignment('$a', $location);
+        $b = DataFlowNode::getForAssignment('$b', $location);
+        $global = DataFlowNode::getForGlobalVariable('a');
+
+        $graph->addPath($a, $global, '=');
+        $graph->setNodesOfGlobal('$a', [$a->id => $a]);
+        $this->assertTrue($graph->areNodesOfGlobal('$a', [$a->id => $a]));
+        $this->assertFalse($graph->areNodesOfGlobal('$b', [$a->id => $a]));
+        $this->assertFalse($graph->areNodesOfGlobal('$a', [$a->id => $a, $b->id => $b]));
+
+        // neither a path to another node nor another plain one replaces it
+        $graph->addPath($a, $b, '=', 0, TaintKind::INPUT_NOSQL);
+        $graph->addPath($b, $global, '=');
+        $this->assertTrue($graph->areNodesOfGlobal('$a', [$a->id => $a]));
+
+        foreach ([
+            ['param-out', 0, 0],
+            ['=', TaintKind::INPUT_NOSQL, 0],
+            ['=', 0, TaintKind::INPUT_NOSQL],
+        ] as [$path_type, $added_taints, $removed_taints]) {
+            $graph->addPath($a, $global, $path_type, $added_taints, $removed_taints);
+            $this->assertFalse($graph->areNodesOfGlobal('$a', [$a->id => $a]));
+            $graph->setNodesOfGlobal('$a', [$a->id => $a]);
+        }
+    }
+
+    /**
      * A source or sink with the row of the node of its id is written once, so after a round trip it must still have
      * that row, and one with another row (here, with taints) must keep its own.
      */
