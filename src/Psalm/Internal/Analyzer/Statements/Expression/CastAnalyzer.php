@@ -1138,7 +1138,20 @@ final class CastAnalyzer
     ): ?Union {
         $return_types = AtomicTypeComparator::getToStringReturnTypes($codebase, $atomic_type);
 
+        if ($return_types === [] && self::isOfUnknownClass($codebase, $atomic_type)) {
+            return Type::getString();
+        }
+
         return $return_types !== [] ? self::getNarrowestType($codebase, $return_types) : null;
+    }
+
+    /**
+     * Whether an object is of a class that doesn't exist, which may have a `__toString()`
+     */
+    public static function isOfUnknownClass(Codebase $codebase, Atomic $atomic_type): bool
+    {
+        return $atomic_type instanceof TNamedObject
+            && !$codebase->classlikes->classOrInterfaceOrEnumExists($atomic_type->value);
     }
 
     /**
