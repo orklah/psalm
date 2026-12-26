@@ -5034,6 +5034,69 @@ final class FunctionTemplateTest extends TestCase
                     }',
                 'php_version' => '8.0',
             ],
+            'unionOfIterableGenericObjectsForAMethodTakingAnInterfaceOrIterable' => [
+                'code' => '<?php
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     */
+                    interface Arrayable {}
+
+                    /**
+                     * @template TKey of array-key
+                     * @template TValue
+                     * @implements Arrayable<TKey, TValue>
+                     * @implements IteratorAggregate<TKey, TValue>
+                     */
+                    final class Coll implements Arrayable, IteratorAggregate {
+                        /** @param array<TKey, TValue> $items */
+                        public function __construct(private array $items = []) {}
+
+                        /** @return Iterator<TKey, TValue> */
+                        public function getIterator(): Iterator { return new ArrayIterator($this->items); }
+
+                        /**
+                         * @template TMerge
+                         * @param Arrayable<TKey, TMerge>|iterable<TKey, TMerge> $items
+                         * @return Coll<TKey, TValue|TMerge>
+                         */
+                        public function merge(Arrayable|iterable $items): Coll { return new Coll(); }
+
+                        /**
+                         * @template TMerge
+                         * @param iterable<TKey, TMerge>|Arrayable<TKey, TMerge> $items
+                         * @return Coll<TKey, TValue|TMerge>
+                         */
+                        public function add(iterable|Arrayable $items): Coll { return new Coll(); }
+
+                        /**
+                         * @template TKey2 of array-key
+                         * @template TMerge
+                         * @param Arrayable<TKey2, TMerge>|iterable<TKey2, TMerge> $items
+                         * @return Coll<TKey2, TMerge>
+                         */
+                        public static function from(Arrayable|iterable $items): Coll { return new Coll(); }
+                    }
+
+                    /**
+                     * @param Coll<int, int> $c
+                     * @param Coll<int, never>|Coll<int, float> $empty
+                     * @param Coll<int, bool>|Coll<int, string> $other
+                     */
+                    function f(Coll $c, Coll $empty, Coll $other): void {
+                        $merged_empty = $c->merge($empty);
+                        /** @psalm-check-type-exact $merged_empty = Coll<int, float|int> */;
+                        $merged = $c->merge($other);
+                        /** @psalm-check-type-exact $merged = Coll<int, bool|int|string> */;
+                        $added = $c->add($other);
+                        /** @psalm-check-type-exact $added = Coll<int, bool|int|string> */;
+                        $from = Coll::from($other);
+                        /** @psalm-check-type-exact $from = Coll<int, bool|string> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'templateIntersectionLeft' => [
                 'code' => '<?php
                     interface I1 {}
