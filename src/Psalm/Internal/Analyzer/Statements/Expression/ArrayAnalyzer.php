@@ -329,11 +329,12 @@ final class ArrayAnalyzer
     }
 
     /**
-     * Whether a key of this type is used as it is, unlike a numeric, which may be a float
+     * Whether a key of this type is used as it is, unlike a numeric or a scalar, which may be a float
      */
     private static function isArrayKey(Atomic $atomic_key_type, Codebase $codebase): bool
     {
         return !$atomic_key_type instanceof TNumeric
+            && !$atomic_key_type instanceof TScalar
             && ArrayFetchAnalyzer::canBeAnArrayKey([$atomic_key_type], $codebase);
     }
 
