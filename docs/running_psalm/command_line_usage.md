@@ -122,12 +122,13 @@ echo strlen($json);                // error: PossiblyFalseArgument
 | Exit status | Meaning |
 |---|---|
 | `0` | Psalm checked all fixtures and found what they expect, and nothing else |
+| `1` | Psalm can't start: an option or the config is wrong, or the Composer autoloader is missing |
 | `2` | An expectation isn't met, there is another error, or the [type coverage](#minimum-type-coverage) is too low |
-| `255` | Something wasn't checked ([UncheckedTest](issues/UncheckedTest.md)), or Psalm crashed |
+| `255` | Something wasn't checked ([UncheckedTest](issues/UncheckedTest.md)), or Psalm crashed or was ended by a plugin |
 
 ### Expected errors
 
-An `// error:` or `# error:` comment lists the errors of its line. Alone on a line, it is about the next line of code:
+An `// error:` or `# error:` comment lists the errors of its line. Alone on a line, it is about the next line of code and the docblock between them:
 
 ```php
 nope();         // error: UndefinedFunction
@@ -138,6 +139,12 @@ outer(inner()); // error: UndefinedFunction "outer", UndefinedFunction "inner"
 nope(
     1,
 );
+
+// error: UndefinedDocblockClass
+/**
+ * @param Missing $value
+ */
+function f($value): void {}
 ```
 
 - Each item takes one error. The text in quotes is a part of its message, without escapes: quote a shorter part if it holds `",`.
@@ -162,7 +169,8 @@ assertType('int', $one); // AssertTypeMismatch: Expected int, actual 1
 - Declarations the fixtures share go into `support/` next to `fixtures/`. Add it to `<projectFiles>` too.
 - Comments and `assertType()` calls count in every file of `<projectFiles>`. In `fixtures/` and `support/`, a file Psalm didn't analyze fails the run.
 - The baseline isn't used, the scan caches are. Add `--no-cache` if a hook that runs during the scan is outside the directory of the plugin class.
-- File paths, `--timeout` and the options that write a baseline, or clear or consolidate the cache, are refused with exit status `1`.
+- File paths, `--timeout`, `--init`, `--init-ci` and the options that write a baseline, or clear or consolidate the cache, are refused with exit status `1`.
+- An `exit()` in your code or in a plugin doesn't hide a failure, also in a shutdown function. An `exit()` in a destructor can: it replaces the exit status of the run.
 
 ### JSON receipt
 
@@ -222,38 +230,7 @@ Use `--threads` to set the number of threads Psalm scans and analyses with:
 
 Every run checks all files. Diff mode, which checked only the files changed since the last run, is disabled, so `--diff` and `--no-diff` are accepted but have no effect.
 
-Data from the last run is stored in the *cache directory*, which may be set in [configuration](./configuration.md).
-If you are running Psalm on a build server, you may want to configure the server to ensure that the cache directory
-is preserved between runs.
-
-### Consolidating the cache
-
-`--consolidate-cache` merges the cache entries of the project into an index and a data file per cache, without analysing anything.
-On a build server this means saving and restoring a handful of files instead of tens of thousands.
-
-```bash
-# restore the cache directory with your CI's cache step
-vendor/bin/psalm                      # analyses, writes cache entries as separate files
-vendor/bin/psalm --consolidate-cache  # no analysis: merges them into an index and a data file per cache
-# save the cache directory with your CI's cache step
-```
-
-A run reads the index of a consolidated cache and then only the entries it needs.
-Entries written by later runs are stored as separate files again, so consolidate after the last run before saving the cache.
-With `ext-zstd` the consolidated cache is compressed with a dictionary made from its entries, which makes it about a third smaller than the separate entries.
-With another compressor it takes more disk space than the separate files, because each entry stays compressed on its own.
-
-### Reading the cache without writing to it
-
-`--read-only-cache` reads the cache of an earlier run and writes nothing to the cache directory, for example in CI jobs that restore a cache they must not change:
-
-```bash
-vendor/bin/psalm                                      # writes the cache
-vendor/bin/psalm --read-only-cache                    # reads it
-vendor/bin/psalm --read-only-cache --error-level=3    # has no cache with this error level: scans every file, and says so
-```
-
-Under `--read-only-cache`, `Config::getCacheDirectory()` returns `null`, so plugins have no directory to write to.
+Psalm keeps data of the last run in a cache. Preserve it between runs on a build server, see [Caching](caching.md).
 
 ## Reviewing issues in your IDE of choice
 

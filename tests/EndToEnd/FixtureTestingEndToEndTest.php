@@ -14,8 +14,10 @@ use Symfony\Component\Process\Process;
 
 use function array_slice;
 use function dirname;
+use function extension_loaded;
 use function file_get_contents;
 use function file_put_contents;
+use function function_exists;
 use function glob;
 use function json_decode;
 use function mkdir;
@@ -29,6 +31,7 @@ use function var_export;
 use const DIRECTORY_SEPARATOR;
 use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
+use const PHP_EOL;
 
 /** @psalm-type Receipt = array{analyzed: list<string>, calls: array<string, array<int, mixed>>, issues: list<mixed>, failed_policy: ?string, ...} */
 final class FixtureTestingEndToEndTest extends TestCase
@@ -54,12 +57,30 @@ final class FixtureTestingEndToEndTest extends TestCase
                     /** @return Missing */
                     public static function get() { return new Missing(); }
                 }
+                function exitInShutdownFunction(string $registered_by): void {
+                    if (getenv('EXIT_IN_SHUTDOWN_FUNCTION_OF') === $registered_by) {
+                        register_shutdown_function(static function (): void { exit((int) getenv('EXIT_STATUS')); });
+                    }
+                }
+                exitInShutdownFunction('autoloader');
                 final class SuitePlugin implements
                     Psalm\Plugin\PluginEntryPointInterface,
+                    Psalm\Plugin\EventHandler\BeforeAddIssueInterface,
                     Psalm\Plugin\EventHandler\AfterFileAnalysisInterface,
                     Psalm\Plugin\EventHandler\AfterAnalysisInterface,
                     Psalm\Plugin\EventHandler\FunctionReturnTypeProviderInterface
                 {
+                    public function __construct() {
+                        exitInShutdownFunction('plugin');
+                        if (getenv('EXIT_IN_CONSTRUCTOR')) { exit(0); }
+                    }
+                    public static function beforeAddIssue($event): ?bool {
+                        $issue = $event->getIssue();
+                        return $issue instanceof Psalm\Issue\ParseError
+                            && $issue->code_location->getLineNumber() === (int) getenv('HIDE_PARSE_ERRORS_OF_LINE')
+                                ? false
+                                : null;
+                    }
                     public static function getFunctionIds(): array { return ['provided']; }
                     public static function getFunctionReturnType($event): ?Psalm\Type\Union {
                         return Psalm\Type::getInt(false, 42);
@@ -121,6 +142,14 @@ final class FixtureTestingEndToEndTest extends TestCase
                 (new A())->f();
                 (new B())->f();
                 PHP,
+            'Extra.php' => <<<'PHP'
+                <?php
+                // Errors::clear();
+                # errno: 2 (No such file or directory)
+                // err: retry
+                // Error Handling
+                ids();
+                PHP,
             'fixtures/Errors.php' => <<<'PHP'
                 <?php
                 // error: UndefinedFunction "outer"
@@ -129,6 +158,11 @@ final class FixtureTestingEndToEndTest extends TestCase
                 final class Unused {} // error: UnusedClass
                 Library::get(); // error: UndefinedDocblockClass
                 Library::get(); // error: UndefinedDocblockClass
+                // error: UndefinedDocblockClass "NotThere"
+                /**
+                 * @param NotThere $value
+                 */
+                function documented($value): void {}
                 PHP,
         ]);
 
@@ -176,6 +210,7 @@ final class FixtureTestingEndToEndTest extends TestCase
                 echo $_nope; // error: MixedArgument, UndefinedGlobalVariable
                 Library::get(); // error: UndefinedDocblockClass
                 Library::get();
+                ids(); // errors: UndefinedMethod
                 PHP,
             'fixtures/Trait.php' => self::USE . <<<'PHP'
                 trait T { public function f(): void { assertType('int', $this->p); } }
@@ -199,6 +234,7 @@ final class FixtureTestingEndToEndTest extends TestCase
             ERROR fixtures/Markers.php:4:18 ErrorCommentMismatch: Line 4 has no (other) error: UndefinedMethod
             ERROR fixtures/Markers.php:6:18 ErrorCommentMismatch: Line 6 has no (other) error: UndefinedMethod
             ERROR fixtures/Markers.php:7:14 ErrorCommentMismatch: Line 7 has no (other) error: UndefinedGlobalVariable
+            ERROR fixtures/Markers.php:10:8 ErrorCommentMismatch: Expected `error: IssueType "text"`, or a list of such items, on or before a line of code
             ERROR fixtures/Trait.php:3:39 AssertTypeMismatch: Analyzed with different types, float and int
             ERROR fixtures/Types.php:7:12 InvalidArgument: Argument 1 of psalm\\testing\\asserttype expects string, but list<int> provided
             ERROR fixtures/Types.php:9:23 ErrorCommentMismatch: Line 9 has no (other) error: AssertTypeMismatch
@@ -316,7 +352,151 @@ final class FixtureTestingEndToEndTest extends TestCase
 
                 TXT,
         ];
-        yield 'an analysis that ends early' => [['fixtures/Exit.php' => "<?php\n"], ''];
+    }
+
+    /**
+     * @param list<string> $args
+     * @param array<string, string> $files
+     * @param array<string, string> $env
+     */
+    #[DataProvider('provideExitsOfAPlugin')]
+    public function testAnExitOfAPlugin(string $error, array $args, array $files = [], array $env = []): void
+    {
+        $this->write(['fixtures/A.php' => "<?php\n", ...$files]);
+
+        $process = $this->runTests(['--test', '--test-receipt=receipt.json', ...$args], env: $env);
+
+        $this->assertRun(255, '', $process);
+        $this->assertStringContainsString($error, $process->getErrorOutput());
+        $this->assertFileDoesNotExist($this->dir . '/receipt.json');
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2?: array<string, string>, 3?: array<string, string>}>
+     * @psalm-pure
+     */
+    public static function provideExitsOfAPlugin(): iterable
+    {
+        yield 'in its constructor' => ['', [], [], ['EXIT_IN_CONSTRUCTOR' => '1']];
+        yield 'in a file the autoloader loads' => [
+            'Psalm stopped while loading the autoloader',
+            [],
+            ['vendor/library.php' => "<?php\nexit(0);"],
+        ];
+        yield 'when its file is loaded' => [
+            'Psalm stopped while loading the plugin file',
+            ['--plugin=ExitPlugin.php'],
+            ['ExitPlugin.php' => "<?php\nexit(0);\nfinal class ExitPlugin {}"],
+        ];
+        yield 'during the analysis' => ['', ['--threads=1'], ['fixtures/Exit.php' => "<?php\n"]];
+        yield 'in a worker' => [
+            function_exists('pcntl_fork') && extension_loaded('posix') ? 'The worker process died' : '',
+            ['--threads=2'],
+            ['fixtures/Exit.php' => "<?php\n"],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $env
+     */
+    #[DataProvider('provideExitsInAShutdownFunction')]
+    public function testAnExitInAShutdownFunction(int $exit_code, string $fixture, array $env): void
+    {
+        $this->write(['fixtures/A.php' => $fixture]);
+
+        foreach (['autoloader', 'plugin'] as $registered_by) {
+            $env['EXIT_IN_SHUTDOWN_FUNCTION_OF'] = $registered_by;
+            $process = $this->runTests(['--test'], env: $env);
+
+            $this->assertSame($exit_code, $process->getExitCode(), $registered_by . $process->getErrorOutput());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, string, array<string, string>}>
+     * @psalm-pure
+     */
+    public static function provideExitsInAShutdownFunction(): iterable
+    {
+        yield 'after a failed run' => [2, "<?php\nmissing();", ['EXIT_STATUS' => '0']];
+        yield 'after an incomplete run' => [255, "<?php\nids(1", ['EXIT_STATUS' => '0', 'HIDE_PARSE_ERRORS_OF_LINE' => '2']];
+        yield 'after an exit' => [255, "<?php\n", ['EXIT_STATUS' => '0', 'EXIT_IN_CONSTRUCTOR' => '1']];
+        yield 'that fails after a passed run' => [3, "<?php\n", ['EXIT_STATUS' => '3']];
+    }
+
+    public function testARefusedOptionAfterTheAutoloader(): void
+    {
+        $env = ['EXIT_IN_SHUTDOWN_FUNCTION_OF' => 'autoloader', 'EXIT_STATUS' => '0'];
+
+        foreach (['--threads=x', '--php-version=x', '--error-level=x', 'missing.php'] as $arg) {
+            $this->assertSame(1, $this->runTests(['--test', $arg], env: $env)->getExitCode(), $arg);
+        }
+    }
+
+    public function testAStubInANewerPhpVersion(): void
+    {
+        $this->write([
+            'fixtures/A.php' => "<?php\necho Suit::class;",
+            'support/functions.php' => "<?php\nenum Suit { case Hearts; }",
+        ]);
+
+        $this->assertRun(0, '', $this->runTests(
+            ['--test', '--php-version=7.4'],
+            config: '<stubs><file name="support/functions.php" preloadClasses="true"/></stubs>',
+        ));
+    }
+
+    public function testAParseErrorThatIsReported(): void
+    {
+        $this->write(['fixtures/A.php' => "<?php\nfunction ( {"]);
+
+        $this->assertRun(
+            2,
+            "ERROR fixtures/A.php:2:12 ParseError: Syntax error, unexpected '{', expecting T_VARIABLE on line 2\n",
+            $this->runTests(['--test']),
+        );
+    }
+
+    /**
+     * @param array<string, string> $env
+     */
+    #[DataProvider('provideWhatHidesParseErrors')]
+    public function testAParseErrorThatIsNotReported(string $issue_handler, array $env): void
+    {
+        $this->write(['fixtures/A.php' => "<?php\nfunction ( {"]);
+
+        $this->assertRun(
+            255,
+            'ERROR fixtures/A.php:1:1 UncheckedTest: Psalm could not parse all of this file: '
+                . "Syntax error, unexpected '{', expecting T_VARIABLE on line 2\n",
+            $this->runTests(['--test'], env: $env, issue_handler: $issue_handler),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     * @psalm-pure
+     */
+    public static function provideWhatHidesParseErrors(): iterable
+    {
+        yield 'a plugin' => ['', ['HIDE_PARSE_ERRORS_OF_LINE' => '2']];
+        yield 'an issue handler' => ['<ParseError errorLevel="suppress"/>', []];
+        yield 'an issue handler that makes it an info issue' => ['<PluginIssue name="ParseError" errorLevel="info"/>', []];
+    }
+
+    public function testOneOfTwoParseErrorsIsNotReported(): void
+    {
+        $this->write(['fixtures/A.php' => "<?php\nfunction ( {\n}\nfunction f(): void {}\nclass ( {"]);
+
+        $this->assertRun(
+            255,
+            <<<'TXT'
+                ERROR fixtures/A.php:5:1 ParseError: Syntax error, unexpected T_CLASS on line 5
+                ERROR fixtures/A.php:1:1 UncheckedTest: Psalm could not parse all of this file: Syntax error, unexpected '{', expecting T_VARIABLE on line 2
+
+                TXT,
+            $this->runTests(['--test'], env: ['HIDE_PARSE_ERRORS_OF_LINE' => '2']),
+        );
     }
 
     public function testNoFixtures(): void
@@ -351,6 +531,7 @@ final class FixtureTestingEndToEndTest extends TestCase
 
         $this->assertStringContainsString($error, $process->getErrorOutput());
         $this->assertSame(1, $process->getExitCode());
+        $this->assertDirectoryDoesNotExist($this->dir . '/.github');
     }
 
     /**
@@ -360,10 +541,57 @@ final class FixtureTestingEndToEndTest extends TestCase
     public static function provideRefusedArguments(): iterable
     {
         yield 'a value' => [['--test=fixtures/A.php'], '--test takes no value'];
+        yield 'an empty value' => [['--test='], '--test takes no value'];
+        yield 'an empty value as the path of the receipt' => [['--test-receipt', '--test='], '--test-receipt needs --test'];
         yield 'a receipt alone' => [['--test-receipt=a.json'], '--test-receipt needs --test'];
         yield 'files' => [['--test', __FILE__], '--test cannot be combined'];
         yield 'a time limit' => [['--test', '--timeout=5'], '--timeout cannot be used with --test'];
         yield 'a run that only clears the cache' => [['--test', '--clear-cache'], '--test cannot be combined'];
+        yield 'a new config' => [['--test', '--init'], '--test cannot be combined with --init'];
+        yield 'a new workflow' => [['--test', '--init-ci'], '--test cannot be combined with --init'];
+    }
+
+    public function testNoConfigIsCreated(): void
+    {
+        $process = $this->runPsalm(['--test', '--init', '--error-level=1']);
+
+        $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertFileDoesNotExist($this->dir . '/psalm.xml');
+    }
+
+    public function testTheVersionTakesPrecedence(): void
+    {
+        foreach ([['--test', '-v'], ['--test=', '-v'], ['--test', '--init', '-v']] as $args) {
+            $this->assertRun(0, 'Psalm ' . VersionUtils::getPsalmVersion() . PHP_EOL, $this->runPsalm($args));
+        }
+    }
+
+    /**
+     * @param array<string, string> $files
+     */
+    #[DataProvider('provideRefusedSetups')]
+    public function testRefusedSetups(array $files, string $error): void
+    {
+        $this->write($files);
+        if (isset($files['composer.json'])) {
+            (new Filesystem())->remove($this->dir . '/vendor');
+        }
+
+        $process = $this->runPsalm(['--test']);
+
+        $this->assertStringContainsString($error, $process->getErrorOutput());
+        $this->assertSame(1, $process->getExitCode());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, string}>
+     * @psalm-pure
+     */
+    public static function provideRefusedSetups(): iterable
+    {
+        yield 'a malformed config' => [['psalm.xml' => '<psalm'], 'psalm.xml'];
+        yield 'no config' => [[], 'Config not found'];
+        yield 'no Composer installation' => [['composer.json' => '{}'], 'Could not find any composer autoloaders'];
     }
 
     /**
@@ -381,8 +609,13 @@ final class FixtureTestingEndToEndTest extends TestCase
      * @param list<string> $args
      * @param array<string, string> $env
      */
-    private function runTests(array $args, string $attributes = self::ATTRIBUTES, array $env = []): Process
-    {
+    private function runTests(
+        array $args,
+        string $attributes = self::ATTRIBUTES,
+        array $env = [],
+        string $issue_handler = '',
+        string $config = '',
+    ): Process {
         $this->write(['psalm.xml' => <<<XML
             <psalm $attributes allFunctionsGlobal="true" cacheDirectory="cache" errorBaseline="baseline.xml">
                 <fileExtensions><extension name=".php"/><extension name=".inc"/></fileExtensions>
@@ -393,9 +626,20 @@ final class FixtureTestingEndToEndTest extends TestCase
                     <ignoreFiles allowMissingFiles="true"><file name="fixtures/Ignored.inc"/></ignoreFiles>
                 </projectFiles>
                 <plugins><pluginClass class="SuitePlugin"/></plugins>
-                <issueHandlers><UndefinedGlobalVariable errorLevel="info"/></issueHandlers>
+                $config
+                <issueHandlers><UndefinedGlobalVariable errorLevel="info"/>$issue_handler</issueHandlers>
             </psalm>
             XML]);
+
+        return $this->runPsalm($args, $env);
+    }
+
+    /**
+     * @param list<string> $args
+     * @param array<string, string> $env
+     */
+    private function runPsalm(array $args, array $env = []): Process
+    {
         $process = self::newProcess(
             [PHP_BINARY, $this->psalm, '--output-format=compact', '--monochrome', '--no-progress', ...$args],
             $this->dir,
