@@ -896,6 +896,7 @@ final class NamedFunctionCallHandler
         }
 
         $context->check_variables = false;
+        $context->check_unused_variables = false;
 
         if ($flag_value === EXTR_SKIP) {
             return;

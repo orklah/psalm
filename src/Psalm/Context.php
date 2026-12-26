@@ -350,6 +350,13 @@ final class Context
 
     public bool $check_variables = true;
 
+    /**
+     * Whether other code (extract(), an included file) can't read or write the variables
+     *
+     * @internal
+     */
+    public bool $check_unused_variables = true;
+
     public bool $check_methods = true;
 
     public bool $check_consts = true;
@@ -3326,6 +3333,7 @@ final class Context
     {
         $this->check_classes = $this->check_classes && $op_context->check_classes;
         $this->check_variables = $this->check_variables && $op_context->check_variables;
+        $this->check_unused_variables = $this->check_unused_variables && $op_context->check_unused_variables;
         $this->check_methods = $this->check_methods && $op_context->check_methods;
         $this->check_functions = $this->check_functions && $op_context->check_functions;
         $this->check_consts = $this->check_consts && $op_context->check_consts;
@@ -3520,6 +3528,7 @@ final class Context
     public function mergeVariableChecks(Context $branch_context): void
     {
         $this->check_variables = $this->check_variables && $branch_context->check_variables;
+        $this->check_unused_variables = $this->check_unused_variables && $branch_context->check_unused_variables;
     }
 
     /**

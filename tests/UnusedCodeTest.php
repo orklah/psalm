@@ -5266,6 +5266,30 @@ final class UnusedCodeTest extends TestCase
                 'error_message' => 'PossiblyUnusedProperty',
                 'php_version' => '8.0',
             ],
+            'variableAssignedAfterAWriteToAVariableVariableIsStillChecked' => [
+                'code' => '<?php
+                    function f(string $name): void {
+                        while (true) {
+                            if (random_int(0, 1) !== 0) {
+                                $$name = 1;
+                                break;
+                            }
+                        }
+                        $a = 2;
+                    }
+                    f("a");',
+                'error_message' => 'UnusedVariable',
+            ],
+            'undefinedVariableAfterAWriteToAKnownVariableVariableIsStillReported' => [
+                'code' => '<?php
+                    function f(): void {
+                        $name = "id";
+                        $$name = 1;
+                        echo $typo;
+                    }
+                    f();',
+                'error_message' => 'UndefinedVariable',
+            ],
             'variableAssignedAfterAVariableVariableIsStillChecked' => [
                 'code' => <<<'PHP'
                     <?php
