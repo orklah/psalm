@@ -12131,6 +12131,18 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'DuplicateParam',
                 'error_levels' => ['MissingParamType'],
             ],
+            'invalidDefaultOfAParamThatAConditionalReturnTypeNames' => [
+                'code' => '<?php
+                    /**
+                     * @param int $value
+                     * @return ($value is 0 ? null : string)
+                     */
+                    function describe($value = "a") {
+                        return $value === 0 ? null : "b";
+                    }',
+                'error_message' => 'Default value type \'a\' for argument 1 of method describe does not match the given'
+                    . ' type int',
+            ],
             'invalidParamDefault' => [
                 'code' => '<?php
                     function f(int $p = false) {}',
