@@ -270,7 +270,7 @@ final class ObjectHandOffAnalyzer
             [],
         );
 
-        GlobalAnalyzer::forgetGlobalsWhileSuspended($statements_analyzer, $context);
+        GlobalAnalyzer::forgetBoundGlobals($statements_analyzer, $context);
     }
 
     /** @psalm-capabilities read-props */
