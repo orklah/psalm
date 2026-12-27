@@ -22,6 +22,7 @@ use Psalm\Type\Atomic\TMixed;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Union;
 
+use function array_any;
 use function array_values;
 use function count;
 use function is_int;
@@ -66,7 +67,14 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
             }
 
             // a template is merged, or unpacked, as its bound
-            $args[] = [ArrayAnalyzer::getUnpackedType($codebase, $call_arg_type), $call_arg->unpack];
+            $arg_type = ArrayAnalyzer::getUnpackedType($codebase, $call_arg_type);
+
+            // the signature would give the keys of the other arguments only
+            if ($function_id === 'array_merge_recursive' && self::mayHaveAnyKey($arg_type, $call_arg->unpack)) {
+                return Type::getArray();
+            }
+
+            $args[] = [$arg_type, $call_arg->unpack];
         }
 
         // the shapes kept apart in an argument are merged one at a time, with each shape of the other arguments
@@ -90,6 +98,23 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
         }
 
         return TypeCombiner::combine($return_types, $codebase);
+    }
+
+    /**
+     * Whether an argument, or one that it is unpacked into, is a mixed value: the array it is may have any key
+     *
+     * @psalm-capabilities read-props
+     */
+    private static function mayHaveAnyKey(Union $arg_type, bool $unpack): bool
+    {
+        return $arg_type->hasMixed()
+            || ($unpack && array_any(
+                $arg_type->getAtomicTypes(),
+                static fn(Atomic $part): bool => array_any(
+                    self::getUnpackedTypeParts($part)[0] ?? [],
+                    static fn(Atomic $item): bool => $item instanceof TMixed,
+                ),
+            ));
     }
 
     /**
