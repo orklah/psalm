@@ -204,7 +204,7 @@ final class MethodSignatureInheritor
             return;
         }
 
-        if (InternalCallMapHandler::inCallMap((string) new MethodIdentifier($class_storage->name, $method_name))
+        if ($this->codebase->methods->isInCallMap(new MethodIdentifier($class_storage->name, $method_name))
             && (!$class_storage->stubbed || !$storage->stubbed)
         ) {
             return;
