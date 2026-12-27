@@ -553,6 +553,26 @@ namespace RdKafka {
         }
 
         /**
+         * @param TopicPartition[] $topic_partitions
+         *
+         * @return void
+         * @throws Exception
+         */
+        public function incrementalAssign($topic_partitions)
+        {
+        }
+
+        /**
+         * @param TopicPartition[] $topic_partitions
+         *
+         * @return void
+         * @throws Exception
+         */
+        public function incrementalUnassign($topic_partitions)
+        {
+        }
+
+        /**
          * @param null|Message|TopicPartition[] $message_or_offsets
          *
          * @return void
@@ -563,7 +583,7 @@ namespace RdKafka {
         }
 
         /**
-         * @param string $message_or_offsets
+         * @param null|Message|TopicPartition[] $message_or_offsets
          *
          * @return void
          * @throws Exception
@@ -699,6 +719,24 @@ namespace RdKafka {
          * @return TopicPartition[]
          */
         public function resumePartitions($topic_partitions)
+        {
+        }
+
+        /**
+         * @param int $timeout_ms
+         *
+         * @return int
+         */
+        public function poll($timeout_ms)
+        {
+        }
+
+        /**
+         * @param int $timeout_ms
+         *
+         * @return int
+         */
+        public function getControllerId($timeout_ms)
         {
         }
     }
@@ -918,27 +956,37 @@ namespace RdKafka {
         /**
          * @param int $partition
          * @param int $msgflags
-         * @param string $payload
-         * @param string $key
+         * @param string|null $payload
+         * @param string|null $key
+         * @param string|null $msg_opaque
          *
          * @return void
          * @throws Exception
          */
-        public function produce($partition, $msgflags, $payload, $key = null)
+        public function produce($partition, $msgflags, $payload = null, $key = null, $msg_opaque = null)
         {
         }
 
         /**
          * @param int $partition
          * @param int $msgflags
-         * @param string $payload
+         * @param string|null $payload
          * @param string|null $key
          * @param array|null $headers
-         * @param int $timestamp_ms
+         * @param int|null $timestamp_ms
+         * @param string|null $msg_opaque
          *
          * @throws Exception
          */
-        public function producev($partition, $msgflags, $payload, $key = null, $headers = null, $timestamp_ms = null)
+        public function producev(
+            $partition,
+            $msgflags,
+            $payload = null,
+            $key = null,
+            $headers = null,
+            $timestamp_ms = null,
+            $msg_opaque = null
+        )
         {
         }
     }
