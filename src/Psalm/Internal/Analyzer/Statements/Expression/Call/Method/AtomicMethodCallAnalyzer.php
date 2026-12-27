@@ -804,6 +804,12 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
             }
         }
 
+        // `static` in what a `@method` or another member of the intersection returns: a template is still itself,
+        // unless the call goes to its mixin
+        $receiver_static_type = $static_type instanceof TTemplateParam && $mixin_user_class === null
+            ? $static_type
+            : $lhs_type_part;
+
         $all_intersection_return_type = null;
         $all_intersection_existent_method_ids = [];
         $intersects_with_missing_class = false;
@@ -819,7 +825,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
                     $codebase,
                     $context,
                     $lhs_type,
-                    $lhs_type_part,
+                    $receiver_static_type,
                     $receiver_type_part,
                     $lhs_var_id,
                     $result,
@@ -831,11 +837,6 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
             // this member is analysed last
             $members_vars?->startTarget($context);
         }
-
-        // `static` in what a `@method` returns: a template is still itself, unless the call goes to its mixin
-        $pseudo_method_static_type = $static_type instanceof TTemplateParam && $mixin_user_class === null
-            ? $static_type
-            : $lhs_type_part;
 
         if (!$naive_method_exists || !MethodAnalyzer::isMethodVisible($method_id, $context, $statements_analyzer)) {
             $interface_has_method = false;
@@ -888,7 +889,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
                     $all_intersection_return_type,
                     $result,
                     $lhs_type_part,
-                    $pseudo_method_static_type,
+                    $receiver_static_type,
                     $lhs_var_id,
                     $pseudo_method_mixin,
                     $provided_return_type,
@@ -951,7 +952,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
                     : $cased_method_id,
                 $result,
                 $lhs_type_part,
-                $pseudo_method_static_type,
+                $receiver_static_type,
             );
 
             // the body of a `@method` or of the method of another member of the intersection is not known to return the
@@ -1072,7 +1073,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
     }
 
     /**
-     * @param  TNamedObject|TTemplateParam $lhs_type_part
+     * @param  TNamedObject|TTemplateParam $static_type
      * @param  TNamedObject|TTemplateParam $receiver_type_part
      * @param   array<string, Atomic> $intersection_types
      * @param   list<Atomic> $intersection_siblings
@@ -1084,7 +1085,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
         Codebase $codebase,
         Context $context,
         Union $lhs_type,
-        Atomic $lhs_type_part,
+        Atomic $static_type,
         Atomic $receiver_type_part,
         ?string $lhs_var_id,
         AtomicMethodCallAnalysisResult $result,
@@ -1116,7 +1117,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
                 $context,
                 $lhs_type,
                 $intersection_type,
-                $lhs_type_part,
+                $static_type,
                 true,
                 $lhs_var_id,
                 $intersection_result,
