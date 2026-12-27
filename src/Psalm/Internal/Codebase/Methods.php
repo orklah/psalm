@@ -303,6 +303,22 @@ final class Methods
     }
 
     /**
+     * The templates of the `@method` whose return type a call of the method takes (see getMethodReturnType()): a
+     * conditional return type makes one of the param it is about
+     *
+     * @return array<string, non-empty-array<string, Union>>
+     * @psalm-capabilities read-props
+     */
+    public function getPseudoMethodTemplateTypes(MethodIdentifier $method_id): array
+    {
+        $template_types = $this->classlike_storage_provider->get(
+            $this->classlikes->getUnAliasedName($method_id->fq_class_name),
+        )->pseudo_methods[$method_id->method_name]->template_types ?? [];
+
+        return $template_types !== [] && $this->pseudoMethodWinsOverMethod($method_id, false) ? $template_types : [];
+    }
+
+    /**
      * A call takes the param types of the `@method` whose return type it takes (see getMethodReturnType()); the
      * method itself still runs, so the rest of each param stays its own
      *
@@ -342,9 +358,12 @@ final class Methods
                 continue;
             }
 
-            // the call binds the templates of the method that runs, not those of the class declaring the tag
+            // the call binds the templates of the method that runs and those of the tag itself, as the one a
+            // conditional return type makes of a param, not those of the class declaring the tag
             foreach ($pseudo_type->getTemplateTypes() as $template) {
-                if (strtolower($template->defining_class) !== strtolower($declaring_class)) {
+                if (strtolower($template->defining_class) !== strtolower($declaring_class)
+                    && !isset($pseudo_method->template_types[$template->param_name][$template->defining_class])
+                ) {
                     continue 2;
                 }
             }
