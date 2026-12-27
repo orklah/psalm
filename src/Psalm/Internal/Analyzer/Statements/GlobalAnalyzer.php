@@ -355,13 +355,17 @@ final class GlobalAnalyzer
                 ? $context->vars_in_scope[$var_id]->parent_nodes
                 : [];
 
-            if ($parent_nodes === [] || !self::isBoundToGlobal($context, $var_id)) {
+            if ($parent_nodes === []
+                // most variables hold what they did after the previous statement
+                || $taint_flow_graph->areNodesOfGlobal($var_id, $parent_nodes)
+                || !self::isBoundToGlobal($context, $var_id)
+            ) {
                 continue;
             }
 
             $name = substr($var_id, 1);
+            $taint_flow_graph->setNodesOfGlobal($var_id, $parent_nodes);
 
-            // most variables hold what they did after the previous statement
             if ($taint_flow_graph->hasPlainPaths($parent_nodes, DataFlowNode::getForGlobalVariable($name))) {
                 continue;
             }
