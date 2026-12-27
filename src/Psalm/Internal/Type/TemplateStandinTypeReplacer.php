@@ -3242,19 +3242,8 @@ final class TemplateStandinTypeReplacer
             } elseif ($input_atomic_type instanceof TTemplateParamClass) {
                 $valid_input_atomic_types[] = self::getObjectOfTemplateClassString($input_atomic_type);
             } elseif ($input_atomic_type instanceof TClassString) {
-                if ($input_atomic_type->as_type) {
-                    $valid_input_atomic_types[] = $input_atomic_type->as_type->setFromDocblock(true);
-                } elseif ($input_atomic_type->as !== 'object') {
-                    $valid_input_atomic_types[] = new TNamedObject(
-                        $input_atomic_type->as,
-                        false,
-                        false,
-                        [],
-                        true,
-                    );
-                } else {
-                    $valid_input_atomic_types[] = new TObject(true);
-                }
+                $valid_input_atomic_types[] = $input_atomic_type->getKnownClass()?->setFromDocblock(true)
+                    ?? new TObject(true);
             } elseif ($input_atomic_type instanceof TDependentGetClass) {
                 // what get_class($x) is known to be: the class of $x, or any object if that is not known
                 if ($input_atomic_type->as_type->isMixed() || $input_atomic_type->as_type->hasObject()) {
