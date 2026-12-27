@@ -1563,7 +1563,14 @@ final class TemplateInferredTypeReplacer
             )) {
                 $matching_if_types[] = $candidate_atomic_type;
 
-                if ($atomic_type->is_condition_widened) {
+                // a `never`, as where only a docblock excludes the value, is of any condition and of its negation,
+                // unless the branches are written with other templates it leaves without type (the `TKey` of `key()`)
+                if ($atomic_type->is_condition_widened
+                    || ($candidate_atomic_type instanceof TNever
+                        && $candidate_atomic_type->from_docblock
+                        && !$conditional_type->isNever()
+                        && !self::bindsAnotherTemplateToNever($atomic_type, $template_result))
+                ) {
                     $matching_else_types[] = $candidate_atomic_type;
                 }
 
@@ -1672,6 +1679,27 @@ final class TemplateInferredTypeReplacer
         }
 
         return [$if_candidate_type, $else_candidate_type, $from_type_variable];
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private static function bindsAnotherTemplateToNever(
+        TConditional $conditional,
+        TemplateResult $template_result,
+    ): bool {
+        foreach ($template_result->lower_bounds as $template_name => $bounds_by_class) {
+            if ($template_name !== $conditional->param_name
+                && array_any(
+                    $bounds_by_class[$conditional->defining_class] ?? [],
+                    static fn(TemplateBound $bound): bool => $bound->type->isNever(),
+                )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
