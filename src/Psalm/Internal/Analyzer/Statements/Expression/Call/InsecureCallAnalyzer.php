@@ -278,7 +278,14 @@ final class InsecureCallAnalyzer
                 return false;
             }
 
-            return !isset($options->properties['secure']) || $options->properties['secure']->isFalse();
+            foreach ($options->properties as $name => $option_type) {
+                // PHP reads the names of the options whatever their case
+                if (strtolower((string) $name) === 'secure') {
+                    return $option_type->isFalse();
+                }
+            }
+
+            return true;
         }
 
         $secure_arg = ArgumentsAnalyzer::getArgForParam($args, $function_params, 'secure');
