@@ -4849,6 +4849,32 @@ final class ArrayAccessTest extends TestCase
                     '$used' => 'int<0, 9>',
                 ],
             ],
+            'offsetsOfAClassWithAMissingParentMayBeThoseOfAnArrayAccess' => [
+                'code' => '<?php
+                    final class Container extends Vendor\Container {}
+
+                    final class A {
+                        public function __construct(private Container $container) {}
+
+                        public function read(): mixed {
+                            return $this->container["logger"];
+                        }
+
+                        public function write(): void {
+                            $this->container["logger"] = 1;
+                            $this->container[] = 1;
+                        }
+
+                        public function forget(): bool {
+                            unset($this->container["logger"]);
+
+                            return isset($this->container["logger"]);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass', 'MissingDependency', 'UndefinedMethod'],
+                'php_version' => '8.1',
+            ],
             'missingOffsetPassedByReferenceIsNull' => [
                 'code' => '<?php
                     /**
@@ -8135,6 +8161,16 @@ final class ArrayAccessTest extends TestCase
                         echo $t["foo"];
                     }',
                 'error_message' => 'InvalidArrayOffset',
+            ],
+            'invalidArrayAccessOnAnObjectWhoseParentIsKnown' => [
+                'code' => '<?php
+                    class Container {}
+                    final class Child extends Container {}
+
+                    function f(Child $child): void {
+                        $child["logger"] = 1;
+                    }',
+                'error_message' => 'InvalidArrayAssignment',
             ],
             'possiblyInvalidArrayAccessWithNestedArray' => [
                 'code' => '<?php
