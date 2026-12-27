@@ -313,6 +313,11 @@ final class ArrayAnalyzer
                     continue;
                 }
 
+                if ($atomic_key_type instanceof TNever) {
+                    ExpressionAnalyzer::reportNoValue($statements_analyzer, $written_key_type, $stmt, 'offset');
+                    continue;
+                }
+
                 $message = 'Cannot create offset of type ' . $written_key_type->getId() . ', expecting array-key';
                 $location = new CodeLocation($statements_analyzer, $stmt);
 
