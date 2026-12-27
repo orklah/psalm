@@ -766,11 +766,16 @@ final class InstancePropertyFetchAnalyzer
             return $stmt_type;
         }
 
+        $property_storage = $codebase->properties->findStorage($property_id);
+
         if ($context->inside_isset
-            // writing an offset creates an uninitialized property that accepts an array, unless it is readonly
+            // writing an offset creates an uninitialized property that accepts an array, unless it is readonly; one
+            // without a native type is null, which PHP makes an array of
             || ($in_assignment
-                && ($stmt_type->hasArray() || $stmt_type->hasIterable())
-                && $codebase->properties->findStorage($property_id)?->native_readonly === false
+                && ($stmt_type->hasArray()
+                    || $stmt_type->hasIterable()
+                    || ($stmt_type->hasMixed() && $property_storage?->signature_type === null))
+                && $property_storage?->native_readonly === false
             )
             || ($context->inside_assignment && $stmt_type->isNullable())
         ) {
@@ -787,7 +792,7 @@ final class InstancePropertyFetchAnalyzer
         );
 
         // reading a property with a native type throws, only one without starts as null
-        return $codebase->properties->findStorage($property_id)?->signature_type === null
+        return $property_storage?->signature_type === null
             ? $stmt_type->getBuilder()->addType(new TNull)->freeze()
             : $stmt_type;
     }
