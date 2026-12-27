@@ -9,6 +9,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\CastAnalyzer;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Plugin\EventHandler\Event\FunctionReturnTypeProviderEvent;
 use Psalm\Plugin\EventHandler\FunctionReturnTypeProviderInterface;
+use Psalm\Type\Atomic\TCallableObject;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TObjectWithProperties;
 use Psalm\Type\Atomic\TTemplateParam;
@@ -62,7 +63,10 @@ final class StrvalReturnTypeProvider implements FunctionReturnTypeProviderInterf
                 continue;
             }
 
-            if ($atomic_type instanceof TNamedObject || $atomic_type instanceof TObjectWithProperties) {
+            if ($atomic_type instanceof TNamedObject
+                || $atomic_type instanceof TObjectWithProperties
+                || $atomic_type instanceof TCallableObject
+            ) {
                 $object_string = CastAnalyzer::castObjectToString($codebase, $atomic_type);
 
                 if ($object_string === null) {
