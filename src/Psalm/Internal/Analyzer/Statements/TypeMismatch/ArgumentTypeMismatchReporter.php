@@ -8,6 +8,7 @@ use Override;
 use Psalm\CodeLocation;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
+use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Issue\ArgumentTypeCoercion;
 use Psalm\Issue\CodeIssue;
 use Psalm\Issue\ImplicitToStringCast;
@@ -18,6 +19,8 @@ use Psalm\Issue\NullArgument;
 use Psalm\Issue\PossiblyFalseArgument;
 use Psalm\Issue\PossiblyInvalidArgument;
 use Psalm\Issue\PossiblyNullArgument;
+use Psalm\Type\Atomic\Scalar;
+use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Union;
 
 /**
@@ -62,11 +65,20 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
     #[Override]
     protected function isStrict(): bool
     {
-        return $this->strict_types
-            && !$this->value_type->hasArray()
-            && !$this->expected_type->from_docblock
-            && !$this->casts_to_string
-            && $this->cased_method_id !== 'sprintf';
+        return !$this->value_type->hasArray() && !$this->convertsObjects();
+    }
+
+    /**
+     * Whether an object can be converted by its __toString(): under strict_types, a native type doesn't do it
+     *
+     * @psalm-capabilities read-props
+     */
+    private function convertsObjects(): bool
+    {
+        return !$this->strict_types
+            || $this->expected_type->from_docblock
+            || $this->casts_to_string
+            || $this->cased_method_id === 'sprintf';
     }
 
     #[Override]
@@ -125,7 +137,7 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
             return null;
         }
 
-        $possibly = !$result->scalar_type_match_found && $this->canFit();
+        $possibly = !$result->scalar_type_match_found && ($this->canFit() || $this->canFitOnceConverted());
         $before = $this->argument() . ' expects ' . $this->expected_type->getId()
             . ($possibly ? ', but possibly different type ' : ', but ')
             . ($this->value_type->possibly_undefined ? 'possibly undefined ' : '');
@@ -141,6 +153,38 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
         }
 
         return self::explained($issue, $explanation, $before, ' provided');
+    }
+
+    /**
+     * Whether some of the values can fit once they are converted: an object by its __toString(), any scalar or null
+     * where the value is converted to a string, as by `echo`
+     */
+    private function canFitOnceConverted(): bool
+    {
+        if (!$this->convertsObjects()) {
+            return false;
+        }
+
+        $codebase = $this->statements_analyzer->getCodebase();
+
+        foreach ($this->value_type->getAtomicTypes() as $part) {
+            if ($this->casts_to_string && ($part instanceof Scalar || $part instanceof TNull)) {
+                return true;
+            }
+
+            $result = new TypeComparisonResult();
+
+            if (UnionTypeComparator::isContainedBy(
+                $codebase,
+                new Union([$part]),
+                $this->expected_type,
+                union_comparison_result: $result,
+            ) && $result->to_string_cast) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
