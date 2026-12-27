@@ -105,6 +105,44 @@ final class OverrideTest extends TestCase
                     }
                 ',
             ],
+            'overrideOfAnAbstractConstructor' => [
+                'code' => '<?php
+                    abstract class A {
+                        abstract public function __construct();
+                    }
+
+                    class B extends A {
+                        #[Override]
+                        public function __construct() {}
+                    }
+
+                    class C extends B {
+                        #[Override]
+                        public function __construct() {}
+                    }
+
+                    interface I {
+                        public function __construct(int $i);
+                    }
+
+                    class D implements I {
+                        #[Override]
+                        public function __construct(int $i) {
+                            echo $i;
+                        }
+                    }
+
+                    trait T {
+                        abstract public function __construct();
+                    }
+
+                    class E {
+                        use T;
+
+                        #[Override]
+                        public function __construct() {}
+                    }',
+            ],
             'overrideClass' => [
                 'code' => '<?php
                     class C {
