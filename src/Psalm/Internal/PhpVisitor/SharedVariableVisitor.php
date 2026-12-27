@@ -12,7 +12,10 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOpAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 
+use function array_any;
 use function is_string;
+
+use const PHP_INT_MIN;
 
 /**
  * Tells whether a closure tests a variable it captures by reference, and finds the nodes that may write the variable
@@ -139,11 +142,16 @@ final class SharedVariableVisitor extends PhpParser\NodeVisitorAbstract
 
     /**
      * @param array<PhpParser\Node\Stmt> $stmts the statements of the scope of the variable
+     * @param ?Expr\Closure $closure null to get every write
      * @return list<PhpParser\Node>
      */
-    public static function getWrites(array $stmts, string $var_name, Expr\Closure $closure): array
+    public static function getWrites(array $stmts, string $var_name, ?Expr\Closure $closure): array
     {
-        $visitor = new self($var_name, $closure->getStartFilePos(), $closure->getEndFilePos());
+        $visitor = new self(
+            $var_name,
+            $closure?->getStartFilePos() ?? PHP_INT_MIN,
+            $closure?->getEndFilePos() ?? PHP_INT_MIN,
+        );
 
         $traverser = new PhpParser\NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -328,8 +336,12 @@ final class SharedVariableVisitor extends PhpParser\NodeVisitorAbstract
             return $node->var instanceof Expr\ArrayDimFetch && $this->isTarget($node->var);
         }
 
-        if ($node instanceof Stmt\Catch_) {
+        if ($node instanceof Stmt\Catch_ || $node instanceof PhpParser\Node\StaticVar) {
             return $this->isVariable($node->var);
+        }
+
+        if ($node instanceof Stmt\Global_) {
+            return array_any($node->vars, $this->isVariable(...));
         }
 
         if ($node instanceof Stmt\Foreach_) {
