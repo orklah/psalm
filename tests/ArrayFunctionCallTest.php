@@ -792,6 +792,39 @@ final class ArrayFunctionCallTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyUndefinedIntArrayOffset'],
             ],
+            'arrayMapArrayUsingAVariableAnEarlierArrayAssigns' => [
+                'code' => '<?php
+                    /**
+                     * @param array<string, int> $values
+                     * @return array<string, int>
+                     */
+                    function sorted(array $values): array {
+                        return $values;
+                    }
+
+                    /** @param array<string, int> $values */
+                    function f(array $values): void {
+                        $lines = array_map(
+                            function ($value, $key, $flag) {
+                                /** @psalm-check-type-exact $value = int */;
+                                /** @psalm-check-type-exact $key = string */;
+                                /** @psalm-check-type-exact $flag = bool */;
+                                return $key . $value . ($flag ? "a" : "b");
+                            },
+                            $sorted = sorted($values),
+                            array_keys($sorted),
+                            array_map(fn($other) => $other > 1, $sorted),
+                        );
+                        $maximums = array_map("max", $others = sorted($values), array_values($others));
+                        $next = array_map(array: $last = sorted($values), callback: fn($value) => $value + 1);
+                        /** @psalm-check-type-exact $lines = list<non-falsy-string> */;
+                        /** @psalm-check-type-exact $maximums = list<int> */;
+                        /** @psalm-check-type-exact $next = array<string, int> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingClosureParamType', 'MissingClosureReturnType'],
+                'php_version' => '8.0',
+            ],
             'arrayMapOfSeveralArraysMayPassNullToANullableCallbackParam' => [
                 'code' => '<?php
                     final class Mode {}
