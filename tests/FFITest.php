@@ -45,6 +45,21 @@ final class FFITest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '7.4',
             ],
+            'cdataOfAFunctionPointerIsCalled' => [
+                'code' => '<?php
+                    function call(FFI $ffi, FFI\CData $pointer): mixed {
+                        $function = $ffi->cast("int (*)(int, char*)", $pointer);
+                        if ($function === null) {
+                            return null;
+                        }
+                        array_map($function, [1, 2]);
+
+                        return $function(2, "a");
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'memcmpAcceptsValuesAndVariables' => [
                 'code' => '<?php
                     function getCData(): FFI\CData {
