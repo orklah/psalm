@@ -2,6 +2,58 @@
     "entries": [
         {
             "project": "laravel",
+            "side": "gone",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+            "text": "$sparseIncluded",
+            "verdict": "false-negative",
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+        },
+        {
+            "project": "laravel",
+            "side": "changed",
+            "type": "MixedAssignment",
+            "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+            "text": "$relationName",
+            "verdict": "worse",
+            "note": "A false MixedAssignment on the key, paired with the 6.x one on $relationResolver. The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+        },
+        {
+            "project": "laravel",
+            "side": "changed",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+            "text": "$resourceRelationshipKeys->all()",
+            "verdict": "worse",
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+        },
+        {
+            "project": "laravel",
+            "side": "changed",
+            "type": "DocblockTypeContradiction",
+            "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+            "text": "[]",
+            "verdict": "worse",
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyNullReference",
+            "message_pattern": "/^Cannot call method (getPathname|getFilename|isDir|isFile|isLink|getContents|getRelativePathname|getRelativePath) on possibly null value$/",
+            "verdict": "fixed-false-positive",
+            "note": "Finder iterators: $this->current() of a class extending FilterIterator. Since #18392 (7.55.0) child classes use the stub of FilterIterator::current(), which returns TValue, instead of the nullable one of IteratorIterator. Snippet checked on 7.51.0 and 7.55.0."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyNullArgument",
+            "message_pattern": "/^Argument 1 cannot be null/",
+            "verdict": "fixed-false-positive",
+            "note": "Finder iterators: $this->current() of a class extending FilterIterator. Since #18392 (7.55.0) child classes use the stub of FilterIterator::current(), which returns TValue, instead of the nullable one of IteratorIterator. Snippet checked on 7.51.0 and 7.55.0."
+        },
+        {
+            "project": "laravel",
             "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
@@ -38232,23 +38284,7 @@
         {
             "project": "doctrine-orm",
             "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/LazyCriteriaCollection.php",
-            "verdict": "false-positive",
-            "note": "Stale stub of the auto-enabled weirdan/doctrine-psalm-plugin (49a9571d52) overrides the installed library: stubs/Collections.phpstub says Selectable::matching() returns Collection<TKey,T>, collections 3.1.1 returns ReadableCollection; the ORM declares ReadableCollection&Selectable. Reproduced only with the stubs (vd-psl-doctrine-c vs -d)."
-        },
-        {
-            "project": "doctrine-orm",
-            "side": "new",
             "type": "LessSpecificImplementedReturnType",
-            "file": "src/LazyCriteriaCollection.php",
-            "verdict": "false-positive",
-            "note": "Stale stub of the auto-enabled weirdan/doctrine-psalm-plugin (49a9571d52) overrides the installed library: stubbed Selectable::matching() returns Collection (3.1.1: ReadableCollection). Reproduced only with the stubs (vd-psl-doctrine-c vs -d)."
-        },
-        {
-            "project": "doctrine-orm",
-            "side": "new",
-            "type": "InvalidReturnStatement",
             "file": "src/LazyCriteriaCollection.php",
             "verdict": "false-positive",
             "note": "Stale stub of the auto-enabled weirdan/doctrine-psalm-plugin (49a9571d52) overrides the installed library: stubbed Selectable::matching() returns Collection (3.1.1: ReadableCollection). Reproduced only with the stubs (vd-psl-doctrine-c vs -d)."
@@ -38404,14 +38440,6 @@
             "file": "src/Internal/Hydration/AbstractHydrator.php",
             "verdict": "true-positive",
             "note": "$this->rsm is ResultSetMapping|null and is read again in the second foreach; 6.x reported only the first fetch there. Snippet vd-psl-doctrine-b a4 reproduces (7.x reports both fetches). Commit not pinned."
-        },
-        {
-            "project": "doctrine-orm",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/UnitOfWork.php",
-            "verdict": "true-positive",
-            "note": "A Collection that is not a PersistentCollection is passed as-is to PersistentCollection::__construct, documented `@phpstan-param Collection<TKey, T>&Selectable<TKey, T>`; Collection is not Selectable. Snippet vd-psl-doctrine-b a7: both versions report the bare pattern, so 6.x missed it here for another reason (not pinned)."
         },
         {
             "project": "doctrine-orm",
@@ -54599,33 +54627,6 @@
             "type": "ServiceNotFound",
             "verdict": "false-positive",
             "note": "Plugin ServiceLocatorHandler: `$this->container->get(__METHOD__)` in a child #[SubscribedService] method (ChildTestService::aChildService); the locator map comes from the class declaring $container and misses the child's method, while ServiceMethodsSubscriberTrait reflects static::class at runtime. Plugin issue."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidConsoleOptionValue",
-            "file": "src/Symfony/Component/AssetMapper/Command/DebugAssetMapperCommand.php",
-            "verdict": "false-positive",
-            "note": "Plugin ConsoleHandler: `addOption('full', null, null, ...)`; a null mode is valid (Symfony defaults it to VALUE_NONE) but the plugin only accepts InputOption constants. Plugin issue.",
-            "link": "https://github.com/psalm/psalm-plugin-symfony/issues/467"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidScalarArgument",
-            "file": "src/Symfony/Component/AssetMapper/Command/DebugAssetMapperCommand.php",
-            "verdict": "false-positive",
-            "note": "Plugin ConsoleHandler does not handle InputOption::VALUE_NEGATABLE: --vendor is typed null|string, while Symfony returns bool|null for a negatable option. Plugin issue.",
-            "link": "https://github.com/psalm/psalm-plugin-symfony/issues/467"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/Symfony/Component/Yaml/Command/LintCommand.php",
-            "verdict": "false-positive",
-            "note": "Plugin ConsoleHandler types the VALUE_NEGATABLE option --parse-tags as null|string; Symfony returns bool|null, for which `$flags ?` is fine. Plugin issue.",
-            "link": "https://github.com/psalm/psalm-plugin-symfony/issues/467"
         },
         {
             "project": "symfony",
