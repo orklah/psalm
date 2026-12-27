@@ -1,6 +1,576 @@
 {
     "entries": [
         {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "core/modules/menu_ui/src/MenuForm.php",
+            "verdict": "false-positive",
+            "note": "`isset($element[$field]['#value'])` just before, but $element is ArrayAccess|array{...} and Psalm does not remember a checked key when a part of the union is ArrayAccess. https://psalm.dev/r/f0fc55aa97 (nested_aa). Older than 7.56.0 (PossiblyUndefinedArrayOffset at the same place), null is added in loops since #17370."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "core/lib/Drupal/Core/Config/ConfigImporter.php",
+            "verdict": "false-positive",
+            "note": "`!empty($unprocessed[$op])` was checked in the enclosing if; the check is lost in the nested `if ($type === 'module' && $op === 'install')`, for items of type mixed. Reproduced locally only, cause not isolated. Older than 7.56.0 (PossiblyUndefinedArrayOffset at the same place), null is added in loops since #17370."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "core/modules/pgsql/src/Driver/Database/pgsql/Upsert.php",
+            "verdict": "false-positive",
+            "note": "`$insert_values[$idx] !== NULL` just before; the check of an item of type mixed is not remembered. Older than 7.56.0 (PossiblyUndefinedArrayOffset at the same place), null is added in loops since #17370.",
+            "link": "https://github.com/vimeo/psalm/issues/18729"
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "message_pattern": "/^Argument 2 of preg_match expects string, but /",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "message_pattern": "/^Argument 2 of preg_match expects string, but /",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidScalarArgument",
+            "message_pattern": "/^Argument 2 of preg_match expects string, but /",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnType",
+            "message_pattern": "/^No return statements were found for method .+ but return type 'mixed' was expected$/",
+            "verdict": "fixed-false-positive",
+            "note": "A method documented `@return mixed` without a return statement returns null, which is mixed (#18507, 7.56.0)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Cache/Region/FileLockRegion.php",
+            "message": "Operand of type false|list<non-empty-string> contains type list<non-empty-string>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "`$array_or_null ?: []` is no longer a risky comparison (#18674, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Database/Connectors/SQLiteConnector.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Filesystem/Filesystem.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Foundation/Bootstrap/LoadConfiguration.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Foundation/Console/ViewCacheCommand.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Foundation/Exceptions/Renderer/Frame.php",
+            "message": "Operand of type false|list<string> contains type list<string>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "`$array_or_null ?: []` is no longer a risky comparison (#18674, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Routing/UrlGenerator.php",
+            "message": "Operand of type array<array-key, mixed>|null contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "`$array_or_null ?: []` is no longer a risky comparison (#18674, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Support/helpers.php",
+            "message": "Operand of type array<class-string, class-string>|false contains type array<class-string, class-string>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "`$array_or_null ?: []` is no longer a risky comparison (#18674, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/Support/helpers.php",
+            "message": "Operand of type array<trait-string, trait-string>|false contains type array<trait-string, trait-string>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "`$array_or_null ?: []` is no longer a risky comparison (#18674, 7.56.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Illuminate/View/FileViewFinder.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "laravel",
+            "side": "changed",
+            "type": "PossiblyFalsePropertyAssignmentValue",
+            "file": "src/Illuminate/Support/Composer.php",
+            "message": "$this->workingPath with non-falsable declared type 'null|string' cannot be assigned possibly false type 'false|non-falsy-string'",
+            "verdict": "better",
+            "note": "Same issue, realpath() now typed non-falsy-string|false (#18675)."
+        },
+        {
+            "project": "monolog",
+            "side": "gone",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/Monolog/Formatter/NormalizerFormatter.php",
+            "message": "Possibly undefined array key $frame['function'] on array{args?: array<array-key, mixed>, class?: class-string, file?: string, function?: string, line?: int, type?: '->'|'::'}",
+            "verdict": "fixed-false-positive",
+            "note": "Every frame of Throwable::getTrace() has a `function` (#18720, 7.56.0)."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "src/TextUI/Configuration/FileFilterMapper.php",
+            "message": "The declared return type 'list<array{path: non-empty-string, prefix: string, suffix: string}>' for PHPUnit\\TextUI\\Configuration\\FileFilterMapper::directories is more specific than the inferred return type 'list<array{path: string, prefix: string, suffix: non-empty-string}>'",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/TextUI/Configuration/FileFilterMapper.php",
+            "message": "The type 'list<array{path: string, prefix: string, suffix: non-empty-string}>' is more general than the declared return type 'list<array{path: non-empty-string, prefix: string, suffix: string}>' for PHPUnit\\TextUI\\Configuration\\FileFilterMapper::directories",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "src/TextUI/Configuration/FileFilterMapper.php",
+            "message": "The declared return type 'list<non-empty-string>' for PHPUnit\\TextUI\\Configuration\\FileFilterMapper::files is more specific than the inferred return type 'list<string>'",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/TextUI/Configuration/FileFilterMapper.php",
+            "message": "The type 'list<string>' is more general than the declared return type 'list<non-empty-string>' for PHPUnit\\TextUI\\Configuration\\FileFilterMapper::files",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "src/TextUI/Configuration/SourceMapper.php",
+            "message": "The declared return type 'array<non-empty-string, true>' for PHPUnit\\TextUI\\Configuration\\SourceMapper::map is more specific than the inferred return type 'array<string, true>'",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/TextUI/Configuration/SourceMapper.php",
+            "message": "The type 'array<string, true>' is more general than the declared return type 'array<non-empty-string, true>' for PHPUnit\\TextUI\\Configuration\\SourceMapper::map",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false (#18675, 7.56.0), so the paths collected from it are the documented non-empty-string."
+        },
+        {
+            "project": "phpunit",
+            "side": "changed",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Framework/Exception/Exception.php",
+            "message": "$this->serializableTrace expects 'list<array{args?: list<mixed>, class?: class-string, file?: string, function: string, line?: int, object?: object, type?: '->'|'::'}>',  parent type 'list<array{args?: array<array-key, mixed>, class?: class-string, file?: string, function: string, line?: int, type?: '->'|'::'}>' provided",
+            "verdict": "better",
+            "note": "The frames of getTrace() now have a required `function` (#18720); same mismatch on args."
+        },
+        {
+            "project": "psl",
+            "side": "new",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "packages/filesystem/src/Psl/Filesystem/canonicalize.php",
+            "message": "Docblock-defined type '' can never contain non-falsy-string",
+            "verdict": "expected",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so the check for an empty string is redundant."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/Symfony/Component/Config/Definition/Dumper/JsonSchemaDumper.php",
+            "message": "Cannot access array value on possibly null variable $schema['properties'] of type non-empty-array<string, array<array-key, mixed>>|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
+            "message": "Cannot concatenate with a float|int<2, max>",
+            "verdict": "expected",
+            "note": "A string that may be numeric now counts as int|float in arithmetic (#18207, 7.56.0): \"1.5\" makes the result a float."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "DeprecatedMethod",
+            "file": "src/Symfony/Component/VarDumper/Caster/AmqpCaster.php",
+            "message": "The method AMQPConnection::getTimeout has been marked as deprecated",
+            "verdict": "true-positive",
+            "note": "AMQPConnection::getTimeout() is documented `@deprecated use getReadTimeout()` in the stub of the extension."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullArrayOffset",
+            "file": "src/Symfony/Component/VarDumper/Dumper/ContextProvider/SourceContextProvider.php",
+            "message": "Cannot access value on variable $info using possibly null offset $trace[($i-1)]['line'] of type int|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/Symfony/Component/AssetMapper/AssetMapperRepository.php",
+            "message": "The declared return type 'null|string' for Symfony\\Component\\AssetMapper\\AssetMapperRepository::find does not allow false, but 'false|non-falsy-string|null' contains false",
+            "verdict": "better",
+            "note": "Same issue, realpath() now typed non-falsy-string|false (#18675)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "file": "src/Symfony/Component/AssetMapper/AssetMapperRepository.php",
+            "message": "The declared return type 'null|string' for Symfony\\Component\\AssetMapper\\AssetMapperRepository::find does not allow false, but the function returns 'false|non-falsy-string'",
+            "verdict": "better",
+            "note": "Same issue, realpath() now typed non-falsy-string|false (#18675)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "InvalidFalsableReturnType",
+            "file": "src/Symfony/Component/Filesystem/Filesystem.php",
+            "message": "The declared return type 'null|string' for Symfony\\Component\\Filesystem\\Filesystem::readlink does not allow false, but 'false|non-falsy-string|null' contains false",
+            "verdict": "better",
+            "note": "Same issue, realpath() now typed non-falsy-string|false (#18675)."
+        },
+        {
+            "project": "tempest",
+            "side": "changed",
+            "type": "PossiblyFalsePropertyAssignmentValue",
+            "file": "packages/console/src/Components/Interactive/TaskComponent.php",
+            "message": "$this->sockets with non-falsable declared type 'array<array-key, mixed>' cannot be assigned possibly false type 'false|list{resource, resource}'",
+            "verdict": "better",
+            "note": "Same issue, stream_socket_pair() now typed as a list of two resources or false (#18677)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-admin/includes/upgrade.php",
+            "message": "Operand of type int|null contains type int, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "`$tt_ids[$term_id]` may be missing, so null in a loop since #17370 (7.56.0); the usual int|null check follows."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, track_number: mixed|null, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed provided",
+            "verdict": "expected",
+            "note": "Same issue as in 7.55.0, null added to the type of the optional key track_number (#17370); Psalm types $ThisFileInfo['comments'] ArrayAccess|array|mixed."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Cannot access array value on possibly null variable $thisfile_asf_streambitratepropertiesobject['bitrate_records'] of type array{0: array{bitrate: false|float|int, flags: array{stream_number: int}, flags_raw: false|float|int}, ...<int<0, max>, array{bitrate: false|float|int, flags: array{stream_number: int}, flags_raw: false|float|int}>}|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Cannot access array value on possibly null variable $thisfile_asf_streambitratepropertiesobject['bitrate_records'][$BitrateRecordsCounter] of type array{bitrate: false|float|int, flags: array{stream_number: int}, flags_raw: false|float|int}|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Right operand cannot be nullable, got false|float|int|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Argument 1 of getid3_asf::TrimConvert cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Cannot concatenate with a possibly false false|float|int|null",
+            "verdict": "true-positive",
+            "note": "BigEndian/LittleEndian2Int() may return false; same issue as before 7.56.0 with null added to the type. Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Cannot concatenate with a false|float|int|null",
+            "verdict": "true-positive",
+            "note": "BigEndian/LittleEndian2Int() may return false; same issue as before 7.56.0 with null added to the type. Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Cannot concatenate with a possibly null false|float|int|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "message": "Left operand cannot be nullable, got int<1, max>|null",
+            "verdict": "false-positive",
+            "note": "The item is checked by isset() in the condition of the ternary, but its offset is a call (intval()), so Psalm does not remember the check; already PossiblyUndefinedArrayOffset, null is added since #17370 (7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/SimplePie/src/File.php",
+            "message": "Possibly undefined array key $info['timed_out'] on array{base64?: bool, blocked?: bool, charset?: string, crypto?: array{cipher_bits: int, cipher_name: string, cipher_version: string, protocol: string}, eof?: false, mediatype?: string, mode: string, seekable: bool, stream_type: string, timed_out?: bool, unread_bytes: int, uri?: string, wrapper_data?: mixed, wrapper_type?: string}",
+            "verdict": "true-positive",
+            "note": "The keys of stream_get_meta_data() depend on the stream (#14092): timed_out may be missing."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/class-snoopy.php",
+            "message": "Cannot concatenate with a possibly null null|string",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/class-wp-duotone.php",
+            "message": "Cannot access value on variable (expression) using a int<-5, 5> offset $module, expecting int<0, 5>",
+            "verdict": "expected",
+            "note": "`$hh % 6` is int<-5, 5>, as the sign of % follows the left operand; nothing in the code says that the hue is positive."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/class-wp-xmlrpc-server.php",
+            "message": "Argument 2 of str_contains cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/functions.php",
+            "message": "Cannot access array value on possibly null variable $call['args'] of type list<mixed>|null",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/rss.php",
+            "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
+            "verdict": "expected",
+            "note": "A string that may be numeric now counts as int|float in arithmetic (#18207, 7.56.0): \"1.5\" makes the result a float."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/theme.php",
+            "message": "Argument 1 of array_merge cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "Reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-admin/includes/noop.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/widgets-form.php",
+            "message": "Argument 2 of preg_match expects string, but possibly different type int|non-empty-string provided",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.tag.id3v1.php",
+            "message": "Argument 2 of preg_match expects string, but possibly different type int<0, 255>|string provided",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/wp-includes/PHPMailer/PHPMailer.php",
+            "message": "Redundant cast to string",
+            "verdict": "fixed-false-positive",
+            "note": "Group 3 `(.+)*?` is the last one and may not match, so $matches[3] may be missing (null in a loop since #17370) and the cast is useful."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/Requests/src/Cookie.php",
+            "message": "Argument 2 of preg_match expects string, but possibly different type bool|string provided",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/class-json.php",
+            "message": "Argument 2 of preg_match expects string, but int provided",
+            "verdict": "expected",
+            "note": "preg_match() given a value that may be an int is reported as InvalidScalarArgument, as for the other string functions, instead of InvalidArgument/PossiblyInvalidArgument (#18707, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/class-wp-editor.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/class-wp-image-editor.php",
+            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "realpath() returns non-falsy-string|false since #18675 (7.56.0), so testing its result is not risky."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/load.php",
+            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "fixed-false-positive",
+            "note": "The key is required in the inferred shape, so empty() of it is an ordinary string check (#18436, 7.56.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
+            "message": "Right operand cannot be falsable, got false|float|int|null",
+            "verdict": "neutral",
+            "note": "Same issue; reading an optional array key in a loop now gives null too, as outside of loops (#17370, 7.56.0); the key really is optional in the inferred shape, as the PossiblyUndefinedArrayOffset at the same place says."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-wp-editor.php",
+            "message": "Property _WP_Editors::$translation does not have a declared type - consider array<string, list{mixed, string}|mixed|string>|null",
+            "verdict": "better",
+            "note": "Same issue, a short type is suggested for a property with a big default value (#18426)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingReturnType",
+            "file": "src/wp-includes/rss.php",
+            "message": "Method parse_w3cdtf does not have a return type, expecting float|int",
+            "verdict": "better",
+            "note": "Same issue. A string that may be numeric now counts as int|float in arithmetic (#18207, 7.56.0): \"1.5\" makes the result a float."
+        },
+        {
             "project": "laravel",
             "side": "gone",
             "type": "MixedArgumentTypeCoercion",
@@ -10165,51 +10735,6 @@
             "type": "MixedArrayOffset",
             "file": "src/wp-includes/ID3/module.audio.ac3.php",
             "message": "Cannot access value on variable $thisfile_ac3[$key] using mixed offset",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Argument 1 of getid3_flac::parseSTREAMINFO cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Argument 1 of getid3_flac::parseAPPLICATION cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Argument 1 of getid3_flac::parseSEEKTABLE cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Argument 1 of getid3_flac::parseVORBIS_COMMENT cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Argument 1 of getid3_flac::parseCUESHEET cannot be null, possibly null value provided",
             "verdict": "expected",
             "note": "45135f22da analyses references to properties (`$x = &$info[...]` with $info = &$this->...) instead of reporting UnsupportedPropertyReferenceUsage and leaving the bound variable untyped; issues on such variables changed accordingly"
         },
@@ -24765,20 +25290,6 @@
         {
             "project": "phpunit",
             "side": "new",
-            "type": "ArgumentTypeCoercion",
-            "verdict": "true-positive",
-            "note": "SourceMapper.php:162 stores array<string, true> into SplObjectStorage<Source, array<non-empty-string, true>>; visible now that the storage is no longer typed SplObjectStorage<never, null>."
-        },
-        {
-            "project": "phpunit",
-            "side": "new",
-            "type": "PropertyTypeCoercion",
-            "verdict": "true-positive",
-            "note": "Same SourceMapper.php:162 store as the ArgumentTypeCoercion entry."
-        },
-        {
-            "project": "phpunit",
-            "side": "new",
             "type": "MoreSpecificReturnType",
             "verdict": "true-positive",
             "note": "Filter/Factory.php:90 returns `new $filter['className'](...)` narrowed only by assert(instanceof FilterIterator), which carries no template arguments."
@@ -27620,13 +28131,6 @@
             "note": "preg_match pattern param is now non-empty-string in the callmap; same issue."
         },
         {
-            "project": "monolog",
-            "side": "changed",
-            "type": "PossiblyUndefinedArrayOffset",
-            "verdict": "neutral",
-            "note": "Frame shape printed without the file? key already checked by isset earlier; same issue."
-        },
-        {
             "project": "php-parser",
             "side": "new",
             "type": "UndefinedConstant",
@@ -28400,15 +28904,6 @@
             "type": "PossiblyNullFunctionCall",
             "file": "src/wp-admin/includes/ajax-actions.php",
             "message": "Cannot call function on possibly null value",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-admin/includes/ajax-actions.php",
-            "message": "Argument 2 of preg_match expects string, but possibly different type int|non-empty-string provided",
             "verdict": "expected",
             "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
         },
@@ -29837,15 +30332,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyFalseOperand",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Cannot concatenate with a possibly false false|float|int",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedOperand",
             "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
             "message": "Left operand cannot be mixed",
@@ -30074,15 +30560,6 @@
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/wp-includes/SimplePie/src/File.php",
             "message": "Possibly undefined array key $info['eof'] on array{base64?: bool, blocked?: bool, charset?: string, crypto?: array{cipher_bits: int, cipher_name: string, cipher_version: string, protocol: string}, eof?: bool, mediatype?: string, mode: string, seekable: bool, stream_type: string, timed_out?: bool, unread_bytes: int, uri?: string, wrapper_data?: mixed, wrapper_type?: string}",
-            "verdict": "expected",
-            "note": "bc3e367e66 (#14092, fix(callmap): stream_get_meta_data() keys depend on the stream): eof/timed_out/blocked are optional in 7.x (missing on data:/php://temp streams); here the stream is a socket where they are always set, but the callmap can't tell streams apart."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/wp-includes/SimplePie/src/File.php",
-            "message": "Possibly undefined array key $info['timed_out'] on array{base64?: bool, blocked?: bool, charset?: string, crypto?: array{cipher_bits: int, cipher_name: string, cipher_version: string, protocol: string}, eof: false, mediatype?: string, mode: string, seekable: bool, stream_type: string, timed_out?: bool, unread_bytes: int, uri?: string, wrapper_data?: mixed, wrapper_type?: string}",
             "verdict": "expected",
             "note": "bc3e367e66 (#14092, fix(callmap): stream_get_meta_data() keys depend on the stream): eof/timed_out/blocked are optional in 7.x (missing on data:/php://temp streams); here the stream is a socket where they are always set, but the callmap can't tell streams apart."
         },
@@ -46404,14 +46881,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "InvalidScalarArgument",
-            "message_pattern": "/(?:(?<=[A-Za-z])\\[(?:impure|pure|read-props|write-this-props|write-props|read-globals|write-globals|write-refs|io|time)(?:\\|[a-z-]+)*\\]|\\b(?:im)?pure-(?:Closure|callable))/",
-            "verdict": "neutral",
-            "note": "Same issue; only the purity wording of callable/Closure types changed (impure-Closure/pure-Closure -> Closure[impure]/Closure[pure], callable[impure], capability lists) with the 7.x purity capabilities (bb1042b9fd)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "RedundantPropertyInitializationCheck",
             "message_pattern": "/(?:(?<=[A-Za-z])\\[(?:impure|pure|read-props|write-this-props|write-props|read-globals|write-globals|write-refs|io|time)(?:\\|[a-z-]+)*\\]|\\b(?:im)?pure-(?:Closure|callable))/",
             "verdict": "neutral",
@@ -60910,15 +61379,6 @@
         },
         {
             "project": "symfony",
-            "side": "gone",
-            "type": "InvalidOperand",
-            "file": "src/Symfony/Component/Validator/Constraints/IssnValidator.php",
-            "message_pattern": "/^Cannot perform a numeric operation with a non-numeric type string$/",
-            "verdict": "fixed-false-positive",
-            "note": "`$checkSum = ... ? 10 : $canonical[7]; for (...) { $checkSum += (8 - $i) * (int) $canonical[$i]; }`: 7.30.0 reports PossiblyInvalidOperand instead (the int part is valid; 6.21.4/7.29.0 said every type was invalid). Loop `+=` rework in 7.30.0, most likely #16011 (753de39695, 74b43debfc). Snippet temp/vd10-u04 / vd10-u04b: 6.21.4 and 7.29.0 InvalidOperand, 7.30.0 PossiblyInvalidOperand (still a false positive in practice: the string is a ctype_digit char)."
-        },
-        {
-            "project": "symfony",
             "side": "changed",
             "type": "TypeDoesNotContainNull",
             "file": "src/Symfony/Bundle/FrameworkBundle/Secrets/DotenvVault.php",
@@ -72756,15 +73216,6 @@
         {
             "project": "symfony",
             "side": "gone",
-            "type": "InvalidOperand",
-            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
-            "message": "Cannot perform a numeric operation with a non-numeric type string",
-            "verdict": "expected",
-            "note": "Same finding, reported as PossiblyInvalidOperand since only a part of the type is invalid (7.44.0, #17119)."
-        },
-        {
-            "project": "symfony",
-            "side": "gone",
             "type": "UndefinedConstant",
             "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
             "message": "Const PHP_WINDOWS_VERSION_MAJOR is not defined, consider enabling the allConstantsGlobal config option if scanning legacy codebases",
@@ -80639,15 +81090,6 @@
             "project": "wordpress",
             "side": "new",
             "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/class-wp-customize-widgets.php",
-            "message": "Argument 2 of preg_match expects string, but possibly different type int|non-empty-string|null provided",
-            "verdict": "expected",
-            "note": "Same finding; key() also returns null for an array that may be empty. Request values are typed at any depth as RequestInput (string|array<int|non-empty-string, RequestInput>) since 7.47.0 (#17901)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
             "file": "src/wp-includes/class-wp-recovery-mode-cookie-service.php",
             "message": "Argument 1 of WP_Recovery_Mode_Cookie_Service::parse_cookie expects string, but possibly different type non-empty-array<int|non-empty-string, Psalm\\RecursiveTypes::RequestInput>|non-falsy-string provided",
             "verdict": "true-positive",
@@ -86295,15 +86737,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
-            "message": "Operand of type false|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "true-positive",
-            "note": "realpath() gives string|false, and `?:` also rejects the string '0'. A trait method that a class keeps only under an alias is analysed since 7.48.0 (#17894)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
             "message": "Argument 1 of array_keys cannot be mixed|non-empty-array<string, array-key>, expecting array<array-key, mixed>",
@@ -87003,15 +87436,6 @@
             "message": "Cannot access array value on possibly null variable $blockLines[$i] of type mixed|null|string",
             "verdict": "expected",
             "note": "The variable is set by reference by Parser::preg_match(), whose parameter is ?array. It was mixed before 7.48.2, as it is assigned on the right of an || (#18096, snippet temp/vd29-a)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, track_number: mixed, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed provided",
-            "verdict": "expected",
-            "note": "Same finding as in 7.48.1, only the printed type of the array differs (snippet temp/vd29-d)."
         },
         {
             "project": "wordpress",
