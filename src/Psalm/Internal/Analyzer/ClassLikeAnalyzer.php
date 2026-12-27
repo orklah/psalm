@@ -539,9 +539,13 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
     ): bool {
         $stmt_location = $storage->stmt_location;
 
-        return $stmt_location === null
-            || ($stmt_location->file_path === $file_path
-                && $stmt_location->raw_file_start === (int) $stmt->getAttribute('startFilePos'));
+        // a native class known by reflection only
+        if ($stmt_location === null) {
+            return $storage->user_defined;
+        }
+
+        return $stmt_location->file_path === $file_path
+            && $stmt_location->raw_file_start === (int) $stmt->getAttribute('startFilePos');
     }
 
     /**
