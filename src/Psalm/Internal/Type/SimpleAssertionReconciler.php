@@ -2451,7 +2451,16 @@ final class SimpleAssertionReconciler extends Reconciler
 
         $array_types = [];
 
+        $empty_array = null;
+
         foreach (AtomicParts::splitIterables($existing_var_atomic_types, $codebase) as $type) {
+            // kept only if nothing else can have the offset
+            if ($type instanceof TArray && $type->isEmptyArray()) {
+                $empty_array = $type;
+
+                continue;
+            }
+
             if ($type->isArrayAccessibleWithStringKey($codebase)) {
                 if ($type::class === TArray::class && !$type->isEmptyArray()) {
                     $array_types[] = new TNonEmptyArray($type->type_params);
@@ -2474,6 +2483,10 @@ final class SimpleAssertionReconciler extends Reconciler
                     $array_types[] = $template;
                 }
             }
+        }
+
+        if ($array_types === [] && $empty_array !== null) {
+            $array_types[] = $empty_array;
         }
 
         if ($array_types !== []) {
@@ -2527,7 +2540,16 @@ final class SimpleAssertionReconciler extends Reconciler
 
         $split_types = AtomicParts::splitIterablesAndCallables($existing_var_atomic_types, $codebase);
 
+        $empty_array = null;
+
         foreach (AtomicParts::splitKinds($split_types) as $type) {
+            // kept only if nothing else can have the offset
+            if ($type instanceof TArray && $type->isEmptyArray()) {
+                $empty_array = $type;
+
+                continue;
+            }
+
             if ($type->isArrayAccessibleWithIntOrStringKey($codebase)) {
                 if ($type::class === TArray::class && !$type->isEmptyArray()) {
                     $array_types[] = new TNonEmptyArray($type->type_params);
@@ -2556,6 +2578,10 @@ final class SimpleAssertionReconciler extends Reconciler
                     $array_types[] = $template;
                 }
             }
+        }
+
+        if ($array_types === [] && $empty_array !== null) {
+            $array_types[] = $empty_array;
         }
 
         if ($array_types !== []) {
