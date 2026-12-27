@@ -116,24 +116,7 @@ final class SwitchCaseAnalyzer
             self::forgetVarsAssignedIn($statements_analyzer, $case->cond, $context, $switch_scope);
         }
 
-        if (count($switch_scope->negated_clauses) >= 50) {
-            Perf\Collector::cap('switch.too_many_negated_clauses');
-            $entry_negations = [];
-        } else {
-            $entry_negations = $switch_scope->negated_clauses;
-        }
-
-        // the default case reconciles all of them, which reports a default no value reaches
-        $entry_negations = [
-            ...$entry_negations,
-            ...($case->cond
-                ? self::getSwitchVarNegationsSimplifying(
-                    $switch_scope,
-                    $switch_var_id,
-                    [...$original_context->clauses, ...$entry_negations],
-                )
-                : array_values($switch_scope->switch_var_negations)),
-        ];
+        $entry_negations = self::getEntryNegations($switch_scope, $switch_var_id, $case, $original_context);
 
         $entry_formula = $entry_negations
             ? Algebra::simplifyCNF([...$original_context->clauses, ...$entry_negations])
@@ -1460,6 +1443,37 @@ final class SwitchCaseAnalyzer
         }
 
         return null;
+    }
+
+    /**
+     * What a value reaching this case is not, as no earlier case took it
+     *
+     * @return list<Clause>
+     */
+    private static function getEntryNegations(
+        SwitchScope $switch_scope,
+        ?string $switch_var_id,
+        PhpParser\Node\Stmt\Case_ $case,
+        Context $original_context,
+    ): array {
+        if (count($switch_scope->negated_clauses) >= 50) {
+            Perf\Collector::cap('switch.too_many_negated_clauses');
+            $negations = [];
+        } else {
+            $negations = $switch_scope->negated_clauses;
+        }
+
+        // the default case reconciles all of them, which reports a default no value reaches
+        return [
+            ...$negations,
+            ...($case->cond
+                ? self::getSwitchVarNegationsSimplifying(
+                    $switch_scope,
+                    $switch_var_id,
+                    [...$original_context->clauses, ...$negations],
+                )
+                : array_values($switch_scope->switch_var_negations)),
+        ];
     }
 
     /** What the earlier cases said of a variable this case condition assigns is not true of the new value */
