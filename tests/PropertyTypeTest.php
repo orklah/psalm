@@ -2761,6 +2761,23 @@ final class PropertyTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'offsetWriteInitializesAnUninitializedPropertyWithoutType' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var mixed */
+                        public $documented;
+                        public $list;
+                        public $nested;
+
+                        public function __construct() {
+                            $this->documented["a"] = 1;
+                            $this->list[] = 1;
+                            $this->nested["a"]["b"] = 1;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingPropertyType', 'MixedArrayAccess', 'MixedArrayAssignment'],
+            ],
             'appendInitializesAnUninitializedPropertyOfAUnionWithArray' => [
                 'code' => '<?php
                     final class Executor
@@ -2925,6 +2942,39 @@ final class PropertyTypeTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => [],
                 'php_version' => '8.0',
+            ],
+            'propertyThatAnAssignmentUnderAnUnknownNameMayHaveInitialized' => [
+                'code' => '<?php
+                    abstract class Model {
+                        /** @var string */
+                        protected $name;
+
+                        /** @param array<string, string> $values */
+                        public function __construct(array $values) {
+                            foreach ($values as $key => $value) {
+                                $this->{$key} = $value;
+                            }
+
+                            $this->name = $this->name ?: "none";
+                        }
+                    }
+
+                    final class User extends Model {
+                        /** @var string */
+                        private $role;
+
+                        /** @param array<string, string> $values */
+                        public function __construct(array $values) {
+                            parent::__construct($values);
+                            $this->role = $this->role ?: "guest";
+                        }
+
+                        public function getRole(): string {
+                            return $this->role;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DynamicPropertyAssignment', 'RiskyTruthyFalsyComparison'],
             ],
             'propertyNamedByOneOfSeveralLiteralsHasTheTypeOfEach' => [
                 'code' => '<?php
@@ -9295,6 +9345,27 @@ final class PropertyTypeTest extends TestCase
                     '$a->b' => 'string',
                 ],
             ],
+            'propertyOfATemplateWithoutBound' => [
+                'code' => '<?php
+                    final class Row {
+                        public int $id = 0;
+                    }
+
+                    /**
+                     * @template T
+                     * @template U of T
+                     * @param T $a
+                     * @param U $b
+                     * @param T&Row $c
+                     */
+                    function set($a, $b, $c): void {
+                        $a->id = 1;
+                        $b->id = 1;
+                        $c->id = 1;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyAssignment'],
+            ],
             'getPropertiesOfSimpleXmlElement' => [
                 'code' => '<?php
                     $a = new SimpleXMLElement("<person><child role=\"son\"></child></person>");
@@ -12095,6 +12166,24 @@ final class PropertyTypeTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.4',
             ],
+            'hookedPropertyReadInConstructor' => [
+                'code' => '<?php
+                    abstract class Counter {
+                        abstract public int $initial { get; }
+
+                        /** @var positive-int */
+                        public int $step { get => 5; }
+
+                        public int $value;
+
+                        public function __construct() {
+                            $this->value = $this->initial + $this->step;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.4',
+            ],
             'virtualPropertyWithGetAndSetHooksIsNotSetInConstructor' => [
                 'code' => '<?php
                     final class MyLocale {
@@ -13639,6 +13728,30 @@ final class PropertyTypeTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'offsetWriteToAnUninitializedPropertyWithoutNativeTypeDocumentedAsAnObject' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var ArrayObject<int, int> */
+                        public $object;
+
+                        public function __construct() {
+                            $this->object[] = 1;
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+            ],
+            'compoundWriteToAnUninitializedPropertyWithoutType' => [
+                'code' => '<?php
+                    final class A {
+                        public $text;
+
+                        public function __construct() {
+                            $this->text .= "a";
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+                'error_levels' => ['MissingPropertyType', 'MixedOperand'],
+            ],
             'compoundOffsetWriteToAnUninitializedPropertyOfAUnionWithArray' => [
                 'code' => '<?php
                     final class Bag
@@ -14830,6 +14943,37 @@ final class PropertyTypeTest extends TestCase
                         }
                     }',
                 'error_message' => 'InaccessibleProperty - src' . DIRECTORY_SEPARATOR . 'somefile.php:21:36 - Cannot access protected property B::$prop from context C',
+            ],
+            'protectedPropertyOfAClassWhoseParentIsMissingReadInAConstructor' => [
+                'code' => '<?php
+                    final class Comment extends Missing {
+                        protected string $uri = "";
+                    }
+
+                    final class Note {
+                        protected string $to;
+                        public function __construct(Comment $comment) {
+                            $this->to = $comment->uri;
+                        }
+                    }',
+                'error_message' => 'InaccessibleProperty - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:41',
+                'error_levels' => ['UndefinedClass', 'MissingDependency', 'UnanalyzedCode'],
+            ],
+            'protectedPropertyOfAClassWhoseParentIsMissingWrittenInAConstructor' => [
+                'code' => '<?php
+                    final class Comment extends Missing {
+                        protected string $uri = "";
+                    }
+
+                    final class Note {
+                        protected string $to;
+                        public function __construct(Comment $comment) {
+                            $comment->uri = "a";
+                            $this->to = "b";
+                        }
+                    }',
+                'error_message' => 'InaccessibleProperty - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:29',
+                'error_levels' => ['UndefinedClass', 'MissingDependency', 'UnanalyzedCode'],
             ],
             'privatePropertyOfATraitIsInaccessibleFromAnotherClassUsingIt' => [
                 'code' => '<?php
@@ -17219,6 +17363,36 @@ final class PropertyTypeTest extends TestCase
                 'error_message' => 'UninitializedProperty',
                 'error_levels' => ['MixedArgument'],
             ],
+            'uninitializedPropertyReadBeforeAnAssignmentUnderAnUnknownName' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var string */
+                        public $name;
+
+                        public function __construct(string $key) {
+                            echo $this->name;
+                            $this->{$key} = "a";
+                            $this->name = "b";
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+                'error_levels' => ['DynamicPropertyAssignment'],
+            ],
+            'uninitializedPropertyReadAfterAnAssignmentUnderAnUnknownNameToAnotherObject' => [
+                'code' => '<?php
+                    final class A {
+                        /** @var string */
+                        public $name;
+
+                        public function __construct(self $other, string $key) {
+                            $other->{$key} = "a";
+                            echo $this->name;
+                            $this->name = "b";
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
+                'error_levels' => ['DynamicPropertyAssignment'],
+            ],
             'uninitializedPropertyInANamedArgumentMayBeNull' => [
                 'code' => '<?php
                     final class A {
@@ -18515,6 +18689,22 @@ final class PropertyTypeTest extends TestCase
                         public function __construct() {}
                     }',
                 'error_message' => 'PropertyNotSetInConstructor',
+                'error_levels' => [],
+                'php_version' => '8.4',
+            ],
+            'backedPropertyWithGetHookReadInConstructor' => [
+                'code' => '<?php
+                    final class Counter {
+                        public int $initial { get => $this->initial * 2; }
+
+                        public int $value;
+
+                        public function __construct() {
+                            $this->value = $this->initial;
+                            $this->initial = 1;
+                        }
+                    }',
+                'error_message' => 'UninitializedProperty',
                 'error_levels' => [],
                 'php_version' => '8.4',
             ],

@@ -2236,6 +2236,73 @@ final class ConditionalTest extends TestCase
                         }
                     }',
             ],
+            'callWithAParamOutComparedWithTrueInAnIfIsAnalysedOnce' => [
+                'code' => '<?php
+                    /** @param-out string $value */
+                    function convert(int &$value): bool {
+                        $value = "a";
+                        return true;
+                    }
+
+                    /** @param resource $file */
+                    function close($file): bool {
+                        if (fclose($file) === true) {
+                            return true;
+                        }
+
+                        return false;
+                    }
+
+                    function trueOnTheLeft(int $i): string {
+                        if (true === convert($i)) {
+                            return $i;
+                        }
+
+                        return "";
+                    }
+
+                    function loose(int $i): string {
+                        if (convert($i) == true) {
+                            return $i;
+                        }
+
+                        return "";
+                    }
+
+                    function inAnElseif(int $i, bool $b): string {
+                        if ($b) {
+                            return "";
+                        } elseif (convert($i) === true) {
+                            return $i;
+                        }
+
+                        return "";
+                    }
+
+                    function negated(int $i): string {
+                        if (!(convert($i) === true)) {
+                            return "";
+                        }
+
+                        return $i;
+                    }
+
+                    function conjunction(?string $a, ?string $b): string {
+                        if (($a !== null && $b !== null) === true) {
+                            return $a . $b;
+                        }
+
+                        return "";
+                    }
+
+                    function assigned(?string $a): string {
+                        if ((($c = $a) !== null) === true) {
+                            return $c;
+                        }
+
+                        return "";
+                    }',
+            ],
             'leavingIfKeepsWhatItsConditionChanged' => [
                 'code' => '<?php
                     final class A {
@@ -8064,6 +8131,30 @@ final class ConditionalTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'repeatedNullsafeOnMixedIsNoParadox' => [
+                'code' => '<?php
+                    function isMiddle(mixed $row): bool {
+                        return $row->rank?->level >= 50 && $row->rank?->level < 80;
+                    }
+
+                    function label(mixed $attribute): string {
+                        switch ($attribute?->type) {
+                            case "price":
+                                $label = "a";
+                                break;
+                            case "boolean":
+                                $label = "b";
+                                break;
+                            default:
+                                $label = "c";
+                        }
+
+                        return $label;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch'],
+                'php_version' => '8.0',
+            ],
             'nullsafePropertyOfAnAssignedVarNotIdenticalToNull' => [
                 'code' => '<?php
                     final class A {
@@ -11083,6 +11174,16 @@ final class ConditionalTest extends TestCase
                     '$r===' => '1|non-empty-array<array-key, string>',
                 ],
             ],
+            'issetOfAVarAssignedInAnOrInsideAnAnd' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): int {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {
+                            return isset($v) ? 1 : 0;
+                        }
+
+                        return 1;
+                    }',
+            ],
             'ternaryElseKnowsVarAssignedInNonNegatedOrCondition' => [
                 'code' => '<?php
                     function getN(): ?int { return null; }
@@ -13206,6 +13307,72 @@ final class ConditionalTest extends TestCase
                 'error_message' => 'PossiblyUndefinedArrayOffset',
                 'error_levels' => ['RiskyTruthyFalsyComparison'],
             ],
+            'typeCheckedByAnIfThatEndsStaysFromDocblockAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typesCheckedByEachBranchStayFromDocblockAfterTheIf' => [
+                'code' => '<?php
+                    /** @param int|DateTime $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        } elseif ($value instanceof DateTime) {
+                            echo 2;
+                        } else {
+                            echo 3;
+                        }
+
+                        if (is_array($value)) {
+                            echo 4;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction - src' . DIRECTORY_SEPARATOR . 'somefile.php:12:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typeCheckedByAnIfWhoseElseLeavesIsCertainAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        } else {
+                            return;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:10:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
+            'typeAssignedInAnIfIsCertainAfterIt' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f($value): void {
+                        if (is_int($value)) {
+                            $value = 5;
+                        }
+
+                        if (is_string($value)) {
+                            echo 2;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['RedundantConditionGivenDocblockType'],
+            ],
             'typeLeftByNegatedTypeChecksStaysFromDocblock' => [
                 'code' => '<?php
                     /** @param string|float|int|bool|null $x */
@@ -13278,6 +13445,46 @@ final class ConditionalTest extends TestCase
                     }',
                 'error_message' => 'TypeDoesNotContainType',
                 'error_levels' => ['UndefinedClass'],
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheIfBody' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): void {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {
+                            echo $v;
+                        }
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheRightOperand' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c): bool {
+                        return ($a && ($b && ($v = rand(0, 1)) || $c)) || $v;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedInTheTernary' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): int {
+                        return ($a && ($b && ($v = rand(0, 1)) || $c)) || $d ? $v : 0;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varAssignedInAnOrInsideAnAndMayBeUndefinedAfterTheIf' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b, bool $c, bool $d): void {
+                        if (($a && ($b && ($v = rand(0, 1)) || $c)) || $d) {}
+                        echo $v;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'varNotAssignedInAnOrStaysUndefinedInTheIfBody' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b): void {
+                        if (($a && $b) || $b) {
+                            echo $v;
+                        }
+                    }',
+                'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:34',
             ],
             'undefinedClassInstanceofFinalClassDoesNotContainType' => [
                 'code' => '<?php

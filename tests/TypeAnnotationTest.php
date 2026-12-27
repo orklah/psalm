@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Tests;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psalm\CodeLocation\Raw;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\IssueData;
@@ -183,6 +184,66 @@ final class TypeAnnotationTest extends TestCase
         }
 
         $this->assertSame(['box' => false, 'names' => true], $holds_no_object);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     * @psalm-pure
+     */
+    public static function providerRefusedTypeAlias(): iterable
+    {
+        yield 'malformed type' => [
+            'array{id: int name: string}',
+            'array{id: int name: string} is not a valid type: Unexpected space after int, in a type name',
+        ];
+        yield 'unfinished type' => ['list<int', 'Unterminated bracket'];
+        yield 'template of the class' => [
+            'list<T>',
+            'Type alias Refused cannot use the template T of its class',
+        ];
+    }
+
+    #[DataProvider('providerRefusedTypeAlias')]
+    public function testRefusedTypeAliasIsMixedAndLeavesTheOthers(string $type, string $message): void
+    {
+        $this->testConfig->throw_exception = false;
+
+        $this->addFile(
+            'somefile.php',
+            "<?php
+                /**
+                 * @template T
+                 * @psalm-type Before = array{a: int}
+                 * @psalm-type Refused = $type
+                 * @psalm-type After = array{b: Before, c: Refused}
+                 */
+                final class Source {
+                    /**
+                     * @param Before \$a
+                     * @param Refused \$b
+                     * @param After \$c
+                     */
+                    public function f(\$a, \$b, \$c): void {
+                        /** @psalm-check-type-exact \$a = array{a: int} */;
+                        /** @psalm-check-type-exact \$b = mixed */;
+                        /** @psalm-check-type-exact \$c = array{b: array{a: int}, c: mixed} */;
+                    }
+                }
+
+                /** @psalm-import-type After from Source */
+                final class Importer {
+                    /** @param After \$a */
+                    public function f(\$a): void {
+                        /** @psalm-check-type-exact \$a = array{b: array{a: int}, c: mixed} */;
+                    }
+                }",
+        );
+        $this->analyzeFile('somefile.php', new Context());
+
+        $this->assertSame([['InvalidDocblock', $message]], array_map(
+            static fn(IssueData $issue): array => [$issue->type, $issue->message],
+            IssueBuffer::getIssuesDataForFile('somefile.php'),
+        ));
     }
 
     public function testTypeAliasOfItselfWithoutATypeAroundIsReportedOnce(): void
@@ -487,6 +548,40 @@ final class TypeAnnotationTest extends TestCase
                         public function first(): ?object {
                             return null;
                         }
+                    }',
+            ],
+            'templateBoundOfAnArrayOrAnImportedAliasOfAnotherArray' => [
+                'code' => '<?php
+                    /** @psalm-type Point = array{x: int} */
+                    final class Types {}
+
+                    /** @psalm-import-type Point from Types */
+                    final class Reader {
+                        /**
+                         * @template T of array<string, bool>|Point
+                         * @param T $value
+                         * @return T
+                         */
+                        public static function one(array $value): array {
+                            return $value;
+                        }
+
+                        /**
+                         * @template T of Point|array<string, bool>
+                         * @param T $value
+                         * @return T
+                         */
+                        public static function two(array $value): array {
+                            return $value;
+                        }
+                    }
+
+                    /** @param array<string, bool> $flags */
+                    function f(array $flags): void {
+                        Reader::one($flags);
+                        Reader::two($flags);
+                        Reader::one(["x" => 1]);
+                        Reader::two(["x" => 1]);
                     }',
             ],
             'typeAliasOfAClassWithATemplateNamedLikeTheOneOfAClassStringMap' => [
@@ -963,6 +1058,53 @@ final class TypeAnnotationTest extends TestCase
                     class C implements A {}
                 ',
             ],
+            'unionOfImportedTypeAliasesAsTypeParameterForImplementation' => [
+                'code' => '<?php
+                    /**
+                     * @psalm-type Failure = array{code: int}
+                     * @psalm-type Message = array{type: string}
+                     */
+                    final class Types {
+                        /** @return Failure|Message */
+                        public static function load(): array {
+                            return ["code" => 1];
+                        }
+                    }
+
+                    /** @template T of array */
+                    interface Response {
+                        /** @return T */
+                        public function toArray(): array;
+                    }
+
+                    /** @template T of array */
+                    abstract class Base {
+                        /** @return T */
+                        abstract public function toArray(): array;
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @implements Response<Failure|Message>
+                     */
+                    final class A implements Response {
+                        public function toArray(): array {
+                            return Types::load();
+                        }
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @extends Base<array{error: Failure|Message}>
+                     */
+                    final class B extends Base {
+                        public function toArray(): array {
+                            return ["error" => Types::load()];
+                        }
+                    }',
+            ],
             'classesImportingTypeAliasesFromEachOtherWithoutACycle' => [
                 'code' => '<?php
                     /**
@@ -1228,6 +1370,51 @@ final class TypeAnnotationTest extends TestCase
                      * @extends A<NewName>
                      */
                     class C extends A {}',
+            ],
+            'typeAliasImportedFromAClassThatImportsIt' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /**
+                     * @psalm-import-type Row from Declaring
+                     * @psalm-import-type Row from Declaring as Line
+                     */
+                    final class Importing {}
+
+                    /**
+                     * @psalm-import-type Row from Importing
+                     * @psalm-import-type Line from Importing as Record
+                     */
+                    final class Reader {
+                        /**
+                         * @param Row $row
+                         * @param Record $record
+                         */
+                        public function read(array $row, array $record): void {
+                            /** @psalm-check-type-exact $row = array{id: int} */;
+                            /** @psalm-check-type-exact $record = array{id: int} */;
+                        }
+                    }',
+            ],
+            'typeAliasOfTheClassWinsOverTheOneItImports' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /**
+                     * @psalm-import-type Row from Declaring as DeclaredRow
+                     * @psalm-type Row = DeclaredRow|null
+                     */
+                    final class Importing {}
+
+                    /** @psalm-import-type Row from Importing */
+                    final class Reader {
+                        /** @param Row $row */
+                        public function read(?array $row): void {
+                            /** @psalm-check-type-exact $row = array{id: int}|null */;
+                        }
+                    }',
             ],
             'importedTypeInsideLocalTypeAliasUsedAsTypeParameter' => [
                 'code' => '<?php
@@ -2779,6 +2966,23 @@ final class TypeAnnotationTest extends TestCase
                 'error_message' => 'InvalidDocblock - src' . DIRECTORY_SEPARATOR
                     . 'somefile.php:6:21 - Type alias Shape cannot use the template T of its class',
             ],
+            'templateBoundOfAnImportedAliasRefusesAnotherArray' => [
+                'code' => '<?php
+                    /** @psalm-type Point = array{x: int} */
+                    final class Types {}
+
+                    /** @psalm-import-type Point from Types */
+                    final class Reader {
+                        /**
+                         * @template T of array<string, bool>|Point
+                         * @param T $value
+                         */
+                        public static function one(array $value): void {}
+                    }
+
+                    Reader::one(["x" => "a"]);',
+                'error_message' => 'InvalidArgument',
+            ],
             'typeAliasUsingTheTemplateOfItsClassAfterAClassStringMapBindingTheSameName' => [
                 'code' => '<?php
                     /**
@@ -3247,6 +3451,28 @@ final class TypeAnnotationTest extends TestCase
                 'error_message' => 'UndefinedDocblockClass - src' . DIRECTORY_SEPARATOR
                     . 'somefile.php:4:24 - Docblock-defined class, interface or enum named Shop\Prices does not exist',
             ],
+            'typeAliasRenamedByTheClassThatImportsItIsNotImportedByItsFirstName' => [
+                'code' => '<?php
+                    /** @psalm-type Row = array{id: int} */
+                    final class Declaring {}
+
+                    /** @psalm-import-type Row from Declaring as Line */
+                    final class Importing {}
+
+                    /** @psalm-import-type Row from Importing */
+                    final class Reader {}',
+                'error_message' => 'Type alias Row imported from Importing is not defined on the source class',
+            ],
+            'typeAliasImportedInACycleIsReportedOnce' => [
+                'code' => '<?php
+                    /** @psalm-import-type Row from B */
+                    final class A {}
+
+                    /** @psalm-import-type Row from A */
+                    final class B {}',
+                'error_message' => 'InvalidTypeImport - src' . DIRECTORY_SEPARATOR
+                    . 'somefile.php:2:44 - Type alias Row imported from B is circular',
+            ],
             'importOfAnAliasTheSourceDoesNotDefineIsReportedWhenAnotherClassImportsTheSameAlias' => [
                 'code' => <<<'PHP'
                     <?php
@@ -3265,6 +3491,34 @@ final class TypeAnnotationTest extends TestCase
                     PHP,
                 'error_message' => 'InvalidTypeImport - src' . DIRECTORY_SEPARATOR
                     . 'somefile.php:6:24 - Type alias Price imported from Shop\Prices is not defined on the source class',
+            ],
+            'unionOfImportedTypeAliasesAsTypeParameterRefusesAnotherType' => [
+                'code' => '<?php
+                    /**
+                     * @psalm-type Failure = array{code: int}
+                     * @psalm-type Message = array{type: string}
+                     */
+                    final class Types {}
+
+                    /** @template T of array */
+                    interface Response {
+                        /** @return T */
+                        public function toArray(): array;
+                    }
+
+                    /**
+                     * @psalm-import-type Failure from Types
+                     * @psalm-import-type Message from Types
+                     * @implements Response<Failure|Message>
+                     */
+                    final class A implements Response {
+                        public function toArray(): array {
+                            return ["code" => "a"];
+                        }
+                    }',
+                'error_message' => 'InvalidReturnStatement - src' . DIRECTORY_SEPARATOR . 'somefile.php:21:36'
+                    . ' - The inferred type \'array{code: \'a\'}\' does not match the declared return type'
+                    . ' \'array{code: int}|array{type: string}\' for A::toArray',
             ],
             'duplicateKeyInArrayShapeOnInterfaceIsReported' => [
                 'code' => <<<'PHP'

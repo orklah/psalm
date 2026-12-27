@@ -63,6 +63,37 @@ final class ThrowsAnnotationTest extends TestCase
         $this->assertSame(0, IssueBuffer::getErrorCount());
     }
 
+    public function testThrowNewUnknownClass(): void
+    {
+        $this->addFile(
+            'somefile.php',
+            '<?php
+                /**
+                 * @param class-string $class
+                 * @param array<string, mixed> $config
+                 */
+                function f(string $class, array $config): void {
+                    if (rand(0, 1)) {
+                        throw new $class("message");
+                    }
+                    throw new $config["exception"]("message");
+                }',
+        );
+
+        $this->testConfig->setCustomErrorLevel('MixedMethodCall', Config::REPORT_SUPPRESS);
+        $this->analyzeFile('somefile.php', new Context());
+        $this->assertSame(0, IssueBuffer::getErrorCount());
+    }
+
+    public function testThrowAnObject(): void
+    {
+        $this->expectExceptionMessage('InvalidThrow');
+        $this->expectException(CodeException::class);
+
+        $this->addFile('somefile.php', '<?php function f(object $o): void { throw $o; }');
+        $this->analyzeFile('somefile.php', new Context());
+    }
+
     public function testNonThrowableClassAsThrows(): void
     {
         $this->expectExceptionMessage('InvalidThrow');

@@ -2599,6 +2599,49 @@ final class ForeachTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'iteratorCurrentFalseOfTheEndIsNotPartOfTheItems' => [
+                'code' => '<?php
+                    final class Row {}
+
+                    /**
+                     * @template T
+                     * @implements Iterator<string, T>
+                     */
+                    abstract class Selection implements Iterator {
+                        /** @return T|false */
+                        #[ReturnTypeWillChange]
+                        abstract public function current();
+
+                        /** @return string|false|null */
+                        #[ReturnTypeWillChange]
+                        abstract public function key();
+                    }
+
+                    /**
+                     * @param Selection<Row> $rows
+                     * @param Selection<Row|false> $rows_or_false
+                     * @param Selection<bool> $flags
+                     */
+                    function f(Selection $rows, Selection $rows_or_false, Selection $flags): void {
+                        foreach ($rows as $key => $row) {
+                            /** @psalm-check-type-exact $key = string */;
+                            /** @psalm-check-type-exact $row = Row */;
+                        }
+
+                        foreach ($rows_or_false as $row) {
+                            /** @psalm-check-type-exact $row = Row|false */;
+                        }
+
+                        foreach ($flags as $flag) {
+                            /** @psalm-check-type-exact $flag = bool */;
+                        }
+
+                        $all = iterator_to_array($rows);
+                        /** @psalm-check-type-exact $all = array<string, Row> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['ImplementedReturnTypeMismatch'],
+            ],
             'iteratorCurrentNullIsNotPartOfTheForeachValueType' => [
                 'code' => '<?php
                     class Foo {
@@ -4718,6 +4761,28 @@ final class ForeachTest extends TestCase
                     '$a===' => "list{'x'|1, 'x'|2}",
                 ],
             ],
+            'foreachStackIndexedByALevelIsAppendedToAfterItsBranches' => [
+                'code' => '<?php
+                    /** @param list<string> $tokens */
+                    function parse(array $tokens): string {
+                        $level = 0;
+                        $out = [""];
+
+                        foreach ($tokens as $token) {
+                            if ($token === "(") {
+                                $level++;
+                                $out[$level] = "";
+                            } elseif ($token === ")" && $level > 0) {
+                                echo $out[$level];
+                                $level--;
+                            }
+
+                            $out[$level] .= $token;
+                        }
+
+                        return implode("", $out);
+                    }',
+            ],
             'foreachByReferenceReplacesTheItemTypesWhenTheBodyPassesTheArrayByValueToAMethod' => [
                 'code' => '<?php
                     $a = [1, 2];
@@ -5414,6 +5479,58 @@ final class ForeachTest extends TestCase
                     PHP,
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyNullIterator'],
+            ],
+            'foreachOverAVariableTheConditionTestsKeepsWhatItWrites' => [
+                'code' => '<?php
+                    function addTotals(bool $show): void {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = ["n" => 1];
+                        }
+                        if (rand(0, 1)) {
+                            $rows["b"] = ["n" => 2];
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $key => $row) {
+                                $rows[$key]["total"] = $row["n"] * 2;
+                            }
+                        }
+
+                        foreach ($rows as $row) {
+                            echo $row["total"] ?? "";
+                        }
+                    }
+
+                    function replace(bool $show): bool {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = 1;
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $_) {
+                                $rows = ["c" => 3];
+                            }
+                        }
+
+                        return isset($rows["c"]);
+                    }
+
+                    function onlyRead(bool $show): void {
+                        $rows = [];
+                        if (rand(0, 1)) {
+                            $rows["a"] = 1;
+                        }
+
+                        if ($show && $rows) {
+                            foreach ($rows as $row) {
+                                echo $row;
+                            }
+                        }
+
+                        /** @psalm-check-type-exact $rows = array{a?: 1} */
+                    }',
             ],
             'foreachOverANonEmptyArrayWithAContinueRunsAtLeastOnce' => [
                 'code' => '<?php

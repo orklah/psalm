@@ -156,6 +156,22 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '8.0',
         ];
 
+        yield 'docblockUnionOfTheTypesOfSeveralVersions' => [
+            'code' => '<?php
+                final class Handler {
+                    /** @var resource|\CurlHandle|null */
+                    public $handle = null;
+
+                    /** @param list<resource|\CurlHandle> $handles */
+                    public function set(array $handles): void {
+                        $this->handle = $handles[0] ?? null;
+                    }
+                }',
+            'assertions' => [],
+            'ignored_issues' => [],
+            'php_version' => '7.4',
+        ];
+
         yield 'classPolyfilledBelowItsVersion' => [
             'code' => '<?php
                 final class WeakMap implements Countable {
@@ -250,6 +266,49 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'assertions' => [],
             'ignored_issues' => [],
             'php_version' => '8.1',
+        ];
+
+        yield 'methodUnderAVersionCompareGuard' => [
+            'code' => '<?php
+                /** @param ReflectionClass<object> $c */
+                function a(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.2.0", ">=") && $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function b(ReflectionClass $c): bool {
+                    if (version_compare(phpversion(), "8.2", "lt")) {
+                        return false;
+                    }
+
+                    return $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function c(ReflectionClass $c): bool {
+                    if (version_compare(\PHP_VERSION, "8.2", "<=")) {
+                        return false;
+                    }
+
+                    return $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function d(ReflectionClass $c): bool {
+                    $is_new = version_compare(PHP_VERSION, "8.2.0-dev", ">");
+
+                    return $is_new ? $c->isReadOnly() : false;
+                }
+
+                function e(): void {
+                    if (version_compare(PHP_VERSION, "7.4", "<")) {
+                        echo "old";
+                    }
+                }
+            ',
+            'assertions' => [],
+            'ignored_issues' => ['PossiblyFalseArgument'],
+            'php_version' => '8.0',
         ];
 
         yield 'closureCreatedUnderAPhpVersionIdGuard' => [
@@ -400,6 +459,44 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '7.4',
         ];
 
+        yield 'objectCreatedUnderClassExistsAndUsedAfterIt' => [
+            'code' => '<?php
+                final class Connection {
+                    private PDO $pdo;
+
+                    public function __construct(string $dsn) {
+                        if (class_exists("Pdo\\\\Sqlite")) {
+                            $this->pdo = new \Pdo\Sqlite($dsn);
+                        } else {
+                            $this->pdo = new PDO($dsn);
+                        }
+
+                        $this->pdo->exec("PRAGMA foreign_keys = ON");
+                    }
+                }
+
+                function connect(string $dsn): PDO {
+                    $pdo = class_exists(\Pdo\Sqlite::class) ? new \Pdo\Sqlite($dsn) : new PDO($dsn);
+                    $pdo->exec("PRAGMA foreign_keys = ON");
+                    $copy = clone $pdo;
+
+                    return $copy;
+                }
+
+                function iterate(): void {
+                    $list = class_exists(\Dom\HTMLDocument::class)
+                        ? \Dom\HTMLDocument::createFromString("<p>")->childNodes
+                        : [];
+
+                    foreach ($list as $_node) {
+                        echo "node";
+                    }
+                }',
+            'assertions' => [],
+            'ignored_issues' => ['MissingExtensionRequirement'],
+            'php_version' => '8.1',
+        ];
+
         yield 'callMapFunctionAvailableFromItsVersion' => [
             'code' => '<?php
                 $x = fdiv(1.0, 2.0);
@@ -463,6 +560,36 @@ final class NativeSymbolAvailabilityTest extends TestCase
                     return FILTER_FLAG_NO_RES_RANGE;
                 }
             ',
+            'assertions' => [],
+            'ignored_issues' => [],
+            'php_version' => '8.0',
+        ];
+
+        yield 'constantPolyfilledInTheFunctionUsingItBelowItsVersion' => [
+            'code' => '<?php
+                namespace Images;
+
+                function or_define(): int {
+                    defined("IMAGETYPE_AVIF") or define("IMAGETYPE_AVIF", 19);
+
+                    return IMAGETYPE_AVIF;
+                }
+
+                function define_in_if(): int {
+                    if (!defined("IMAGETYPE_AVIF")) {
+                        define("IMAGETYPE_AVIF", 19);
+                    }
+
+                    return \IMAGETYPE_AVIF;
+                }
+
+                final class Image {
+                    public function type(): int {
+                        define("IMAGETYPE_AVIF", 19);
+
+                        return IMAGETYPE_AVIF;
+                    }
+                }',
             'assertions' => [],
             'ignored_issues' => [],
             'php_version' => '8.0',
@@ -1248,6 +1375,23 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '7.4',
         ];
 
+        yield 'methodUnderAVersionCompareGuardOfAnOlderVersion' => [
+            'code' => '<?php
+                /** @param ReflectionClass<object> $c */
+                function a(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.2.0", ">=") && $c->isReadOnly();
+                }
+
+                /** @param ReflectionClass<object> $c */
+                function b(ReflectionClass $c): bool {
+                    return version_compare(PHP_VERSION, "8.1", ">=") && $c->isReadOnly();
+                }
+            ',
+            'error_message' => 'UndefinedMethod - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:77',
+            'error_levels' => [],
+            'php_version' => '8.0',
+        ];
+
         yield 'constructorBelowItsVersion' => [
             'code' => '<?php
                 $n = new GMP("5");
@@ -1280,6 +1424,20 @@ final class NativeSymbolAvailabilityTest extends TestCase
             'php_version' => '8.1',
         ];
 
+        yield 'constantReadBelowItsVersionBeforeTheFunctionDefinesIt' => [
+            'code' => '<?php
+                function type(): int {
+                    $type = IMAGETYPE_SVG;
+                    define("IMAGETYPE_SVG", 21);
+
+                    return $type;
+                }',
+            'error_message' => 'UndefinedConstant - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:29 - Constant'
+                . ' IMAGETYPE_SVG is not defined for the analysed PHP version 8.3',
+            'error_levels' => [],
+            'php_version' => '8.3',
+        ];
+
         yield 'windowsOnlyConstantBelowItsVersion' => [
             'code' => '<?php
                 $event = PHP_WINDOWS_EVENT_CTRL_C;
@@ -1300,6 +1458,15 @@ final class NativeSymbolAvailabilityTest extends TestCase
                 . ' 8.4',
             'error_levels' => [],
             'php_version' => '8.3',
+        ];
+
+        yield 'docblockUnionOfOnlyClassesBelowTheirVersion' => [
+            'code' => '<?php
+                /** @param \CurlHandle|\CurlMultiHandle|null $handle */
+                function f($handle): void {}',
+            'error_message' => 'UndefinedDocblockClass',
+            'error_levels' => [],
+            'php_version' => '7.4',
         ];
 
         yield 'docblockClassBelowItsVersion' => [

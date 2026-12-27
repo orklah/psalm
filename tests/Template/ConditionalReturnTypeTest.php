@@ -535,6 +535,76 @@ final class ConditionalReturnTypeTest extends TestCase
                     '$set===' => "'int'",
                 ],
             ],
+            'conditionalOnAnArgumentTheDocblockTypesLeaveNoValueForTakesBothBranches' => [
+                'code' => '<?php
+                    /** @return ($value is array ? list<int> : string) */
+                    function arrayFirst(mixed $value): array|string {
+                        return is_array($value) ? [] : "";
+                    }
+
+                    /** @return ($value is string ? string : list<int>) */
+                    function stringFirst(mixed $value): array|string {
+                        return is_string($value) ? "" : [];
+                    }
+
+                    /** @param int $width */
+                    function f($width): void {
+                        if (is_string($width)) {
+                            $array_first = arrayFirst($width);
+                            /** @psalm-check-type-exact $array_first = list<int>|string */
+                            $string_first = stringFirst($width);
+                            /** @psalm-check-type-exact $string_first = list<int>|string */
+                            echo gettype([$array_first, $string_first]);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DocblockTypeContradiction', 'NoValueGivenDocblockType'],
+                'php_version' => '8.0',
+            ],
+            'conditionalWithTheKeyOfAnArgumentTheDocblockTypesLeaveNoValueForTakesTheIfBranch' => [
+                'code' => '<?php
+                    /** @param string $value */
+                    function f($value): void {
+                        if (is_array($value)) {
+                            $key = key($value);
+                            /** @psalm-check-type-exact $key = null */
+                            echo gettype($key);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DocblockTypeContradiction', 'NoValueGivenDocblockType'],
+            ],
+            'conditionalParamOutOfAnArrayStillEmptyInTheFirstPassOfALoopKeepsItsItems' => [
+                'code' => '<?php
+                    final class Reason
+                    {
+                        public string $owner = "";
+                    }
+
+                    /**
+                     * @param list<Reason> $reasons
+                     * @return list<Reason>
+                     */
+                    function sorted(array $reasons): array
+                    {
+                        $sorted = [];
+                        $run = [];
+                        foreach ($reasons as $reason) {
+                            if ($run !== [] && $run[0]->owner !== $reason->owner) {
+                                usort($run, static fn(Reason $a, Reason $b): int => $a->owner <=> $b->owner);
+                                $sorted = [...$sorted, ...$run];
+                                $run = [];
+                            }
+
+                            $run[] = $reason;
+                        }
+
+                        return [...$sorted, ...$run];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'conditionalOnNeverIsOnlyTrueForNever' => [
                 'code' => '<?php
                     /**
@@ -3021,6 +3091,24 @@ final class ConditionalReturnTypeTest extends TestCase
                             return 1;
                         }
                     }',
+            ],
+            'defaultOfATemplatedParamThatTheConditionNames' => [
+                'code' => '<?php
+                    /**
+                     * @template TValue
+                     * @param TValue $value
+                     * @return ($value is null ? null : list<TValue>)
+                     */
+                    function optional($value = null) {
+                        return $value === null ? null : [$value];
+                    }
+
+                    $nothing = optional();
+                    $list = optional(5);',
+                'assertions' => [
+                    '$nothing===' => 'null',
+                    '$list===' => 'list<5>',
+                ],
             ],
             'classConstantDefault' => [
                 'code' => '<?php

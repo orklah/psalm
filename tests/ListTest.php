@@ -681,6 +681,33 @@ final class ListTest extends TestCase
                     '$a===' => 'int|null|string',
                 ],
             ],
+            'destructuringTakesMixedFromAMixedValueOrAShape' => [
+                'code' => '<?php
+                    /**
+                     * @param mixed $value
+                     */
+                    function f($value, bool $b): void {
+                        [$first, $second] = $b ? $value : [null, 1];
+                        /** @psalm-check-type-exact $first = mixed */
+                        /** @psalm-check-type-exact $second = mixed */;
+                        if (!$first) {
+                            return;
+                        }
+                        echo "a";
+
+                        ["k" => $keyed] = $b ? $value : ["k" => 0];
+                        /** @psalm-check-type-exact $keyed = mixed */
+
+                        [[$nested]] = $b ? $value : [[0]];
+                        /** @psalm-check-type-exact $nested = mixed */
+
+                        foreach ([$value, [0]] as [$item]) {
+                            /** @psalm-check-type-exact $item = mixed */
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArrayAccess', 'MixedAssignment', 'UnusedVariable', 'UnusedForeachValue'],
+            ],
             'nestedDestructuringUnderAKeyTakesTheItemOfTheShapeAtTheKey' => [
                 'code' => '<?php
                     /** @var array{user: array{id: int, name: string}, ok: bool} $data */

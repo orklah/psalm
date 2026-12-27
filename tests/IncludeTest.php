@@ -26,6 +26,7 @@ use function array_keys;
 use function array_map;
 use function define;
 use function dirname;
+use function file_put_contents;
 use function getcwd;
 use function preg_quote;
 use function set_include_path;
@@ -237,6 +238,23 @@ final class IncludeTest extends TestCase
                 ],
                 'files_to_check' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+                ],
+            ],
+            'relativePathFromTheDirectoryOfTheEntryScript' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'examples' . DIRECTORY_SEPARATOR . 'entry.php' => '<?php
+                        define("ROOT_DIR", "../");
+                        require __DIR__ . "/../lib/sub/inner.php";',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'sub' . DIRECTORY_SEPARATOR . 'inner.php' => '<?php
+                        require_once ROOT_DIR . "examples/TemplateChecker.php";
+                        require_once "./TemplateChecker.php";
+                        require_once "TemplateChecker.php";',
+                    // found on the disk, analysed with this code
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'examples' . DIRECTORY_SEPARATOR . 'TemplateChecker.php' => '<?php
+                        $checker = 1;',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'examples' . DIRECTORY_SEPARATOR . 'entry.php',
                 ],
             ],
             'requireOfAPathCheckedThroughAVariable' => [
@@ -1289,6 +1307,34 @@ final class IncludeTest extends TestCase
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'limit.php',
                 ],
             ],
+            'conditionsAtTheSamePositionOfTwoFiles' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
+                        function may(string $name): bool { return strlen($name) > random_int(0, 9); }
+                        require "subject.php";
+                        require "heading.php";',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'subject.php' => '<?php
+                        if (!may("subject")) { return; }',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'heading.php' => '<?php
+                        if (!may("heading")) { return; }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+                ],
+            ],
+            'conditionAtTheSamePositionOfAFileAndTheFileThatIncludesIt' => [
+                'files' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
+                        if (!may("subject")) { exit; }
+                        require "heading.php";
+                        function may(string $name): bool { return strlen($name) > random_int(0, 9); }',
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'heading.php' => '<?php
+                        if (!may("heading")) { return; }',
+                ],
+                'files_to_check' => [
+                    (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+                ],
+            ],
             'requireOfATernaryBetweenTwoFiles' => [
                 'files' => [
                     (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php' => '<?php
@@ -2298,6 +2344,37 @@ final class IncludeTest extends TestCase
         $this->assertSame(
             ['second_caller.php: UndefinedDocblockClass@3'],
             $this->analyzeFilesInOrder($file_names),
+        );
+    }
+
+    /**
+     * The autoloader loads the function of a package: the guarded one of the project is not declared
+     */
+    public function testGuardedFunctionThatTheAutoloaderDefined(): void
+    {
+        $name = 'psalm_test_function_of_a_package';
+        $path = (string) tempnam(sys_get_temp_dir(), 'psalm');
+        file_put_contents($path, '<?php function ' . $name . '(): int { return 1; }');
+
+        try {
+            /** @psalm-suppress UnresolvableInclude */
+            require_once $path;
+        } finally {
+            unlink($path);
+        }
+
+        $this->project_analyzer->getCodebase()->config->collectPredefinedFunctions();
+
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile(
+            $directory . 'guarded.php',
+            '<?php if (!function_exists("' . $name . '")) { function ' . $name . '(): int { return 2; } }',
+        );
+        $this->addFile($directory . 'unguarded.php', '<?php function ' . $name . '(): int { return 2; }');
+
+        $this->assertSame(
+            ['unguarded.php: DuplicateFunction@1'],
+            $this->analyzeFilesInOrder(['guarded.php', 'unguarded.php']),
         );
     }
 

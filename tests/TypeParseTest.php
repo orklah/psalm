@@ -1292,6 +1292,15 @@ final class TypeParseTest extends TestCase
         $this->assertSame('class-string<A>', (string) Type::parseString('class-string<A>'));
     }
 
+    public function testClassStringOfAnyObjectIsTheBareClassString(): void
+    {
+        foreach (['class-string', 'interface-string', 'enum-string'] as $type) {
+            $this->assertSame($type, Type::parseString($type . '<object>')->getId());
+        }
+
+        $this->assertSame('class-string|null', Type::parseString('class-string<object>|null')->getId());
+    }
+
     public function testParameterizedClassStringUnion(): void
     {
         $this->assertSame('class-string<A>|class-string<B>', (string) Type::parseString('class-string<A>|class-string<B>'));

@@ -2308,6 +2308,48 @@ final class ClosureTest extends TestCase
                         })->bindTo($a, A::class);
                     }',
             ],
+            'closureBoundToAClassStringVariableRunsInTheScopeOfTheClass' => [
+                'code' => '<?php
+                    abstract class A {
+                        protected static ?string $name = null;
+                        protected int $count = 1;
+
+                        protected static function reset(): void {}
+                    }
+
+                    final class Helper {
+                        /** @param class-string<A> $class */
+                        public static function ofClassString(string $class, A $a): void {
+                            Closure::bind(static function (): void {
+                                static::reset();
+                                static::$name = null;
+                            }, null, $class);
+                            Closure::bind(function (): void {
+                                echo $this->count;
+                            }, $a, $class);
+                        }
+
+                        /**
+                         * @template T of A
+                         * @param class-string<T> $class
+                         * @param T $a
+                         */
+                        public static function ofTemplate(string $class, A $a): void {
+                            Closure::bind(static function () use ($a): void {
+                                echo $a->count;
+                            }, null, $class);
+                        }
+
+                        public static function ofKnownName(A $a): void {
+                            $class = A::class;
+                            Closure::bind(static fn(): int => $a->count, null, $class);
+                            $name = "\\\\A";
+                            Closure::bind(static fn(): int => $a->count, null, $name);
+                        }
+
+                        public static function reset(string $needed): void {}
+                    }',
+            ],
             'closureBoundToAnObjectOfAnUnknownClassAndAClassScopeHasAThisOfTheScope' => [
                 'code' => '<?php
                     class Target {
@@ -3882,6 +3924,93 @@ final class ClosureTest extends TestCase
                     }',
                 'assertions' => [],
                 'ignored_issues' => ['RiskyTruthyFalsyComparison'],
+            ],
+            'nullCapturedByRefThenAssignedIsUsedAsAValue' => [
+                'code' => '<?php
+                    final class Counter {
+                        public int $count = 1;
+
+                        public function increment(): void {
+                            $this->count++;
+                        }
+                    }
+
+                    function recursive(): int {
+                        $expression = null;
+                        $parenthesis = function () use (&$expression): int {
+                            /** @var int */
+                            return $expression();
+                        };
+                        $expression = fn(): int => 1;
+
+                        return $parenthesis();
+                    }
+
+                    function members(): void {
+                        $counter = null;
+                        $read = function () use (&$counter): void {
+                            echo $counter->count;
+                        };
+                        $call = function () use (&$counter): void {
+                            $counter->increment();
+                        };
+                        $counter = new Counter();
+                        $read();
+                        $call();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [
+                    'PossiblyNullFunctionCall',
+                    'PossiblyNullPropertyFetch',
+                    'PossiblyNullReference',
+                ],
+            ],
+            'keyAddedToAShapeCapturedByRef' => [
+                'code' => '<?php
+                    function added(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["id"];
+                            echo $job["size"];
+                            if (isset($job["name"])) {
+                                echo "named";
+                            }
+                        };
+                        $job["size"] = 2;
+                        $print();
+                    }
+
+                    function anyKey(string $key): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $job[$key] = 2;
+                        $print();
+                    }
+
+                    function byAnotherClosure(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $fill = function () use (&$job): void {
+                            $job["size"] = 2;
+                        };
+                        $fill();
+                        $print();
+                    }
+
+                    function list_(): void {
+                        $ids = [1, 2];
+                        $print = function () use (&$ids): void {
+                            /** @psalm-check-type-exact $ids = list{int, int} */;
+                        };
+                        $ids[] = 3;
+                        $print();
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument', 'PossiblyUndefinedArrayOffset'],
             ],
             'nullCapturedByRefThenCaught' => [
                 'code' => '<?php
@@ -8064,6 +8193,29 @@ final class ClosureTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'nullCapturedByRefThatNothingAssigns' => [
+                'code' => '<?php
+                    function f(): void {
+                        $counter = null;
+                        $increment = function () use (&$counter): void {
+                            $counter->increment();
+                        };
+                        $increment();
+                    }',
+                'error_message' => 'NullReference',
+            ],
+            'keyNothingAddsToAShapeCapturedByRef' => [
+                'code' => '<?php
+                    function f(): void {
+                        $job = ["id" => 1];
+                        $print = function () use (&$job): void {
+                            echo $job["size"];
+                        };
+                        $job["id"] = 2;
+                        $print();
+                    }',
+                'error_message' => 'InvalidArrayOffset',
+            ],
             'byRefCaptureChangedAfterTheClosureIsMadeDropsTheInferredTypeOfAWideDeclaredReturn' => [
                 'code' => '<?php
                     /**
@@ -8193,6 +8345,22 @@ final class ClosureTest extends TestCase
                         }
                     }',
                 'error_message' => 'NullReference',
+            ],
+            'closureBoundToAClassStringVariableOfAnotherClass' => [
+                'code' => '<?php
+                    class A {
+                        protected int $count = 1;
+                    }
+
+                    class B {}
+
+                    /** @param class-string<B> $class */
+                    function f(string $class, A $a): void {
+                        Closure::bind(static function () use ($a): void {
+                            echo $a->count;
+                        }, null, $class);
+                    }',
+                'error_message' => 'InaccessibleProperty',
             ],
             'closureWritingAByRefCaptureInANestedClosureDropsTheClausesOnIt' => [
                 'code' => '<?php

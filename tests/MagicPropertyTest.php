@@ -1213,6 +1213,77 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'propertyOfTheParentHidesTheAnnotationOfTheChildThatCannotNarrowIt' => [
+                'code' => '<?php
+                    class Version {}
+
+                    class Base {
+                        /** @var Version */
+                        protected $version;
+
+                        /** @var self|null */
+                        protected $next;
+
+                        public function __construct(Version $version) {
+                            $this->version = $version;
+                        }
+
+                        public function __get(string $name): mixed {
+                            return null;
+                        }
+                    }
+
+                    /**
+                     * @property int $version
+                     * @property Child $next
+                     */
+                    class Child extends Base {
+                        public function getVersion(): Version {
+                            return $this->version;
+                        }
+
+                        public function getNext(): Child {
+                            return $this->next;
+                        }
+                    }
+
+                    $version = (new Child(new Version()))->version;',
+                'assertions' => [
+                    '$version' => 'int',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'annotationOfTheChildIsKeptWhenTheClassOfThePropertyOfTheParentIsUnknown' => [
+                'code' => '<?php
+                    abstract class Chart {
+                        /**
+                         * @var ChartConfig
+                         * @psalm-suppress UndefinedDocblockClass
+                         */
+                        protected $options;
+
+                        public function __get(string $name): mixed {
+                            return $this->$name;
+                        }
+                    }
+
+                    class PieOptions {
+                        public float $width = 1.0;
+                    }
+
+                    /**
+                     * @property PieOptions $options
+                     */
+                    class Pie extends Chart {
+                        public function getWidth(): float {
+                            return $this->options->width;
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingConstructor'],
+                'php_version' => '8.0',
+            ],
             'propertyOfATraitHidesThePropertyAnnotationOfTheParent' => [
                 'code' => '<?php
                     /**
@@ -1533,6 +1604,30 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'elementOfAMagicPropertyIsWrittenThroughAGetterReturningAReference' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    class ChildContainer extends Container {}
+
+                    function f(Container $container, ChildContainer $child): void {
+                        $container->params["a"] = 1;
+                        $container->params["a"]++;
+                        ksort($container->params);
+                        $child->params["b"] = 2;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'propertyOfTheChildHidesTheAnnotationOfAParentWithOnlyAMagicGetter' => [
                 'code' => '<?php
                     /**
@@ -1614,6 +1709,41 @@ final class MagicPropertyTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => [],
                 'php_version' => '8.0',
+            ],
+            'propertyAnnotationNextToAStaticPropertyOfTheSameName' => [
+                'code' => '<?php
+                    class Model {
+                        /** @var array<string, mixed> */
+                        private array $attributes = [];
+
+                        /** @return mixed */
+                        public function __get(string $name) {
+                            return $this->attributes[$name] ?? null;
+                        }
+
+                        /** @param mixed $value */
+                        public function __set(string $name, $value): void {
+                            $this->attributes[$name] = $value;
+                        }
+                    }
+
+                    /** @property string $type */
+                    final class Token extends Model {
+                        public static int $type = 1;
+
+                        public function getType(): string {
+                            return $this->type;
+                        }
+                    }
+
+                    function f(Token $token): string {
+                        $token->type = "session";
+                        $token->type .= "_remember";
+                        $static = $token::$type;
+                        /** @psalm-check-type-exact $static = int */;
+
+                        return (new Token())->type;
+                    }',
             ],
             'propertyAnnotationDescribesAProtectedPropertyNarrowedInAnUnrelatedTrait' => [
                 'code' => '<?php
@@ -1896,6 +2026,38 @@ final class MagicPropertyTest extends TestCase
                     $a = new A();
                     echo $a->foo;',
             ],
+            'propertyTagWithoutATypeIsMixed' => [
+                'code' => '<?php
+                    /**
+                     * @property $name
+                     * @property $label the text of the label
+                     * @property-read $id Current ID
+                     */
+                    abstract class Base {
+                        protected string $id = "a";
+
+                        public function __get(string $name): mixed {
+                            return $name;
+                        }
+
+                        public function __set(string $name, mixed $value): void {}
+                    }
+
+                    final class A extends Base {}
+
+                    function f(A $a): void {
+                        $id = $a->id;
+                        $name = $a->name;
+                        $label = $a->label;
+                        $a->name = 1;
+                        /** @psalm-check-type-exact $id = mixed */
+                        /** @psalm-check-type-exact $name = mixed */
+                        /** @psalm-check-type-exact $label = mixed */
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment'],
+                'php_version' => '8.0',
+            ],
             'noSealPropertiesOfAClassWinsOverItsSealedParent' => [
                 'code' => '<?php
                     /** @psalm-seal-properties */
@@ -1938,6 +2100,74 @@ final class MagicPropertyTest extends TestCase
                             $this->__set("foo", new stdClass());
                         }
                     }',
+            ],
+            'undeclaredPropertyWrittenThroughSetIsReadThroughGet' => [
+                'code' => '<?php
+                    final class Prop {
+                        public function __construct(public string $value) {}
+                    }
+
+                    final class Event {
+                        /** @var array<string, Prop> */
+                        private array $props = [];
+
+                        public function __get(string $name): ?Prop {
+                            return $this->props[$name] ?? null;
+                        }
+
+                        public function __set(string $name, ?string $value): void {
+                            $this->props[$name] = new Prop((string) $value);
+                        }
+                    }
+
+                    final class Bag {
+                        /** @var array<string, int|string> */
+                        private array $items = [];
+
+                        public function __get(string $name): int|string|null {
+                            return $this->items[$name] ?? null;
+                        }
+
+                        public function __set(string $name, int|string $value): void {
+                            $this->items[$name] = $value;
+                        }
+                    }
+
+                    final class Transfer {
+                        private ?Prop $connection = null;
+
+                        /** @return string|bool */
+                        public function __get(string $name) {
+                            return $name;
+                        }
+
+                        public function __set(string $name, Prop|false $value): void {
+                            $this->connection = $value ?: null;
+                        }
+                    }
+
+                    $event = new Event();
+                    $written = $event->start = "2020-01-01";
+                    $read = $event->start;
+                    $event->end = rand(0, 1) ? "2020-01-02" : null;
+                    $end = $event->end;
+
+                    $transfer = new Transfer();
+                    $transfer->link = rand(0, 1) ? new Prop("a") : false;
+                    $link = $transfer->link;
+
+                    $bag = new Bag();
+                    $bag->item = "a";
+                    $item = $bag->item;',
+                'assertions' => [
+                    '$written===' => "'2020-01-01'",
+                    '$read===' => 'Prop|null',
+                    '$end===' => 'Prop|null',
+                    '$link' => 'Prop|false',
+                    '$item===' => "'a'",
+                ],
+                'ignored_issues' => ['UndefinedMagicPropertyAssignment', 'UndefinedMagicPropertyFetch'],
+                'php_version' => '8.0',
             ],
             /**
              * With a magic getter and no annotations specifying properties or types, we can
@@ -2812,6 +3042,39 @@ final class MagicPropertyTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'propertyTagOfAnArrayObjectNeedsNoMagicMethod' => [
+                'code' => '<?php
+                    /**
+                     * @property string $name
+                     * @extends ArrayObject<string, mixed>
+                     */
+                    class Annotation extends ArrayObject {
+                        public function getName(): string {
+                            return $this->name;
+                        }
+                    }
+
+                    class Child extends Annotation {}
+
+                    /**
+                     * @property int $position
+                     * @extends ArrayIterator<string, mixed>
+                     */
+                    class Items extends ArrayIterator {}
+
+                    $child = new Child(["name" => "a"], ArrayObject::ARRAY_AS_PROPS);
+                    if (isset($child->name)) {
+                        $child->name = $child->name . "b";
+                    }
+
+                    $items = new Items([], ArrayIterator::ARRAY_AS_PROPS);
+                    $items->position = 1;
+                    $position = $items->position;',
+                'assertions' => [
+                    '$position' => 'int',
+                ],
+                'ignored_issues' => ['ImmutableDependency'],
+            ],
             'pseudoPropertyWithoutMagicGetOnNullableReceiverInCoalesce' => [
                 'code' => '<?php
                     /**
@@ -3122,6 +3385,18 @@ final class MagicPropertyTest extends TestCase
                     }',
                 'error_message' => 'UndefinedThisPropertyFetch - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:36 - Instance property Page::$y is not defined, but a docblock of Page declares it: add __get() to Page, or set usePhpDocPropertiesWithoutMagicCall="true" in the config',
             ],
+            'propertyOfAnArrayObjectWithoutATagIsUndefined' => [
+                'code' => '<?php
+                    /**
+                     * @property string $name
+                     * @extends ArrayObject<string, mixed>
+                     */
+                    final class Annotation extends ArrayObject {}
+
+                    $annotation = new Annotation([], ArrayObject::ARRAY_AS_PROPS);
+                    $annotation->other = "a";',
+                'error_message' => 'UndefinedPropertyAssignment',
+            ],
             'annotationWithoutSetterSaysHowToWriteItThroughThis' => [
                 'code' => '<?php
                     /**
@@ -3337,6 +3612,59 @@ final class MagicPropertyTest extends TestCase
                     }',
                 'error_message' => 'InvalidPropertyAssignmentValue',
             ],
+            'magicPropertyIsNotWrittenByAGetterReturningAReference' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    (new Container())->params = [];',
+                'error_message' => 'UndefinedPropertyAssignment',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'elementOfAMagicPropertyIsNotWrittenThroughAGetterReturningAValue' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function __get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    $container = new Container();
+                    $container->params["a"] = 1;',
+                'error_message' => 'UndefinedPropertyAssignment',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'elementWrittenThroughAGetterReturningAReferenceHasTheTypeOfTheProperty' => [
+                'code' => '<?php
+                    /** @property array<string, int> $params */
+                    class Container {
+                        /** @var array<string, int> */
+                        private array $values = [];
+
+                        public function &__get(string $name): mixed {
+                            return $this->values;
+                        }
+                    }
+
+                    $container = new Container();
+                    $container->params["a"] = "b";',
+                'error_message' => 'InvalidPropertyAssignmentValue',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
             'propertySealedDocblockUndefinedPropertyAssignment' => [
                 'code' => '<?php
                     /**
@@ -3500,6 +3828,28 @@ final class MagicPropertyTest extends TestCase
                         }
                     }',
                 'error_message' => 'UndefinedThisPropertyFetch',
+            ],
+            'staticPropertyFetchedAsAnInstanceOneWithoutAMagicGetter' => [
+                'code' => '<?php
+                    final class Token {
+                        public static string $type = "session";
+                    }
+
+                    echo (new Token())->type;',
+                'error_message' => 'UndefinedPropertyFetch',
+            ],
+            'staticPropertyFetchedThroughAMagicGetterWithoutAnAnnotation' => [
+                'code' => '<?php
+                    final class Token {
+                        public static string $type = "session";
+
+                        public function __get(string $name): string {
+                            return $name;
+                        }
+                    }
+
+                    echo (new Token())->type;',
+                'error_message' => 'UndefinedMagicPropertyFetch',
             ],
             /**
              * The property $foo is defined as a string with the `@property` annotation, but

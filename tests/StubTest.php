@@ -2548,6 +2548,37 @@ final class StubTest extends DeferredAnalyzerTestCase
         $this->analyzeFile($file_path, new Context());
     }
 
+    public function testBundledStubOfRdKafkaKnowsTheSignaturesOfVersion6(): void
+    {
+        $this->setUpWithStubFile('stubs/extensions/rdkafka.phpstub', '8.4');
+
+        $file_path = (string) getcwd() . '/src/somefile.php';
+
+        $this->addFile(
+            $file_path,
+            '<?php
+                /** @param list<RdKafka\TopicPartition> $partitions */
+                function consume(RdKafka\KafkaConsumer $consumer, RdKafka\Message $message, array $partitions): int
+                {
+                    $consumer->incrementalAssign($partitions);
+                    $consumer->incrementalUnassign($partitions);
+                    $consumer->commitAsync();
+                    $consumer->commitAsync($message);
+                    $consumer->commitAsync($partitions);
+
+                    return $consumer->poll(10) + $consumer->getControllerId(10);
+                }
+
+                function produce(RdKafka\ProducerTopic $topic): void
+                {
+                    $topic->produce(0, 0, null, null, "opaque");
+                    $topic->producev(partition: 0, msgflags: 0, payload: "a", msg_opaque: "opaque");
+                }',
+        );
+
+        $this->analyzeFile($file_path, new Context());
+    }
+
     public function testPropertyMapStillOverridesPropertyTypeOfRealSource(): void
     {
         $this->project_analyzer = $this->getProjectAnalyzerWithConfig(

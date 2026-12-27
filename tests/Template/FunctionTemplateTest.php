@@ -15147,6 +15147,47 @@ final class FunctionTemplateTest extends TestCase
                 'error_message' => 'Incompatible types found for T (12 is not in string',
                 'php_version' => '8.0',
             ],
+            'mixedForATemplateThatAnotherArgumentPins' => [
+                'code' => '<?php
+                    /** @template T */
+                    interface Adapter {}
+
+                    /**
+                     * @template T
+                     * @param T $value
+                     * @param Adapter<T> $adapter
+                     */
+                    function adapt($value, Adapter $adapter): void {}
+
+                    /** @param Adapter<int> $adapter */
+                    function f(mixed $value, Adapter $adapter): void {
+                        adapt($value, $adapter);
+                    }',
+                'error_message' => 'MixedArgumentTypeCoercion - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:25 - Incompatible types found for T (mixed is not in int',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'listOfMixedForATemplateThatAnotherArgumentPins' => [
+                'code' => '<?php
+                    /** @template T */
+                    interface Adapter {}
+
+                    /**
+                     * @template T
+                     * @param T $value
+                     * @param Adapter<T> $adapter
+                     */
+                    function adapt($value, Adapter $adapter): void {}
+
+                    /**
+                     * @param list<mixed> $value
+                     * @param Adapter<array<int>> $adapter
+                     */
+                    function f(array $value, Adapter $adapter): void {
+                        adapt($value, $adapter);
+                    }',
+                'error_message' => 'MixedArgumentTypeCoercion',
+            ],
             'invariantNonIterableGenericOrIterableKeepsEqualityBound' => [
                 'code' => '<?php
                     /** @template T */

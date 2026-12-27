@@ -319,6 +319,50 @@ final class RedundantConditionTest extends TestCase
         ));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     * @psalm-pure
+     */
+    public static function operationOnAValueRuledOutProvider(): iterable
+    {
+        yield 'offset read' => ['return $a[$v];'];
+        yield 'offset checked' => ['return isset($a[$v]);'];
+        yield 'offset written' => ['$a[$v] = 1; return $a;'];
+        yield 'key of an array literal' => ['return [$v => 1];'];
+        yield 'destructuring' => ['[$w] = $v; return $w;'];
+        yield 'destructuring of several items' => ['["x" => $w, "y" => $x] = $v; return [$w, $x];'];
+        yield 'clone' => ['return clone $v;'];
+        yield 'variable function' => ['return $v();'];
+        yield 'call_user_func()' => ['return call_user_func($v);'];
+        yield 'new' => ['return new $v();'];
+        yield 'static call' => ['return $v::create();'];
+    }
+
+    #[DataProvider('operationOnAValueRuledOutProvider')]
+    public function testOperationOnAValueOnlyADocblockRulesOut(string $statement): void
+    {
+        $this->project_analyzer->getConfig()->level = 2;
+
+        self::assertSame(['DocblockTypeContradiction', 'NoValueGivenDocblockType'], $this->getIssues(
+            '/**
+             * @param float $v
+             * @return mixed
+             */
+            function f($v, array $a) { if (!is_float($v)) { ' . $statement . ' } return $a; }',
+        ));
+    }
+
+    #[DataProvider('operationOnAValueRuledOutProvider')]
+    public function testOperationOnAValuePhpRulesOut(string $statement): void
+    {
+        $this->project_analyzer->getConfig()->level = 2;
+
+        self::assertSame(['TypeDoesNotContainType', 'NoValue'], $this->getIssues(
+            '/** @return mixed */
+            function f(float $v, array $a) { if (!is_float($v)) { ' . $statement . ' } return $a; }',
+        ));
+    }
+
     public function testNoValueOfAnArrayOnlyADocblockSaysIsAList(): void
     {
         self::assertSame(['NoValueGivenDocblockType'], $this->getNoValueIssues(
@@ -9695,6 +9739,60 @@ final class RedundantConditionTest extends TestCase
                         echo "always";
                     }',
                 'error_message' => 'RedundantConditionGivenDocblockType - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25 - Docblock type 123 can never contain string',
+            ],
+            'typeCheckOfAnotherNativeTypeThanTheDocblockOneIsImpossibleGivenTheDocblock' => [
+                'code' => '<?php
+                    final class Mail {
+                        /** @var string */
+                        protected string|array $to = "";
+
+                        public function send(): void {
+                            if (is_array($this->to)) {
+                                echo 1;
+                            }
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'typeCheckOfAParamWithAnotherNativeTypeThanTheDocblockOneIsImpossibleGivenTheDocblock' => [
+                'code' => '<?php
+                    /** @param int $value */
+                    function f(int|float $value): void {
+                        if (is_float($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'DocblockTypeContradiction',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'typeCheckOfTheOnlyNativeTypeBesidesNullIsImpossible' => [
+                'code' => '<?php
+                    /** @param string $value */
+                    function f(?string $value): void {
+                        if (is_int($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType',
+            ],
+            'typeCheckAfterACheckOfTheNativeTypeIsImpossible' => [
+                'code' => '<?php
+                    /** @param string $value */
+                    function f(string|array $value): void {
+                        if (!is_string($value)) {
+                            return;
+                        }
+
+                        if (is_array($value)) {
+                            echo 1;
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:29',
+                'error_levels' => ['DocblockTypeContradiction'],
+                'php_version' => '8.0',
             ],
             'typeCheckOfACalculationWithADocblockIntIsImpossible' => [
                 'code' => '<?php

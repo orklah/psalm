@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Tests;
 
 use Override;
+use Psalm\Config;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\IssueData;
 use Psalm\IssueBuffer;
@@ -261,11 +262,44 @@ final class ReferenceTest extends TestCase
                     '$arr===' => 'array<string, int>',
                 ],
             ],
+            'itemOfAMissingVariableGivenByReferenceCreatesTheArray' => [
+                'code' => '<?php
+                    function set(?string &$e): void {
+                        $e = "x";
+                    }
+
+                    function passed(): array {
+                        set($errors["a"]["b"]);
+
+                        return $errors;
+                    }
+
+                    function matched(string $s): array {
+                        preg_match("/a/", $s, $m["first"]);
+
+                        return $m;
+                    }
+
+                    function bound(): array {
+                        $r = &$z["k"];
+                        $r = 5;
+
+                        return $z;
+                    }
+
+                    set($top["k"]);
+                    set($appended[]);
+                    $bound = &$globalBound["k"];',
+                'assertions' => [
+                    '$top===' => 'array{k: null|string}',
+                    '$appended===' => 'list{null|string}',
+                    '$globalBound===' => 'array{k: null}',
+                ],
+            ],
             'arrayCreatedByAnItemPassedByReferenceInAnIfIsReadInACoalesce' => [
                 'code' => '<?php
                     function f(string $s): string {
                         if (rand(0, 1)) {
-                            /** @psalm-suppress UndefinedVariable, MixedArrayAccess */
                             preg_match("/(.*)/", $s, $out["m"]);
                         }
                         return $out["m"][1] ?? "";
@@ -1381,6 +1415,27 @@ final class ReferenceTest extends TestCase
                     echo f();',
                 'assertions' => [],
                 'ignored_issues' => ['MixedAssignment'],
+            ],
+            'globalMayBeWrittenByTheHandlersOfAnXmlParser' => [
+                'code' => '<?php
+                    function parse(XMLParser $parser, string $data): string {
+                        global $result;
+                        $result = ["errors" => 0];
+                        xml_parse($parser, $data, true);
+
+                        return $result["errors"] > 0 ? "error" : (string) $result["value"];
+                    }
+
+                    function parseIntoStruct(XMLParser $parser, string $data): string {
+                        global $result;
+                        $result = ["errors" => 0];
+                        xml_parse_into_struct($parser, $data, $values);
+
+                        return $result["errors"] > 0 ? "error" : (string) $result["value"];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArrayAccess', 'MixedOperand'],
+                'php_version' => '8.0',
             ],
             'itemOfAGlobalMayHoldAnotherValueWhenTheFunctionIsCalled' => [
                 'code' => '<?php
@@ -3832,6 +3887,79 @@ final class ReferenceTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyInvalidPropertyAssignmentValue'],
             ],
+            'itemOfAReferenceToAPropertyIsForgottenByACallWritingTheProperty' => [
+                'code' => '<?php
+                    final class T {
+                        /** @var array<string, list<int>> */
+                        public array $own = [];
+
+                        public function read(): void {
+                            $this->own["ifd"][] = 1;
+                        }
+
+                        public function sameMethod(): void {
+                            $own = &$this->own;
+                            $own["ifd"] = [];
+                            $this->read();
+
+                            if ($own["ifd"]) {
+                                echo "filled";
+                            }
+                        }
+
+                        public function possibleCall(bool $b): void {
+                            $own = &$this->own;
+                            $own["ifd"] = [];
+
+                            if ($b) {
+                                $this->read();
+                            }
+
+                            if ($own["ifd"]) {
+                                echo "filled";
+                            }
+                        }
+
+                        public function referenceToTheItem(): void {
+                            $own = &$this->own;
+                            $own["ifd"] = [];
+                            $ifd = &$own["ifd"];
+                            $this->read();
+
+                            if ($ifd) {
+                                echo "filled";
+                            }
+                        }
+                    }
+
+                    $t = new T();
+                    $own = &$t->own;
+                    $own["ifd"] = [];
+                    $t->read();
+
+                    if ($own["ifd"]) {
+                        echo "filled";
+                    }',
+            ],
+            'walkOfAPropertyByReferenceWithCallsWritingIt' => [
+                'code' => '<?php
+                    final class Node {
+                        public ?Node $next = null;
+
+                        public function cut(): void {
+                            $this->next = null;
+                        }
+
+                        public function walk(): void {
+                            $node = &$this->next;
+
+                            while ($node !== null) {
+                                $node = &$node->next;
+                                $this->cut();
+                            }
+                        }
+                    }',
+            ],
             'referenceToOffsetOfNullPropertyMakesItAnArray' => [
                 'code' => '<?php
                     final class C {
@@ -4646,6 +4774,39 @@ final class ReferenceTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'itemOfAMissingVariableGivenByValueIsUndefined' => [
+                'code' => '<?php
+                    function show(?string $e): void {
+                        echo (string) $e;
+                    }
+
+                    function f(): void {
+                        show($errors["a"]);
+                    }',
+                'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:30',
+            ],
+            'missingVariableInTheKeyOfAnItemGivenByReferenceIsUndefined' => [
+                'code' => '<?php
+                    function set(?string &$e): void {
+                        $e = "x";
+                    }
+
+                    function f(): void {
+                        set($errors[$key]);
+                    }',
+                'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:37',
+            ],
+            'missingObjectOfAPropertyItemGivenByReferenceIsUndefined' => [
+                'code' => '<?php
+                    function set(?string &$e): void {
+                        $e = "x";
+                    }
+
+                    function f(): void {
+                        set($o->errors["a"]);
+                    }',
+                'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:29',
+            ],
             'itemOfAnObjectWithAPseudoOffsetSetPassedByReference' => [
                 'code' => '<?php
                     /** @method void offsetSet(int $key, list<int> $value) */
@@ -4664,6 +4825,31 @@ final class ReferenceTest extends TestCase
                         sort($b[0]);
                     }',
                 'error_message' => 'InvalidArrayAccess - src' . DIRECTORY_SEPARATOR . 'somefile.php:15:30 - Cannot access array value on non-array variable $b of type Box',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'globalIsNotWrittenByAnXmlFunctionThatParsesNothing' => [
+                'code' => '<?php
+                    function parse(XMLParser $parser): string {
+                        global $result;
+                        $result = ["errors" => 0];
+                        xml_get_error_code($parser);
+
+                        return $result["errors"] > 0 ? "error" : "";
+                    }',
+                'error_message' => 'TypeDoesNotContainType',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'localIsNotWrittenByTheHandlersOfAnXmlParser' => [
+                'code' => '<?php
+                    function parse(XMLParser $parser, string $data): string {
+                        $result = ["errors" => 0];
+                        xml_parse($parser, $data, true);
+
+                        return $result["errors"] > 0 ? "error" : "";
+                    }',
+                'error_message' => 'TypeDoesNotContainType',
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
@@ -4938,6 +5124,28 @@ final class ReferenceTest extends TestCase
                     }',
                 'error_message' => 'InvalidPropertyAssignmentValue',
             ],
+            'itemOfAReferenceToAPropertyIsKeptByACallThatDoesNotWriteTheProperty' => [
+                'code' => '<?php
+                    final class T {
+                        /** @var array<string, list<int>> */
+                        public array $own = [];
+
+                        public function count(): int {
+                            return count($this->own);
+                        }
+
+                        public function run(): void {
+                            $own = &$this->own;
+                            $own["ifd"] = [];
+                            echo $this->count();
+
+                            if ($own["ifd"]) {
+                                echo "filled";
+                            }
+                        }
+                    }',
+                'error_message' => 'TypeDoesNotContainType',
+            ],
             'staticPropertyItemPassedByReferenceIsCheckedAgainstThePropertyType' => [
                 'code' => '<?php
                     final class Box {
@@ -4999,12 +5207,11 @@ final class ReferenceTest extends TestCase
                 'code' => '<?php
                     function f(string $s): void {
                         if (rand(0, 1)) {
-                            /** @psalm-suppress UndefinedVariable, MixedArrayAccess */
                             preg_match("/(.*)/", $s, $out["m"]);
                         }
                         echo $out["m"][1];
                     }',
-                'error_message' => 'PossiblyUndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7',
+                'error_message' => 'PossiblyUndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:6',
             ],
             'itemOfAnArrayObjectAssignedIsChecked' => [
                 'code' => '<?php
@@ -5549,6 +5756,42 @@ final class ReferenceTest extends TestCase
                 IssueBuffer::getIssuesDataForFile($file_path),
             ),
         );
+    }
+
+    public function testItemOfAReferenceToAPropertyIsForgottenByAnyCallWhenAssignmentsAreNotRemembered(): void
+    {
+        Config::getInstance()->remember_property_assignments_after_call = false;
+
+        $this->addFile(
+            'somefile.php',
+            <<<'PHP'
+                <?php
+                final class T {
+                    /** @var array<string, list<int>> */
+                    public array $own = [];
+
+                    public static ?T $last = null;
+                }
+
+                function fillLast(): void {
+                    if (T::$last) {
+                        T::$last->own["ifd"][] = 1;
+                    }
+                }
+
+                function run(T $t): void {
+                    $own = &$t->own;
+                    $own["ifd"] = [];
+                    fillLast();
+
+                    if ($own["ifd"]) {
+                        echo "filled";
+                    }
+                }
+                PHP,
+        );
+
+        $this->analyzeFile('somefile.php', new Context());
     }
 
     public function testIssueInTheKeyOfAnArrayItemPassedByReferenceIsReportedOnce(): void

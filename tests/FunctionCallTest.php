@@ -3988,6 +3988,26 @@ final class FunctionCallTest extends TestCase
                         return file_get_contents($s);
                     }',
             ],
+            'fileFunctionsAcceptANullContext' => [
+                'code' => '<?php
+                    /** @param resource|null $context */
+                    function f($context): void {
+                        file_put_contents("a", "b", LOCK_EX, null);
+                        copy("a", "b", $context);
+                        rename("a", "b", $context);
+                        unlink("a", $context);
+                        rmdir("a", $context);
+                        readfile("a", false, $context);
+                        file("a", 0, $context);
+                        scandir("a", SCANDIR_SORT_ASCENDING, $context);
+                        opendir("a", $context);
+                        dir("a", $context);
+                        stream_socket_server("tcp://0", $code, $message, STREAM_SERVER_BIND, $context);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'fileGetContentsParametersBeforePhp80' => [
                 'code' => '<?php
                     $a = file_get_contents("foo", false, null, 0, 8);
@@ -4013,6 +4033,22 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '7.4',
             ],
+            'gdFunctionsAcceptALoadedFont' => [
+                'code' => '<?php
+                    $image = imagecreate(10, 10);
+                    $font = imageloadfont("a");
+                    if ($image && $font) {
+                        imagechar($image, $font, 0, 0, "a", 0);
+                        imagecharup($image, $font, 0, 0, "a", 0);
+                        imagestring($image, $font, 0, 0, "a", 0);
+                        imagestringup($image, $font, 0, 0, "a", 0);
+                        imagestring($image, 5, 0, 0, "a", 0);
+                        echo imagefontwidth($font) + imagefontheight($font) + imagefontwidth(5);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'enchantBrokerFreeDictTakesDictionary' => [
                 'code' => '<?php
                     function f(EnchantDictionary $dictionary): void {
@@ -4031,6 +4067,19 @@ final class FunctionCallTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => [],
                 'php_version' => '7.4',
+            ],
+            'dbaOpenMayFailBeforePhp84' => [
+                'code' => '<?php
+                    $a = dba_open("a", "c");
+                    $b = dba_popen("a", "c");
+                    if ($a === false) {
+                        echo "failed";
+                    }',
+                'assertions' => [
+                    '$b' => 'false|resource',
+                ],
+                'ignored_issues' => [],
+                'php_version' => '8.3',
             ],
             'ociLobAndCollectionParametersBeforePhp80' => [
                 'code' => '<?php
@@ -7437,6 +7486,27 @@ final class FunctionCallTest extends TestCase
                         );
                     }',
             ],
+            'execReplacesWhatIsNoArray' => [
+                'code' => '<?php
+                    $string = "";
+                    exec("ls", $string);
+                    $false = false;
+                    exec("ls", $false);
+                    $empty = [];
+                    exec("ls", $empty);
+                    exec("ls", $undefined);
+                    $filled = ["a" => 1];
+                    exec("ls", $filled);
+
+                    echo $string[0] ?? "";',
+                'assertions' => [
+                    '$string' => 'list<string>',
+                    '$false' => 'list<string>',
+                    '$empty' => 'list<string>',
+                    '$undefined' => 'list<string>',
+                    '$filled' => 'array<array-key, mixed>',
+                ],
+            ],
             'pregReplaceCallbackWithArray' => [
                 'code' => '<?php
                     /**
@@ -9024,6 +9094,28 @@ final class FunctionCallTest extends TestCase
                     acceptsStringableObject(new C);
                 ',
             ],
+            'filePutContentsCastsItsDataUnderStrictTypes' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    final class Page {
+                        public function __toString(): string {
+                            return "page";
+                        }
+                    }
+
+                    /** @param list<string|int|float|Page> $lines */
+                    function f(Page $page, Stringable $stringable, array $lines): void {
+                        file_put_contents("a.txt", $page);
+                        file_put_contents("a.txt", $stringable);
+                        file_put_contents("a.txt", 5);
+                        file_put_contents("a.txt", 1.5);
+                        file_put_contents("a.txt", $lines);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'passingExplicitStringableObjectToStringableObjectParam' => [
                 'code' => '<?php
                     /** @param stringable-object $o */
@@ -10089,6 +10181,24 @@ final class FunctionCallTest extends TestCase
                 'ignored_issues' => ['MixedArgument'],
                 'php_version' => '8.6',
             ],
+            'ldapSearchReturnsAnArrayOnlyForSeveralConnections' => [
+                'code' => <<<'PHP'
+                    <?php
+                    function f(\LDAP\Connection $ldap): void {
+                        $one = ldap_search($ldap, 'dc=example', 'cn=*');
+                        /** @psalm-check-type-exact $one = \LDAP\Result|false */;
+
+                        $read = ldap_read($ldap, 'dc=example', 'cn=*', timelimit: 3);
+                        /** @psalm-check-type-exact $read = \LDAP\Result|false */;
+
+                        $several = ldap_list([$ldap], 'dc=example', ['cn=*']);
+                        /** @psalm-check-type-exact $several = array<array-key, \LDAP\Result>|false */;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'streamGetMetaDataOnlyAlwaysSetsModeSeekableStreamTypeAndUnreadBytes' => [
                 'code' => <<<'PHP'
                     <?php
@@ -10119,6 +10229,18 @@ final class FunctionCallTest extends TestCase
                     PHP,
                 'assertions' => [],
                 'ignored_issues' => [],
+            ],
+            'aliasesOfStreamFunctionsNamedAfterSocketsTakeAStream' => [
+                'code' => '<?php
+                    $stream = fsockopen("localhost", 80);
+                    if ($stream !== false) {
+                        socket_set_blocking($stream, false);
+                        $status = socket_get_status($stream);
+                        echo count($status);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.4',
             ],
             'streamGetMetaDataShapeOnPhp85' => [
                 'code' => <<<'PHP'
@@ -10362,6 +10484,27 @@ final class FunctionCallTest extends TestCase
                 'code' => '<?php
                     function f(int $page): void { preg_replace("/a/", "b", $page); }',
                 'error_message' => 'InvalidScalarArgument',
+            ],
+            'pregMatchSubjectOfAnIntIsInvalidScalarArgument' => [
+                'code' => '<?php
+                    function f(int $page): void { preg_match("/a/", $page); }',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'pregMatchAllSubjectOfAnIntIsInvalidScalarArgument' => [
+                'code' => '<?php
+                    function f(int $page): void { preg_match_all("/a/", $page); }',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'pregGrepPatternOfAnIntIsInvalidScalarArgument' => [
+                'code' => '<?php
+                    preg_grep(1, ["a"]);',
+                'error_message' => 'InvalidScalarArgument',
+            ],
+            'pregMatchSubjectOfAnArrayIsInvalidArgument' => [
+                'code' => '<?php
+                    /** @param list<string> $pages */
+                    function f(array $pages): void { preg_match("/a/", $pages); }',
+                'error_message' => 'InvalidArgument',
             ],
             'templatedDocblockParamOfANativeUnionIsInvalidScalarArgument' => [
                 'code' => '<?php
@@ -11638,6 +11781,13 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => ['PossiblyUndefinedIntArrayOffset'],
             ],
+            'copyWithANullContextBeforePhp80' => [
+                'code' => '<?php
+                    copy("a", "b", null);',
+                'error_message' => 'NullArgument',
+                'error_levels' => [],
+                'php_version' => '7.4',
+            ],
             'fileGetContentsContextIsNotTheSecondParameterBeforePhp80' => [
                 'code' => '<?php
                     file_get_contents("foo", stream_context_create());',
@@ -12131,6 +12281,18 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'DuplicateParam',
                 'error_levels' => ['MissingParamType'],
             ],
+            'invalidDefaultOfAParamThatAConditionalReturnTypeNames' => [
+                'code' => '<?php
+                    /**
+                     * @param int $value
+                     * @return ($value is 0 ? null : string)
+                     */
+                    function describe($value = "a") {
+                        return $value === 0 ? null : "b";
+                    }',
+                'error_message' => 'Default value type \'a\' for argument 1 of method describe does not match the given'
+                    . ' type int',
+            ],
             'invalidParamDefault' => [
                 'code' => '<?php
                     function f(int $p = false) {}',
@@ -12455,6 +12617,16 @@ final class FunctionCallTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'filePutContentsOfFalse' => [
+                'code' => '<?php
+                    file_put_contents("a.txt", false);',
+                'error_message' => 'InvalidArgument',
+            ],
+            'filePutContentsOfAnObjectWithoutToString' => [
+                'code' => '<?php
+                    file_put_contents("a.txt", new ArrayObject([]));',
+                'error_message' => 'InvalidArgument',
             ],
             'untypedObjectToStringReturnCoercesToLowercaseStringParameter' => [
                 'code' => '<?php
@@ -14024,6 +14196,15 @@ final class FunctionCallTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.5',
             ],
+            'socketGetStatusDoesNotTakeASocket' => [
+                'code' => '<?php
+                    function status(Socket $socket): void {
+                        socket_get_status($socket);
+                    }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:43 - Argument 1 of socket_get_status expects resource, but Socket provided',
+                'error_levels' => [],
+                'php_version' => '8.4',
+            ],
             'redundantAssertInAnotherCaseIsReportedForTheAssertionOnly' => [
                 'code' => '<?php
                     function f(int $i): int {
@@ -14125,6 +14306,46 @@ final class FunctionCallTest extends TestCase
         );
     }
 
+    public function testOnlyTheWrongArgumentsOfABuiltinWithSeveralSignaturesAreReported(): void
+    {
+        $this->project_analyzer->getConfig()->throw_exception = false;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile(
+            $file_path,
+            '<?php
+                /**
+                 * @param array<string> $rows
+                 * @psalm-suppress InsecureCookie
+                 */
+                function f(array $rows, mysqli_result $result): void {
+                    mysqli_fetch_array($rows, MYSQLI_ASSOC);
+                    mysqli_fetch_array($rows, MYSQLI_NUM);
+                    mysqli_fetch_array($rows);
+                    mysqli_fetch_array($result, "assoc");
+                    setcookie("saved", 1, time() + 86400);
+                    setcookie("saved", "1", [], "/");
+                }
+            ',
+        );
+        $this->analyzeFile($file_path, new Context());
+
+        $this->assertSame(
+            [
+                'InvalidArgument 7: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 8: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 9: Argument 1 of mysqli_fetch_array expects mysqli_result, but array<array-key, string> provided',
+                'InvalidArgument 10: Argument 2 of mysqli_fetch_array expects 2, but \'assoc\' provided',
+                'InvalidScalarArgument 11: Argument 2 of setcookie expects string, but 1 provided',
+                'InvalidArgument 12: Argument 3 of setcookie expects int, but array<never, never> provided',
+            ],
+            array_map(
+                static fn(IssueData $issue): string => "$issue->type $issue->line_from: $issue->message",
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
+    }
+
     public function testFilterInputArrayThatAlwaysThrowsIsNullWithoutInput(): void
     {
         $this->testConfig->globals = ['$_GET' => 'array{a: "x"}'];
@@ -14142,6 +14363,33 @@ final class FunctionCallTest extends TestCase
         $this->analyzeFile($file_path, $context);
 
         self::assertSame('null', $context->vars_in_scope['$input']->getId());
+    }
+
+    public function testAnItemOfAnArrayWhoseAnalysisStopsIsStillThere(): void
+    {
+        $this->project_analyzer->getConfig()->throw_exception = false;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile(
+            $file_path,
+            '<?php
+                function f(string $name): string {
+                    return str_replace(["a", "b", "c"], [$name, Missing::camel($name), "d"], $name);
+                }
+                function g(string $name): string {
+                    return str_replace(["a", "b"], ["x" => Missing::camel($name), "y" => "d"], $name);
+                }
+            ',
+        );
+        $this->analyzeFile($file_path, new Context());
+
+        $this->assertSame(
+            ['UndefinedClass 3', 'UnanalyzedCode 3', 'UndefinedClass 6', 'UnanalyzedCode 6'],
+            array_map(
+                static fn(IssueData $issue): string => "$issue->type $issue->line_from",
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
     }
 
     public function testCurlGetinfoReportsFalseExceptForTheEffectiveUrl(): void

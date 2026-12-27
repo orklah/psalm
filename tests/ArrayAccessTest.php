@@ -3719,6 +3719,53 @@ final class ArrayAccessTest extends TestCase
                     '$a===' => 'int|null|string',
                 ],
             ],
+            'issetOnAnEmptyArrayOrAnObjectLeavesTheObject' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, string> $o */
+                    function withStringKey(ArrayObject $o, bool $b): string {
+                        $x = [];
+                        if ($b) {
+                            $x = $o;
+                        }
+
+                        return isset($x["k"]) ? $x["k"] . $x->count() : "";
+                    }
+
+                    /** @param ArrayObject<int, string> $o */
+                    function withIntKey(ArrayObject $o, bool $b, int $i): string {
+                        $x = $b ? [] : $o;
+
+                        return isset($x[$i]) ? $x[$i] . $x->count() : "";
+                    }
+
+                    function inALoop(SimpleXMLElement $xml): void {
+                        $attributes = [];
+                        foreach ([1, 2] as $_) {
+                            if (isset($attributes["iso_code"])) {
+                                echo (string) $attributes["iso_code"];
+                            }
+                            $attributes = $xml;
+                        }
+                    }',
+            ],
+            'coalesceOfAnOffsetOfAnObjectOrAnEmptyArrayHasTheTypesOfBoth' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, bool> $o */
+                    function f(ArrayObject $o, bool $b): int {
+                        $x = $b ? $o : [];
+                        $r = $x["nullable"] ?? 5;
+
+                        return $r === 5 ? 1 : ($r === false ? 2 : 3);
+                    }
+
+                    /** @param list<ArrayObject<string, bool>> $list */
+                    function g(array $list): void {
+                        foreach ([1, 2] as $n) {
+                            $x = $list[$n] ?? [];
+                            echo $x["nullable"] ?? "none";
+                        }
+                    }',
+            ],
             'destructuringAndForeachIntoAnArrayAccessItemHaveNoValueToCheck' => [
                 'code' => '<?php
                     /** @implements ArrayAccess<string, list<int>> */
@@ -3956,6 +4003,23 @@ final class ArrayAccessTest extends TestCase
                     }',
                 'assertions' => [],
                 'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
+            'missingKeyOfAShapeOrArrayAccessHasTheValueOfTheObject' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, int>|array{a: 1} $values */
+                    function f(ArrayObject|array $values): int {
+                        return $values["b"];
+                    }
+
+                    /** @param ArrayObject<string, int>|null $values */
+                    function g(?ArrayObject $values): int {
+                        $values["a"] = 1;
+
+                        return $values["b"];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyInvalidArrayOffset', 'PossiblyNullArrayAssignment'],
                 'php_version' => '8.0',
             ],
             'itemOfAnObjectNotImplementingArrayAccessDoesNotLeakIntoTheItemOfAUnion' => [
@@ -4848,6 +4912,32 @@ final class ArrayAccessTest extends TestCase
                     '$value' => 'int',
                     '$used' => 'int<0, 9>',
                 ],
+            ],
+            'offsetsOfAClassWithAMissingParentMayBeThoseOfAnArrayAccess' => [
+                'code' => '<?php
+                    final class Container extends Vendor\Container {}
+
+                    final class A {
+                        public function __construct(private Container $container) {}
+
+                        public function read(): mixed {
+                            return $this->container["logger"];
+                        }
+
+                        public function write(): void {
+                            $this->container["logger"] = 1;
+                            $this->container[] = 1;
+                        }
+
+                        public function forget(): bool {
+                            unset($this->container["logger"]);
+
+                            return isset($this->container["logger"]);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass', 'MissingDependency', 'UndefinedMethod'],
+                'php_version' => '8.1',
             ],
             'missingOffsetPassedByReferenceIsNull' => [
                 'code' => '<?php
@@ -6426,6 +6516,27 @@ final class ArrayAccessTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.0',
             ],
+            'valueAssignedToAnItemOfAnArrayAccessIsEvaluatedOnce' => [
+                'code' => '<?php
+                    /**
+                     * @param ArrayObject<string, int> $ints
+                     * @param ArrayObject<string, string> $strings
+                     * @param ArrayObject<string, Closure(int): int> $closures
+                     */
+                    function f(ArrayObject $ints, ArrayObject $strings, ArrayObject $closures, string $value): void {
+                        $count = 0;
+                        $ints["count"] = ++$count;
+                        /** @psalm-check-type-exact $count = 1 */;
+
+                        $ints["length"] = $value = strlen($value);
+
+                        $names = ["a", "b"];
+                        $strings["name"] = array_shift($names);
+                        /** @psalm-check-type-exact $names = list{\'b\'} */;
+
+                        $closures["next"] = fn(int $n): int => $n + 1;
+                    }',
+            ],
             'coalesceOnArrayFetchWithFunctionCallKeyDropsNullFromValue' => [
                 'code' => '<?php
                     function bar(string $key): string {
@@ -6902,6 +7013,28 @@ final class ArrayAccessTest extends TestCase
                         }
                     }',
             ],
+            'issetOfAnIntOffsetOfStringKeys' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function flipped(array $names, int $i): bool {
+                        $keys = array_flip($names);
+                        return isset($keys[3]) || isset($keys[$i]) || ($keys[4] ?? 0) > 1;
+                    }
+
+                    /** @param list<string> $names */
+                    function written(array $names): bool {
+                        $seen = [];
+                        foreach ($names as $name) {
+                            $seen[$name] = true;
+                        }
+                        return isset($seen[1]);
+                    }
+
+                    /** @param array{id: int, ...<string, int>} $shape */
+                    function shape(array $shape, int $i): int {
+                        return isset($shape[2]) ? 1 : ($shape[3] ?? $shape[$i] ?? 0);
+                    }',
+            ],
             'offsetOfAStringOrANonArrayKeepsTheCharacter' => [
                 'code' => '<?php
                     function orFalse(string|false $s): void {
@@ -7317,6 +7450,45 @@ final class ArrayAccessTest extends TestCase
                 'error_levels' => ['MixedArgument'],
                 'php_version' => '8.1',
             ],
+            'offsetOfAnObjectOrAnEmptyArrayIsPossiblyUndefined' => [
+                'code' => '<?php
+                    /** @param ArrayObject<int, string>|array{} $a */
+                    function f(ArrayObject|array $a, int $i): string {
+                        return $a[$i];
+                    }',
+                'error_message' => 'PossiblyUndefinedArrayOffset',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'offsetOfAStringOrAnEmptyArrayIsPossiblyUndefined' => [
+                'code' => '<?php
+                    /** @param non-empty-string|array{} $a */
+                    function f(array|string $a): string {
+                        return $a[0];
+                    }',
+                'error_message' => 'PossiblyUndefinedArrayOffset',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
+            'offsetOfNullOrAnEmptyArrayIsStillAnEmptyArrayAccess' => [
+                'code' => '<?php
+                    /** @param array{}|null $a */
+                    function f(?array $a): void {
+                        echo $a[0];
+                    }',
+                'error_message' => 'EmptyArrayAccess',
+                'error_levels' => ['PossiblyNullArrayAccess'],
+            ],
+            'offsetOfAnEmptyArrayOrAnObjectWithoutOffsetsIsStillAnEmptyArrayAccess' => [
+                'code' => '<?php
+                    /** @param array{}|DateTime $a */
+                    function f(array|DateTime $a): void {
+                        echo $a[0];
+                    }',
+                'error_message' => 'EmptyArrayAccess',
+                'error_levels' => ['InvalidArrayAccess', 'PossiblyInvalidArrayAccess'],
+                'php_version' => '8.0',
+            ],
             'unsetOfAnElementOfAnArrayAccessItemThatIsNotAnArrayIsStillReported' => [
                 'code' => '<?php
                     /** @param ArrayObject<string, int> $collection */
@@ -7528,6 +7700,22 @@ final class ArrayAccessTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.0',
             ],
+            'issetOfAnIntOffsetOfKeysThatAreNoInt' => [
+                'code' => '<?php
+                    /** @param array<non-decimal-int-string, string> $names */
+                    function has(array $names): bool {
+                        return isset($names[3]);
+                    }',
+                'error_message' => 'InvalidArrayOffset',
+            ],
+            'intOffsetOfStringKeysOutsideIsset' => [
+                'code' => '<?php
+                    /** @param array<string, string> $names */
+                    function get(array $names): string {
+                        return $names[3];
+                    }',
+                'error_message' => 'InvalidArrayOffset',
+            ],
             'issetOfASealedArrayWithATemplateOffsetBoundedByATypeOfNoKey' => [
                 'code' => '<?php
                     /**
@@ -7670,6 +7858,14 @@ final class ArrayAccessTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'valueOfAnotherTypeAssignedToAnItemOfAnArrayAccess' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, int> $ints */
+                    function f(ArrayObject $ints, string $value): void {
+                        $ints["a"] = trim($value);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'isArrayClauseOfAVariableTheLoopChangesIsDroppedAfterTheLoop' => [
                 'code' => '<?php
@@ -8108,6 +8304,16 @@ final class ArrayAccessTest extends TestCase
                     $s = $a[rand(0, 1) ? 1 : 0];',
                 'error_message' => 'PossiblyInvalidArrayOffset',
             ],
+            'missingKeyOfAShapeOrArrayAccessIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param ArrayObject<string, int>|array{a: 1} $values */
+                    function f(ArrayObject|array $values): int {
+                        return $values["b"];
+                    }',
+                'error_message' => 'PossiblyInvalidArrayOffset',
+                'error_levels' => [],
+                'php_version' => '8.0',
+            ],
             'possiblyInvalidArrayOffsetWithInt' => [
                 'code' => '<?php
                     $x = rand(0, 5) > 2 ? ["a" => 5] : "hello";
@@ -8135,6 +8341,16 @@ final class ArrayAccessTest extends TestCase
                         echo $t["foo"];
                     }',
                 'error_message' => 'InvalidArrayOffset',
+            ],
+            'invalidArrayAccessOnAnObjectWhoseParentIsKnown' => [
+                'code' => '<?php
+                    class Container {}
+                    final class Child extends Container {}
+
+                    function f(Child $child): void {
+                        $child["logger"] = 1;
+                    }',
+                'error_message' => 'InvalidArrayAssignment',
             ],
             'possiblyInvalidArrayAccessWithNestedArray' => [
                 'code' => '<?php

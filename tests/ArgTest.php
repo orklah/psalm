@@ -730,6 +730,19 @@ final class ArgTest extends TestCase
                     /** @param array{a: int, ...<"b", string>} $o */
                     function h(array $o): void { g($o); }',
             ],
+            'unsealedShapeWhoseFallbackHasOnlyTheOptionalKeysOfASealedShapeParam' => [
+                'code' => '<?php
+                    /** @param array{id: int, name?: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"mail", string>} $user */
+                    function f(array $user): void { printUser($user); }
+
+                    /** @param array<string, string> $data */
+                    function g(array $data): void {
+                        printUser(array_merge(["id" => 1], array_intersect_key($data, array_flip(["name", "mail"]))));
+                    }',
+            ],
             'namedArgumentsOfExtensionClassesUseThePhp8Names' => [
                 'code' => '<?php
                     function soap(SoapClient $client): void {
@@ -791,6 +804,20 @@ final class ArgTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => [],
                 'php_version' => '8.0',
+            ],
+            'reflectionMethodInvokeTakesAnyNumberOfArgumentsBeforePhp80' => [
+                'code' => '<?php
+                    final class Named {
+                        public function count(int ...$items): int { return count($items); }
+                    }
+
+                    $method = new ReflectionMethod(Named::class, "count");
+                    $method->invoke(new Named());
+                    $method->invoke(new Named(), 1);
+                    $method->invoke(new Named(), 1, 2);',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '7.4',
             ],
             'namedArgumentsOfArrayObjectAndArrayIteratorUseThePhp8Names' => [
                 'code' => '<?php
@@ -3001,6 +3028,24 @@ final class ArgTest extends TestCase
                     function h(array $o): void { g($o + [0 => 1]); }',
                 'error_message' => 'ArgumentTypeCoercion',
             ],
+            'unsealedShapeWhoseFallbackHasAKeyASealedShapeParamLacksIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name?: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"phone", string>} $user */
+                    function f(array $user): void { printUser($user); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:63',
+            ],
+            'unsealedShapeWhoseFallbackHasNotTheRequiredKeyOfASealedShapeParamIsInvalid' => [
+                'code' => '<?php
+                    /** @param array{id: int, name: string, mail?: string} $user */
+                    function printUser(array $user): void { print_r($user); }
+
+                    /** @param array{id: int, ...<"name"|"mail", string>} $user */
+                    function f(array $user): void { printUser($user); }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:63',
+            ],
             'unsealedListWithAnInvalidDeclaredEntryPassedToASealedListParamIsInvalid' => [
                 'code' => '<?php
                     /** @param list{int} $x */
@@ -3111,6 +3156,39 @@ final class ArgTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.0',
+            ],
+            'mixedOrNullMakesItPossiblyValidForANullParameter' => [
+                'code' => '<?php
+                    /** @param null $unused */
+                    function takes($unused): void {}
+
+                    function f(array $data): void {
+                        takes($data["key"] ?? null);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['MixedArgument'],
+            ],
+            'falseOrMixedMakesItPossiblyValidForAFalseParameter' => [
+                'code' => '<?php
+                    /** @param false $flag */
+                    function takes($flag): void {}
+
+                    /** @param mixed $value */
+                    function f($value, bool $b): void {
+                        takes($b ? false : $value);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['MixedArgument'],
+            ],
+            'nullOfAValueDoesNotMakeItPossiblyValidForANullParameter' => [
+                'code' => '<?php
+                    /** @param null $unused */
+                    function takes($unused): void {}
+
+                    function f(?string $value): void {
+                        takes($value);
+                    }',
+                'error_message' => 'InvalidArgument',
             ],
             'boolOfAValueMakesItPossiblyValidForABoolParameter' => [
                 'code' => '<?php

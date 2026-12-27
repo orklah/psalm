@@ -2591,6 +2591,46 @@ final class TypeVariableTest extends TestCase
                         });
                     }',
             ],
+            'closureOfUnknownReturnTypeIsTheCallableNotAnItem' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    /** @param list<DateTime> $models */
+                    function f(mixed $x, array $models): void {
+                        $collection = new Collection($models);
+                        $collection->contains(fn($model) => $x[$model->getTimestamp()]);
+                        $collection->contains(fn($model) => $x[$model->getTimestamp()]);
+                        /** @psalm-check-type-exact $collection = Collection<DateTime> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingClosureReturnType', 'MixedArrayAccess'],
+                'php_version' => '8.1',
+            ],
+            'closureThatIsNotTheCallableIsAnItem' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    $collection = new Collection([1]);
+                    $collection->contains(fn(): string => "a");
+                    /** @psalm-check-type-exact $collection = Collection<1|Closure[pure]():"a"> */;',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'closureRet' => [
                 'code' => '<?php
 
@@ -3612,6 +3652,34 @@ final class TypeVariableTest extends TestCase
                             echo count($ids);
                         }
                     }',
+            ],
+            'closureThatIsAnItemOfTheCollectionItsParameterComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    /**
+                     * @param list<int> $groups
+                     * @param list<DateTime> $models
+                     */
+                    function f(array $groups, array $models): bool {
+                        $collection = new Collection($models);
+                        $found = false;
+                        foreach ($groups as $_) {
+                            $found = $collection->contains(fn($model) => [$model]);
+                        }
+
+                        return $found;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
             ],
             'mixedConstructorArgumentKeepsPlainMixedParam' => [
                 'code' => '<?php
@@ -5914,6 +5982,91 @@ final class TypeVariableTest extends TestCase
                     '$first' => 'int<0, 9>',
                 ],
                 'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
+            'callResultOfACovariantTemplateIsWidenedByTheNextCall' => [
+                'code' => '<?php
+                    /** @template-covariant T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /**
+                         * @psalm-suppress InvalidTemplateParam
+                         * @param T $item
+                         */
+                        public function add(mixed $item): void { $this->items[] = $item; }
+
+                        /**
+                         * @template R
+                         * @param callable(T): R $callback
+                         * @return Collection<R>
+                         */
+                        public function map(callable $callback): Collection
+                        {
+                            return new Collection(array_map($callback, $this->items));
+                        }
+                    }
+
+                    /**
+                     * @template T
+                     * @param list<T> $items
+                     * @return Collection<T>
+                     */
+                    function collect(array $items): Collection
+                    {
+                        return new Collection($items);
+                    }
+
+                    /** @param Collection<int> $ids */
+                    function widened(Collection $ids): void
+                    {
+                        $columns = $ids->map(fn(int $id): array => ["source" => "a", "id" => $id]);
+                        $columns->add(["source" => "b", "id" => 5]);
+                        $letters = collect(["a"]);
+                        $letters->add("b");
+                        /** @psalm-check-type-exact $letters = Collection<"a"|"b"> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
+            'closureGivenInALoopToACallResultOfACovariantTemplate' => [
+                'code' => '<?php
+                    /** @template-covariant T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /**
+                         * @psalm-suppress InvalidTemplateParam
+                         * @param (callable(T): bool)|T|string $key
+                         */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    /**
+                     * @template T
+                     * @param list<T> $items
+                     * @return Collection<T>
+                     */
+                    function collect(array $items): Collection
+                    {
+                        return new Collection($items);
+                    }
+
+                    /** @param list<DateTime> $models */
+                    function f(array $groups, array $models): bool {
+                        $collection = collect($models);
+                        $found = false;
+                        foreach ($groups as $group) {
+                            $found = $collection->contains(fn($model) => $group[$model->getTimestamp()]);
+                        }
+
+                        return $found;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingClosureReturnType', 'MixedArrayAccess', 'MixedAssignment'],
                 'php_version' => '8.1',
             ],
             'callResultReadAsAnArray' => [

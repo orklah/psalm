@@ -2081,6 +2081,19 @@ final class ClassLikeStringTest extends TestCase
                         }
                     }',
             ],
+            'keyOfAnUnknownKindMayNameAClass' => [
+                'code' => '<?php
+                    /** @param array<list<int>> $classes */
+                    function f(array $classes): void {
+                        foreach ($classes as $class => $_) {
+                            $object = new $class();
+                            /** @psalm-check-type-exact $object = object */
+                            $class::run();
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedMethodCall', 'InvalidStringClass'],
+            ],
             'failedIsAOfAUnionOfClassStringsKeepsTheOthers' => [
                 'code' => '<?php
                     interface HasName {
@@ -2283,6 +2296,38 @@ final class ClassLikeStringTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['UndefinedClass', 'UndefinedDocblockClass'],
             ],
+            'isAOfAClassNameInAVariable' => [
+                'code' => '<?php
+                    final class A {
+                        const INTERVAL = DateInterval::class;
+
+                        /**
+                         * @param class-string<Countable|DateInterval> $class
+                         * @return class-string<DateInterval>
+                         */
+                        public function getClass(string $class): string {
+                            $interval = DateInterval::class;
+
+                            if (is_a($class, $interval, true) || is_subclass_of($class, $interval)) {
+                                return $class;
+                            }
+
+                            return $interval;
+                        }
+
+                        /** @param DateInterval|DateTime $date */
+                        public function getDate($date): DateTime {
+                            return is_a($date, self::INTERVAL) ? new DateTime() : $date;
+                        }
+
+                        /** @param DateInterval::class|DateTime::class $class */
+                        public function isOneOfTwo(object $date, string $class): void {
+                            if (is_a($date, $class)) {
+                                /** @psalm-check-type-exact $date = object */;
+                            }
+                        }
+                    }',
+            ],
             'isANarrowsEachGenericClassStringOfAUnion' => [
                 'code' => '<?php
                     /** @template T */
@@ -2299,6 +2344,61 @@ final class ClassLikeStringTest extends TestCase
                         if (is_a($class, NamedBox::class, true)) {
                             /** @psalm-check-type-exact $class = class-string<NamedBox<int>>|class-string<A&NamedBox> */;
                         }
+                    }',
+            ],
+            'isAOfAGenericClassStringKeepsItsTypeArguments' => [
+                'code' => '<?php
+                    class Item {}
+
+                    /**
+                     * @template T of Item
+                     * @psalm-consistent-constructor
+                     */
+                    class Target {}
+
+                    /**
+                     * @template T of Item
+                     * @extends Target<T>
+                     */
+                    class SubTarget extends Target {}
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return Target<I>|null
+                     */
+                    function isA(string $name): ?Target {
+                        if (is_a($name, Target::class, true)) {
+                            return new $name();
+                        }
+
+                        return null;
+                    }
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return Target<I>|null
+                     */
+                    function isSubclassOf(string $name): ?Target {
+                        if (is_subclass_of($name, Target::class)) {
+                            return new $name();
+                        }
+
+                        return null;
+                    }
+
+                    /**
+                     * @template I of Item
+                     * @param class-string<Target<I>> $name
+                     * @return SubTarget<I>|null
+                     */
+                    function child(string $name): ?SubTarget {
+                        if (is_a($name, SubTarget::class, true)) {
+                            return new $name();
+                        }
+
+                        return null;
                     }',
             ],
             'failedInstanceofOfOneOfSeveralClassNamesKeepsTheType' => [
@@ -2591,6 +2691,32 @@ final class ClassLikeStringTest extends TestCase
                     '$name===' => 'interface-string',
                 ],
             ],
+            'nameOfAnUnknownInterfaceOrEnumThatExistsIsOneOfItsKind' => [
+                'code' => '<?php
+                    /** @param interface-string $interface */
+                    function takesInterface(string $interface): void {}
+
+                    /** @param enum-string $enum */
+                    function takesEnum(string $enum): void {}
+
+                    /** @param class-string $class */
+                    function f(string $class): bool {
+                        if (interface_exists(\Vendor\Proxy::class)) {
+                            takesInterface(\Vendor\Proxy::class);
+
+                            return (new ReflectionClass($class))->implementsInterface(\Vendor\Proxy::class);
+                        }
+
+                        if (enum_exists(\Vendor\Suit::class)) {
+                            takesEnum(\Vendor\Suit::class);
+                        }
+
+                        return false;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
             'literalNameOfAnExistingClassPassesClassExists' => [
                 'code' => '<?php
                     namespace Foo;
@@ -2729,6 +2855,78 @@ final class ClassLikeStringTest extends TestCase
                 'assertions' => [
                     '$name===' => 'enum-string<HasLabel>',
                 ],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
+            'enumStringIsAClassStringOfUnitEnum' => [
+                'code' => <<<'PHP'
+                    <?php
+                    interface HasLabel {
+                        public function label(): string;
+                    }
+
+                    /**
+                     * @template T of UnitEnum
+                     * @param class-string<T> $class
+                     * @return list<T>
+                     */
+                    function cases(string $class): array {
+                        return $class::cases();
+                    }
+
+                    /** @param class-string<UnitEnum> $class */
+                    function takesUnitEnum(string $class): void {}
+
+                    /** @param enum-string $class */
+                    function f(string $class): void {
+                        takesUnitEnum($class);
+                        $cases = cases($class);
+                        /** @psalm-check-type-exact $cases = list<UnitEnum> */
+                    }
+
+                    function isA(string $class): void {
+                        if (enum_exists($class) && is_a($class, HasLabel::class, true)) {
+                            foreach ($class::cases() as $case) {
+                                echo $case->label() . $case->name;
+                            }
+                        }
+                    }
+
+                    function isSubclassOf(string $class): void {
+                        if (enum_exists($class) && is_subclass_of($class, HasLabel::class)) {
+                            foreach ($class::cases() as $case) {
+                                echo $case->label() . $case->name;
+                            }
+                        }
+                    }
+
+                    function isBacked(string $class): void {
+                        if (enum_exists($class) && is_subclass_of($class, BackedEnum::class)) {
+                            echo $class::from("a")->value;
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.1',
+            ],
+            'enumExistsKeepsTheInterfaceOfAClassString' => [
+                'code' => '<?php
+                    /** @param class-string<BackedEnum> $name */
+                    function get(string $name): string {
+                        if (!enum_exists($name)) {
+                            return "";
+                        }
+
+                        return $name;
+                    }
+
+                    /** @var class-string<BackedEnum> $name */
+                    $name = "";
+                    if (!enum_exists($name)) {
+                        exit;
+                    }',
+                'assertions' => ['$name===' => 'class-string<BackedEnum>'],
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
@@ -3129,6 +3327,31 @@ final class ClassLikeStringTest extends TestCase
                 'assertions' => [
                     '$r' => 'class-string<A>',
                 ],
+            ],
+            'classStringOfAnyObject' => [
+                'code' => '<?php
+                    /** @psalm-type Map = array<string, class-string<object>> */
+                    final class Services {
+                        /** @var Map */
+                        public array $classes = [];
+
+                        public function add(string $name, object $service): void {
+                            $this->classes[$name] = $service::class;
+                        }
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param class-string<T> $class
+                     * @return class-string<object>
+                     */
+                    function name(string $class): string {
+                        return $class;
+                    }
+                    $name = name(Services::class);',
+                'assertions' => ['$name===' => 'class-string'],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
             ],
             'templateOfAUnionBoundWithAMemberThatIsNotAClassTakesTheClassesOfTheBound' => [
                 'code' => '<?php
@@ -3837,6 +4060,19 @@ final class ClassLikeStringTest extends TestCase
                 'error_levels' => [],
                 'php_version' => '8.1',
             ],
+            'enumStringForAClassStringOfBackedEnum' => [
+                'code' => '<?php
+                    /** @param class-string<BackedEnum> $class */
+                    function takesBackedEnum(string $class): void {}
+
+                    /** @param enum-string $class */
+                    function f(string $class): void {
+                        takesBackedEnum($class);
+                    }',
+                'error_message' => 'ArgumentTypeCoercion',
+                'error_levels' => [],
+                'php_version' => '8.1',
+            ],
             'classLiteralForInterfaceStringOfACallableObject' => [
                 'code' => <<<'PHP'
                     <?php
@@ -4029,6 +4265,16 @@ final class ClassLikeStringTest extends TestCase
                         return $s;
                     }',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'keyOfAnUnknownKindInstantiatedIsAStringUsedAsAClass' => [
+                'code' => '<?php
+                    /** @param array<list<int>> $classes */
+                    function f(array $classes): void {
+                        foreach ($classes as $class => $_) {
+                            new $class();
+                        }
+                    }',
+                'error_message' => 'InvalidStringClass',
             ],
             'genericTypeWithoutAnyValidType' => [
                 'code' => '<?php

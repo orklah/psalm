@@ -333,6 +333,21 @@ final class ToStringTest extends TestCase
                         return null;
                     }',
             ],
+            'callableObjectAfterMethodExistsCheckForToString' => [
+                'code' => '<?php
+                    function cast(callable $callable): string {
+                        return is_object($callable) && method_exists($callable, "__toString")
+                            ? (string) $callable
+                            : "";
+                    }
+
+                    /** @param mixed $mixed */
+                    function convert($mixed): string {
+                        return is_callable($mixed) && is_object($mixed) && method_exists($mixed, "__toString")
+                            ? strval($mixed)
+                            : "";
+                    }',
+            ],
             'refineToStringType' => [
                 'code' => '<?php
                     /** @psalm-return non-empty-string */
@@ -783,6 +798,13 @@ final class ToStringTest extends TestCase
                     fooFoo(new A());',
                 'error_message' => 'ImplicitToStringCast',
             ],
+            'callableObjectWithoutToStringCheckIsNotCastToString' => [
+                'code' => '<?php
+                    function cast(callable $callable): string {
+                        return is_object($callable) ? (string) $callable : "";
+                    }',
+                'error_message' => 'InvalidCast',
+            ],
             'intersectionWithoutToStringIsNoString' => [
                 'code' => '<?php
                     interface HasName {}
@@ -796,6 +818,79 @@ final class ToStringTest extends TestCase
                 'error_message' => 'InvalidArgument',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'echoOfAnArrayOrAnIntIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string>|int $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'echoOfAnArrayOrNullIsPossiblyInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string>|null $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+            ],
+            'echoOfAnArrayIsInvalid' => [
+                'code' => '<?php
+                    /** @param array<int, string> $value */
+                    function f($value): void {
+                        echo $value;
+                    }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:30',
+            ],
+            'objectWithToStringIsInvalidForAStringUnderStrictTypes' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    final class A {
+                        public function __toString(): string {
+                            return "";
+                        }
+                    }
+
+                    function takesString(string $value): void {}
+
+                    takesString(new A());',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:12:33',
+            ],
+            'arrayOrObjectWithToStringIsInvalidForAStringUnderStrictTypes' => [
+                'code' => '<?php
+                    declare(strict_types=1);
+
+                    final class A {
+                        public function __toString(): string {
+                            return "";
+                        }
+                    }
+
+                    function takesString(string $value): void {}
+
+                    /** @param A|array<int, string> $value */
+                    function f($value): void {
+                        takesString($value);
+                    }',
+                'error_message' => 'InvalidArgument - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:37',
+                'error_levels' => ['ImplicitToStringCast'],
+            ],
+            'arrayOrObjectWithToStringIsPossiblyInvalidForAString' => [
+                'code' => '<?php
+                    final class A {
+                        public function __toString(): string {
+                            return "";
+                        }
+                    }
+
+                    /** @param A|array<int, string> $value */
+                    function f($value): int {
+                        return strlen($value);
+                    }',
+                'error_message' => 'PossiblyInvalidArgument',
+                'error_levels' => ['ImplicitToStringCast'],
             ],
             'intersectionWithATemplateOfABoundPartlyWithoutToStringIsNoString' => [
                 'code' => '<?php

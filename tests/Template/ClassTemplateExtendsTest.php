@@ -2815,6 +2815,21 @@ final class ClassTemplateExtendsTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['MissingTemplateParam', 'MissingTypeArguments', 'MixedAssignment'],
             ],
+            'missingTypeArgumentOfAnExtendedClassMayBeATemplateOfTheFunction' => [
+                'code' => '<?php
+                    final class RawIterator extends IteratorIterator {}
+
+                    /**
+                     * @template T
+                     * @param T $item
+                     * @return Iterator<mixed, T>
+                     */
+                    function f($item): Iterator {
+                        return new RawIterator(new ArrayIterator([$item]));
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingTemplateParam'],
+            ],
             'extendedIntersectionWithATemplateOfTwoParentsOfAnInterface' => [
                 'code' => '<?php
                     interface Marked {
@@ -3748,6 +3763,32 @@ final class ClassTemplateExtendsTest extends TestCase
                     '$a' => 'AnotherRepo',
                     '$b' => 'SpecificEntity|null',
                 ],
+            ],
+            'classWithAnUnknownParentMayFitTheBoundOfATemplate' => [
+                'code' => '<?php
+                    abstract class Model {}
+                    class User extends UnknownParent {}
+                    class Admin extends User {}
+
+                    /** @template TModel of Model */
+                    abstract class Factory {}
+
+                    /** @extends Factory<User> */
+                    class UserFactory extends Factory {}
+
+                    /** @extends Factory<Admin> */
+                    class AdminFactory extends Factory {}
+
+                    /**
+                     * @template T of User
+                     * @extends Factory<T>
+                     */
+                    class AnyUserFactory extends Factory {}
+
+                    /** @param Factory<User> $factory */
+                    function f(Factory $factory): void {}',
+                'assertions' => [],
+                'ignored_issues' => ['UndefinedClass', 'MissingDependency', 'UnanalyzedCode'],
             ],
             'templateExtendsTwiceAndBound' => [
                 'code' => '<?php
@@ -4859,6 +4900,90 @@ final class ClassTemplateExtendsTest extends TestCase
                 // bar() echoes, which the read-props|write-this-props contract of ArrayObject doesn't allow
                 'assertions' => [],
                 'ignored_issues' => ['ImmutableDependency'],
+            ],
+            'parentMethodThroughAGenericClassInBetweenTakesTheTemplatesOfTheChild' => [
+                'code' => '<?php
+                    class Model {}
+
+                    /** @template TModel of Model */
+                    final class Builder {}
+
+                    /**
+                     * @template TRel of Model
+                     * @template TDecl of Model
+                     */
+                    abstract class Relation {
+                        /**
+                         * @param Builder<TRel> $query
+                         * @param Builder<TDecl> $parent
+                         */
+                        public function __construct(Builder $query, Builder $parent) {
+                            $this->set($query, $parent);
+                        }
+
+                        /**
+                         * @param Builder<TRel> $query
+                         * @param Builder<TDecl> $parent
+                         * @return Builder<TDecl>
+                         */
+                        public function set(Builder $query, Builder $parent): Builder {
+                            echo $query::class;
+                            return $parent;
+                        }
+                    }
+                    /**
+                     * @template TRel of Model
+                     * @template TDecl of Model
+                     * @extends Relation<TRel, TDecl>
+                     */
+                    class HasMany extends Relation {}
+
+                    /**
+                     * @template TRel of Model
+                     * @template TDecl of Model
+                     * @extends HasMany<TRel, TDecl>
+                     */
+                    final class SameNames extends HasMany {
+                        /**
+                         * @param Builder<TRel> $query
+                         * @param Builder<TDecl> $parent
+                         */
+                        public function __construct(Builder $query, Builder $parent) {
+                            parent::__construct($query, $parent);
+                        }
+
+                        #[Override]
+                        public function set(Builder $query, Builder $parent): Builder {
+                            return parent::set($query, $parent);
+                        }
+                    }
+
+                    /**
+                     * @template TDecl of Model
+                     * @template TRel of Model
+                     * @extends Relation<TRel, TDecl>
+                     */
+                    class Swapped extends Relation {}
+
+                    /**
+                     * @template TFirst of Model
+                     * @template TSecond of Model
+                     * @extends Swapped<TFirst, TSecond>
+                     */
+                    final class OtherNames extends Swapped {
+                        /**
+                         * @param Builder<TSecond> $query
+                         * @param Builder<TFirst> $parent
+                         * @return Builder<TFirst>
+                         */
+                        #[Override]
+                        public function set(Builder $query, Builder $parent): Builder {
+                            return parent::set($query, $parent);
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.3',
             ],
             'templateExtendsOnceWithSpecificStaticCall' => [
                 'code' => '<?php
@@ -9582,6 +9707,32 @@ final class ClassTemplateExtendsTest extends TestCase
                     function f(Graph $graph): void {}',
                 'error_message' => 'InvalidTemplateParam',
             ],
+            'classWithAnUnknownParentDoesNotFitAScalarBound' => [
+                'code' => '<?php
+                    class User extends UnknownParent {}
+
+                    /** @template T of int */
+                    abstract class Box {}
+
+                    /** @extends Box<User> */
+                    class UserBox extends Box {}',
+                'error_message' => 'InvalidTemplateParam',
+                'error_levels' => ['UndefinedClass', 'MissingDependency'],
+            ],
+            'unionWithAClassWithAnUnknownParentIsStillComparedWithTheBound' => [
+                'code' => '<?php
+                    abstract class Model {}
+                    class User extends UnknownParent {}
+                    class Other {}
+
+                    /** @template T of Model */
+                    abstract class Factory {}
+
+                    /** @extends Factory<User|Other> */
+                    class AnyFactory extends Factory {}',
+                'error_message' => 'InvalidTemplateParam',
+                'error_levels' => ['UndefinedClass', 'MissingDependency'],
+            ],
             'argumentWrittenForAnUnboundedTemplateIsComparedWithTheBoundThatNamesIt' => [
                 'code' => '<?php
                     /** @template T */
@@ -10004,6 +10155,31 @@ final class ClassTemplateExtendsTest extends TestCase
                     final class C extends P {}',
                 'error_message' => 'InvalidDocblock - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:21 - @template-extends must include the name of an extended class, got Q',
             ],
+            'missingTypeArgumentOfAnExtendedClassIsNotATemplateOutsideItsBound' => [
+                'code' => '<?php
+                    /**
+                     * @template T of Countable
+                     * @implements IteratorAggregate<int, T>
+                     */
+                    class Items implements IteratorAggregate {
+                        public function getIterator(): Iterator {
+                            return new EmptyIterator();
+                        }
+                    }
+
+                    /** @psalm-suppress MissingTemplateParam */
+                    final class RawItems extends Items {}
+
+                    /**
+                     * @template T of string
+                     * @param T $item
+                     * @return IteratorAggregate<int, T>
+                     */
+                    function f(string $item): IteratorAggregate {
+                        return new RawItems();
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+            ],
             'templatedMethodOfAMiddleParentDoesNotImplementTheInterfaceOfTheChildWithAnotherType' => [
                 'code' => '<?php
                     /** @template T of object */
@@ -10096,6 +10272,61 @@ final class ClassTemplateExtendsTest extends TestCase
                     /** @template-extends BaseRepository<Bar> */
                     class BarRepository extends BaseRepository implements FooRepositoryInterface {}',
                 'error_message' => 'ImplementedReturnTypeMismatch',
+            ],
+            'parentMethodThroughAGenericClassInBetweenChecksTheTemplatesOfTheChild' => [
+                'code' => '<?php
+                    class Model {}
+
+                    /** @template TModel of Model */
+                    final class Builder {}
+
+                    /**
+                     * @template TRel of Model
+                     * @template TDecl of Model
+                     */
+                    abstract class Relation {
+                        /**
+                         * @param Builder<TRel> $query
+                         * @param Builder<TDecl> $parent
+                         */
+                        public function __construct(Builder $query, Builder $parent) {
+                            $this->set($query, $parent);
+                        }
+
+                        /**
+                         * @param Builder<TRel> $query
+                         * @param Builder<TDecl> $parent
+                         * @return Builder<TDecl>
+                         */
+                        public function set(Builder $query, Builder $parent): Builder {
+                            echo $query::class;
+                            return $parent;
+                        }
+                    }
+                    /**
+                     * @template TDecl of Model
+                     * @template TRel of Model
+                     * @extends Relation<TRel, TDecl>
+                     */
+                    class Swapped extends Relation {}
+
+                    /**
+                     * @template TFirst of Model
+                     * @template TSecond of Model
+                     * @extends Swapped<TFirst, TSecond>
+                     */
+                    final class OtherNames extends Swapped {
+                        /**
+                         * @param Builder<TFirst> $first
+                         * @return Builder<TFirst>
+                         */
+                        public function wrong(Builder $first): Builder {
+                            return parent::set($first, $first);
+                        }
+                    }',
+                'error_message' => 'expects Builder<TSecond:OtherNames as Model>, but Builder<TFirst:OtherNames as Model> provided',
+                'error_levels' => [],
+                'php_version' => '8.3',
             ],
             'untypedOverrideChecksTheClosureAgainstTheBoundMethodTemplate' => [
                 'code' => '<?php

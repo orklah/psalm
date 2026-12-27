@@ -9,6 +9,8 @@ use Psalm\Tests\TestCase;
 use Psalm\Tests\Traits\InvalidCodeAnalysisTestTrait;
 use Psalm\Tests\Traits\ValidCodeAnalysisTestTrait;
 
+use const DIRECTORY_SEPARATOR;
+
 final class FunctionClassStringTemplateTest extends TestCase
 {
     use InvalidCodeAnalysisTestTrait;
@@ -677,6 +679,40 @@ final class FunctionClassStringTemplateTest extends TestCase
                 'assertions' => [
                     '$y' => 'A&B',
                 ],
+            ],
+            'isAOfAMixedValueWithATemplateClassString' => [
+                'code' => '<?php
+                    /**
+                     * @template T of object
+                     * @param mixed $value
+                     * @param class-string<T> $class
+                     * @return T|null
+                     */
+                    function cast($value, string $class) {
+                        return is_a($value, $class) ? $value : null;
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param mixed $value
+                     * @param class-string<T> $class
+                     * @return T|null
+                     */
+                    function castToChild($value, string $class) {
+                        return is_subclass_of($value, $class, false) ? $value : null;
+                    }
+
+                    /**
+                     * @template T of object
+                     * @param mixed $value
+                     * @param class-string<T> $class
+                     * @return T|class-string<T>|null
+                     */
+                    function castOrName($value, string $class) {
+                        return is_a($value, $class, true) ? $value : null;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument'],
             ],
             'interfaceStringOfATemplateTakesAnInterfaceAndKeepsItsKind' => [
                 'code' => '<?php
@@ -2315,6 +2351,19 @@ final class FunctionClassStringTemplateTest extends TestCase
 
                     f(C::class);',
                 'error_message' => 'InvalidArgument',
+            ],
+            'isAWithAllowStringOfAMixedValueWithATemplateClassStringMayBeAString' => [
+                'code' => '<?php
+                    /**
+                     * @template T of object
+                     * @param mixed $value
+                     * @param class-string<T> $class
+                     * @return T|null
+                     */
+                    function cast($value, string $class) {
+                        return is_a($value, $class, true) ? $value : null;
+                    }',
+                'error_message' => 'InvalidReturnStatement - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:32 - The inferred type \'(T:fn-cast as object)|(class-string<T:fn-cast as object>)|null',
             ],
             'classLiteralForInterfaceStringOfATemplate' => [
                 'code' => '<?php

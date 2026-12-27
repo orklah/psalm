@@ -792,6 +792,39 @@ final class ArrayFunctionCallTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['PossiblyUndefinedIntArrayOffset'],
             ],
+            'arrayMapArrayUsingAVariableAnEarlierArrayAssigns' => [
+                'code' => '<?php
+                    /**
+                     * @param array<string, int> $values
+                     * @return array<string, int>
+                     */
+                    function sorted(array $values): array {
+                        return $values;
+                    }
+
+                    /** @param array<string, int> $values */
+                    function f(array $values): void {
+                        $lines = array_map(
+                            function ($value, $key, $flag) {
+                                /** @psalm-check-type-exact $value = int */;
+                                /** @psalm-check-type-exact $key = string */;
+                                /** @psalm-check-type-exact $flag = bool */;
+                                return $key . $value . ($flag ? "a" : "b");
+                            },
+                            $sorted = sorted($values),
+                            array_keys($sorted),
+                            array_map(fn($other) => $other > 1, $sorted),
+                        );
+                        $maximums = array_map("max", $others = sorted($values), array_values($others));
+                        $next = array_map(array: $last = sorted($values), callback: fn($value) => $value + 1);
+                        /** @psalm-check-type-exact $lines = list<non-falsy-string> */;
+                        /** @psalm-check-type-exact $maximums = list<int> */;
+                        /** @psalm-check-type-exact $next = array<string, int> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MissingClosureParamType', 'MissingClosureReturnType'],
+                'php_version' => '8.0',
+            ],
             'arrayMapOfSeveralArraysMayPassNullToANullableCallbackParam' => [
                 'code' => '<?php
                     final class Mode {}
@@ -2500,6 +2533,42 @@ final class ArrayFunctionCallTest extends TestCase
                     $filtered = array_filter($nulls);',
                 'assertions' => [
                     '$filtered===' => 'array<never, never>',
+                ],
+            ],
+            'arrayMapAndFilterOfAnArrayStillEmptyInALoop' => [
+                'code' => '<?php
+                    /**
+                     * @param list<string> $names
+                     * @param list<int> $ids
+                     */
+                    function f(array $names, array $ids): void {
+                        $seen_names = [];
+                        foreach ($names as $name) {
+                            if (in_array((int) $name, array_map("intval", $seen_names), true)) {
+                                continue;
+                            }
+                            $seen_names[] = $name;
+                        }
+
+                        $seen_ids = [];
+                        foreach ($ids as $id) {
+                            if (in_array($id, array_filter($seen_ids, "intval"), true)) {
+                                continue;
+                            }
+                            $seen_ids[] = $id;
+                        }
+                    }',
+            ],
+            'arrayMapAndFilterOfEmptyArraysAreEmpty' => [
+                'code' => '<?php
+                    $empty = [];
+                    $a = array_map("strlen", $empty);
+                    $b = array_map("max", $empty, []);
+                    $c = array_filter($empty, "is_string");',
+                'assertions' => [
+                    '$a===' => 'array<never, never>',
+                    '$b===' => 'array<never, never>',
+                    '$c===' => 'array<never, never>',
                 ],
             ],
             'arrayFilterOfATemplateKeepsWhatItsBoundHolds' => [
@@ -9389,6 +9458,26 @@ final class ArrayFunctionCallTest extends TestCase
                         return $elements;
                     }',
             ],
+            'arrayChangeKeyCaseOfAUnionChangesTheKeysOfItsArray' => [
+                'code' => '<?php
+                    /**
+                     * @param array{Load: int, Total: int}|null $a
+                     * @param array{Load: int}|false $b
+                     * @param array<"A"|"B", int>|string $c
+                     */
+                    function f($a, $b, $c): int {
+                        $a = array_change_key_case($a);
+                        $b = array_change_key_case($b, CASE_UPPER);
+                        $c = array_change_key_case($c);
+                        /** @psalm-check-type-exact $a = array{load: int, total: int} */
+                        /** @psalm-check-type-exact $b = array{LOAD: int} */
+                        /** @psalm-check-type-exact $c = array<"a"|"b", int> */
+
+                        return $a["total"];
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyNullArgument', 'PossiblyFalseArgument', 'PossiblyInvalidArgument'],
+            ],
             'arrayChangeKeyCaseWithNonStringKeys' => [
                 'code' => '<?php
 
@@ -10174,6 +10263,23 @@ final class ArrayFunctionCallTest extends TestCase
                         array_unshift($list, $get());
                         /** @psalm-check-type-exact $list = list{mixed, mixed} */
                     }',
+            ],
+            'valuesAddedToAnArrayOrMixedKeepTheMixedPart' => [
+                'code' => '<?php
+                    /** @param list<int> $more */
+                    function f(array $data, int $value, array $more): void {
+                        $unshifted = isset($data["x"]) ? $data["x"] : [];
+                        array_unshift($unshifted, $value);
+                        /** @psalm-check-type-exact $unshifted = list{int}|mixed */
+                        echo $unshifted[20] ?? "";
+
+                        $unpacked = isset($data["x"]) ? $data["x"] : [];
+                        array_push($unpacked, ...$more);
+                        /** @psalm-check-type-exact $unpacked = list<int>|mixed */
+                        echo $unpacked[20] ?? "";
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment', 'MixedArgument', 'MixedArrayAccess', 'MixedArrayAssignment'],
             ],
             'arrayUnshiftOfSeveralValuesKeepsArgumentOrder' => [
                 'code' => '<?php
@@ -11551,6 +11657,22 @@ final class ArrayFunctionCallTest extends TestCase
                     '$config===' => "array{db: array{host: list{'localhost', 'db'}, options: array{ssl: true, timeout: list{5, 10}}, port: 3306}, debug: false}",
                     '$scalar_and_array===' => "array{k: array{0: 's', 1: 'y', a: 1}}",
                 ],
+            ],
+            'arrayMergeRecursiveOfAMixedValueMayHaveAnyKey' => [
+                'code' => '<?php
+                    /** @param list<mixed> $arrays */
+                    function f(mixed $mixed, array $arrays): void {
+                        $first = array_merge_recursive($mixed, ["a" => 1]);
+                        /** @psalm-check-type-exact $first = array<array-key, mixed> */
+                        $last = array_merge_recursive(["a" => 1], $mixed);
+                        /** @psalm-check-type-exact $last = array<array-key, mixed> */
+                        $unpacked = array_merge_recursive(["a" => 1], ...$arrays);
+                        /** @psalm-check-type-exact $unpacked = array<array-key, mixed> */
+                        echo isset($first["b"], $last["b"], $unpacked["b"]) ? 1 : 0;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedArgument'],
+                'php_version' => '8.0',
             ],
             'arrayMergeRecursiveOfArraysThatMayShareAKeyMayHaveArraysUnderIt' => [
                 'code' => '<?php
