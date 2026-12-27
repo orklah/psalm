@@ -216,6 +216,8 @@ final class OrAnalyzer
 
         $changed_var_ids = [];
 
+        $context->vars_possibly_in_scope += $left_context->vars_possibly_in_scope;
+
         $right_context = clone $context;
 
         if ($if_conditional_scope !== null) {
@@ -365,6 +367,11 @@ final class OrAnalyzer
         $context->cond_referenced_var_ids = [...$context->cond_referenced_var_ids, ...$right_referenced_var_ids];
         $context->assigned_var_ids = [...$context->assigned_var_ids, ...$right_assigned_var_ids];
 
+        $context->vars_possibly_in_scope = [
+            ...$right_context->vars_possibly_in_scope,
+            ...$context->vars_possibly_in_scope,
+        ];
+
         if ($context->if_body_context) {
             self::mergeIntoIfBody(
                 $statements_analyzer,
@@ -380,11 +387,6 @@ final class OrAnalyzer
                 $pre_right_remove_vars,
             );
         }
-
-        $context->vars_possibly_in_scope = [
-            ...$right_context->vars_possibly_in_scope,
-            ...$context->vars_possibly_in_scope,
-        ];
 
         return true;
     }
@@ -569,6 +571,11 @@ final class OrAnalyzer
         $if_body_context->assigned_var_ids = [
             ...$context->assigned_var_ids,
             ...$if_body_context->assigned_var_ids,
+        ];
+
+        $if_body_context->vars_possibly_in_scope = [
+            ...$context->vars_possibly_in_scope,
+            ...$if_body_context->vars_possibly_in_scope,
         ];
 
         $if_body_context->updateChecks($context);
