@@ -79702,7 +79702,7 @@ return array (
     'read=' => 'callable[impure](string):string',
     'write=' => 'callable[impure](string, string):bool',
     'destroy=' => 'callable[impure](string):bool',
-    'gc=' => 'callable[impure](string):bool',
+    'gc=' => 'callable[impure](int):(bool|int)',
     'create_sid=' => 'callable[impure]():string',
     'validate_sid=' => 'callable[impure](string):bool',
     'update_timestamp=' => 'callable[impure](string):bool',
