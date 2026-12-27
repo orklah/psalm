@@ -112,8 +112,35 @@ final class SwitchCaseAnalyzer
         $case_scope = new CaseScope($original_context->finally_scope, $original_context->case_scope);
         $case_context->case_scope = $case_scope;
 
+        // what the earlier cases said of a variable this case condition assigns is not true of the new value
         if ($case->cond) {
-            self::forgetVarsAssignedIn($statements_analyzer, $case->cond, $context, $switch_scope);
+            $switch_scope->negated_clauses = FormulaGenerator::withoutClausesOfVarsAssignedIn(
+                $switch_scope->negated_clauses,
+                $case->cond,
+                $context->self,
+                $statements_analyzer->node_data,
+            );
+
+            $switch_scope->fall_through_negated_clauses = FormulaGenerator::withoutClausesOfVarsAssignedIn(
+                $switch_scope->fall_through_negated_clauses,
+                $case->cond,
+                $context->self,
+                $statements_analyzer->node_data,
+            );
+
+            // they all test the same variable
+            if ($switch_scope->switch_var_negations
+                && !FormulaGenerator::withoutClausesOfVarsAssignedIn(
+                    [reset($switch_scope->switch_var_negations)],
+                    $case->cond,
+                    $context->self,
+                    $statements_analyzer->node_data,
+                )
+            ) {
+                $switch_scope->switch_var_negations = [];
+                $switch_scope->narrowed_by_switch_var_negations = null;
+                $switch_scope->narrowed_switch_var_negation_count = 0;
+            }
         }
 
         $entry_negations = self::getEntryNegations($switch_scope, $switch_var_id, $case, $original_context);
@@ -1474,42 +1501,6 @@ final class SwitchCaseAnalyzer
                 )
                 : array_values($switch_scope->switch_var_negations)),
         ];
-    }
-
-    /** What the earlier cases said of a variable this case condition assigns is not true of the new value */
-    private static function forgetVarsAssignedIn(
-        StatementsAnalyzer $statements_analyzer,
-        PhpParser\Node\Expr $case_cond,
-        Context $context,
-        SwitchScope $switch_scope,
-    ): void {
-        $switch_scope->negated_clauses = FormulaGenerator::withoutClausesOfVarsAssignedIn(
-            $switch_scope->negated_clauses,
-            $case_cond,
-            $context->self,
-            $statements_analyzer->node_data,
-        );
-
-        $switch_scope->fall_through_negated_clauses = FormulaGenerator::withoutClausesOfVarsAssignedIn(
-            $switch_scope->fall_through_negated_clauses,
-            $case_cond,
-            $context->self,
-            $statements_analyzer->node_data,
-        );
-
-        // they all test the same variable
-        if ($switch_scope->switch_var_negations
-            && !FormulaGenerator::withoutClausesOfVarsAssignedIn(
-                [reset($switch_scope->switch_var_negations)],
-                $case_cond,
-                $context->self,
-                $statements_analyzer->node_data,
-            )
-        ) {
-            $switch_scope->switch_var_negations = [];
-            $switch_scope->narrowed_by_switch_var_negations = null;
-            $switch_scope->narrowed_switch_var_negation_count = 0;
-        }
     }
 
     /**
