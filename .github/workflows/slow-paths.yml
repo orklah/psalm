@@ -1,7 +1,7 @@
 name: TeamPass, the nine and the kept paths
 on:
   push:
-    branches: ["perf-probe/slow-paths"]
+    branches: ["perf-probe/slow-paths2"]
 permissions: {contents: read}
 env: {PSALM_REF: 6e58ed4cba, PSALM_ALLOW_XDEBUG: "1"}
 defaults: {run: {shell: bash}}
@@ -15,9 +15,11 @@ jobs:
       max-parallel: 10
       matrix:
         c:
-          - {id: "019", once: "-", limit: 2400, order: "paths@2 paths@2"}
-          - {id: "019", once: "-", limit: 2400, order: "paths@2 all@2"}
-          - {id: "019", once: "-", limit: 2400, order: "all@2 paths@2"}
+          - {id: "019", once: "-", n: 1, limit: 2400, order: "paths@2 paths@2"}
+          - {id: "019", once: "-", n: 2, limit: 2400, order: "paths@2 paths@2"}
+          - {id: "019", once: "-", n: 3, limit: 2400, order: "paths@2 paths@2"}
+          - {id: "019", once: "-", n: 4, limit: 2400, order: "paths@2 paths@2"}
+          - {id: "019", once: "-", n: 5, limit: 2400, order: "paths@2 paths@2"}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
