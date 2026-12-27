@@ -1041,6 +1041,12 @@ final class ArithmeticOpAnalyzer
             return false;
         }
 
+        $bool_result_type = self::getResultWithBool($parent, $left_type_part, $right_type_part);
+
+        if ($bool_result_type !== null) {
+            $result_type = Type::combineUnionTypes($bool_result_type, $result_type);
+        }
+
         if (!$left_type_part->isNumericType() && !$right_type_part->isNumericType()) {
             $invalid_left_message ??= 'Cannot perform a numeric operation with non-numeric types ' . $left_type_part
                 . ' and ' . $right_type_part;
@@ -1067,6 +1073,29 @@ final class ArithmeticOpAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * PHP computes with a bool as with the int 0 or 1
+     *
+     * @psalm-pure
+     */
+    private static function getResultWithBool(PhpParser\Node $parent, Atomic $left, Atomic $right): ?Union
+    {
+        if (!$parent instanceof PhpParser\Node\Expr\BinaryOp\Plus
+            && !$parent instanceof PhpParser\Node\Expr\BinaryOp\Minus
+            && !$parent instanceof PhpParser\Node\Expr\BinaryOp\Mul
+        ) {
+            return null;
+        }
+
+        foreach ([$left, $right] as $part) {
+            if (!$part instanceof TBool && !$part instanceof TInt && !$part instanceof TFloat) {
+                return null;
+            }
+        }
+
+        return $left instanceof TFloat || $right instanceof TFloat ? Type::getFloat() : Type::getInt();
     }
 
     /**

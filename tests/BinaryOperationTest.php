@@ -4021,6 +4021,34 @@ final class BinaryOperationTest extends TestCase
                 'ignored_issues' => ['InvalidOperand', 'PossiblyInvalidOperand'],
                 'php_version' => '8.3',
             ],
+            'arithmeticOnABoolIsAsOnAnInt' => [
+                'code' => '<?php
+                    function compare(bool $a, bool $b): int {
+                        return $a - $b;
+                    }
+
+                    /** @param list<bool> $flags */
+                    function countSet(array $flags): int {
+                        $count = 0;
+                        foreach ($flags as $flag) {
+                            $count += $flag;
+                        }
+                        return $count;
+                    }
+
+                    function f(bool $flag, int $i, float $f, ?int $n, string $s): void {
+                        $product = $i * $flag;
+                        /** @psalm-check-type-exact $product = int */;
+                        $float = $flag + $f;
+                        /** @psalm-check-type-exact $float = float */;
+                        $quotient = $i / $flag;
+                        /** @psalm-check-type-exact $quotient = float|int */;
+                        $with_string = $flag + $s;
+                        /** @psalm-check-type-exact $with_string = float|int */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['InvalidOperand'],
+            ],
             'literalNumericStringsAreComputedAsNumbers' => [
                 'code' => <<<'PHP'
                     <?php
