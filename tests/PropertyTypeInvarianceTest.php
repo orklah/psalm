@@ -43,6 +43,16 @@ final class PropertyTypeInvarianceTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.4',
             ],
+            'streamFilterChangesTheDataOfABucket' => [
+                'code' => '<?php
+                    function shout(StreamBucket $bucket): void {
+                        $bucket->data = strtoupper($bucket->data);
+                        $bucket->datalen = strlen($bucket->data);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.4',
+            ],
             'importedTypeAliasIsTheTypeItStandsFor' => [
                 'code' => '<?php
                     /**
