@@ -17188,7 +17188,7 @@ return array (
   ),
   'dba_open' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'path' => 'string',
     'mode' => 'string',
     'handlername=' => 'string',
@@ -17203,7 +17203,7 @@ return array (
   ),
   'dba_popen' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'path' => 'string',
     'mode' => 'string',
     'handlername=' => 'string',
@@ -62443,7 +62443,7 @@ return array (
   ),
   'odbc_do' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'connection_id' => 'resource',
     'query' => 'string',
     'flags=' => 'int',
@@ -62463,7 +62463,7 @@ return array (
   ),
   'odbc_exec' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'connection_id' => 'resource',
     'query' => 'string',
     'flags=' => 'int',
@@ -62567,7 +62567,7 @@ return array (
   ),
   'odbc_gettypeinfo' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'connection_id' => 'resource',
     'data_type=' => 'int',
     -2 => 'none',

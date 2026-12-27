@@ -14663,7 +14663,7 @@ return array (
   ),
   'dba_open' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'path' => 'string',
     'mode' => 'string',
     'handler=' => 'null|string',
@@ -14679,7 +14679,7 @@ return array (
   ),
   'dba_popen' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'path' => 'string',
     'mode' => 'string',
     'handler=' => 'null|string',
@@ -57277,7 +57277,7 @@ return array (
   ),
   'odbc_do' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'odbc' => 'resource',
     'query' => 'string',
     -2 => 'none',
@@ -57294,7 +57294,7 @@ return array (
   ),
   'odbc_exec' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'odbc' => 'resource',
     'query' => 'string',
     -2 => 'none',
@@ -57385,7 +57385,7 @@ return array (
   ),
   'odbc_gettypeinfo' => 
   array (
-    0 => 'resource',
+    0 => 'false|resource',
     'odbc' => 'resource',
     'data_type=' => 'int',
     -2 => 'none',
