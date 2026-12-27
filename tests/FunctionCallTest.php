@@ -7437,6 +7437,27 @@ final class FunctionCallTest extends TestCase
                         );
                     }',
             ],
+            'execReplacesWhatIsNoArray' => [
+                'code' => '<?php
+                    $string = "";
+                    exec("ls", $string);
+                    $false = false;
+                    exec("ls", $false);
+                    $empty = [];
+                    exec("ls", $empty);
+                    exec("ls", $undefined);
+                    $filled = ["a" => 1];
+                    exec("ls", $filled);
+
+                    echo $string[0] ?? "";',
+                'assertions' => [
+                    '$string' => 'list<string>',
+                    '$false' => 'list<string>',
+                    '$empty' => 'list<string>',
+                    '$undefined' => 'list<string>',
+                    '$filled' => 'array<array-key, mixed>',
+                ],
+            ],
             'pregReplaceCallbackWithArray' => [
                 'code' => '<?php
                     /**

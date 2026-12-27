@@ -2230,10 +2230,10 @@ if (defined('GLOB_BRACE')) {
 }
 
 /**
- * @psalm-template TOutput of array|null
+ * @psalm-template TOutput
  *
  * @param TOutput $output
- * @param-out (TOutput is null|array{} ? list<string> : array) $output
+ * @param-out (TOutput is non-empty-array ? array : list<string>) $output
  * @param-out int $result_code
  *
  * @psalm-taint-specialize
