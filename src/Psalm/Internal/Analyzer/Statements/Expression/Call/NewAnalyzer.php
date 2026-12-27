@@ -66,6 +66,7 @@ use Psalm\Storage\TemplateVariance;
 use Psalm\Type;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TAnonymousClassInstance;
+use Psalm\Type\Atomic\TArrayKey;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TConditional;
 use Psalm\Type\Atomic\TDependentGetClass;
@@ -1835,6 +1836,11 @@ final class NewAnalyzer extends CallAnalyzer
         $stmt_class_type = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $stmt_class_type);
 
         foreach ($stmt_class_type->getAtomicTypes() as $class_type) {
+            // a key of an unknown kind may be the name of a class
+            if ($class_type instanceof TArrayKey) {
+                $class_type = new TString();
+            }
+
             if ($class_type instanceof TTemplateParam) {
                 $as = self::getNewType(
                     $statements_analyzer,

@@ -47,6 +47,7 @@ use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\MethodStorage;
 use Psalm\Type;
 use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\TArrayKey;
 use Psalm\Type\Atomic\TClassString;
 use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TDependentGetClass;
@@ -1701,8 +1702,13 @@ final class AtomicStaticCallAnalyzer
             return;
         }
 
-        if ($lhs_type_part instanceof TString) {
-            NewAnalyzer::checkStringNamesClass($statements_analyzer, $stmt, $lhs_type_part);
+        // a key of an unknown kind may be the name of a class
+        if ($lhs_type_part instanceof TString || $lhs_type_part instanceof TArrayKey) {
+            NewAnalyzer::checkStringNamesClass(
+                $statements_analyzer,
+                $stmt,
+                $lhs_type_part instanceof TString ? $lhs_type_part : new TString(),
+            );
 
             return;
         }
