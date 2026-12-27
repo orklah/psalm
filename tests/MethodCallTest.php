@@ -9662,6 +9662,35 @@ final class MethodCallTest extends TestCase
                         }
                     }',
             ],
+            'ancestorCallByNameOfAnInstanceMethodRunsOnThis' => [
+                'code' => '<?php
+                    class A {
+                        /** @return $this */
+                        public function getThis() {
+                            return $this;
+                        }
+
+                        public function getStatic(): static {
+                            return $this;
+                        }
+                    }
+
+                    class B extends A {}
+
+                    class C extends B {
+                        /** @return $this */
+                        public function getThis() {
+                            return A::getThis();
+                        }
+
+                        public function getStatic(): static {
+                            return B::getStatic();
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'parentCallOfStaticReturnInNonFinalSubclass' => [
                 'code' => '<?php
                     interface I {}
@@ -12669,6 +12698,25 @@ final class MethodCallTest extends TestCase
 
                     Foo::barBar();',
                 'error_message' => 'InvalidStaticInvocation',
+            ],
+            'ancestorCallByNameOfAStaticMethodReturnsTheAncestor' => [
+                'code' => '<?php
+                    class A {
+                        final public function __construct() {}
+
+                        public static function make(): static {
+                            return new static();
+                        }
+                    }
+
+                    class B extends A {
+                        public static function make(): static {
+                            return A::make();
+                        }
+                    }',
+                'error_message' => 'LessSpecificReturnStatement',
+                'error_levels' => [],
+                'php_version' => '8.0',
             ],
             'parentStaticCall' => [
                 'code' => '<?php

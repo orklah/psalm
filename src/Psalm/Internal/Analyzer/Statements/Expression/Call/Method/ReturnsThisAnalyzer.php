@@ -27,7 +27,6 @@ use Psalm\Type\TypeNode;
 use Psalm\Type\Union;
 
 use function array_diff;
-use function strtolower;
 
 /**
  * Which expressions are the caller's own `$this`, as the calls giving it back are
@@ -483,8 +482,10 @@ final class ReturnsThisAnalyzer
     }
 
     /**
-     * A call of a method returning its receiver, on the caller's own `$this` or on `parent::`, gives back that
-     * `$this`, as does a call giving back its argument that is `$this`
+     * A call of a method returning its receiver, on the caller's own `$this`, gives back that `$this`, as does a call
+     * giving back its argument that is `$this`
+     *
+     * @param bool $runs_on_this whether a static call, as `parent::method()`, runs an instance method on that `$this`
      */
     public static function markCallReturningThis(
         Codebase $codebase,
@@ -492,10 +493,9 @@ final class ReturnsThisAnalyzer
         MethodIdentifier $method_id,
         MethodStorage $method_storage,
         ?TemplateResult $template_result,
+        bool $runs_on_this = false,
     ): void {
-        $is_on_this = $stmt instanceof Expr\MethodCall
-            ? self::isReceiverThis($stmt->var)
-            : $stmt->class instanceof PhpParser\Node\Name && strtolower($stmt->class->toString()) === 'parent';
+        $is_on_this = $stmt instanceof Expr\MethodCall ? self::isReceiverThis($stmt->var) : $runs_on_this;
 
         // with a receiver of several types, the call gives back `$this` only if every method called does
         $stmt->setAttribute(
