@@ -7,7 +7,8 @@
             "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
             "text": "$sparseIncluded",
             "verdict": "false-negative",
-            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791",
+            "link": "https://github.com/vimeo/psalm/issues/18667"
         },
         {
             "project": "laravel",
@@ -16,7 +17,8 @@
             "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
             "text": "$relationName",
             "verdict": "worse",
-            "note": "A false MixedAssignment on the key, paired with the 6.x one on $relationResolver. The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+            "note": "A false MixedAssignment on the key, paired with the 6.x one on $relationResolver. The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791",
+            "link": "https://github.com/vimeo/psalm/issues/18667"
         },
         {
             "project": "laravel",
@@ -25,7 +27,8 @@
             "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
             "text": "$resourceRelationshipKeys->all()",
             "verdict": "worse",
-            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791",
+            "link": "https://github.com/vimeo/psalm/issues/18667"
         },
         {
             "project": "laravel",
@@ -34,7 +37,8 @@
             "file": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
             "text": "[]",
             "verdict": "worse",
-            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791"
+            "note": "The key of `->mapWithKeys(...)->only($sparseIncluded)` is now `mixed|string`: since #18547 (7.55.0) the `static<K, V>` returned by mapWithKeys() is opened to a type variable, and passing `array<mixed>` to only() widens it to mixed without checking the `array-key` bound. https://psalm.dev/r/a1b4277791",
+            "link": "https://github.com/vimeo/psalm/issues/18667"
         },
         {
             "project": "symfony",
