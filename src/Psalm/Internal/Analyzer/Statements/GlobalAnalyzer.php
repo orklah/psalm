@@ -10,6 +10,7 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
@@ -145,18 +146,13 @@ final class GlobalAnalyzer
             $declared_type = $comment_type
                 ?? self::getDeclaredType($statements_analyzer, $context, $function_storage, $var_id);
 
+            IncludedBodies::read(IncludedBodies::GLOBAL, $var_id);
+
             // at file scope, the variable already is the global
             $scope_context = $context->is_global ? $context : $global_context;
-            $held_type = $declared_type ?? $types_bound_around[$var_id] ?? null;
-
-            if ($held_type === null) {
-                $held_type = self::getTypeHeldInFileScope($codebase, $scope_context, $var_id);
-
-                // the function may be called after another value is assigned
-                if (!$context->is_global) {
-                    $held_type = self::getTypeWritableByCalls($codebase, $var_id, $held_type);
-                }
-            }
+            $held_type = $declared_type ?? $types_bound_around[$var_id] ?? ($context->is_global
+                ? self::getTypeHeldInFileScope($codebase, $scope_context, $var_id)
+                : self::getTypeFoundByFunctions($codebase, $scope_context, $var_id));
 
             if (!$context->is_global) {
                 AssignmentAnalyzer::releaseVariable(
@@ -263,6 +259,18 @@ final class GlobalAnalyzer
         return $type->possibly_undefined || $type->possibly_undefined_from_try
             ? AssignmentAnalyzer::createAsNull($type, $var_id)
             : $type;
+    }
+
+    /**
+     * What a function finds in a global without a declared type: it may be called after another value is assigned
+     */
+    public static function getTypeFoundByFunctions(Codebase $codebase, ?Context $file_context, string $var_id): Union
+    {
+        return self::getTypeWritableByCalls(
+            $codebase,
+            $var_id,
+            self::getTypeHeldInFileScope($codebase, $file_context, $var_id),
+        );
     }
 
     /**

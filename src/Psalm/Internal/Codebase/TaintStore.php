@@ -23,6 +23,7 @@ use Psalm\CodeLocation;
 use Psalm\Codebase;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\FunctionCallReturnTypeFetcher;
@@ -899,6 +900,8 @@ final class TaintStore
     private static function hasFunctionStorage(StatementsAnalyzer $statements_analyzer, string $function_id): bool
     {
         $codebase = $statements_analyzer->codebase;
+
+        IncludedBodies::read(IncludedBodies::FUNCTION, $function_id);
 
         return isset($codebase->file_storage_provider->get($statements_analyzer->getRootFilePath())
                 ->declaring_function_ids[$function_id])
