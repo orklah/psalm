@@ -15,8 +15,8 @@ concurrency:
 
 env:
   # Fixed revisions to compare.
-  FIXED_BASE_SHA: 5d2114e642e496f430772bed8607247ae3c3250e
-  FIXED_HEAD_SHA: eb8731c757482584eba35f1ce31571c87355d5d2
+  FIXED_BASE_SHA: 1d7a2a79319fbfdeece1f197088d4c3279c40254
+  FIXED_HEAD_SHA: 13bff3c99354d30a15c0a271625748b587627370
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
@@ -144,8 +144,11 @@ jobs:
           path: psalm-head
           persist-credentials: false
 
+      - name: Limit how long curl waits for a connection
+        run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+
       - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ needs.plan.outputs.php_version }}
           ini-file: production
@@ -204,8 +207,11 @@ jobs:
           sparse-checkout: bin/perf
           persist-credentials: false
 
+      - name: Limit how long curl waits for a connection
+        run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+
       - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ needs.plan.outputs.php_version }}
           coverage: none
