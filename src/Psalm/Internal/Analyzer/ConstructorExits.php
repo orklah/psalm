@@ -24,6 +24,9 @@ final class ConstructorExits
     /** Whether the analysis of the constructor, or of a method it calls, didn't see all that it assigns */
     public bool $analysis_stopped = false;
 
+    /** Whether a property of `$this` whose name can be any string was assigned: it may be any of them */
+    public bool $assigned_unknown_property = false;
+
     public function __construct(public readonly FunctionLikeStorage $constructor)
     {
     }
