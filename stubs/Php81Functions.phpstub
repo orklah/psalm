@@ -1,7 +1,7 @@
 <?php
 
 // Signature refinements for functions that already exist on earlier PHP versions but gain a
-// parameter in PHP 8.1 (hash() takes $options). See Php80Functions.phpstub.
+// parameter in PHP 8.1 (hash() takes $options), or use classes of PHP 8.1 (LDAP\Result). See Php80Functions.phpstub.
 
 /**
  * @psalm-pure
@@ -11,3 +11,51 @@
  * @return non-empty-string
  */
 function hash(string $algo, string $data, bool $binary = false, array $options = []): string {}
+
+/**
+ * @param LDAP\Connection|array<LDAP\Connection> $ldap
+ * @return ($ldap is array ? array<LDAP\Result>|false : LDAP\Result|false)
+ */
+function ldap_read(
+    $ldap,
+    array|string $base,
+    array|string $filter,
+    array $attributes = [],
+    int $attributes_only = 0,
+    int $sizelimit = -1,
+    int $timelimit = -1,
+    int $deref = 0,
+    ?array $controls = null,
+) {}
+
+/**
+ * @param LDAP\Connection|array<LDAP\Connection> $ldap
+ * @return ($ldap is array ? array<LDAP\Result>|false : LDAP\Result|false)
+ */
+function ldap_list(
+    $ldap,
+    array|string $base,
+    array|string $filter,
+    array $attributes = [],
+    int $attributes_only = 0,
+    int $sizelimit = -1,
+    int $timelimit = -1,
+    int $deref = 0,
+    ?array $controls = null,
+) {}
+
+/**
+ * @param LDAP\Connection|array<LDAP\Connection> $ldap
+ * @return ($ldap is array ? array<LDAP\Result>|false : LDAP\Result|false)
+ */
+function ldap_search(
+    $ldap,
+    array|string $base,
+    array|string $filter,
+    array $attributes = [],
+    int $attributes_only = 0,
+    int $sizelimit = -1,
+    int $timelimit = -1,
+    int $deref = 0,
+    ?array $controls = null,
+) {}
