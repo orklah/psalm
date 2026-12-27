@@ -2599,6 +2599,49 @@ final class ForeachTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
+            'iteratorCurrentFalseOfTheEndIsNotPartOfTheItems' => [
+                'code' => '<?php
+                    final class Row {}
+
+                    /**
+                     * @template T
+                     * @implements Iterator<string, T>
+                     */
+                    abstract class Selection implements Iterator {
+                        /** @return T|false */
+                        #[ReturnTypeWillChange]
+                        abstract public function current();
+
+                        /** @return string|false|null */
+                        #[ReturnTypeWillChange]
+                        abstract public function key();
+                    }
+
+                    /**
+                     * @param Selection<Row> $rows
+                     * @param Selection<Row|false> $rows_or_false
+                     * @param Selection<bool> $flags
+                     */
+                    function f(Selection $rows, Selection $rows_or_false, Selection $flags): void {
+                        foreach ($rows as $key => $row) {
+                            /** @psalm-check-type-exact $key = string */;
+                            /** @psalm-check-type-exact $row = Row */;
+                        }
+
+                        foreach ($rows_or_false as $row) {
+                            /** @psalm-check-type-exact $row = Row|false */;
+                        }
+
+                        foreach ($flags as $flag) {
+                            /** @psalm-check-type-exact $flag = bool */;
+                        }
+
+                        $all = iterator_to_array($rows);
+                        /** @psalm-check-type-exact $all = array<string, Row> */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['ImplementedReturnTypeMismatch'],
+            ],
             'iteratorCurrentNullIsNotPartOfTheForeachValueType' => [
                 'code' => '<?php
                     class Foo {
