@@ -299,7 +299,10 @@ final class ClassLikeDocblockParser
         }
 
         if ($parsed === null) {
-            return null;
+            // a tag that only names the property, maybe with a description
+            return preg_match('/^\$[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?=\s|$)/', $property, $matches)
+                ? ['name' => $matches[0], 'type' => 'mixed', 'tag' => $tag]
+                : null;
         }
 
         if (!preg_match('/^\$([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)$/', $parsed['name'])) {
