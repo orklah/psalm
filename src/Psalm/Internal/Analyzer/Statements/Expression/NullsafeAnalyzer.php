@@ -540,7 +540,7 @@ final class NullsafeAnalyzer
             && $receiver instanceof PhpParser\Node\Expr\ArrayDimFetch
             && !self::isAlwaysSet($statements_analyzer, $receiver)
         ) {
-            $attributes = $receiver->getAttributes();
+            $attributes = [...$receiver->getAttributes(), 'nullsafeCheck' => true];
 
             return new VirtualBooleanNot(new VirtualIsset([$receiver], $attributes), $attributes);
         }
@@ -555,7 +555,7 @@ final class NullsafeAnalyzer
         return new VirtualIdentical(
             $expr,
             new VirtualConstFetch(new VirtualName('null'), $attributes),
-            $attributes,
+            [...$attributes, 'nullsafeCheck' => true],
         );
     }
 
