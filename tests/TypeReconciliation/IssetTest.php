@@ -1332,6 +1332,42 @@ final class IssetTest extends TestCase
                     '$string===' => 'string',
                 ],
             ],
+            'isCallableOfACoalesceNarrowsTheOffset' => [
+                'code' => '<?php
+                    /**
+                     * @param array{on?: callable(int, string): mixed} $options
+                     * @return array{on?: callable(int): mixed}
+                     */
+                    function wrap(array $options): array {
+                        if (is_callable($options["on"] ?? null)) {
+                            $on = $options["on"];
+                            $options["on"] = static function (int $i) use ($on): void {
+                                $on($i, "a");
+                            };
+                        }
+
+                        return $options;
+                    }
+
+                    /** @param array{on?: string|Closure(): int} $options */
+                    function orDefault(array $options): ?callable {
+                        if (is_callable($options["on"] ?? 1)) {
+                            return $options["on"];
+                        }
+
+                        return null;
+                    }',
+            ],
+            'isCallableOfACoalesceToACallableDoesNotEstablishTheOffset' => [
+                'code' => '<?php
+                    /** @param array{on?: int|Closure(): int} $options */
+                    function f(array $options): void {
+                        if (is_callable($options["on"] ?? static fn(): int => 1)) {
+                            $on = $options["on"] ?? null;
+                            /** @psalm-check-type-exact $on = (Closure(): int)|null */;
+                        }
+                    }',
+            ],
             'isTypeCheckOfACoalesceToNullNarrowsAPropertyOfANullableProperty' => [
                 'code' => '<?php
                     final class X {
