@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Tests;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psalm\CodeLocation\Raw;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\IssueData;
@@ -183,6 +184,66 @@ final class TypeAnnotationTest extends TestCase
         }
 
         $this->assertSame(['box' => false, 'names' => true], $holds_no_object);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     * @psalm-pure
+     */
+    public static function providerRefusedTypeAlias(): iterable
+    {
+        yield 'malformed type' => [
+            'array{id: int name: string}',
+            'array{id: int name: string} is not a valid type: Unexpected space after int, in a type name',
+        ];
+        yield 'unfinished type' => ['list<int', 'Unterminated bracket'];
+        yield 'template of the class' => [
+            'list<T>',
+            'Type alias Refused cannot use the template T of its class',
+        ];
+    }
+
+    #[DataProvider('providerRefusedTypeAlias')]
+    public function testRefusedTypeAliasIsMixedAndLeavesTheOthers(string $type, string $message): void
+    {
+        $this->testConfig->throw_exception = false;
+
+        $this->addFile(
+            'somefile.php',
+            "<?php
+                /**
+                 * @template T
+                 * @psalm-type Before = array{a: int}
+                 * @psalm-type Refused = $type
+                 * @psalm-type After = array{b: Before, c: Refused}
+                 */
+                final class Source {
+                    /**
+                     * @param Before \$a
+                     * @param Refused \$b
+                     * @param After \$c
+                     */
+                    public function f(\$a, \$b, \$c): void {
+                        /** @psalm-check-type-exact \$a = array{a: int} */;
+                        /** @psalm-check-type-exact \$b = mixed */;
+                        /** @psalm-check-type-exact \$c = array{b: array{a: int}, c: mixed} */;
+                    }
+                }
+
+                /** @psalm-import-type After from Source */
+                final class Importer {
+                    /** @param After \$a */
+                    public function f(\$a): void {
+                        /** @psalm-check-type-exact \$a = array{b: array{a: int}, c: mixed} */;
+                    }
+                }",
+        );
+        $this->analyzeFile('somefile.php', new Context());
+
+        $this->assertSame([['InvalidDocblock', $message]], array_map(
+            static fn(IssueData $issue): array => [$issue->type, $issue->message],
+            IssueBuffer::getIssuesDataForFile('somefile.php'),
+        ));
     }
 
     public function testTypeAliasOfItselfWithoutATypeAroundIsReportedOnce(): void
