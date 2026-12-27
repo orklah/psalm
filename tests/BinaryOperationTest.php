@@ -7079,6 +7079,12 @@ final class BinaryOperationTest extends TestCase
                     $a = "hi" + (new stdClass);',
                 'error_message' => 'InvalidOperand',
             ],
+            'arrayAddedToTheItemAnAppendDoesNotRead' => [
+                'code' => '<?php
+                    $a = [[1]];
+                    $a[] += [2];',
+                'error_message' => 'InvalidOperand',
+            ],
             'arrayKeyOperandIsOnlyPossiblyInvalid' => [
                 'code' => '<?php
                     final class H {
