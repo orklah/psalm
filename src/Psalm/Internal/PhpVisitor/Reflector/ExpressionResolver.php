@@ -497,10 +497,15 @@ final class ExpressionResolver
 
         $reflection_function = new ReflectionFunction($arg->value);
 
+        // the autoloader of the project loaded the function of another file
+        if (!$reflection_function->isInternal()) {
+            return isset($codebase->config->getPredefinedFunctions()[strtolower($reflection_function->getName())])
+                && $reflection_function->getFileName() !== $file_path;
+        }
+
         // a native function the runtime has but the analysed PHP version does not, as
         // guarded by the polyfill of it
-        return $reflection_function->isInternal()
-            && InternalCallMapHandler::getIntroducingPhpVersionId($reflection_function->getName()) === null;
+        return InternalCallMapHandler::getIntroducingPhpVersionId($reflection_function->getName()) === null;
     }
 
     /**
