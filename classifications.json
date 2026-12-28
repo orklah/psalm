@@ -1999,9 +1999,8 @@
             "type": "MissingExtensionRequirement",
             "project": "symfony",
             "message_pattern": "/^(grapheme_\\w+|normalizer_\\w+|Normalizer|idn_to_ascii|idn_to_utf8) is part of the ext-intl extension/",
-            "verdict": "false-positive",
-            "note": "Polyfilled: root composer.json requires symfony/polyfill-intl-grapheme, -normalizer and -idn, which define these symbols in full, but they do not `provide` ext-intl, and ExtensionRequirementAnalyzer deliberately ignores polyfills without `provide` (its docblock: \"A polyfill doesn't make the extension optional\"); the symbol is always available, so asking for ext-intl is noise (design decision to revisit).",
-            "link": "https://github.com/vimeo/psalm/issues/14756"
+            "verdict": "expected",
+            "note": "Polyfilled: root composer.json requires symfony/polyfill-intl-grapheme, -normalizer and -idn, which define these symbols in full, but they do not `provide` ext-intl, and ExtensionRequirementAnalyzer deliberately ignores polyfills without `provide` (its docblock: \"A polyfill doesn't make the extension optional\"); the symbol is always available, so asking for ext-intl is noise (design decision to revisit). Intended: \"A polyfill doesn't make the extension optional: composer.json declares that with suggest, unless the polyfill package provides it\" (ExtensionRequirementAnalyzer::check())."
         },
         {
             "side": "new",
@@ -2016,8 +2015,8 @@
             "type": "MissingExtensionRequirement",
             "project": "drupal",
             "message_pattern": "/ is part of the ext-(pdo|gd|dom|filter|session|simplexml|tokenizer|zlib|zip) extension/",
-            "verdict": "false-positive",
-            "note": "Subpackage: core/composer.json (drupal/core, the package that ships core/lib and core/modules) requires these (ext-zip in suggest); the root composer.json is the project template, and Psalm reads only the root composer.json (Config::getDeclaredExtensions: root require/require-dev/suggest + provide/replace of installed packages), not the composer.json of the monorepo sub-package that ships this file (drupal/core is installed by path, only its provide/replace are read).",
+            "verdict": "true-positive",
+            "note": "The file belongs to a component with its own composer.json (core/lib/Drupal/Component/*), which declares no extension; Psalm checks against it since #14756.",
             "link": "https://github.com/vimeo/psalm/issues/14756"
         },
         {
@@ -2033,16 +2032,16 @@
             "type": "MissingExtensionRequirement",
             "project": "wordpress",
             "message_pattern": "/ is part of the ext-sodium extension/",
-            "verdict": "false-positive",
-            "note": "Polyfilled in tree: src/wp-includes/sodium_compat/autoload.php loads lib/php72compat.php, which defines every sodium_* function when ext-sodium is missing (sodium_compat/composer.json suggests ext-sodium); calls inside sodium_compat/src/Compat.php are also behind useNewSodiumAPI() (extension_loaded). Psalm ignores project-defined polyfills by design (ExtensionRequirementAnalyzer docblock)."
+            "verdict": "expected",
+            "note": "Polyfilled in tree: src/wp-includes/sodium_compat/autoload.php loads lib/php72compat.php, which defines every sodium_* function when ext-sodium is missing (sodium_compat/composer.json suggests ext-sodium); calls inside sodium_compat/src/Compat.php are also behind useNewSodiumAPI() (extension_loaded). Psalm ignores project-defined polyfills by design (ExtensionRequirementAnalyzer docblock). Intended: \"A polyfill doesn't make the extension optional: composer.json declares that with suggest, unless the polyfill package provides it\" (ExtensionRequirementAnalyzer::check())."
         },
         {
             "side": "new",
             "type": "MissingExtensionRequirement",
             "project": "wordpress",
             "message_pattern": "/^mb_(substr|strlen) is part of the ext-mbstring extension/",
-            "verdict": "false-positive",
-            "note": "Polyfilled in tree: src/wp-includes/compat.php:101/193 define mb_substr() and mb_strlen() under `if (!function_exists(...))`; still reported (snippet vd-ext-a: a project-defined mb_strlen polyfill does not silence it), by the analyzer's polyfill design."
+            "verdict": "expected",
+            "note": "Polyfilled in tree: src/wp-includes/compat.php:101/193 define mb_substr() and mb_strlen() under `if (!function_exists(...))`; still reported (snippet vd-ext-a: a project-defined mb_strlen polyfill does not silence it), by the analyzer's polyfill design. Intended: \"A polyfill doesn't make the extension optional: composer.json declares that with suggest, unless the polyfill package provides it\" (ExtensionRequirementAnalyzer::check())."
         },
         {
             "side": "new",
@@ -18722,544 +18721,544 @@
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolverTrait.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolverTrait.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolverTrait.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolverTrait.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MissingDependency",
             "file": "src/Symfony/Bridge/Doctrine/Form/ChoiceList/ORMQueryBuilderLoader.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Form/ChoiceList/ORMQueryBuilderLoader.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "DocblockTypeContradiction",
             "file": "src/Symfony/Bridge/Doctrine/Form/DataTransformer/CollectionToArrayTransformer.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "TooManyArguments",
             "file": "src/Symfony/Bridge/Doctrine/Form/DataTransformer/CollectionToArrayTransformer.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/Form/EventListener/MergeDoctrineCollectionListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "DocblockTypeContradiction",
             "file": "src/Symfony/Bridge/Doctrine/Form/Type/EntityType.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MissingDependency",
             "file": "src/Symfony/Bridge/Doctrine/Form/Type/EntityType.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/Form/Type/EntityType.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Form/Type/EntityType.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Form/Type/EntityType.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "ArgumentTypeCoercion",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/AbstractDoctrineMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineCloseConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineCloseConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "PossiblyUndefinedVariable",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineCloseConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineCloseConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalCloseConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalOpenTransactionLoggerMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalPingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalPingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalPingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineDbalTransactionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineOpenTransactionLoggerMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineOpenTransactionLoggerMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineOpenTransactionLoggerMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "PossiblyUndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrinePingConnectionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineTransactionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineTransactionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/Messenger/DoctrineTransactionMiddleware.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "TooManyArguments",
             "file": "src/Symfony/Bridge/Doctrine/ObjectMapper/Transform/IterableToArrayCollection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "InvalidReturnType",
             "file": "src/Symfony/Bridge/Doctrine/PropertyInfo/DoctrineExtractor.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "InvalidReturnStatement",
             "file": "src/Symfony/Bridge/Doctrine/PropertyInfo/DoctrineExtractor.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "ArgumentTypeCoercion",
             "file": "src/Symfony/Bridge/Doctrine/PropertyInfo/DoctrineExtractor.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Bridge/Doctrine/SchemaListener/AbstractSchemaListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/SchemaListener/AbstractSchemaListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Bridge/Doctrine/Security/RememberMe/DoctrineTokenProvider.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MoreSpecificReturnType",
             "file": "src/Symfony/Bridge/Doctrine/Serializer/Normalizer/CollectionDenormalizer.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "LessSpecificReturnStatement",
             "file": "src/Symfony/Bridge/Doctrine/Serializer/Normalizer/CollectionDenormalizer.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "ArgumentTypeCoercion",
             "file": "src/Symfony/Bridge/Doctrine/Validator/DoctrineLoader.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Cache/Adapter/DoctrineDbalAdapter.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Cache/Adapter/DoctrineDbalAdapter.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineDbal/DataKeyStore.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedInterfaceMethod",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedMethodCall",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "PropertyTypeCoercion",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "InvalidArgument",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "PossiblyNullReference",
             "file": "src/Symfony/Component/KeyManagement/Bridge/DoctrineOrm/EventListener/EncryptedColumnListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Lock/Store/DoctrineDbalMysqlStore.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Lock/Store/DoctrineDbalPostgreSqlStore.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Lock/Store/DoctrineDbalStore.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "InvalidOperand",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/EventListener/PostgreSqlNotifyOnIdleListener.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Inbox/DoctrineInbox.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "FalsableReturnStatement",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
             "side": "new",
             "type": "UndefinedMethod",
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/PostgreSqlConnection.php",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52): doctrine/dbal|orm|collections are not installed, so the plugin's partial stubs become the only declaration and every member they omit is reported (Method Doctrine\\DBAL\\Connection::close does not exist, ArrayCollection has no __construct, cannot throw Doctrine\\DBAL\\Exception...), plus mixed fallout; the stubs should only overlay an installed library.",
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed).",
             "project": "symfony"
         },
         {
@@ -24577,8 +24576,8 @@
             "side": "new",
             "type": "ImplementedParamTypeMismatch",
             "message_pattern": "/Conditionable::(when|unless) has wrong type/",
-            "verdict": "false-positive",
-            "note": "Trait param callable($this, TWhenParameter):mixed vs Enumerable::when callable($this):null: the implementation accepts every callable the parent does, so no mismatch. Pre-existing Psalm bug (6.21.3 reports it too on a snippet), only newly reached because the Conditionable docblock now parses; not a 7.x regression per se."
+            "verdict": "expected",
+            "note": "The method passes two arguments to a callable that its interface documents with one: a builtin function given there would throw. Psalm reports the same for an argument (PossiblyInvalidArgument, https://psalm.dev/r/883d8a257b). Reached since the Conditionable docblock parses; 6.x reports it too on a snippet."
         },
         {
             "project": "laravel",
@@ -27101,9 +27100,8 @@
             "side": "new",
             "type": "MixedArgument",
             "message_pattern": "/^Argument 1 cannot be mixed, expecting T:fn-psl\\\\tree\\\\/",
-            "verdict": "false-positive",
-            "note": "fold.php:37 `if (!$tree instanceof TreeNode) return $function($tree->getValue(), []);`: NodeInterface<T> has @psalm-inheritors LeafNode|TreeNode, the negated instanceof narrows to a bare LeafNode (no <T>; both versions trace it), so getValue() is mixed in 7.x (6.x gave an InvalidArgument T:LeafNode instead). Should narrow to LeafNode<T>. Reproduced in a snippet.",
-            "link": "https://github.com/vimeo/psalm/issues/14754"
+            "verdict": "expected",
+            "note": "NodeInterface has `@psalm-inheritors LeafNode|TreeNode` without type arguments, so the negated instanceof gives a bare LeafNode and getValue() is mixed. With `LeafNode<T>|TreeNode<T>` it is LeafNode<T>: https://psalm.dev/r/9714901849. 6.x gave an InvalidArgument instead."
         },
         {
             "project": "psl",
@@ -28494,7 +28492,8 @@
             "side": "new",
             "type": "InvalidReturnStatement",
             "verdict": "false-positive",
-            "note": "ParserAbstract::doParse returns $this->semValue (@var mixed); inferred mixed|null|string. 6.x: MixedReturnStatement; 7.x: \"Possibly-mixed\" + InvalidReturnStatement, i.e. \"does not match\" although the mixed part may match (should stay Mixed*/PossiblyInvalid). Repro temp/vd-small-a: /** @var mixed[] */ $loc=[]; $loc[$i]=$text; return $loc[$i-1]; with @return list<int>|null -> 6.x MixedReturnStatement x2, 7.x MixedReturnStatement + InvalidReturnStatement. Cause: UnionTypeComparator no longer flags type_coerced_from_mixed for a non-collapsed mixed|string union (ReturnAnalyzer then falls to InvalidReturnStatement)."
+            "note": "ParserAbstract::doParse returns $this->semValue (@var mixed); inferred mixed|null|string. 6.x: MixedReturnStatement; 7.x: \"Possibly-mixed\" + InvalidReturnStatement, i.e. \"does not match\" although the mixed part may match (should stay Mixed*/PossiblyInvalid). Repro temp/vd-small-a: /** @var mixed[] */ $loc=[]; $loc[$i]=$text; return $loc[$i-1]; with @return list<int>|null -> 6.x MixedReturnStatement x2, 7.x MixedReturnStatement + InvalidReturnStatement. Cause: UnionTypeComparator no longer flags type_coerced_from_mixed for a non-collapsed mixed|string union (ReturnAnalyzer then falls to InvalidReturnStatement).",
+            "link": "https://github.com/vimeo/psalm/issues/18460"
         },
         {
             "project": "php-parser",
@@ -41642,7 +41641,8 @@
             "type": "TypeDoesNotContainType",
             "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
             "verdict": "false-positive",
-            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression."
+            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression.",
+            "link": "https://github.com/vimeo/psalm/issues/18764"
         },
         {
             "project": "symfony",
@@ -41650,7 +41650,8 @@
             "type": "NoValue",
             "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
             "verdict": "false-positive",
-            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression."
+            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression.",
+            "link": "https://github.com/vimeo/psalm/issues/18764"
         },
         {
             "project": "symfony",
@@ -41794,8 +41795,9 @@
             "side": "new",
             "type": "InvalidPropertyAssignmentValue",
             "file": "src/Symfony/Component/HttpKernel/HttpCache/Store.php",
-            "verdict": "false-positive",
-            "note": "`fclose($this->locks[$key]); unset($this->locks[$key]);` on @var array<string, resource>: 7.x writes fclose's @param-out closed-resource into the property item and reports it against the declared type (snippet: 6.x silent, 7.x InvalidPropertyAssignmentValue at the fclose call); the item is removed on the next line. Same stub in 6.x; the by-ref write into property items is new in 7.x (commit not identified)."
+            "verdict": "expected",
+            "note": "Intended (#13805): since 7.x a @param-out applies to an array item passed by reference as it does to a variable or a property, so fclose() leaves a closed-resource in it.",
+            "link": "https://github.com/vimeo/psalm/issues/13805"
         },
         {
             "project": "symfony",
@@ -42927,8 +42929,9 @@
             "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/Process/Pipes/WindowsPipes.php",
-            "verdict": "false-positive",
-            "note": "flock()/fclose() on $this->lockHandles[$type] typed closed-resource|mixed: 7.x writes fclose's @param-out closed-resource into the property item (same mechanism as Store.php InvalidPropertyAssignmentValue); the handles are reopened before reuse."
+            "verdict": "expected",
+            "note": "Intended (#13805): since 7.x a @param-out applies to an array item passed by reference as it does to a variable or a property, so fclose() leaves a closed-resource in it.",
+            "link": "https://github.com/vimeo/psalm/issues/13805"
         },
         {
             "project": "symfony",
@@ -51760,8 +51763,8 @@
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/blocks/search.php",
             "message": "Cannot access array value on mixed variable $attributes['style']",
-            "verdict": "false-negative",
-            "note": "7.x regression: `$has = !empty($p['k']); if ($has) {...}` narrows a mixed $p to ArrayAccess|array{k: non-empty-mixed, ...}, so MixedArrayAccess on other reads of $p in the branch is lost, while the direct `if (!empty($p['k']))` keeps $p mixed and reports (3716d4b858/#13893 stance). Snippet vd-wpg3-1-fn (a.php); xmlrpc and search.php cases reproduced from the real code. Suspect 5daaa1bd6c (clauses on offsets of mixed variables)."
+            "verdict": "fixed-false-positive",
+            "note": "The code reads the key that `$has = !empty($a[...])` just checked. 6.x only reported it when the check went through a variable, not for `if (!empty($a[...]))`; 7.x treats both the same (temp/vd-checked-key, 6.24.0 and 7.57.0)."
         },
         {
             "project": "wordpress",
@@ -51769,8 +51772,8 @@
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/blocks/search.php",
             "message": "Cannot access array value on mixed variable $attributes['style']['border']",
-            "verdict": "false-negative",
-            "note": "7.x regression: `$has = !empty($p['k']); if ($has) {...}` narrows a mixed $p to ArrayAccess|array{k: non-empty-mixed, ...}, so MixedArrayAccess on other reads of $p in the branch is lost, while the direct `if (!empty($p['k']))` keeps $p mixed and reports (3716d4b858/#13893 stance). Snippet vd-wpg3-1-fn (a.php); xmlrpc and search.php cases reproduced from the real code. Suspect 5daaa1bd6c (clauses on offsets of mixed variables)."
+            "verdict": "fixed-false-positive",
+            "note": "The code reads the key that `$has = !empty($a[...])` just checked. 6.x only reported it when the check went through a variable, not for `if (!empty($a[...]))`; 7.x treats both the same (temp/vd-checked-key, 6.24.0 and 7.57.0)."
         },
         {
             "project": "wordpress",
@@ -51778,8 +51781,8 @@
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/blocks/search.php",
             "message": "Cannot access array value on mixed variable $attributes['style']['color']",
-            "verdict": "false-negative",
-            "note": "7.x regression: `$has = !empty($p['k']); if ($has) {...}` narrows a mixed $p to ArrayAccess|array{k: non-empty-mixed, ...}, so MixedArrayAccess on other reads of $p in the branch is lost, while the direct `if (!empty($p['k']))` keeps $p mixed and reports (3716d4b858/#13893 stance). Snippet vd-wpg3-1-fn (a.php); xmlrpc and search.php cases reproduced from the real code. Suspect 5daaa1bd6c (clauses on offsets of mixed variables)."
+            "verdict": "fixed-false-positive",
+            "note": "The code reads the key that `$has = !empty($a[...])` just checked. 6.x only reported it when the check went through a variable, not for `if (!empty($a[...]))`; 7.x treats both the same (temp/vd-checked-key, 6.24.0 and 7.57.0)."
         },
         {
             "project": "wordpress",
@@ -57731,7 +57734,8 @@
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Form/Console/Descriptor/TextDescriptor.php",
             "verdict": "false-positive",
-            "note": "After sort($options[$group]) on an array|mixed value the item type prints as the unresolved template \"T:fn-sort as mixed\" (sort's @param-out uses T): a template leaks out of the call (already in 7.22.0; reached by v8.2.0 code). Snippet: /** @param array<string, array|mixed> $o */ function f(array $o): void { sort($o['x']); array_map(fn (string $s): string => $s, $o['x']); } -> 7.22.0/7.24.0 \"Parameter 1 of closure passed to function array_map expects string, but parent type T:fn-sort as mixed provided\", 6.21.4 MixedArgument on the array."
+            "note": "After sort($options[$group]) on an array|mixed value the item type prints as the unresolved template \"T:fn-sort as mixed\" (sort's @param-out uses T): a template leaks out of the call (already in 7.22.0; reached by v8.2.0 code). Snippet: /** @param array<string, array|mixed> $o */ function f(array $o): void { sort($o['x']); array_map(fn (string $s): string => $s, $o['x']); } -> 7.22.0/7.24.0 \"Parameter 1 of closure passed to function array_map expects string, but parent type T:fn-sort as mixed provided\", 6.21.4 MixedArgument on the array.",
+            "link": "https://github.com/vimeo/psalm/issues/18765"
         },
         {
             "project": "symfony",
@@ -61685,7 +61689,7 @@
             "file": "lib/PhpParser/Internal/TokenPolyfill.php",
             "verdict": "false-positive",
             "note": "vimeo/psalm#16234: `$origTokens[$i + 1][2]--` after `$origTokens[$i + 1][0] === T_WHITESPACE` (token_get_all() item array{int,string,int}|string) is an int line number, but the narrowing is lost for an expression key; 6.21.4 had the same bug as PossiblyInvalidOperand (snippet), reported only now because since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body).",
-            "link": "https://github.com/vimeo/psalm/issues/16234"
+            "link": "https://github.com/vimeo/psalm/issues/18682"
         },
         {
             "project": "php-parser",
@@ -64781,7 +64785,8 @@
             "text": "$origTokens[$i + 1][2]--",
             "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
             "verdict": "false-positive",
-            "note": "`$origTokens[$i + 1][0] === T_WHITESPACE` means the token is an array, so `[2]` is an int; Psalm keeps the string tokens, whose offset `--` makes a number (typed since 7.38.0, #16127), hence int|float on the next turn of the loop. Same root as the StringIncrement on this line."
+            "note": "`$origTokens[$i + 1][0] === T_WHITESPACE` means the token is an array, so `[2]` is an int; Psalm keeps the string tokens, whose offset `--` makes a number (typed since 7.38.0, #16127), hence int|float on the next turn of the loop. Same root as the StringIncrement on this line.",
+            "link": "https://github.com/vimeo/psalm/issues/18682"
         },
         {
             "project": "symfony",
@@ -75390,8 +75395,8 @@
             "file": "src/Symfony/Bridge/Doctrine/Form/DoctrineOrmTypeGuesser.php",
             "text": "$this->cache[$class]",
             "message": "Could not infer a return type",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75400,8 +75405,8 @@
             "file": "src/Symfony/Bridge/Doctrine/Form/DoctrineOrmTypeGuesser.php",
             "text": "$this->cache[$class] = [$em->getClassMetadata($class), $name]",
             "message": "The inferred type 'list{Doctrine\\Persistence\\Mapping\\ClassMetadata<object>, string}' does not match the declared return type '(array{0: Doctrine\\ORM\\Mapping\\ClassMetadata<T:fn-symfony\\bridge\\doctrine\\form\\doctrineormtypeguesser::getmetadata as object>, 1: string})|null' for Symfony\\Bridge\\Doctrine\\Form\\DoctrineOrmTypeGuesser::getMetadata\n  offset 0 expects Doctrine\\ORM\\Mapping\\ClassMetadata<T:fn-symfony\\bridge\\doctrine\\form\\doctrineormtypeguesser::getmetadata as object>, Doctrine\\Persistence\\Mapping\\ClassMetadata<object> provided",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75410,8 +75415,8 @@
             "file": "src/Symfony/Component/Lock/Store/DoctrineDbalMysqlStore.php",
             "text": "$connOrUrl->getDatabasePlatform()::class",
             "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75420,8 +75425,8 @@
             "file": "src/Symfony/Component/Lock/Store/DoctrineDbalPostgreSqlStore.php",
             "text": "$connOrUrl->getDatabasePlatform()::class",
             "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75430,8 +75435,8 @@
             "file": "src/Symfony/Component/Lock/Store/StoreFactory.php",
             "text": "$platform",
             "message": "Unable to determine the type that $platform is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75440,8 +75445,8 @@
             "file": "src/Symfony/Component/Lock/Store/StoreFactory.php",
             "text": "getDatabasePlatform",
             "message": "Method Doctrine\\DBAL\\Connection::getDatabasePlatform does not exist",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75450,8 +75455,8 @@
             "file": "src/Symfony/Component/Lock/Store/StoreFactory.php",
             "text": "$connection",
             "message": "Unable to determine the type that $connection is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75460,8 +75465,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "select",
             "message": "Cannot determine the type of $query when calling method select",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75470,8 +75475,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$sql",
             "message": "Unable to determine the type that $sql is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75480,8 +75485,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "getSQL",
             "message": "Cannot determine the type of $query when calling method getSQL",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75490,8 +75495,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$query",
             "message": "Unable to determine the type that $query is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75500,8 +75505,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "str_replace('SELECT a.* FROM', 'SELECT a.id FROM', $sql)",
             "message": "Cannot concatenate with a array<array-key, string>|string",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75510,8 +75515,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "getParameters",
             "message": "Cannot determine the type of $query when calling method getParameters",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75520,8 +75525,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "getParameterTypes",
             "message": "Cannot determine the type of $query when calling method getParameterTypes",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75530,8 +75535,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$queryBuilder",
             "message": "Unable to determine the type that $queryBuilder is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75540,8 +75545,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "update",
             "message": "Cannot determine the type of the object on the left hand side of this expression",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75550,8 +75555,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "set",
             "message": "Cannot determine the type of the object on the left hand side of this expression",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75560,8 +75565,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "where",
             "message": "Cannot determine the type of the object on the left hand side of this expression",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75570,8 +75575,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "getSQL",
             "message": "Cannot determine the type of $queryBuilder when calling method getSQL",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75580,8 +75585,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "select",
             "message": "Cannot determine the type of $queryBuilder when calling method select",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75590,8 +75595,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$id",
             "message": "Unable to determine the type that $id is being assigned to",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75600,8 +75605,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$this->configuration['table_name']",
             "message": "Left operand cannot be mixed",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75610,8 +75615,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/Connection.php",
             "text": "$id",
             "message": "The inferred type 'int|non-empty-mixed' does not match the declared return type 'string' for Symfony\\Component\\Messenger\\Bridge\\Doctrine\\Transport\\Connection::insert",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75620,8 +75625,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/DoctrineTransportFactory.php",
             "text": "$driverConnection",
             "message": "Argument 2 of Symfony\\Component\\Messenger\\Bridge\\Doctrine\\Transport\\PostgreSqlConnection::__construct expects Doctrine\\DBAL\\Connection, but parent type object provided",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75630,8 +75635,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/DoctrineTransportFactory.php",
             "text": "$transportName",
             "message": "Argument 1 of Symfony\\Component\\Messenger\\Bridge\\Doctrine\\EventListener\\PostgreSqlNotifyOnIdleListener::addConnection cannot be mixed, expecting string",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "symfony",
@@ -75640,8 +75645,8 @@
             "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/DoctrineTransportFactory.php",
             "text": "$driverConnection",
             "message": "Argument 2 of Symfony\\Component\\Messenger\\Bridge\\Doctrine\\Transport\\Connection::__construct expects Doctrine\\DBAL\\Connection, but parent type object provided",
-            "verdict": "false-positive",
-            "note": "7.x auto-enables weirdan/doctrine-psalm-plugin because composer.json requires doctrine/persistence (49a9571d52), but doctrine/dbal and orm are not installed: Psalm only sees the partial stubs of the plugin. The body is analysed since 7.46.0 although the signature or the condition names a missing class (#17671, #17760), so its own issues appear."
+            "verdict": "expected",
+            "note": "Comes from the corpus, not from Psalm: it drops the require-dev of Symfony, which holds doctrine/orm, doctrine/dbal and doctrine/collections, so only the partial stubs of the Doctrine plugin declare their classes (enabled by doctrine/persistence). 6.x reported UndefinedClass there. With the interface of the library present, a reduced project has no issue (temp/vd-doctrine-installed)."
         },
         {
             "project": "wordpress",
@@ -81319,8 +81324,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-activate.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81328,8 +81333,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/admin.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81337,8 +81342,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/admin.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81346,8 +81351,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/async-upload.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81355,8 +81360,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/authorize-application.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81364,8 +81369,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/edit-tags.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81373,8 +81378,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/export.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81382,8 +81387,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/ajax-actions.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81445,8 +81450,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-list-table.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81454,8 +81459,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-ms-sites-list-table.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81463,8 +81468,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-plugin-install-list-table.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81472,8 +81477,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-posts-list-table.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81481,8 +81486,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-screen.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81490,8 +81495,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/class-wp-site-health.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81526,8 +81531,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/post.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81535,8 +81540,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/privacy-tools.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81544,8 +81549,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/template.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81553,8 +81558,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/includes/user.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81562,8 +81567,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/network/edit.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81571,8 +81576,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/network/themes.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81589,8 +81594,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/options-permalink.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81598,8 +81603,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/options-privacy.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81607,8 +81612,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/site-health.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81616,8 +81621,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/term.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81625,8 +81630,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/users.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81634,8 +81639,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-admin/widgets-form.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81805,8 +81810,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-includes/class-wp-widget.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81904,8 +81909,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-includes/ms-deprecated.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81976,8 +81981,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-includes/theme-compat/sidebar.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81985,8 +81990,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-login.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
@@ -81994,8 +81999,8 @@
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-trackback.php",
             "message": "Operand of type non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "false-negative",
-            "note": "A side effect of RequestInput (#17901): its array is no longer non-empty, so every part of the type may be falsy and Psalm does not report the check, although a request array is never empty and the string may be '0'. Snippet temp/vd26-o."
+            "verdict": "expected",
+            "note": "The array of RequestInput (#17901) may be empty, so each part of array|string may be falsy, and Psalm does not report that for any array|string: https://psalm.dev/r/938796d357"
         },
         {
             "project": "wordpress",
