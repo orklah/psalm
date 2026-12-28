@@ -1,8 +1,8 @@
 diff --git a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
-index 9c32ab4cfb..6a097f8466 100644
+index b98d8ffeb3..b511fa53db 100644
 --- a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
-@@ -3595,10 +3595,18 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
+@@ -3633,10 +3633,18 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
  
          $type_provider = new NodeDataProvider();
  
@@ -22,7 +22,7 @@ index 9c32ab4cfb..6a097f8466 100644
          );
  
          if ($stmt->name->name !== '__construct' && $class_context->self) {
-@@ -3616,6 +3624,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
+@@ -3654,6 +3662,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
              );
          }
  
@@ -32,10 +32,10 @@ index 9c32ab4cfb..6a097f8466 100644
          // analysed again, which deletes its issues
          $is_method_of_anonymous_class = $this->class->name === null && $actual_method_id_str === $trait_safe_method_id;
 diff --git a/src/Psalm/Internal/Analyzer/FileAnalyzer.php b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
-index b5945e9eca..6b4b981d4f 100644
+index bad372086b..0dcf619c3c 100644
 --- a/src/Psalm/Internal/Analyzer/FileAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
-@@ -42,6 +42,7 @@ use UnexpectedValueException;
+@@ -43,6 +43,7 @@ use UnexpectedValueException;
  use function count;
  use function str_starts_with;
  use function strtolower;
@@ -43,7 +43,7 @@ index b5945e9eca..6b4b981d4f 100644
  
  /**
   * @internal
-@@ -679,6 +680,7 @@ class FileAnalyzer extends SourceAnalyzer
+@@ -688,6 +689,7 @@ class FileAnalyzer extends SourceAnalyzer
          IssueBuffer::clearCache();
          FileManipulationBuffer::clearCache();
          FunctionLikeAnalyzer::clearCache();
@@ -51,7 +51,7 @@ index b5945e9eca..6b4b981d4f 100644
          ClassLikeStorageProvider::deleteAll();
          FileStorageProvider::deleteAll();
          FileReferenceProvider::clearCache();
-@@ -766,6 +768,22 @@ class FileAnalyzer extends SourceAnalyzer
+@@ -775,6 +777,22 @@ class FileAnalyzer extends SourceAnalyzer
          return $this->required_file_paths;
      }
  
@@ -414,7 +414,7 @@ index 0000000000..fc31b12551
 +    }
 +}
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
-index de4a60bc77..c4011348e3 100644
+index 545fcc43cb..7c41c4d698 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
 @@ -13,6 +13,7 @@ use Psalm\Context;
@@ -425,7 +425,7 @@ index de4a60bc77..c4011348e3 100644
  use Psalm\Internal\Analyzer\NamespaceAnalyzer;
  use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
  use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
-@@ -1018,6 +1019,9 @@ final class ConstFetchAnalyzer
+@@ -1029,6 +1030,9 @@ final class ConstFetchAnalyzer
              return Type::getResource();
          }
  
@@ -435,7 +435,7 @@ index de4a60bc77..c4011348e3 100644
          [$namespace_name, $short_const_name] = self::splitName($const_name);
          $namespace_constants = NamespaceAnalyzer::getConstantsForNamespace($namespace_name);
  
-@@ -1057,6 +1061,7 @@ final class ConstFetchAnalyzer
+@@ -1068,6 +1072,7 @@ final class ConstFetchAnalyzer
          StatementsAnalyzer $statements_analyzer,
          string $const_name,
      ): ?FileStorage {
@@ -444,10 +444,10 @@ index de4a60bc77..c4011348e3 100644
  
          foreach ([$statements_analyzer->getRootFilePath(), $statements_analyzer->getFilePath()] as $file_path) {
 diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
-index fbff41e849..d1eb228b20 100644
+index 6b81ff236a..80406e37a0 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
-@@ -12,6 +12,7 @@ use Psalm\Context;
+@@ -13,6 +13,7 @@ use Psalm\Context;
  use Psalm\Exception\FileIncludeException;
  use Psalm\Exception\UnpreparedAnalysisException;
  use Psalm\Internal\Analyzer\FileAnalyzer;
@@ -455,7 +455,7 @@ index fbff41e849..d1eb228b20 100644
  use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
  use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
  use Psalm\Internal\Analyzer\StatementsAnalyzer;
-@@ -152,6 +153,10 @@ final class IncludeAnalyzer
+@@ -151,6 +152,10 @@ final class IncludeAnalyzer
          $is_include_once = $stmt->type === PhpParser\Node\Expr\Include_::TYPE_INCLUDE_ONCE
              || $stmt->type === PhpParser\Node\Expr\Include_::TYPE_REQUIRE_ONCE;
  
@@ -466,17 +466,17 @@ index fbff41e849..d1eb228b20 100644
          if ($statements_analyzer->hasParentFilePath($path_to_file)) {
              // a file including itself, as a recursive template does, runs again with the variables it has here
              if (!$is_include_once) {
-@@ -163,9 +168,6 @@ final class IncludeAnalyzer
+@@ -162,9 +167,6 @@ final class IncludeAnalyzer
  
          $file_analyzer = $statements_analyzer->getFileAnalyzer();
  
 -        // the included code runs in the process of the code including it
 -        $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
 -
+         $included_file_storage = $codebase->file_storage_provider->get($path_to_file);
+ 
          if ($statements_analyzer->hasAlreadyRequiredFilePath($path_to_file)
-             && (!$codebase->file_storage_provider->get($path_to_file)->has_extra_statements
-                 || ($config->respect_include_once
-@@ -210,7 +212,13 @@ final class IncludeAnalyzer
+@@ -282,7 +284,13 @@ final class IncludeAnalyzer
          $context->strict_types = false;
  
          try {
@@ -492,7 +492,7 @@ index fbff41e849..d1eb228b20 100644
              if ($include_file_analyzer->analysis_stopped) {
                  // the code that isn't analysed may define any variable
 diff --git a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
-index db3b17d05c..3daffcb0f0 100644
+index c1c3b9f8e4..c5a2315549 100644
 --- a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
 @@ -10,6 +10,7 @@ use Psalm\Codebase;
@@ -503,7 +503,7 @@ index db3b17d05c..3daffcb0f0 100644
  use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
  use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
  use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
-@@ -145,18 +146,13 @@ final class GlobalAnalyzer
+@@ -160,18 +161,13 @@ final class GlobalAnalyzer
              $declared_type = $comment_type
                  ?? self::getDeclaredType($statements_analyzer, $context, $function_storage, $var_id);
  
@@ -527,7 +527,7 @@ index db3b17d05c..3daffcb0f0 100644
  
              if (!$context->is_global) {
                  AssignmentAnalyzer::releaseVariable(
-@@ -265,6 +261,18 @@ final class GlobalAnalyzer
+@@ -280,6 +276,18 @@ final class GlobalAnalyzer
              : $type;
      }
  
@@ -547,7 +547,7 @@ index db3b17d05c..3daffcb0f0 100644
       * What a function may find in a global without a declared type, when it starts or after a call: a value of the
       * type the file scope holds, $held_type. null, false and an empty array only are what the global is initialized
 diff --git a/src/Psalm/Internal/Codebase/Functions.php b/src/Psalm/Internal/Codebase/Functions.php
-index 1a4c971856..a02926b6d7 100644
+index 85965ddf6e..603a1da096 100644
 --- a/src/Psalm/Internal/Codebase/Functions.php
 +++ b/src/Psalm/Internal/Codebase/Functions.php
 @@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
@@ -567,7 +567,7 @@ index 1a4c971856..a02926b6d7 100644
          if ($statements_analyzer) {
              $root_file_path = $statements_analyzer->getRootFilePath();
              $checked_file_path = $statements_analyzer->getFilePath();
-@@ -205,6 +208,8 @@ final class Functions
+@@ -208,6 +211,8 @@ final class Functions
              return true;
          }
  
@@ -576,7 +576,7 @@ index 1a4c971856..a02926b6d7 100644
          return $file_path !== null
              && $this->file_storage_provider->has($file_path)
              && isset($this->file_storage_provider->get($file_path)->declaring_function_ids[$function_id]);
-@@ -366,6 +371,8 @@ final class Functions
+@@ -369,6 +374,8 @@ final class Functions
          StatementsAnalyzer $statements_analyzer,
          string $function_id,
      ): bool {
@@ -586,7 +586,7 @@ index 1a4c971856..a02926b6d7 100644
              $function_exists = $this->existence_provider->doesFunctionExist($statements_analyzer, $function_id);
  
 diff --git a/src/Psalm/Internal/Codebase/TaintStore.php b/src/Psalm/Internal/Codebase/TaintStore.php
-index adcb3bc49b..ec72ff7bd2 100644
+index b29dffe89c..3ab356ba93 100644
 --- a/src/Psalm/Internal/Codebase/TaintStore.php
 +++ b/src/Psalm/Internal/Codebase/TaintStore.php
 @@ -23,6 +23,7 @@ use Psalm\CodeLocation;
@@ -605,7 +605,7 @@ index adcb3bc49b..ec72ff7bd2 100644
 +
          return isset($codebase->file_storage_provider->get($statements_analyzer->getRootFilePath())
                  ->declaring_function_ids[$function_id])
-             || $codebase->functions->hasStubbedFunction($function_id);
+             || isset($codebase->file_storage_provider->get($statements_analyzer->getFilePath())
 diff --git a/src/Psalm/Internal/RuntimeCaches.php b/src/Psalm/Internal/RuntimeCaches.php
 index 608f93f9c9..3cf235c711 100644
 --- a/src/Psalm/Internal/RuntimeCaches.php

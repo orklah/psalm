@@ -1,0 +1,45 @@
+name: Included bodies, old and safe
+on:
+  push:
+    branches: ["perf-probe/included-safe"]
+permissions: {contents: read}
+env: {PSALM_REF: efe7d3f0782eee44f492459d9762e5baec21a38b, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ab:
+    name: ab ${{ matrix.c.id }} ${{ matrix.c.order }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        c:
+          - {id: "132", once: "once", threads: 4, limit: 5000, order: "base old new new base"}
+          - {id: "132", once: "once", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
+          - {id: "132", once: "once", threads: 4, limit: 18000, order: "check"}
+          - {id: "120", once: "-", threads: 4, limit: 5000, order: "base old new new base"}
+          - {id: "120", once: "-", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
+          - {id: "120", once: "-", threads: 4, limit: 18000, order: "check"}
+          - {id: "102", once: "once", threads: 4, limit: 5000, order: "base old new new base"}
+          - {id: "102", once: "once", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
+          - {id: "102", once: "once", threads: 4, limit: 18000, order: "check"}
+          - {id: "019", once: "-", threads: 2, limit: 5000, order: "base old new new base"}
+          - {id: "019", once: "-", threads: 2, limit: 5000, order: "base-off old-off new-off base-off"}
+          - {id: "019", once: "-", threads: 2, limit: 18000, order: "check"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache"}
+      - run: |
+          git clone -q https://github.com/vimeo/psalm psalm-base && git -C psalm-base -c advice.detachedHead=false checkout -q "$PSALM_REF"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          for v in old new; do cp -a psalm-base psalm-$v && git -C psalm-$v apply ../h/$v.patch || exit 1; done
+          cp -a psalm-new psalm-check && php h/check-variant.php psalm-check && php -l psalm-check/src/Psalm/Internal/Analyzer/IncludedBodies.php || exit 1
+          bash h/setup.sh ${{ matrix.c.id }} ${{ matrix.c.once }}
+          sed -i 's/errorLevel="8"/errorLevel="1"/' project/psalm-on.xml project/psalm-off.xml
+      - run: bash h/ab.sh ${{ matrix.c.threads || 4 }} ${{ matrix.c.limit }} ${{ matrix.c.order }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ab-${{ strategy.job-index }}", path: out, retention-days: 30, if-no-files-found: ignore}

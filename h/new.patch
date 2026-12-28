@@ -1,0 +1,1232 @@
+diff --git a/src/Psalm/Context.php b/src/Psalm/Context.php
+index e62fcb1655..aef592df84 100644
+--- a/src/Psalm/Context.php
++++ b/src/Psalm/Context.php
+@@ -9,6 +9,7 @@ use InvalidArgumentException;
+ use PhpParser;
+ use Psalm\Internal\Analyzer\AnalysedClosures;
+ use Psalm\Internal\Analyzer\ConstructorExits;
++use Psalm\Internal\Analyzer\IncluderState;
+ use Psalm\Internal\Analyzer\Statements\Block\BranchWrites;
+ use Psalm\Internal\Analyzer\Statements\Block\IfElseAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Assignment\ArrayAssignmentAnalyzer;
+@@ -89,6 +90,10 @@ use function substr;
+  */
+ final class Context
+ {
++    use IncluderState;
++
++    private const OWN_STATE = ['unsealed' => true];
++
+     /**
+      * The pseudo-variable through which comparisons of the PHP_VERSION_ID constant narrow it, so a
+      * branch knows the PHP version it runs on (e.g. `if (PHP_VERSION_ID >= 80100)`). Checks for
+diff --git a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
+index b98d8ffeb3..0d66d1eaaa 100644
+--- a/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/ClassAnalyzer.php
+@@ -3633,26 +3633,46 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
+ 
+         $type_provider = new NodeDataProvider();
+ 
+-        $method_analyzer->analyze(
+-            $method_context,
++        $global_context = $global_context ? clone $global_context : null;
++
++        $analyze = static function () use (
++            $stmt,
++            $method_analyzer,
++            $source,
+             $type_provider,
+-            $global_context ? clone $global_context : null,
+-        );
++            $codebase,
++            $class_storage,
++            $class_context,
++            $global_context,
++            $analyzed_method_id,
++            $actual_method_id,
++            $method_context,
++        ): void {
++            $method_analyzer->analyze($method_context, $type_provider, $global_context);
+ 
+-        if ($stmt->name->name !== '__construct' && $class_context->self) {
+-            self::analyzeClassMethodReturnType(
+-                $stmt,
+-                $method_analyzer,
+-                $source,
+-                $type_provider,
+-                $codebase,
+-                $class_storage,
+-                $class_context->self,
+-                $analyzed_method_id,
+-                $actual_method_id,
+-                $method_context,
+-            );
+-        }
++            if ($stmt->name->name !== '__construct' && $class_context->self) {
++                self::analyzeClassMethodReturnType(
++                    $stmt,
++                    $method_analyzer,
++                    $source,
++                    $type_provider,
++                    $codebase,
++                    $class_storage,
++                    $class_context->self,
++                    $analyzed_method_id,
++                    $actual_method_id,
++                    $method_context,
++                );
++            }
++        };
++
++        IncludedBodies::analyze(
++            $included_file_path . "\0" . $trait_safe_method_id . "\0" . $start,
++            $source,
++            $method_context,
++            $global_context,
++            $analyze,
++        );
+ 
+         // a diff run never skips the own methods of an anonymous class: it is only reached when the code around it is
+         // analysed again, which deletes its issues
+diff --git a/src/Psalm/Internal/Analyzer/CommentAnalyzer.php b/src/Psalm/Internal/Analyzer/CommentAnalyzer.php
+index cae667635d..9a7267dae7 100644
+--- a/src/Psalm/Internal/Analyzer/CommentAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/CommentAnalyzer.php
+@@ -143,12 +143,7 @@ final class CommentAnalyzer
+             if ($source instanceof MethodAnalyzer) {
+                 $storage = $source->getFunctionLikeStorage();
+             } elseif ($source instanceof FunctionAnalyzer) {
+-                $storage = $source->getCodebase()->functions->getStorage(
+-                    null,
+-                    $source->getFunctionId(),
+-                    $source->getRootFilePath(),
+-                    $source->getFilePath(),
+-                );
++                $storage = $source->getCodebase()->functions->getStorage($source, $source->getFunctionId());
+             } else {
+                 return $tokens;
+             }
+diff --git a/src/Psalm/Internal/Analyzer/FileAnalyzer.php b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
+index bad372086b..33b245b816 100644
+--- a/src/Psalm/Internal/Analyzer/FileAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/FileAnalyzer.php
+@@ -52,6 +52,30 @@ class FileAnalyzer extends SourceAnalyzer
+ {
+     use CanAlias;
+     use HasSuppressedIssues;
++    use IncluderState;
++
++    /** What the file has whatever file includes it, see IncluderState */
++    private const OWN_STATE = [
++        'unsealed' => true,
++        'source' => true,
++        'project_analyzer' => true,
++        'codebase' => true,
++        'file_path' => true,
++        'file_name' => true,
++        'counts_mixed' => true,
++        'suppressed_issues' => true,
++        'node_data' => true,
++        'interface_analyzers_to_analyze' => true,
++        'class_analyzers_to_analyze' => true,
++        'conditional_class_analyzers' => true,
++        'aliased_classes' => true,
++        'aliased_classes_flipped' => true,
++        'aliased_classes_flipped_replaceable' => true,
++        'aliased_functions' => true,
++        'aliased_constants' => true,
++        'aliases' => true,
++        'written_names' => true,
++    ];
+ 
+     private ?string $root_file_path = null;
+ 
+@@ -89,6 +113,9 @@ class FileAnalyzer extends SourceAnalyzer
+ 
+     private ?Context $global_context = null;
+ 
++    /** Whether the types of the expressions are counted: a file including this one leaves that to its own analysis */
++    public bool $counts_mixed = true;
++
+     /**
+      * The constants a `const` or define() of the file was analysed for, in any branch
+      *
+@@ -688,6 +715,7 @@ class FileAnalyzer extends SourceAnalyzer
+         IssueBuffer::clearCache();
+         FileManipulationBuffer::clearCache();
+         FunctionLikeAnalyzer::clearCache();
++        IncludedBodies::clearCache();
+         ClassLikeStorageProvider::deleteAll();
+         FileStorageProvider::deleteAll();
+         FileReferenceProvider::clearCache();
+@@ -715,6 +743,7 @@ class FileAnalyzer extends SourceAnalyzer
+     {
+         $this->root_file_name = $file_name;
+         $this->root_file_path = $file_path;
++        $this->counts_mixed = $file_path === $this->file_path;
+     }
+ 
+     /**
+diff --git a/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
+index 9cb48accbd..d17618281a 100644
+--- a/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/FunctionAnalyzer.php
+@@ -117,29 +117,41 @@ final class FunctionAnalyzer extends FunctionLikeAnalyzer
+             $function_analyzer = $statements_analyzer->getFunctionAnalyzer($fq_function_name);
+ 
+             if ($function_analyzer && $function_analyzer->getFunctionLikeNode() === $stmt) {
+-                $function_analyzer->analyze(
++                $analyze = static function () use (
++                    $codebase,
++                    $statements_analyzer,
++                    $function_analyzer,
+                     $function_context,
+-                    $statements_analyzer->node_data,
++                    $stmt,
+                     $context,
+-                );
+-
+-                $method_id = $function_analyzer->getId();
+-
+-                $function_storage = $codebase->functions->getStorage(
+-                    $statements_analyzer,
+-                    strtolower($method_id),
+-                );
+-
+-                $return_type = $function_storage->return_type;
+-                $return_type_location = $function_storage->return_type_location;
+-
+-                $function_analyzer->verifyReturnType(
+-                    $stmt->getStmts(),
+-                    $statements_analyzer,
+-                    $return_type,
+-                    $statements_analyzer->getFQCLN(),
+-                    $return_type_location,
+-                    $function_context->has_returned,
++                ): void {
++                    $function_analyzer->analyze(
++                        $function_context,
++                        $statements_analyzer->node_data,
++                        $context,
++                    );
++
++                    $function_storage = $codebase->functions->getStorage(
++                        $statements_analyzer,
++                        strtolower($function_analyzer->getId()),
++                    );
++
++                    $function_analyzer->verifyReturnType(
++                        $stmt->getStmts(),
++                        $statements_analyzer,
++                        $function_storage->return_type,
++                        $statements_analyzer->getFQCLN(),
++                        $function_storage->return_type_location,
++                        $function_context->has_returned,
++                    );
++                };
++
++                IncludedBodies::analyze(
++                    $statements_analyzer->getFilePath() . "\0" . $stmt->getStartFilePos(),
++                    $function_analyzer,
++                    $function_context,
++                    $context,
++                    $analyze,
+                 );
+             }
+         }
+diff --git a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
+index d01b30afb1..e21e614281 100644
+--- a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
+@@ -118,6 +118,7 @@ use function array_any;
+ use function array_diff_key;
+ use function array_filter;
+ use function array_find_key;
++use function array_flip;
+ use function array_keys;
+ use function array_map;
+ use function array_slice;
+@@ -132,6 +133,7 @@ use function is_string;
+ use function ltrim;
+ use function max;
+ use function preg_match;
++use function preg_match_all;
+ use function preg_split;
+ use function sort;
+ use function str_contains;
+@@ -365,6 +367,52 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+         $this->codebase = $source->getCodebase();
+     }
+ 
++    /**
++     * The constants of the file scope that the body may read: all of them, unless it only reads those it names
++     *
++     * @return array<string, Union>
++     */
++    private function getReadableConstants(?Context $global_context): array
++    {
++        $codebase = $this->codebase;
++        $file_path = $this->getFilePath();
++        $start = $this->function->getStartFilePos();
++        $length = $this->function->getEndFilePos() - $start + 1;
++        $has_aliases = $this->getAliases()->constants !== [];
++
++        return IncludedBodies::ask(
++            'constants',
++            $global_context,
++            static function (?Context $includer) use ($codebase, $file_path, $start, $length, $has_aliases): array {
++                $constants = $includer->constants ?? [];
++
++                if ($constants === [] || $has_aliases) {
++                    return $constants;
++                }
++
++                $code = substr($codebase->getFileContents($file_path), $start, $length);
++
++                // an included file finds them in the scope of the body
++                if (preg_match(
++                    '/\b(?:constant|defined|eval|include|require|get_defined_vars|compact|extract)/i',
++                    $code,
++                )) {
++                    return $constants;
++                }
++
++                // neither variables nor members nor functions
++                preg_match_all('/(?<![\w$]|->|::)[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i', $code, $matches);
++                $names = array_flip($matches[0]);
++
++                return array_filter(
++                    $constants,
++                    static fn(string $name): bool => isset($names[substr($name, (int) strrpos('\\' . $name, '\\'))]),
++                    ARRAY_FILTER_USE_KEY,
++                );
++            },
++        );
++    }
++
+     /**
+      * @param bool          $add_mutations  whether or not to add mutations to this method
+      * @param array<string, Union> $byref_vars
+@@ -402,11 +450,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+             $function_stmts[0]->setAttributes($function_stmts[0]->expr->getAttributes());
+         }
+ 
+-        if ($global_context) {
+-            foreach ($global_context->constants as $const_name => $var_type) {
+-                if (!$context->hasVariable($const_name)) {
+-                    $context->vars_in_scope[$const_name] = $var_type;
+-                }
++        foreach ($this->getReadableConstants($global_context) as $const_name => $var_type) {
++            if (!$context->hasVariable($const_name)) {
++                $context->vars_in_scope[$const_name] = $var_type;
+             }
+         }
+ 
+diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+new file mode 100644
+index 0000000000..2670754e2b
+--- /dev/null
++++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
+@@ -0,0 +1,280 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\Internal\Analyzer;
++
++use Closure;
++use Psalm\Context;
++use Psalm\Internal\DataFlow\DataFlowNode;
++use Psalm\IssueBuffer;
++use Psalm\Type\TypeNode;
++
++use function array_diff_key;
++use function array_keys;
++use function array_shift;
++use function count;
++use function is_array;
++
++/**
++ * The body of a function or method of a file that others include is analysed for each of them, as what it reads may
++ * depend on the file that includes it. The questions the analysis asks about that file are recorded with their answers:
++ * the body isn't analysed again for a file that gives the same ones.
++ *
++ * What reads the file including the code in another way than ask() ends the recording (see IncluderState).
++ *
++ * @internal
++ */
++final class IncludedBodies
++{
++    /** Beyond it, looking for the same answers costs more than it saves */
++    private const MAX_ANALYSES = 50;
++
++    /** The properties of types that memoize something, or that depend on the others */
++    private const MEMOS = [
++        'checked' => true,
++        "\0Psalm\Type\Union\0id" => true,
++        "\0Psalm\Type\Union\0exact_id" => true,
++    ];
++
++    /**
++     * What each analysis of each body started with, and the answers it got, in the order of the questions
++     *
++     * @var array<string, list<array{array, array<string, array{Closure, bool, mixed}>}>>
++     */
++    private static array $analyses = [];
++
++    /** @var ?array<string, array{Closure, bool, mixed}> null when no body is recorded */
++    private static ?array $answers = null;
++
++    /** @var list<Context|FileAnalyzer> */
++    private static array $sealed = [];
++
++    private static bool $is_answering = false;
++
++    private static int $recording_count = 0;
++
++    /**
++     * Called with the id of each body that isn't analysed again and what analyses it, to check that it finds nothing
++     *
++     * @var ?Closure(string, Closure(): void): void
++     */
++    public static ?Closure $check = null;
++
++    public static function clearCache(): void
++    {
++        self::endRecording();
++        self::$analyses = [];
++    }
++
++    /**
++     * Analyses the body, unless it was for a file giving the same answers
++     *
++     * @param Closure(): void $analyze
++     */
++    public static function analyze(
++        string $body_id,
++        SourceAnalyzer $source,
++        Context $context,
++        ?Context $global_context,
++        Closure $analyze,
++    ): void {
++        if (self::$answers !== null || !self::isIncluded($source, $context)) {
++            $analyze();
++
++            return;
++        }
++
++        $file_analyzer = $source->getFileAnalyzer();
++        $start = [
++            $global_context === null,
++            DataFlowNode::$body_suffix,
++            DataFlowNode::$location_suffix,
++            DataFlowNode::$method_suffixes,
++            // only the analysis of a constructor for the properties it initializes reads `analysed_closures`
++            array_diff_key((array) $context, ['analysed_closures' => true]),
++        ];
++
++        // the analysis of the file itself counts the types it knows
++        if ($file_analyzer->getRootFilePath() !== $file_analyzer->getFilePath()
++            && self::isAnswered($body_id, $start, $file_analyzer, $global_context)
++        ) {
++            if (self::$check !== null) {
++                (self::$check)($body_id, $analyze);
++            }
++
++            return;
++        }
++
++        // recorded issues may be discarded
++        if (IssueBuffer::isRecording()) {
++            $analyze();
++
++            return;
++        }
++
++        self::$answers = [];
++        self::$recording_count++;
++        self::$sealed = $global_context === null ? [$file_analyzer] : [$file_analyzer, $global_context];
++
++        foreach (self::$sealed as $includer) {
++            $includer->seal();
++        }
++
++        try {
++            $analyze();
++
++            if (self::$answers !== null) {
++                self::$analyses[$body_id][] = [$start, self::$answers];
++
++                if (count(self::$analyses[$body_id]) > self::MAX_ANALYSES) {
++                    array_shift(self::$analyses[$body_id]);
++                }
++            }
++        } finally {
++            self::endRecording();
++        }
++    }
++
++    /**
++     * Asks the file including the code being analysed. $question names all that the answer depends on beside $includer.
++     *
++     * @template TIncluder of Context|FileAnalyzer|null
++     * @template TAnswer
++     * @param TIncluder $includer
++     * @param Closure(TIncluder): TAnswer $answer
++     * @return TAnswer
++     */
++    public static function ask(string $question, Context|FileAnalyzer|null $includer, Closure $answer): mixed
++    {
++        $unsealed = $includer?->getUnsealed();
++
++        if ($unsealed === null || self::$answers === null) {
++            return $answer($includer);
++        }
++
++        if (!isset(self::$answers[$question])) {
++            self::$is_answering = true;
++
++            try {
++                $given = $answer($unsealed);
++            } finally {
++                self::$is_answering = false;
++            }
++
++            // answering read the sealed object
++            if (self::$answers === null) {
++                return $given;
++            }
++
++            self::$answers[$question] = [$answer, $includer instanceof Context, $given];
++        }
++
++        return self::$answers[$question][2];
++    }
++
++    /**
++     * To call before reading, outside of FileAnalyzer and Context, what depends on the file including the code being
++     * analysed: unless it answers a question, the body is analysed for each file
++     */
++    public static function noteRead(): void
++    {
++        if (!self::$is_answering) {
++            self::endRecording();
++        }
++    }
++
++    public static function endRecording(): void
++    {
++        self::$answers = null;
++        $sealed = self::$sealed;
++        self::$sealed = [];
++
++        foreach ($sealed as $includer) {
++            $includer->unseal();
++        }
++    }
++
++    /**
++     * What to key a memo by when it depends on the file including the code: a body asks its own questions
++     */
++    public static function getMemoKey(SourceAnalyzer $source): string
++    {
++        return (self::$answers !== null ? self::$recording_count : $source->getRootFilePath())
++            . "\0" . $source->getFilePath();
++    }
++
++    private static function isIncluded(SourceAnalyzer $source, Context $context): bool
++    {
++        $codebase = $source->getCodebase();
++        $dispatcher = $codebase->config->eventDispatcher;
++        $file_path = $source->getFilePath();
++
++        return !$codebase->alter_code
++            && !$codebase->store_node_types
++            && !$context->collect_initializations
++            // plugins may keep something of each file for the code or the files analysed after it
++            && $dispatcher->before_file_checks === []
++            && $dispatcher->after_file_checks === []
++            // the scan does not know every include: one with a computed path is only found by the analysis
++            && ($source->getRootFilePath() !== $file_path
++                || $codebase->file_storage_provider->get($file_path)->required_by_file_paths);
++    }
++
++    private static function isAnswered(
++        string $body_id,
++        array $start,
++        FileAnalyzer $file_analyzer,
++        ?Context $global_context,
++    ): bool {
++        foreach (self::$analyses[$body_id] ?? [] as [$earlier_start, $answers]) {
++            if (!self::isSame($earlier_start, $start)) {
++                continue;
++            }
++
++            foreach ($answers as [$answer, $asks_context, $earlier_answer]) {
++                // the questions before are answered as they were: the analysis would ask this one
++                if (!self::isSame($earlier_answer, $answer($asks_context ? $global_context : $file_analyzer))) {
++                    continue 2;
++                }
++            }
++
++            return true;
++        }
++
++        return false;
++    }
++
++    /**
++     * Whether nothing distinguishes the values: objects other than types and data-flow nodes are only the same as
++     * themselves
++     */
++    private static function isSame(mixed $value, mixed $other): bool
++    {
++        if ($value === $other) {
++            return true;
++        }
++
++        // the code of an included file makes new nodes, with the same ids, for each file including it
++        if ($value instanceof DataFlowNode && $other instanceof DataFlowNode) {
++            return $value->id === $other->id && $value->taints === $other->taints;
++        }
++
++        if ($value instanceof TypeNode && $other instanceof TypeNode && $value::class === $other::class) {
++            $value = array_diff_key((array) $value, self::MEMOS);
++            $other = array_diff_key((array) $other, self::MEMOS);
++        }
++
++        if (!is_array($value) || !is_array($other) || array_keys($value) !== array_keys($other)) {
++            return false;
++        }
++
++        foreach ($value as $key => $item) {
++            if (!self::isSame($item, $other[$key])) {
++                return false;
++            }
++        }
++
++        return true;
++    }
++}
+diff --git a/src/Psalm/Internal/Analyzer/IncluderState.php b/src/Psalm/Internal/Analyzer/IncluderState.php
+new file mode 100644
+index 0000000000..7c1324b150
+--- /dev/null
++++ b/src/Psalm/Internal/Analyzer/IncluderState.php
+@@ -0,0 +1,89 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Psalm\Internal\Analyzer;
++
++use ReflectionClass;
++
++use function array_diff_key;
++use function get_object_vars;
++
++/**
++ * An object holding what the code of an included file finds in the file including it. While IncludedBodies records what
++ * a body reads of that file, the properties are taken away: any code that uses one, without asking for it through
++ * IncludedBodies::ask(), puts them back and ends the recording, so that the body is analysed for each file.
++ *
++ * self::OWN_STATE names the properties that don't depend on the file including the code: all others are sealed.
++ *
++ * @internal
++ */
++trait IncluderState
++{
++    /** What answers the questions asked while this object is sealed */
++    private ?self $unsealed = null;
++
++    public function seal(): void
++    {
++        $unsealed = (new ReflectionClass(self::class))->newInstanceWithoutConstructor();
++
++        foreach (get_object_vars($this) as $name => $value) {
++            $unsealed->{$name} = $value;
++
++            if (!isset(self::OWN_STATE[$name])) {
++                unset($this->{$name});
++            }
++        }
++
++        $this->unsealed = $unsealed;
++    }
++
++    public function unseal(): void
++    {
++        if ($this->unsealed === null) {
++            return;
++        }
++
++        $values = array_diff_key(get_object_vars($this->unsealed), self::OWN_STATE);
++        $this->unsealed = null;
++
++        foreach ($values as $name => $value) {
++            $this->{$name} = $value;
++        }
++    }
++
++    /** @psalm-mutation-free */
++    public function getUnsealed(): ?self
++    {
++        return $this->unsealed;
++    }
++
++    public function &__get(string $name): mixed
++    {
++        $this->endRecording();
++
++        return $this->{$name};
++    }
++
++    public function __set(string $name, mixed $value): void
++    {
++        $this->endRecording();
++
++        $this->{$name} = $value;
++    }
++
++    public function __isset(string $name): bool
++    {
++        $this->endRecording();
++
++        return isset($this->{$name});
++    }
++
++    private function endRecording(): void
++    {
++        IncludedBodies::endRecording();
++
++        // a clone of the object that was sealed
++        $this->unseal();
++    }
++}
+diff --git a/src/Psalm/Internal/Analyzer/NamespaceAnalyzer.php b/src/Psalm/Internal/Analyzer/NamespaceAnalyzer.php
+index ab2750654c..29a4be27f8 100644
+--- a/src/Psalm/Internal/Analyzer/NamespaceAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/NamespaceAnalyzer.php
+@@ -129,6 +129,9 @@ final class NamespaceAnalyzer extends SourceAnalyzer
+      */
+     public static function getConstantsForNamespace(string $namespace_name): array
+     {
++        // those of the files analysed since the one including this code
++        IncludedBodies::noteRead();
++
+         // @todo this does not allow for loading in namespace constants not already defined in the current sweep
+         // namespace names are case-insensitive
+         $namespace_name = strtolower($namespace_name);
+@@ -180,6 +183,8 @@ final class NamespaceAnalyzer extends SourceAnalyzer
+      */
+     public static function getConstantOfAnyFile(string $namespace_name, string $const_name): ?Union
+     {
++        IncludedBodies::noteRead();
++
+         return self::$constants_of_all_files[strtolower($namespace_name)][$const_name][0] ?? null;
+     }
+ 
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Call/ParamPropertyMutationResolver.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Call/ParamPropertyMutationResolver.php
+index 7b3003c428..bc2d54a208 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/Call/ParamPropertyMutationResolver.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Call/ParamPropertyMutationResolver.php
+@@ -6,6 +6,7 @@ namespace Psalm\Internal\Analyzer\Statements\Expression\Call;
+ 
+ use Psalm\Codebase;
+ use Psalm\Context;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
+ use Psalm\Internal\Analyzer\StatementsAnalyzer;
+ use Psalm\Internal\Codebase\ImpureFunctionsList;
+@@ -70,7 +71,7 @@ final class ParamPropertyMutationResolver
+             return self::getOwnParamPropertyMutations($statements_analyzer->codebase, $storage);
+         }
+ 
+-        $file_key = $statements_analyzer->getRootFilePath() . "\0" . $statements_analyzer->getFilePath();
++        $file_key = IncludedBodies::getMemoKey($statements_analyzer);
+ 
+         if (self::$resolved === null || self::$resolved_file !== $file_key) {
+             /** @var WeakMap<FunctionLikeStorage, array<string, array<string, bool>>> */
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
+index 545fcc43cb..e0a437b344 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/Fetch/ConstFetchAnalyzer.php
+@@ -13,6 +13,7 @@ use Psalm\Context;
+ use Psalm\Exception\CircularReferenceException;
+ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
+ use Psalm\Internal\Analyzer\FileAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\NamespaceAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
+@@ -33,7 +34,6 @@ use Psalm\Issue\ReservedWord;
+ use Psalm\Issue\UndefinedConstant;
+ use Psalm\IssueBuffer;
+ use Psalm\Storage\ClassLikeStorage;
+-use Psalm\Storage\FileStorage;
+ use Psalm\Type;
+ use Psalm\Type\Atomic;
+ use Psalm\Type\Atomic\TClassConstant;
+@@ -1030,10 +1030,17 @@ final class ConstFetchAnalyzer
+         }
+ 
+         [$namespace_name, $short_const_name] = self::splitName($const_name);
+-        $namespace_constants = NamespaceAnalyzer::getConstantsForNamespace($namespace_name);
++        [$analysed_type, $type_in_any_file] = IncludedBodies::ask(
++            'analysed constant ' . $const_name,
++            $statements_analyzer->getFileAnalyzer(),
++            static fn(FileAnalyzer $_): array => [
++                NamespaceAnalyzer::getConstantsForNamespace($namespace_name)[$short_const_name] ?? null,
++                NamespaceAnalyzer::getConstantOfAnyFile($namespace_name, $short_const_name),
++            ],
++        );
+ 
+-        if (isset($namespace_constants[$short_const_name])) {
+-            return $namespace_constants[$short_const_name];
++        if ($analysed_type !== null) {
++            return $analysed_type;
+         }
+ 
+         if ($context && $context->hasVariable($const_name)) {
+@@ -1041,44 +1048,61 @@ final class ConstFetchAnalyzer
+         }
+ 
+         $codebase = $statements_analyzer->codebase;
+-        $declaring_storage = self::getDeclaringStorage($statements_analyzer, $const_name);
+-        $unresolved = $declaring_storage
+-            ? $declaring_storage->unresolved_constants[$const_name] ?? null
++        $declaration = self::getDeclaration($statements_analyzer, $const_name);
++        $unresolved = $declaration
++            ? $declaration['unresolved']
+             : $codebase->getUnresolvedGlobalConstant($const_name);
+ 
+         if ($unresolved !== null) {
+             return self::resolveConstType($codebase, $unresolved, $statements_analyzer);
+         }
+ 
+-        return $declaring_storage
+-            ? $declaring_storage->constants[$const_name]
++        return $declaration
++            ? $declaration['type']
+             // only for a constant the scan doesn't know, e.g. by a name in a variable: else the type would depend on
+             // which file is analysed first
+             : self::getGlobalConstType($codebase, $const_name)
+-                ?? NamespaceAnalyzer::getConstantOfAnyFile($namespace_name, $short_const_name);
++                ?? $type_in_any_file;
+     }
+ 
+     /**
+-     * The storage of the file declaring a constant that the analysed file or the root file includes.
++     * What declares a constant in the files that the analysed file or the root file includes.
+      *
+      * The constants of the file of the code are known as when the file is analysed itself, also when the root file
+      * doesn't include it (a method followed into its class's file).
++     *
++     * @return ?array{type: Union, unresolved: ?UnresolvedConstantComponent, is_deprecated: bool}
+      */
+-    private static function getDeclaringStorage(
+-        StatementsAnalyzer $statements_analyzer,
+-        string $const_name,
+-    ): ?FileStorage {
++    private static function getDeclaration(StatementsAnalyzer $statements_analyzer, string $const_name): ?array
++    {
+         $file_storage_provider = $statements_analyzer->codebase->file_storage_provider;
++        $checked_file_path = $statements_analyzer->getFilePath();
++
++        return IncludedBodies::ask(
++            'constant ' . $const_name . ' of ' . $checked_file_path,
++            $statements_analyzer->getFileAnalyzer(),
++            static function (FileAnalyzer $includer) use (
++                $file_storage_provider,
++                $checked_file_path,
++                $const_name,
++            ): ?array {
++                foreach ([$includer->getRootFilePath(), $checked_file_path] as $file_path) {
++                    $file_path = $file_storage_provider->get($file_path)->declaring_constants[$const_name] ?? null;
++
++                    if ($file_path !== null) {
++                        $file_storage = $file_storage_provider->get($file_path);
++
++                        return [
++                            'type' => $file_storage->constants[$const_name],
++                            'unresolved' => $file_storage->unresolved_constants[$const_name] ?? null,
++                            'is_deprecated' => isset($file_storage->deprecated_constants[$const_name]),
++                        ];
++                    }
++                }
+ 
+-        foreach ([$statements_analyzer->getRootFilePath(), $statements_analyzer->getFilePath()] as $file_path) {
+-            $declaring_file_path = $file_storage_provider->get($file_path)->declaring_constants[$const_name] ?? null;
+-
+-            if ($declaring_file_path !== null) {
+-                return $file_storage_provider->get($declaring_file_path);
+-            }
+-        }
+-
+-        return null;
++                return null;
++            },
++        );
+     }
+ 
+     /**
+@@ -1107,10 +1131,8 @@ final class ConstFetchAnalyzer
+         $message = PhpDeprecations::getConstantMessage($const_name);
+ 
+         if ($message === null) {
+-            $declaring_storage = self::getDeclaringStorage($statements_analyzer, $const_name);
+-            $is_deprecated = $declaring_storage
+-                ? isset($declaring_storage->deprecated_constants[$const_name])
+-                : $statements_analyzer->codebase->isDeprecatedGlobalConstant($const_name);
++            $is_deprecated = self::getDeclaration($statements_analyzer, $const_name)['is_deprecated']
++                ?? $statements_analyzer->codebase->isDeprecatedGlobalConstant($const_name);
+ 
+             if (!$is_deprecated) {
+                 return;
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
+index 6b81ff236a..85f26e2e25 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/IncludeAnalyzer.php
+@@ -13,6 +13,7 @@ use Psalm\Context;
+ use Psalm\Exception\FileIncludeException;
+ use Psalm\Exception\UnpreparedAnalysisException;
+ use Psalm\Internal\Analyzer\FileAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
+ use Psalm\Internal\Analyzer\StatementsAnalyzer;
+@@ -151,7 +152,19 @@ final class IncludeAnalyzer
+         $is_include_once = $stmt->type === PhpParser\Node\Expr\Include_::TYPE_INCLUDE_ONCE
+             || $stmt->type === PhpParser\Node\Expr\Include_::TYPE_REQUIRE_ONCE;
+ 
+-        if ($statements_analyzer->hasParentFilePath($path_to_file)) {
++        $file_analyzer = $statements_analyzer->getFileAnalyzer();
++
++        [$is_including, $is_included, $is_included_by_cli_only_code] = IncludedBodies::ask(
++            'include ' . $path_to_file,
++            $file_analyzer,
++            static fn(FileAnalyzer $includer): array => [
++                $includer->hasParentFilePath($path_to_file),
++                $includer->hasAlreadyRequiredFilePath($path_to_file),
++                $includer->isRequiredOnlyFromCliOnlyCode($path_to_file),
++            ],
++        );
++
++        if ($is_including) {
+             // a file including itself, as a recursive template does, runs again with the variables it has here
+             if (!$is_include_once) {
+                 self::markScopeSeenByUnanalyzedFile($statements_analyzer, $stmt, $context);
+@@ -160,14 +173,12 @@ final class IncludeAnalyzer
+             return;
+         }
+ 
+-        $file_analyzer = $statements_analyzer->getFileAnalyzer();
+-
+         // the included code runs in the process of the code including it
+         $cli_only = CliOutput::isInCliOnlyCode($statements_analyzer, $context);
+ 
+         $included_file_storage = $codebase->file_storage_provider->get($path_to_file);
+ 
+-        if ($statements_analyzer->hasAlreadyRequiredFilePath($path_to_file)
++        if ($is_included
+             && (!$included_file_storage->has_extra_statements
+                 // the variables the files it includes set are still in this scope
+                 || ($included_file_storage->only_includes !== null
+@@ -177,7 +188,7 @@ final class IncludeAnalyzer
+                 || ($config->respect_include_once
+                     && $is_include_once
+                     // its top-level code analyzed as command-line code may run outside of it from here
+-                    && ($cli_only || !$file_analyzer->isRequiredOnlyFromCliOnlyCode($path_to_file))))
++                    && ($cli_only || !$is_included_by_cli_only_code)))
+         ) {
+             return;
+         }
+diff --git a/src/Psalm/Internal/Analyzer/Statements/Expression/ObjectHandOffAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/Expression/ObjectHandOffAnalyzer.php
+index db7e1717a2..5e64733e94 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/Expression/ObjectHandOffAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/Expression/ObjectHandOffAnalyzer.php
+@@ -14,6 +14,7 @@ use PhpParser\Node\Stmt;
+ use PhpParser\NodeFinder;
+ use Psalm\Context;
+ use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\FunctionCallAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\FunctionCallReturnTypeFetcher;
+ use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
+@@ -202,7 +203,7 @@ final class ObjectHandOffAnalyzer
+             return 0;
+         }
+ 
+-        $file_key = $statements_analyzer->getRootFilePath() . "\0" . $statements_analyzer->getFilePath();
++        $file_key = IncludedBodies::getMemoKey($statements_analyzer);
+ 
+         if (self::$callee_hand_offs === null || self::$callee_hand_offs_file !== $file_key) {
+             /** @var WeakMap<FunctionLikeStorage, int> */
+diff --git a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
+index c1c3b9f8e4..8f1b873bc0 100644
+--- a/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/Statements/GlobalAnalyzer.php
+@@ -10,6 +10,7 @@ use Psalm\Codebase;
+ use Psalm\Context;
+ use Psalm\Internal\Analyzer\ClosureAnalyzer;
+ use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
+ use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
+ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
+@@ -107,13 +108,6 @@ final class GlobalAnalyzer
+             );
+         }
+ 
+-        // the scope around a closure may be that of a function, where only the variables bound by `global` are globals
+-        $types_bound_around = [];
+-        if ($global_context !== null && !$global_context->is_global) {
+-            $types_bound_around = $global_context->bound_globals;
+-            $global_context = null;
+-        }
+-
+         // binding a global reads global state; writing through it is charged at the write
+         $statements_analyzer->signalMutation(
+             Capabilities::READ_GLOBALS,
+@@ -161,17 +155,17 @@ final class GlobalAnalyzer
+                 ?? self::getDeclaredType($statements_analyzer, $context, $function_storage, $var_id);
+ 
+             // at file scope, the variable already is the global
+-            $scope_context = $context->is_global ? $context : $global_context;
+-            $held_type = $declared_type ?? $types_bound_around[$var_id] ?? null;
+-
+-            if ($held_type === null) {
+-                $held_type = self::getTypeHeldInFileScope($codebase, $scope_context, $var_id);
+-
+-                // the function may be called after another value is assigned
+-                if (!$context->is_global) {
+-                    $held_type = self::getTypeWritableByCalls($codebase, $var_id, $held_type);
+-                }
+-            }
++            $held_type = $declared_type ?? ($context->is_global
++                ? self::getTypeHeldInFileScope($codebase, $context, $var_id)
++                : IncludedBodies::ask(
++                    'global ' . $var_id,
++                    $global_context,
++                    static fn(?Context $includer): Union => self::getTypeFoundByFunctions(
++                        $codebase,
++                        $includer,
++                        $var_id,
++                    ),
++                ));
+ 
+             if (!$context->is_global) {
+                 AssignmentAnalyzer::releaseVariable(
+@@ -231,9 +225,15 @@ final class GlobalAnalyzer
+                 $context->branch_point,
+             );
+ 
+-            if ($global_context !== null && $global_context->hasVariable($var_id)) {
+-                $global_context->referenced_globals[$var_id] = true;
+-            }
++            IncludedBodies::ask(
++                'reference to global ' . $var_id,
++                $global_context,
++                static function (?Context $includer) use ($var_id): void {
++                    if ($includer !== null && $includer->is_global && $includer->hasVariable($var_id)) {
++                        $includer->referenced_globals[$var_id] = true;
++                    }
++                },
++            );
+         }
+     }
+ 
+@@ -280,6 +280,31 @@ final class GlobalAnalyzer
+             : $type;
+     }
+ 
++    /**
++     * What a function finds in a global without a declared type, in the scope around it: it may be called after another
++     * value is assigned
++     */
++    private static function getTypeFoundByFunctions(Codebase $codebase, ?Context $scope_context, string $var_id): Union
++    {
++        // the scope around a closure may be that of a function, where only the variables bound by `global` are globals
++        if ($scope_context !== null && !$scope_context->is_global) {
++            $bound_type = $scope_context->bound_globals[$var_id] ?? null;
++
++            if ($bound_type !== null) {
++                return $bound_type->setProperties(['parent_nodes' => []]);
++            }
++
++            $scope_context = null;
++        }
++
++        // what is assigned to the global flows through its own node
++        return self::getTypeWritableByCalls(
++            $codebase,
++            $var_id,
++            self::getTypeHeldInFileScope($codebase, $scope_context, $var_id),
++        )->setProperties(['parent_nodes' => []]);
++    }
++
+     /**
+      * What a function may find in a global without a declared type, when it starts or after a call: a value of the
+      * type the file scope holds, $held_type. null, false and an empty array only are what the global is initialized
+@@ -492,7 +517,7 @@ final class GlobalAnalyzer
+             return $storage->global_variables;
+         }
+ 
+-        $file_key = $statements_analyzer->getRootFilePath() . "\0" . $statements_analyzer->getFilePath();
++        $file_key = IncludedBodies::getMemoKey($statements_analyzer);
+ 
+         if (self::$globals_written_by === null || self::$globals_written_by_file !== $file_key) {
+             /** @var WeakMap<FunctionLikeStorage, array<string, bool>> */
+@@ -530,7 +555,7 @@ final class GlobalAnalyzer
+             return [];
+         }
+ 
+-        $file_key = $statements_analyzer->getRootFilePath() . "\0" . $statements_analyzer->getFilePath();
++        $file_key = IncludedBodies::getMemoKey($statements_analyzer);
+ 
+         if (self::$function_likes_called_by === null || self::$function_likes_file !== $file_key) {
+             /** @var WeakMap<FunctionLikeStorage, array<lowercase-string, FunctionLikeStorage>> */
+diff --git a/src/Psalm/Internal/Analyzer/StatementsAnalyzer.php b/src/Psalm/Internal/Analyzer/StatementsAnalyzer.php
+index 4902fc58a3..6e6c850822 100644
+--- a/src/Psalm/Internal/Analyzer/StatementsAnalyzer.php
++++ b/src/Psalm/Internal/Analyzer/StatementsAnalyzer.php
+@@ -333,7 +333,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
+             : null;
+ 
+         // a closure counts like the method around it
+-        $this->counts_mixed = $this->file_path === $source->getRootFilePath()
++        $this->counts_mixed = $this->file_analyzer->counts_mixed
+             && ($function_source instanceof self
+                 ? $function_source->counts_mixed
+                 : !$function_source instanceof TraitAnalyzer);
+diff --git a/src/Psalm/Internal/Codebase/Functions.php b/src/Psalm/Internal/Codebase/Functions.php
+index 85965ddf6e..0e861d19c5 100644
+--- a/src/Psalm/Internal/Codebase/Functions.php
++++ b/src/Psalm/Internal/Codebase/Functions.php
+@@ -10,6 +10,9 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
+ use PhpParser\Node\Name;
+ use Psalm\Aliases;
+ use Psalm\Codebase;
++use Psalm\Internal\Analyzer\FileAnalyzer;
++use Psalm\Internal\Analyzer\IncludedBodies;
++use Psalm\Internal\Analyzer\SourceAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
+ use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
+@@ -92,7 +95,7 @@ final class Functions
+      * @psalm-capabilities read-props|write-this-props|write-props|write-refs|read-globals
+      */
+     public function getStorage(
+-        ?StatementsAnalyzer $statements_analyzer,
++        ?SourceAnalyzer $statements_analyzer,
+         string $function_id,
+         ?string $root_file_path = null,
+         ?string $checked_file_path = null,
+@@ -116,7 +119,7 @@ final class Functions
+      * @psalm-capabilities read-props|write-this-props|write-props|write-refs|read-globals
+      */
+     public function findStorage(
+-        ?StatementsAnalyzer $statements_analyzer,
++        ?SourceAnalyzer $statements_analyzer,
+         string $function_id,
+         ?string $root_file_path = null,
+         ?string $checked_file_path = null,
+@@ -129,12 +132,9 @@ final class Functions
+             return self::$stubbed_functions[$function_id];
+         }
+ 
+-        if ($statements_analyzer) {
+-            $root_file_path = $statements_analyzer->getRootFilePath();
+-            $checked_file_path = $statements_analyzer->getFilePath();
+-        }
++        $checked_file_path = $statements_analyzer?->getFilePath() ?? $checked_file_path;
+ 
+-        if (!$root_file_path || !$checked_file_path) {
++        if (!$checked_file_path || (!$statements_analyzer && !$root_file_path)) {
+             return $this->reflection->hasFunction($function_id)
+                 ? $this->reflection->getFunctionStorage($function_id)
+                 : null;
+@@ -147,6 +147,26 @@ final class Functions
+             return $checked_file_storage->functions[$function_id];
+         }
+ 
++        return IncludedBodies::ask(
++            'function ' . $function_id . ' of ' . $checked_file_path,
++            $statements_analyzer?->getFileAnalyzer(),
++            fn(?FileAnalyzer $includer): ?FunctionStorage => $this->findStorageInIncludedFiles(
++                $function_id,
++                $includer?->getRootFilePath() ?? (string) $root_file_path,
++                $checked_file_storage,
++            ),
++        );
++    }
++
++    /**
++     * @param non-empty-lowercase-string $function_id
++     * @psalm-capabilities read-props|write-this-props|write-props|write-refs|read-globals
++     */
++    private function findStorageInIncludedFiles(
++        string $function_id,
++        string $root_file_path,
++        FileStorage $checked_file_storage,
++    ): ?FunctionStorage {
+         $root_file_storage = $this->file_storage_provider->get($root_file_path);
+ 
+         if (isset($root_file_storage->functions[$function_id])) {
+@@ -381,12 +401,7 @@ final class Functions
+             return true;
+         }
+ 
+-        $file_storage = $this->file_storage_provider->get($statements_analyzer->getRootFilePath());
+-
+-        if (isset($file_storage->declaring_function_ids[$function_id])
+-            || isset($this->file_storage_provider->get($statements_analyzer->getFilePath())
+-                ->declaring_function_ids[$function_id])
+-        ) {
++        if ($this->isDeclaredFor($statements_analyzer, $function_id)) {
+             if (InternalCallMapHandler::inCallMap($function_id)) {
+                 // findStorage() gives it to the files that include a polyfill
+                 $this->reflection->registerFunction($function_id);
+@@ -412,6 +427,24 @@ final class Functions
+         return false;
+     }
+ 
++    /**
++     * Whether the file being analysed, or the one including it, declares the function or includes a file that does
++     */
++    public function isDeclaredFor(StatementsAnalyzer $statements_analyzer, string $function_id): bool
++    {
++        $file_path = $statements_analyzer->getFilePath();
++
++        return isset($this->file_storage_provider->get($file_path)->declaring_function_ids[$function_id])
++            || IncludedBodies::ask(
++                'has function ' . $function_id,
++                $statements_analyzer->getFileAnalyzer(),
++                fn(FileAnalyzer $includer): bool => isset(
++                    $this->file_storage_provider->get($includer->getRootFilePath())
++                        ->declaring_function_ids[$function_id],
++                ),
++            );
++    }
++
+     /**
+      * @param  non-empty-string         $function_name
+      * @return non-empty-string
+diff --git a/src/Psalm/Internal/Codebase/TaintStore.php b/src/Psalm/Internal/Codebase/TaintStore.php
+index b29dffe89c..57c177f46a 100644
+--- a/src/Psalm/Internal/Codebase/TaintStore.php
++++ b/src/Psalm/Internal/Codebase/TaintStore.php
+@@ -900,10 +900,7 @@ final class TaintStore
+     {
+         $codebase = $statements_analyzer->codebase;
+ 
+-        return isset($codebase->file_storage_provider->get($statements_analyzer->getRootFilePath())
+-                ->declaring_function_ids[$function_id])
+-            || isset($codebase->file_storage_provider->get($statements_analyzer->getFilePath())
+-                ->declaring_function_ids[$function_id])
++        return $codebase->functions->isDeclaredFor($statements_analyzer, $function_id)
+             || $codebase->functions->hasStubbedFunction($function_id);
+     }
+ 
