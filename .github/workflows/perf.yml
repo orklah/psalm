@@ -15,8 +15,8 @@ concurrency:
 
 env:
   # Fixed revisions to compare.
-  FIXED_BASE_SHA: f38ea9ab2f79007aac4b33506eb66ea09ce570d2
-  FIXED_HEAD_SHA: a54bc7c36486ee93b08bf22486b313efc1dc86d6
+  FIXED_BASE_SHA: 8a37f4d68a3b2cc32d908da091b6000a968485ec
+  FIXED_HEAD_SHA: 2bccf966e48cc1d6062575b1e89067639a9ca408
   PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
 
 defaults:
