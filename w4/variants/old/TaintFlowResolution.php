@@ -225,10 +225,11 @@ final class TaintFlowResolution
     private const MAX_FILTERS = 64;
 
     /**
-     * The states the walks of a specialized call entry may make before they converge as those of several functions do,
-     * also at the nodes that only one function reaches: each filter of the entry would walk them all
+     * How many states the walks of the filters of an entry make before the flows of the entry converge at any node
+     * reached in many states, even one that a single function-like reaches (see enterConvergence()): each filter walks
+     * again everything reachable from the fetches it passes.
      */
-    private const MAX_ENTRY_STATES = 20000;
+    private const MAX_FILTER_STATES = 5_000;
 
     /**
      * The taints reportFlow() reports the most general of for a flow, dropping the others: they depend on each other,
@@ -552,32 +553,6 @@ final class TaintFlowResolution
      * @var array<string, array<int, int>>
      */
     private array $state_ids = [];
-
-    /** @var array<string, list<array{int, int, string}>> */
-    private array $file_bodies = [];
-
-    /**
-     * Node id => the function-likes (see $file_bodies) whose bodies it is in
-     *
-     * @var array<string, list<string>>
-     */
-    private array $node_bodies = [];
-
-    /**
-     * Specialized call entry, not a filter of one => the function-likes its walks entered (through their parameters)
-     * => true: those whose bodies the walks are in the call (see isWalkedInCall())
-     *
-     * @var array<int, array<string, true>>
-     */
-    private array $entry_regions = [];
-
-    /**
-     * Node id => the function-likes entered through their parameters in the chains its edges skip (see
-     * contractPassThroughNodes())
-     *
-     * @var array<string, list<string>>
-     */
-    private array $chain_functions = [];
 
     /** @var list<string> */
     private array $state_nodes = [];
@@ -907,11 +882,11 @@ final class TaintFlowResolution
     private array $entry_bases = [];
 
     /**
-     * Specialized call entry, not a filter of one => the number of states its walks and those of its filters made
+     * Entry that isn't a filter => how many states the walks of its filters made
      *
      * @var array<int, int>
      */
-    private array $entry_sizes = [];
+    private array $filter_state_counts = [];
 
     /**
      * Entry that isn't a filter => the shadows (see TaintShadows) the calls entering it may have, but not their taints
@@ -1240,10 +1215,6 @@ final class TaintFlowResolution
         private readonly ProjectAnalyzer $project_analyzer,
         private readonly Codebase $codebase,
     ) {
-        foreach ($graph->bodies as $function_id => [$file_path, $start, $end]) {
-            $this->file_bodies[$file_path][] = [$start, $end, $function_id];
-        }
-
         // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
@@ -1340,6 +1311,8 @@ final class TaintFlowResolution
             }
         }
 
+        $w4s = \microtime(true); $w4c = ['states' => count($this->state_nodes), 'entries' => count($this->entry_nodes), 'flows' => count($this->flows), 'peak_mb' => \memory_get_peak_usage(true) >> 20];
+        foreach ($this->filter_state_counts ?? [] as $w4e => $w4n) if ($w4n > 5000) $w4c['bounded'][] = [$this->entry_nodes[$w4e], 'filter states' => $w4n, 'impure' => isset($this->impure_entries[$w4e]), 'leading to exits' => count($this->nodes_leading_to_exits[$w4e] ?? []), 'callers' => intdiv(\strlen($this->entry_caller_states[$w4e]), 4), 'filters' => $this->entry_filter_counts[$w4e] ?? 0];
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->walk_edges = [];
@@ -1371,6 +1344,7 @@ final class TaintFlowResolution
         $this->open_assignment_closed_pairs = [];
         $this->convergence_open_assignments = [];
         $this->call_entries_reaching = [];
+        $this->filter_state_counts = [];
         $this->reported_pointers = [];
         $this->unwalked_nodes = [];
         $this->entering_nodes = [];
@@ -1393,6 +1367,8 @@ final class TaintFlowResolution
         $this->convergence_starts = [];
 
         $this->reportFlows();
+        $w4c += ['report seconds' => round(\microtime(true) - $w4s, 2), 'of the calls' => $GLOBALS['w4_calls'] ?? null];
+        \file_put_contents(\getenv('W4_OUT') . '/ab-' . $GLOBALS['w4_child'][0] . "-old.counts", \json_encode($w4c, \JSON_PRETTY_PRINT | \JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**
@@ -2908,9 +2884,9 @@ final class TaintFlowResolution
                 $this->call_entries_reaching[$node_id][$this->entry_functions[$this->entry_bases[$context]]] = true;
             }
 
-            if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL) {
+            if ($context !== -1 && $this->entry_bases[$context] !== $context) {
                 $base = $this->entry_bases[$context];
-                $this->entry_sizes[$base] = ($this->entry_sizes[$base] ?? 0) + 1;
+                $this->filter_state_counts[$base] = ($this->filter_state_counts[$base] ?? 0) + 1;
             }
 
             $state = count($this->state_nodes);
@@ -2980,21 +2956,6 @@ final class TaintFlowResolution
         $id = $this->state_nodes[$state];
         $context = ($this->state_keys[$state] >> 32) - 1;
         $outside_of_calls = $this->isOutsideOfCalls($context);
-        if ($context !== -1
-            && $this->entry_kinds[$context] === self::ENTRY_CALL
-            && !$this->isWalkedInCall($this->entry_bases[$context], $id)
-        ) {
-            $this->leaveCalls($state, $id);
-
-            return;
-        }
-
-        if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL && isset($this->skipped_chains[$id])) {
-            foreach ($this->chain_functions[$id] ??= $this->getFunctionsOfSkippedChains($id) as $function_id) {
-                $this->entry_regions[$this->entry_bases[$context]][$function_id] = true;
-            }
-        }
-
         $has_edges = isset($this->walk_edges[$id]);
 
         if ($has_edges && !$outside_of_calls) {
@@ -3035,7 +2996,7 @@ final class TaintFlowResolution
                 && !$this->isRoot($state)
                 && ($outside_of_calls
                     || count($this->call_entries_reaching[$id] ?? []) > 1
-                    || ($this->entry_sizes[$this->entry_bases[$context]] ?? 0) > self::MAX_ENTRY_STATES
+                    || ($this->filter_state_counts[$this->entry_bases[$context]] ?? 0) > self::MAX_FILTER_STATES
                     || !$this->hasLocation($id))
             ) {
                 if (!$this->revealHiddenTaints($state)) {
@@ -3148,93 +3109,6 @@ final class TaintFlowResolution
             // through all its call sites (see reachCallSites())
             $this->leaveCalls($state, $id, self::LEAVE_THROUGH_CALL_SITES);
         }
-    }
-
-    /**
-     * @return list<string>
-     * @psalm-mutation-free
-     */
-    private function getFunctionsOfSkippedChains(string $from_id): array
-    {
-        $chains = $this->skipped_chains[$from_id];
-        $functions = [];
-
-        foreach (is_string($chains) ? [$chains] : $chains as $id) {
-            $end_id = $this->skipped_chain_ends[$id];
-
-            for (; $id !== $end_id; $id = $this->pass_through_next[$id]) {
-                $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-
-                if ($function_id !== null) {
-                    $functions[] = $function_id;
-                }
-            }
-        }
-
-        return $functions;
-    }
-
-    /**
-     * Whether the walks of the specialized call entry $entry (not a filter of one) go on from node $id in the call:
-     * it is in the body of a function-like they entered through its parameters or that returns through the calls,
-     * or of none. They don't go on in the
-     * body of another one: what reaches it there came from a function-like they entered returning it to all of its
-     * call sites, the one in the body of the function-like that called it and all the others too (an unspecialized
-     * call doesn't know the call site it was made from), and only that one is in the call. A function-like
-     * returning what it got to callers all over the codebase would make every walk of the entry, one for each of
-     * its filters, walk them all.
-     *
-     * @psalm-external-mutation-free
-     */
-    private function isWalkedInCall(int $entry, string $id): bool
-    {
-        if (!isset($this->node_bodies[$id])) {
-            $bodies = [];
-            $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-            $row = $function_id === null ? $this->getRow($id) : null;
-
-            // the parameters of a function-like, and the specialized nodes of the call sites a flow exits through
-            // (see exitThroughCaller()), which have the location of the node they specialize, are entered from a
-            // call site, in a body the walks are in
-            if ($row !== null
-                && $this->table->hasLocation($row)
-                && $this->table->getSpecializationKey($id, $row) === null
-            ) {
-                [$start] = $this->table->getRawBounds($row);
-
-                foreach ($this->file_bodies[(string) $this->table->getFilePath($row)] ?? [] as $body) {
-                    if ($body[0] <= $start && $start <= $body[1]) {
-                        $bodies[] = $body[2];
-                    }
-                }
-            }
-
-            $this->node_bodies[$id] = $bodies;
-        }
-
-        if ($this->node_bodies[$id] === []) {
-            $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-
-            if ($function_id !== null) {
-                $this->entry_regions[$entry][$function_id] = true;
-            }
-
-            return true;
-        }
-
-        foreach ($this->node_bodies[$id] as $function_id) {
-            // or one returning through the calls entering the walks, as the other methods of an object of a
-            // specialized class (see isExitOfEntered()): its return node has its id
-            if (isset($this->entry_regions[$entry][$function_id])
-                || $this->isExitOfEntered($function_id, $this->entry_nodes[$entry])
-            ) {
-                $this->entry_regions[$entry][$function_id] = true;
-
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -3498,10 +3372,8 @@ final class TaintFlowResolution
             return true;
         }
 
-        if (!isset($this->unwalked_files[$file_path])) {
-            $this->unwalked_files[$file_path] = $this->project_analyzer->canReportIssues($file_path)
-                && !$this->config->reportIssueInFile('TaintedInput', $file_path);
-        }
+        $this->unwalked_files[$file_path] ??= $this->project_analyzer->canReportIssues($file_path)
+            && !$this->config->reportIssueInFile('TaintedInput', $file_path);
 
         return !$this->unwalked_files[$file_path];
     }
@@ -3645,7 +3517,8 @@ final class TaintFlowResolution
      * anymore. (The filters of an entry share its node, so a property only their walks reach would otherwise be
      * walked in each of them, with all that its value reaches.) The entries of the parameters of one function-like
      * all reach the nodes of its body, but each call has its own: a flow entered through one call leaves through
-     * that call only.
+     * that call only. Past MAX_FILTER_STATES states of the filters of an entry, its flows converge at those nodes too,
+     * and may leave through the other calls: the flow may take taints it doesn't have, but takes all those it has.
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */

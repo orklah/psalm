@@ -547,32 +547,6 @@ final class TaintFlowResolution
      */
     private array $state_ids = [];
 
-    /** @var array<string, list<array{int, int, string}>> */
-    private array $file_bodies = [];
-
-    /**
-     * Node id => the function-likes (see $file_bodies) whose bodies it is in
-     *
-     * @var array<string, list<string>>
-     */
-    private array $node_bodies = [];
-
-    /**
-     * Specialized call entry, not a filter of one => the function-likes its walks entered (through their parameters)
-     * => true: those whose bodies the walks are in the call (see isWalkedInCall())
-     *
-     * @var array<int, array<string, true>>
-     */
-    private array $entry_regions = [];
-
-    /**
-     * Node id => the function-likes entered through their parameters in the chains its edges skip (see
-     * contractPassThroughNodes())
-     *
-     * @var array<string, list<string>>
-     */
-    private array $chain_functions = [];
-
     /** @var list<string> */
     private array $state_nodes = [];
 
@@ -1227,10 +1201,6 @@ final class TaintFlowResolution
         private readonly ProjectAnalyzer $project_analyzer,
         private readonly Codebase $codebase,
     ) {
-        foreach ($graph->bodies as $function_id => [$file_path, $start, $end]) {
-            $this->file_bodies[$file_path][] = [$start, $end, $function_id];
-        }
-
         // NO_OPEN_ASSIGNMENTS and CALL_OPEN_ASSIGNMENTS
         $this->internOpenAssignments([[], []], [self::NO_CALL, self::NO_CALL]);
         $this->internOpenAssignments([[], []], [0, 0], self::INHERITED_SLOT);
@@ -2962,21 +2932,6 @@ final class TaintFlowResolution
         $id = $this->state_nodes[$state];
         $context = ($this->state_keys[$state] >> 32) - 1;
         $outside_of_calls = $this->isOutsideOfCalls($context);
-        if ($context !== -1
-            && $this->entry_kinds[$context] === self::ENTRY_CALL
-            && !$this->isWalkedInCall($this->entry_bases[$context], $id)
-        ) {
-            $this->leaveCalls($state, $id);
-
-            return;
-        }
-
-        if ($context !== -1 && $this->entry_kinds[$context] === self::ENTRY_CALL && isset($this->skipped_chains[$id])) {
-            foreach ($this->chain_functions[$id] ??= $this->getFunctionsOfSkippedChains($id) as $function_id) {
-                $this->entry_regions[$this->entry_bases[$context]][$function_id] = true;
-            }
-        }
-
         $has_edges = isset($this->walk_edges[$id]);
 
         if ($has_edges && !$outside_of_calls) {
@@ -3129,93 +3084,6 @@ final class TaintFlowResolution
             // through all its call sites (see reachCallSites())
             $this->leaveCalls($state, $id, self::LEAVE_THROUGH_CALL_SITES);
         }
-    }
-
-    /**
-     * @return list<string>
-     * @psalm-mutation-free
-     */
-    private function getFunctionsOfSkippedChains(string $from_id): array
-    {
-        $chains = $this->skipped_chains[$from_id];
-        $functions = [];
-
-        foreach (is_string($chains) ? [$chains] : $chains as $id) {
-            $end_id = $this->skipped_chain_ends[$id];
-
-            for (; $id !== $end_id; $id = $this->pass_through_next[$id]) {
-                $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-
-                if ($function_id !== null) {
-                    $functions[] = $function_id;
-                }
-            }
-        }
-
-        return $functions;
-    }
-
-    /**
-     * Whether the walks of the specialized call entry $entry (not a filter of one) go on from node $id in the call:
-     * it is in the body of a function-like they entered through its parameters or that returns through the calls,
-     * or of none. They don't go on in the
-     * body of another one: what reaches it there came from a function-like they entered returning it to all of its
-     * call sites, the one in the body of the function-like that called it and all the others too (an unspecialized
-     * call doesn't know the call site it was made from), and only that one is in the call. A function-like
-     * returning what it got to callers all over the codebase would make every walk of the entry, one for each of
-     * its filters, walk them all.
-     *
-     * @psalm-external-mutation-free
-     */
-    private function isWalkedInCall(int $entry, string $id): bool
-    {
-        if (!isset($this->node_bodies[$id])) {
-            $bodies = [];
-            $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-            $row = $function_id === null ? $this->getRow($id) : null;
-
-            // the parameters of a function-like, and the specialized nodes of the call sites a flow exits through
-            // (see exitThroughCaller()), which have the location of the node they specialize, are entered from a
-            // call site, in a body the walks are in
-            if ($row !== null
-                && $this->table->hasLocation($row)
-                && $this->table->getSpecializationKey($id, $row) === null
-            ) {
-                [$start] = $this->table->getRawBounds($row);
-
-                foreach ($this->file_bodies[(string) $this->table->getFilePath($row)] ?? [] as $body) {
-                    if ($body[0] <= $start && $start <= $body[1]) {
-                        $bodies[] = $body[2];
-                    }
-                }
-            }
-
-            $this->node_bodies[$id] = $bodies;
-        }
-
-        if ($this->node_bodies[$id] === []) {
-            $function_id = DataFlowNode::getFunctionLikeOfArgument($id);
-
-            if ($function_id !== null) {
-                $this->entry_regions[$entry][$function_id] = true;
-            }
-
-            return true;
-        }
-
-        foreach ($this->node_bodies[$id] as $function_id) {
-            // or one returning through the calls entering the walks, as the other methods of an object of a
-            // specialized class (see isExitOfEntered()): its return node has its id
-            if (isset($this->entry_regions[$entry][$function_id])
-                || $this->isExitOfEntered($function_id, $this->entry_nodes[$entry])
-            ) {
-                $this->entry_regions[$entry][$function_id] = true;
-
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -3479,10 +3347,8 @@ final class TaintFlowResolution
             return true;
         }
 
-        if (!isset($this->unwalked_files[$file_path])) {
-            $this->unwalked_files[$file_path] = $this->project_analyzer->canReportIssues($file_path)
-                && !$this->config->reportIssueInFile('TaintedInput', $file_path);
-        }
+        $this->unwalked_files[$file_path] ??= $this->project_analyzer->canReportIssues($file_path)
+            && !$this->config->reportIssueInFile('TaintedInput', $file_path);
 
         return !$this->unwalked_files[$file_path];
     }

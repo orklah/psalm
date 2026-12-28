@@ -1297,6 +1297,8 @@ final class TaintFlowResolution
             }
         }
 
+        $w4s = \microtime(true); $w4c = ['states' => count($this->state_nodes), 'entries' => count($this->entry_nodes), 'flows' => count($this->flows), 'peak_mb' => \memory_get_peak_usage(true) >> 20];
+        foreach ([] as $w4e => $w4n) if ($w4n > 5000) $w4c['bounded'][] = [$this->entry_nodes[$w4e], 'filter states' => $w4n, 'impure' => isset($this->impure_entries[$w4e]), 'leading to exits' => count($this->nodes_leading_to_exits[$w4e] ?? []), 'callers' => intdiv(\strlen($this->entry_caller_states[$w4e]), 4), 'filters' => $this->entry_filter_counts[$w4e] ?? 0];
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
         $this->walk_edges = [];
@@ -1350,6 +1352,8 @@ final class TaintFlowResolution
         $this->convergence_starts = [];
 
         $this->reportFlows();
+        $w4c += ['report seconds' => round(\microtime(true) - $w4s, 2), 'of the calls' => $GLOBALS['w4_calls'] ?? null];
+        \file_put_contents(\getenv('W4_OUT') . '/ab-' . $GLOBALS['w4_child'][0] . "-base.counts", \json_encode($w4c, \JSON_PRETTY_PRINT | \JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**
@@ -3347,10 +3351,8 @@ final class TaintFlowResolution
             return true;
         }
 
-        if (!isset($this->unwalked_files[$file_path])) {
-            $this->unwalked_files[$file_path] = $this->project_analyzer->canReportIssues($file_path)
-                && !$this->config->reportIssueInFile('TaintedInput', $file_path);
-        }
+        $this->unwalked_files[$file_path] ??= $this->project_analyzer->canReportIssues($file_path)
+            && !$this->config->reportIssueInFile('TaintedInput', $file_path);
 
         return !$this->unwalked_files[$file_path];
     }
