@@ -3,6 +3,213 @@
         {
             "project": "drupal",
             "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "core/lib/Drupal/Core/Render/Element/Number.php",
+            "message": "Argument 1 of Drupal\\Component\\Utility\\Number::validStep expects float, but possibly different type numeric provided",
+            "verdict": "expected",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "core/modules/migrate_drupal/src/MigrationConfigurationTrait.php",
+            "message": "Argument 2 of Drupal\\migrate_drupal\\NodeMigrateType::getNodeMigrateType expects false|string, but possibly different type numeric provided",
+            "verdict": "expected",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/Illuminate/Queue/QueueRoutes.php",
+            "message": "$this->routes expects 'array<class-string, array<array-key, mixed>|string>',  parent type `non-empty-array<array-key, array<array-key, mixed>|mixed|null|string>` provided",
+            "verdict": "expected",
+            "note": "A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Illuminate/Translation/MessageSelector.php",
+            "message": "int<-99, 99> is always <= 99",
+            "verdict": "true-positive",
+            "note": "`(int) $number % 100` is int<-99, 99>, so `<= 99` is always true; comparisons decided by the int ranges are reported since #18570 (7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "Argument 1 of Illuminate\\Support\\Collection::newInstance expects (Illuminate\\Contracts\\Support\\Arrayable<TKey:Illuminate\\Support\\Collection as array-key, TValue:Illuminate\\Support\\Collection as mixed>)|(iterable<TKey:Illuminate\\Support\\Collection as array-key, TValue:Illuminate\\Support\\Collection as mixed>)|null, but list{(TValue:Illuminate\\Support\\Collection as mixed)|mixed|null, (TValue:Illuminate\\Support\\Collection as mixed)|mixed|null} provided",
+            "verdict": "fixed-false-positive",
+            "note": "A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/Illuminate/Queue/QueueRoutes.php",
+            "message": "$this->routes with declared type 'array<class-string, array<array-key, mixed>|string>' cannot be assigned type 'non-empty-array<array-key|class-string, array<array-key, mixed>|mixed|null|string>'",
+            "verdict": "expected",
+            "note": "A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Support/Testing/Fakes/MailFake.php",
+            "message": "Argument 2 of Illuminate\\Support\\Testing\\Fakes\\MailFake::assertSentTimes expects int, but numeric provided",
+            "verdict": "fixed-false-positive",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Illuminate/Support/Testing/Fakes/MailFake.php",
+            "message": "Argument 2 of Illuminate\\Support\\Testing\\Fakes\\MailFake::assertQueuedTimes expects int, but numeric provided",
+            "verdict": "fixed-false-positive",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Illuminate/Collections/Collection.php",
+            "message": "Argument 1 of Illuminate\\Support\\Collection::newInstance expects (Illuminate\\Contracts\\Support\\Arrayable<TKey:Illuminate\\Support\\Collection as array-key, TValue:Illuminate\\Support\\Collection as mixed>)|(iterable<TKey:Illuminate\\Support\\Collection as array-key, TValue:Illuminate\\Support\\Collection as mixed>)|null, but possibly different type list{(TValue:Illuminate\\Support\\Collection as mixed)|mixed|null, (TValue:Illuminate\\Support\\Collection as mixed)|mixed|null} provided",
+            "verdict": "expected",
+            "note": "Same issue, only possible now: A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Illuminate/Support/Testing/Fakes/MailFake.php",
+            "message": "Argument 2 of Illuminate\\Support\\Testing\\Fakes\\MailFake::assertSentTimes expects int, but possibly different type numeric provided",
+            "verdict": "expected",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Illuminate/Support/Testing/Fakes/MailFake.php",
+            "message": "Argument 2 of Illuminate\\Support\\Testing\\Fakes\\MailFake::assertQueuedTimes expects int, but possibly different type numeric provided",
+            "verdict": "expected",
+            "note": "A numeric value may be an int or a string that fits, so it is possibly invalid, no longer certainly (#18514, 7.57.0)."
+        },
+        {
+            "project": "phpunit",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Util/Xml/Loader.php",
+            "message": "Type DOMNode for $comment is always DOMNode",
+            "verdict": "true-positive",
+            "note": "DOMXPath::query() gives only DOMNode for an expression without the namespace axis (#18531, 7.57.0), so the assert is redundant."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/Symfony/Component/DomCrawler/Field/ChoiceFormField.php",
+            "message": "Argument 1 of Symfony\\Component\\DomCrawler\\Field\\ChoiceFormField::buildOptionValue expects DOMElement, but parent type DOMNode provided",
+            "verdict": "expected",
+            "note": "DOMXPath::query() gives only DOMNode for an expression without the namespace axis (#18531, 7.57.0); the declared parameter is a DOMElement, a subclass."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/upgrade.php",
+            "message": "1 is always > 0",
+            "verdict": "expected",
+            "note": "is_wp_error() is an undefined function here, so only WP_Error is left in $content_length; PHP casts an object to 1 (InvalidCast at the same place). Comparison reported since #18570 (7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/SimplePie/src/Locator.php",
+            "message": "Type DOMNode for $link is always method-exists-getLineNo",
+            "verdict": "true-positive",
+            "note": "DOMXPath::query() gives only DOMNode for an expression without the namespace axis (#18531, 7.57.0), and DOMNode always has getLineNo()."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/class-wp-fatal-error-handler.php",
+            "message": "Argument 2 of WP_Fatal_Error_Handler::display_error_template cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "Same issue, now named after the false next to the mixed (#18532, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/wp-includes/class-wp-plugin-dependencies.php",
+            "message": "WP_Plugin_Dependencies::$dependency_filepaths expects 'array<array-key, string>',  parent type `non-empty-array<array-key, false|mixed>` provided",
+            "verdict": "expected",
+            "note": "A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayOffset",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Cannot access value on variable $messages using mixed offset",
+            "verdict": "fixed-false-positive",
+            "note": "isset() of a variable that the file included just before, which Psalm does not analyse here, may define (#18563, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedVariable",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Cannot find referenced variable $messages",
+            "verdict": "fixed-false-positive",
+            "note": "isset() of a variable that the file included just before, which Psalm does not analyse here, may define (#18563, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedVariable",
+            "file": "src/wp-admin/includes/update-core.php",
+            "message": "Cannot find referenced variable $required_php_extensions",
+            "verdict": "fixed-false-positive",
+            "note": "isset() of a variable that the file included just before, which Psalm does not analyse here, may define (#18563, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-fatal-error-handler.php",
+            "message": "Argument 2 of WP_Fatal_Error_Handler::display_error_template expects WP_Error|true, but possibly different type false|mixed provided",
+            "verdict": "expected",
+            "note": "Same issue, now named after the false next to the mixed (#18532, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidPropertyAssignmentValue",
+            "file": "src/wp-includes/class-wp-plugin-dependencies.php",
+            "message": "WP_Plugin_Dependencies::$dependency_filepaths with declared type 'array<array-key, string>' cannot be assigned type 'non-empty-array<array-key, false|mixed>'",
+            "verdict": "expected",
+            "note": "A null or false next to mixed in an array is a coercion from mixed, no longer a certain failure (#18532, 7.57.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedVariable",
+            "file": "src/wp-includes/load.php",
+            "message": "Cannot find referenced variable $wp_local_package",
+            "verdict": "fixed-false-positive",
+            "note": "isset() of a variable that the file included just before, which Psalm does not analyse here, may define (#18563, 7.57.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
             "type": "PossiblyNullArrayAccess",
             "file": "core/modules/menu_ui/src/MenuForm.php",
             "verdict": "false-positive",
@@ -19481,14 +19688,6 @@
         },
         {
             "side": "gone",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
-            "verdict": "fixed-false-positive",
-            "note": "6.x aborted the scan of ControllerAttributeEvent::__construct at the \"documented as a param or a property, not both\" InvalidDocblock and lost all its promoted properties (UndefinedPropertyFetch $kernelEvent/$attribute + mixed fallout); 7.x keeps them (7fdf3c7625). Snippet confirmed.",
-            "project": "symfony"
-        },
-        {
-            "side": "gone",
             "type": "UndefinedPropertyFetch",
             "file": "src/Symfony/Component/Security/Http/EventListener/IsCsrfTokenValidAttributeListener.php",
             "verdict": "fixed-false-positive",
@@ -19554,22 +19753,6 @@
         {
             "side": "new",
             "type": "DocblockTypeContradiction",
-            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
-            "verdict": "true-positive",
-            "note": "Code using ControllerAttributeEvent::$attribute/$kernelEvent is analysed now that 7.x keeps the promoted properties (7fdf3c7625); e.g. raw ControllerAttributeEvent gives T=object so passing $event->attribute to a Cache-typed param is a real coercion.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
-            "verdict": "true-positive",
-            "note": "Code using ControllerAttributeEvent::$attribute/$kernelEvent is analysed now that 7.x keeps the promoted properties (7fdf3c7625); e.g. raw ControllerAttributeEvent gives T=object so passing $event->attribute to a Cache-typed param is a real coercion.",
-            "project": "symfony"
-        },
-        {
-            "side": "new",
-            "type": "InvalidReturnStatement",
             "file": "src/Symfony/Component/HttpKernel/EventListener/SerializeControllerResultAttributeListener.php",
             "verdict": "true-positive",
             "note": "Code using ControllerAttributeEvent::$attribute/$kernelEvent is analysed now that 7.x keeps the promoted properties (7fdf3c7625); e.g. raw ControllerAttributeEvent gives T=object so passing $event->attribute to a Cache-typed param is a real coercion.",
@@ -29936,15 +30119,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UndefinedVariable",
-            "file": "src/wp-admin/includes/update-core.php",
-            "message": "Cannot find referenced variable $wp_local_package",
-            "verdict": "expected",
-            "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/wp-admin/includes/update-core.php",
             "message": "Argument 3 of WP_Filesystem_Base::put_contents cannot be mixed, expecting false|int",
@@ -34072,15 +34246,6 @@
             "message": "Argument 3 of wp_register_widget_control expects callable[impure], but '' provided",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806, PR #14322: a callable is never falsy, so '' is not a callable): empty()/truthiness checks on callable-typed (docblock) values are redundant/contradictory, and '' given for callable is invalid; WordPress documents these as callable but uses '' as \"none\"."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/wp-includes/widgets/class-wp-widget-media.php",
-            "message": "The declared return type 'array<array-key, array<array-key, mixed>|string>' for WP_Widget_Media::get_l10n_defaults is incorrect, got 'non-empty-array<array-key, false|mixed|string>'",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
         },
         {
             "project": "wordpress",
@@ -43528,22 +43693,6 @@
             "project": "symfony",
             "side": "new",
             "type": "MoreSpecificReturnType",
-            "file": "src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php",
-            "verdict": "true-positive",
-            "note": "Returned tuple contains mixed|null (untyped cache entry) vs declared list{PhpDocNode, string, string}."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "LessSpecificReturnStatement",
-            "file": "src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php",
-            "verdict": "true-positive",
-            "note": "Returned tuple contains mixed|null (untyped cache entry) vs declared list{PhpDocNode, string, string}."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MoreSpecificReturnType",
             "file": "src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php",
             "verdict": "true-positive",
             "note": "$next may be a DateTimeInterface (from a DateTimeInterface param), returned as ?DateTimeImmutable."
@@ -43751,14 +43900,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidArgument",
-            "file": "src/Symfony/Bridge/Monolog/Command/ServerLogCommand.php",
-            "verdict": "true-positive",
-            "note": "stream_socket_server() returns resource|false; the select array contains false."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArrayOffset",
             "file": "src/Symfony/Bridge/PhpUnit/bin/simple-phpunit.php",
             "verdict": "true-positive",
@@ -43891,14 +44032,6 @@
             "file": "src/Symfony/Component/Console/Helper/SymfonyQuestionHelper.php",
             "verdict": "true-positive",
             "note": "Choice values are Stringable|scalar."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidArgument",
-            "file": "src/Symfony/Component/Console/Tester/CommandCompletionTester.php",
-            "verdict": "true-positive",
-            "note": "$input array may hold non-string items."
         },
         {
             "project": "symfony",
@@ -52110,15 +52243,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/wp-includes/widgets/class-wp-widget-media.php",
-            "message": "The declared return type 'array<array-key, array<array-key, mixed>|string>' for WP_Widget_Media::get_l10n_defaults is more specific than the inferred return type 'non-empty-array<array-key, false|mixed|string>'",
-            "verdict": "expected",
-            "note": "Same location now reported through the shared value-vs-expected issue tree (2a3a4524e0): PossiblyInvalidArgument/InvalidReturn*/InvalidPropertyAssignmentValue/MixedArgument with the full value type instead of InvalidScalarArgument/Mixed*Coercion/PossiblyFalseArgument."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "MixedPropertyTypeCoercion",
             "file": "src/wp-includes/widgets/class-wp-widget-media.php",
             "message": "WP_Widget_Media::$l10n_defaults expects 'array<array-key, string>',  parent type `array{add_media: mixed, add_to_widget: mixed, edit_media: mixed, media_library_state_multi: mixed, media_library_state_single: mixed, missing_attachment: false|string, no_media_selected: mixed, replace_media: mixed, unsupported_file_type: mixed}` provided",
@@ -57466,14 +57590,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidReturnType",
-            "file": "src/Symfony/Component/Config/Resource/DirectoryResource.php",
-            "verdict": "true-positive",
-            "note": "getMTimes() yields filemtime() (false|int) under @return \\Generator<string, int>; 6.x folded it into a MixedReturnTypeCoercion because of the mixed part, 7.x reports the non-mixed false."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyNullOperand",
             "file": "src/Symfony/Component/Console/Application.php",
             "verdict": "true-positive",
@@ -58627,14 +58743,6 @@
         },
         {
             "project": "drupal",
-            "side": "new",
-            "type": "UndefinedPropertyAssignment",
-            "message_pattern": "/^Instance property DOMNameSpaceNode::\\$value is not defined$/",
-            "verdict": "true-positive",
-            "note": "Same as the UndefinedPropertyFetch family: ff1411aad2 loads the dom stub, the XPath node is typed DOMNode|DOMNameSpaceNode and DOMNameSpaceNode has no value property (Standard.php assigns the value property without checking it is a DOMAttr)."
-        },
-        {
-            "project": "drupal",
             "side": "gone",
             "type": "UndefinedMethod",
             "message_pattern": "/^Method DOMNode::getElementsByTagName does not exist$/",
@@ -58675,14 +58783,6 @@
             "message_pattern": "/^Coercion from array offset type 'TGeneratedFromParam0:fn-symfony\\\\component\\\\dependencyinjection\\\\containerinterface::get as /",
             "verdict": "expected",
             "note": "$id becomes mixed after `$id = $this->aliases[$id]`; 6.21.4 and 7.x already report the same coercion at the other $this->loading/$this->services[$id] accesses (snippet temp/vd8-s04-misc b.php, identical in all three versions); 7.28.0 adds it at the unset() after try/catch where the MixedArrayOffset already is (entry 3179). Same real mixed offset, one more location."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "message_pattern": "/^Argument \\d of DOMNode::(insertBefore|removeChild) expects DOMNode(\\|null)?, but possibly different type DOMNameSpaceNode\\|DOMNode\\|null provided$/",
-            "verdict": "expected",
-            "note": "FilterCaption.php: $node comes from a DOMXPath::query() foreach; the dom stub is loaded although Drupal does not require ext-dom (ff1411aad2, 7.25.0), so the node is DOMNode|DOMNameSpaceNode (6.x: mixed) and DOMNameSpaceNode is not a DOMNode. Accurate per declared types (a //tag query never yields namespace nodes in practice)."
         },
         {
             "project": "drupal",
@@ -59278,15 +59378,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "UndefinedPropertyFetch",
-            "file": "src/Symfony/Component/Emoji/Resources/bin/build.php",
-            "message": "Instance property DOMNameSpaceNode::$textContent is not defined",
-            "verdict": "true-positive",
-            "note": "Same as the Drupal family (slice s04): ff1411aad2 loads the dom stub, so foreach over DOMXPath::query() gives DOMNode|DOMNameSpaceNode instead of mixed (6.21.4/7.24.0: MixedPropertyFetch), and DOMNameSpaceNode has no textContent. Code reads it without an instanceof check. Snippet vd8-s17."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/Symfony/Component/HttpClient/Response/MockResponse.php",
             "message": "Cannot access array value on non-array variable $response->body of type Traversable",
@@ -59778,14 +59869,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyUndefinedMethod",
-            "message": "Method DOMNameSpaceNode::appendChild does not exist",
-            "verdict": "expected",
-            "note": "ff1411aad2 (7.25.0) loads the extension stubs composer.json doesn't require: dom.phpstub types DOMXPath::query() as DOMNodeList<DOMNode|DOMNameSpaceNode>|false (7.24 used the callmap's untemplated DOMNodeList), so ->item(0)->appendChild() may hit a DOMNameSpaceNode. Accurate per the stub; misc.php's XPath only selects elements. Snippet vd8-s28-dom."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "UndefinedMethod",
             "file": "src/wp-includes/SimplePie/src/Locator.php",
             "message": "Method DOMNode::getAttribute does not exist",
@@ -59866,15 +59949,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "PossiblyNullArgument",
-            "file": "src/wp-admin/includes/misc.php",
-            "message": "Argument 1 of DOMNode::removeChild cannot be null, possibly null value provided",
-            "verdict": "expected",
-            "note": "ff1411aad2 (7.25.0, \"Load the stubs of the extensions composer.json doesn't require\"): with the dom stub loaded, DOMXPath::query()->item(0) is DOMNameSpaceNode|DOMNode|null, so the same argument is now reported as PossiblyInvalidArgument (DOMNameSpaceNode|DOMNode|null) at the same location (snippet vd8-s29/a.php)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "InvalidFalsableReturnType",
             "message_pattern": "/^The declared return type 'string' for (PHPMailer\\\\PHPMailer\\\\SMTP::hmac|WP_Session_Tokens::hash_token|wp_hash) does not allow false, but 'false\\|string' contains false$/",
             "verdict": "fixed-false-positive",
@@ -59936,24 +60010,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-admin/includes/misc.php",
-            "message": "Argument 1 of DOMNode::removeChild expects DOMNode, but possibly different type DOMNameSpaceNode|DOMNode|null provided",
-            "verdict": "expected",
-            "note": "$rules->item(0) of a DOMXPath::query() result: the dom stub is loaded although WordPress does not require ext-dom (ff1411aad2, 7.25.0), so the node is DOMNode|DOMNameSpaceNode|null instead of mixed. Accurate per declared types (same as drupal s05 entry)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "UndefinedMethod",
-            "file": "src/wp-includes/SimplePie/src/Locator.php",
-            "message": "Method (DOMNameSpaceNode&object{getlineno()})::getAttribute does not exist",
-            "verdict": "expected",
-            "note": "Same dom-stub cause as the s28 'DOMNode::getAttribute does not exist' entry (ff1411aad2): foreach over DOMXPath::query() gives DOMNode|DOMNameSpaceNode, and inside `method_exists($link, 'getLineNo')` the DOMNameSpaceNode part becomes this intersection; neither has getAttribute(). Correct per types, harmless at runtime."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "ArgumentTypeCoercion",
             "file": "src/wp-includes/ID3/getid3.lib.php",
             "message": "Argument 2 of simplexml_load_string expects class-string<SimpleXMLElement>|null, but parent type 'SimpleXMLElement' provided",
@@ -59995,15 +60051,6 @@
             "message": "Cannot call method removeChild on possibly null value",
             "verdict": "expected",
             "note": "ff1411aad2 (7.25.0) loads the dom stub although WordPress does not require ext-dom: $comment from a DOMXPath::query() foreach is DOMNode|DOMNameSpaceNode (6.x: mixed) and its parentNode is ?DOMNode. Accurate per the declared types (a comment node in a loaded document always has a parent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
-            "message": "Argument 1 of DOMNode::removeChild expects DOMNode, but possibly different type DOMNameSpaceNode|DOMNode provided",
-            "verdict": "expected",
-            "note": "Same cause (ff1411aad2, dom stub loaded): DOMXPath::query() yields DOMNode|DOMNameSpaceNode and DOMNameSpaceNode is not a DOMNode; '//comment()' never yields namespace nodes, so harmless but correct per the stub types."
         },
         {
             "project": "wordpress",
@@ -60214,15 +60261,6 @@
             "message": "Cannot get property on possibly null variable $wpdb->dbh of type false|mysqli|null",
             "verdict": "better",
             "note": "wpdb::$dbh is declared mysqli|false|null and __get() returns that property; 6.x added a spurious `mixed` to the union, 7.28.0 prints the declared type. Cause in 7.24..7.28 not identified: snippets temp/vd8-s33a (non-final #[AllowDynamicProperties] class, magic __get/__set/__isset/__unset, @global in a static method, is_object if/else, impure call) keep false|mixed|mysqli|null on 6.21.4, 7.24.0 and 7.28.0 (s24 found the same)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyNullPropertyFetch",
-            "file": "src/wp-admin/includes/misc.php",
-            "message": "Cannot get property on possibly null variable $child of type DOMNameSpaceNode|DOMNode|null",
-            "verdict": "better",
-            "note": "ff1411aad2 (7.25.0, \"Load the stubs of the extensions composer.json doesn't require\") / 4580f5d900 loads dom.phpstub: DOMXPath::query() returns DOMNodeList<DOMNode|DOMNameSpaceNode>|false, so $rules->item(0) is DOMNameSpaceNode|DOMNode|null; accurate per PHP (an XPath query can yield namespace nodes), same issue at the same place. Same cause as the s28/s29/s30 misc.php entries."
         },
         {
             "project": "wordpress",
