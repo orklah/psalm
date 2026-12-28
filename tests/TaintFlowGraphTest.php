@@ -29,12 +29,14 @@ use function array_reverse;
 use function hrtime;
 use function implode;
 use function in_array;
+use function json_decode;
 use function json_encode;
 use function ksort;
 use function memory_get_usage;
 use function range;
 use function serialize;
 use function sort;
+use function str_contains;
 use function str_repeat;
 use function str_starts_with;
 use function substr_count;
@@ -1689,5 +1691,102 @@ final class TaintFlowGraphTest extends TestCase
         $this->assertSame([$sink_line, $sink_line], $html_lines);
         $this->assertSame(2 * 21, $taint_issues);
         $this->assertLessThan(2_000_000_000, $nanoseconds);
+    }
+
+    /**
+     * Each key fetched from the parameter of a specialized function is followed on its own (see
+     * TaintFlowResolution::getFilter()). Past MAX_FILTER_STATES, what they reach is walked once for all of them, and
+     * still reported with the sources of each call.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheSourcesOfEachCall(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 300; $i++) {
+            // two ways to go on, or the walk would skip the nodes
+            $steps .= "        \$s = rand(0, 1) ? \$s . 'a' : \$s . 'b';\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            class Page {
+                public int $shown = 0;
+                public function show(string $s): void {
+                    $this->shown++;
+' . $steps . '
+                    echo $s;
+                }
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(Page $page, array $a): void {
+                $html = "";
+' . $body . '
+                $page->show($html);
+            }
+            render(new Page(), ["k1" => (string) $_GET["a"]]);
+            render(new Page(), ["k60" => (string) $_POST["b"]]);
+            render(new Page(), ["k30" => (string) $_COOKIE["c"]]);
+            render(new Page(), ["other" => (string) $_REQUEST["d"]]);'], false);
+
+        $sources = [];
+
+        foreach ($issues as $issue) {
+            foreach (['$_GET', '$_POST', '$_COOKIE', '$_REQUEST'] as $source) {
+                if (str_starts_with($issue, '["TaintedHtml"') && str_contains($issue, $source)) {
+                    $sources[$source] = true;
+                }
+            }
+        }
+
+        ksort($sources);
+        $this->assertSame(['$_COOKIE', '$_GET', '$_POST'], array_keys($sources));
+    }
+
+    /**
+     * Past MAX_FILTER_STATES too, what a call of a specialized function gives it leaves through that call only.
+     */
+    public function testManyKeysFetchedFromAParameterLeaveThroughTheirCall(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 300; $i++) {
+            $steps .= "        \$html = rand(0, 1) ? \$html . 'a' : \$html . 'b';\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(array $a): string {
+                $html = "";
+' . $body . $steps . '
+                return $html;
+            }
+            echo render(["k1" => (string) $_GET["a"]]);
+            echo render(["k2" => "safe"]);'], false);
+
+        $lines = [];
+
+        foreach ($issues as $issue) {
+            [$type, , $line] = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+
+            if ($type === 'TaintedHtml') {
+                $lines[$line] = true;
+            }
+        }
+
+        // the line of the first call
+        $this->assertSame([371 => true], $lines);
     }
 }
