@@ -4636,6 +4636,88 @@ final class SwitchTypeTest extends TestCase
                         return "z";
                     }',
             ],
+            'groupOfACoalescedItemWithoutItsDefault' => [
+                'code' => '<?php
+                    /**
+                     * @param array{k: array{l?: string}} $nested
+                     * @param array<string, string> $generic
+                     */
+                    function f(array $nested, array $generic): string {
+                        switch ($nested["k"]["l"] ?? "") {
+                            case "a":
+                            case "b":
+                                return $nested["k"]["l"];
+                        }
+
+                        switch ($generic["k"] ?? "") {
+                            case "a":
+                            case "b":
+                                return $generic["k"];
+                        }
+
+                        return "z";
+                    }',
+            ],
+            'groupOfACoalescedItemFallingThroughWithStatements' => [
+                'code' => '<?php
+                    /** @param array{k?: "a"|"b"|"c"} $a */
+                    function f(array $a): string {
+                        $r = "";
+                        switch ($a["k"] ?? "") {
+                            case "a":
+                                $r = "q";
+                            case "b":
+                                $r .= "r";
+                            case "c":
+                                return $r;
+                        }
+
+                        return "z";
+                    }',
+            ],
+            'groupOfACoalescedPropertyOrCallWithoutItsDefault' => [
+                'code' => '<?php
+                    final class P {
+                        /** @var array{k?: "a"|"b"} */
+                        public array $a = [];
+                        /** @var array{k?: "a"|"b"} */
+                        public static array $s = [];
+                        public ?string $p = null;
+
+                        /** @psalm-mutation-free */
+                        public function get(): ?string {
+                            return $this->p;
+                        }
+
+                        public function f(): string {
+                            switch ($this->a["k"] ?? "") {
+                                case "a":
+                                case "b":
+                                    return "item";
+                            }
+
+                            switch (self::$s["k"] ?? "") {
+                                case "a":
+                                case "b":
+                                    return "static item";
+                            }
+
+                            switch ($this->p ?? "") {
+                                case "a":
+                                case "b":
+                                    return "property";
+                            }
+
+                            switch ($this->get() ?? "") {
+                                case "a":
+                                case "b":
+                                    return "call";
+                            }
+
+                            return "z";
+                        }
+                    }',
+            ],
             'groupOfAnOffsetThatMayBeMissingHoldingItsDefault' => [
                 'code' => '<?php
                     /**

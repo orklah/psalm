@@ -1662,7 +1662,11 @@ final class SwitchCaseAnalyzer
         PhpParser\Node\Expr\BinaryOp\Coalesce $switch_condition,
         Context $case_context,
     ): ?string {
-        $var_id = ExpressionIdentifier::getExtendedVarId($switch_condition->left, null, $statements_analyzer);
+        $var_id = ExpressionIdentifier::getExtendedVarId(
+            $switch_condition->left,
+            $statements_analyzer->getFQCLN(),
+            $statements_analyzer,
+        );
         $var_type = $var_id !== null ? $case_context->vars_in_scope[$var_id] ?? null : null;
 
         // comparing `$a ?? D` reports a group that `$a` can't match
@@ -1724,10 +1728,7 @@ final class SwitchCaseAnalyzer
     ): ?array {
         $default = self::getLiteralLabelKey($statements_analyzer, $value->right);
 
-        if ($default === null
-            || !$value->left instanceof PhpParser\Node\Expr\Variable
-            || !is_string($value->left->name)
-        ) {
+        if ($default === null) {
             return null;
         }
 
@@ -1774,7 +1775,10 @@ final class SwitchCaseAnalyzer
         PhpParser\Node\Expr $value,
         PhpParser\Node\Expr $case_equality_expr,
     ): bool {
-        if (!$value instanceof PhpParser\Node\Expr\BinaryOp\Coalesce) {
+        if (!$value instanceof PhpParser\Node\Expr\BinaryOp\Coalesce
+            || !$value->left instanceof PhpParser\Node\Expr\Variable
+            || !is_string($value->left->name)
+        ) {
             return false;
         }
 
