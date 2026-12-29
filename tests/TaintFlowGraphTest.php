@@ -13,6 +13,7 @@ use Psalm\Internal\Codebase\DataFlowGraph;
 use Psalm\Internal\Codebase\TaintFlowGraph;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\DataFlow\Path;
+use Psalm\Internal\Perf;
 use Psalm\IssueBuffer;
 use Psalm\Storage\FunctionStorage;
 use Psalm\Type\TaintKind;
@@ -22,6 +23,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionProperty;
 
+use function array_column;
 use function array_diff;
 use function array_filter;
 use function array_keys;
@@ -1712,6 +1714,7 @@ final class TaintFlowGraphTest extends TestCase
             $steps .= "        \$s = rand(0, 1) ? \$s . 'a' : \$s . 'b';\n";
         }
 
+        Perf\Collector::start(null, []);
         $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
             class Page {
                 public int $shown = 0;
@@ -1734,6 +1737,8 @@ final class TaintFlowGraphTest extends TestCase
             render(new Page(), ["k60" => (string) $_POST["b"]]);
             render(new Page(), ["k30" => (string) $_COOKIE["c"]]);
             render(new Page(), ["other" => (string) $_REQUEST["d"]]);'], false);
+        $caps = array_column(Perf\Collector::finish(0, 0)['caps'] ?? [], 'count', 'name');
+        Perf\Collector::reset();
 
         $sources = [];
 
@@ -1747,6 +1752,7 @@ final class TaintFlowGraphTest extends TestCase
 
         ksort($sources);
         $this->assertSame(['$_COOKIE', '$_GET', '$_POST'], array_keys($sources));
+        $this->assertArrayHasKey('taint.filter_states', $caps);
     }
 
     /**
@@ -1790,6 +1796,7 @@ final class TaintFlowGraphTest extends TestCase
         // the line of the first call
         $this->assertSame([371 => true], $lines);
     }
+
     /**
      * Past MAX_FILTER_STATES too, a call made in a specialized function gets the taint of the key it is given under, and
      * its fetches of the other keys don't take it.
