@@ -5493,7 +5493,7 @@ final class TaintFlowResolution
         $w4b = \microtime(true); $w4k = 0;
         foreach ($bounded as $entry => $_) {
             foreach ($this->getFlowsOfConvergedCalls($entry) as [$sink_id, $state, $link, $taint]) {
-                $this->reportRecordedFlow($sink_id, $state, $link, $taint, PHP_INT_MAX); $w4k++;
+                $this->reportRecordedFlow($sink_id, $state, $link, $taint, $this->sequence); $w4k++;
             }
         }
         $GLOBALS['w4_calls'] = ['origins seconds' => round($GLOBALS['w4_o'] ?? 0, 2), 'most origins' => $GLOBALS['w4_n'] ?? 0, 'seconds' => round(\microtime(true) - $w4b, 2), 'flows' => $w4k, 'peak_mb' => \memory_get_peak_usage(true) >> 20];
@@ -5689,7 +5689,7 @@ final class TaintFlowResolution
                         $taints &= ~$taint;
                         $given = $this->getPassedFrom($entered, $taint);
                         $origin = $known[$caller][$given]
-                            ??= $this->findOrigin($caller, 0, $given, PHP_INT_MAX);
+                            ??= $this->findOrigin($caller, 0, $given, $this->sequence);
                         $origins[$origin][$taint] ??= [$caller, $entered];
                     }
                 }
