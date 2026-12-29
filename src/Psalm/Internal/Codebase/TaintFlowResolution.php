@@ -3402,11 +3402,9 @@ final class TaintFlowResolution
         $leading = [];
         $queue = [];
 
-        foreach ($this->specializations as $id => $_) {
-            if ($this->isExitOfEntered($id, $entered_id)) {
-                $leading[$id] = true;
-                $queue[] = $id;
-            }
+        foreach ($this->getExitsOfEntered($entered_id) as $id => $_) {
+            $leading[$id] = true;
+            $queue[] = $id;
         }
 
         while ($queue) {
@@ -5069,6 +5067,49 @@ final class TaintFlowResolution
     }
 
     /**
+     * The specialized nodes isExitOfEntered() accepts for $entered_id, found in one pass over the graph
+     *
+     * @return array<string, true>
+     * @psalm-mutation-free
+     */
+    private function getExitsOfEntered(string $entered_id): array
+    {
+        $prefix = $entered_id . TaintFlowGraph::SPECIALIZATION_SEPARATOR;
+        $calls = [];
+
+        foreach ((array) ($this->specialization_links[$entered_id] ?? []) as $specialized_id) {
+            if (str_starts_with($specialized_id, $prefix)) {
+                $calls[substr($specialized_id, strlen($prefix))] = true;
+            }
+        }
+
+        $exits = [];
+
+        foreach ($this->specializations as $id => $specializations) {
+            foreach ($specializations as $specialization_key => $_) {
+                if (isset($this->nodes[$prefix . $specialization_key])) {
+                    $exits[$id] = true;
+
+                    break;
+                }
+            }
+        }
+
+        foreach ($calls === [] ? [] : $this->nodes as $id => $_) {
+            $separator = strpos($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR);
+
+            if ($separator !== false
+                && isset($calls[substr($id, $separator + strlen(TaintFlowGraph::SPECIALIZATION_SEPARATOR))])
+                && isset($this->specializations[substr($id, 0, $separator)])
+            ) {
+                $exits[substr($id, 0, $separator)] = true;
+            }
+        }
+
+        return $exits;
+    }
+
+    /**
      * Whether exit $exit_id is one of the function-like of the unspecialized node $entered_id a specialized call
      * entered: that one is specialized for some of the calls the exit is (whether or not a given call uses the
      * exit, that is whether it has a specialization of it: see TaintFlowGraph::connectSinksAndSources()).
@@ -5527,14 +5568,21 @@ final class TaintFlowResolution
         $callers = [];
         $inner_calls = [];
         $known_givers = [];
+        $contexts = array_keys($this->entry_bases, $entry, true);
+        $sunk_taints = $this->getTaintsSunkByConvergences($contexts);
 
-        foreach ($this->entry_bases as $context => $base) {
-            if ($base !== $entry) {
-                continue;
-            }
+        if ($sunk_taints === 0) {
+            return;
+        }
 
+        foreach ($contexts as $context) {
             $inner_calls[$context] = [];
-            $callers[$context] = $this->getOriginsOfCalls($context, $known_givers, $inner_calls[$context]);
+            $callers[$context] = $this->getOriginsOfCalls(
+                $context,
+                $sunk_taints,
+                $known_givers,
+                $inner_calls[$context],
+            );
             $taints_by_origin = [];
 
             foreach ($callers[$context] as $origin => $callers_by_taint) {
@@ -5642,8 +5690,8 @@ final class TaintFlowResolution
     }
 
     /**
-     * The origins of the taints the calls entering $entry give it: origin => taint => the first call found giving it
-     * that one, and the entry that call enters: $entry, or that of a call it is made in, and so on (see
+     * The origins of those of $taints the calls entering $entry give it: origin => taint => the first call found giving
+     * it that one, and the entry that call enters: $entry, or that of a call it is made in, and so on (see
      * linkToOrigin())
      *
      * @param array<int, array{array<string, array<int, int>>, array<int, array<int, int>>}> $known what getGivers()
@@ -5653,15 +5701,15 @@ final class TaintFlowResolution
      * @return array<string, array<int, array{int, int}>>
      * @psalm-external-mutation-free
      */
-    private function getOriginsOfCalls(int $entry, array &$known, array &$inner_calls): array
+    private function getOriginsOfCalls(int $entry, int $taints, array &$known, array &$inner_calls): array
     {
         $origins = [];
-        $searched = [$entry => self::ALL_TAINTS];
-        $queue = [[$entry, self::ALL_TAINTS]];
+        $searched = [$entry => $taints];
+        $queue = [[$entry, $taints]];
 
         for ($i = 0; isset($queue[$i]); $i++) {
             [$entered, $searched_taints] = $queue[$i];
-            [$callers_by_origin, $callers_by_context] = $known[$entered] ??= $this->getGivers($entered);
+            [$callers_by_origin, $callers_by_context] = $known[$entered] ??= $this->getGivers($entered, $taints);
 
             foreach ($callers_by_origin as $origin => $callers) {
                 foreach ($callers as $taint => $caller) {
@@ -5692,20 +5740,22 @@ final class TaintFlowResolution
     }
 
     /**
-     * The first calls entering $entry giving it each taint: by the origin of the taint, and for those the calls keep
-     * from the call they are made in, by the entry of that one
+     * The first calls entering $entry giving it each of $sought: by the origin of the taint, and for those the calls
+     * keep from the call they are made in, by the entry of that one
      *
      * @return array{array<string, array<int, int>>, array<int, array<int, int>>}
      * @psalm-external-mutation-free
      */
-    private function getGivers(int $entry): array
+    private function getGivers(int $entry, int $sought): array
     {
         $callers_by_origin = [];
         $callers_by_context = [];
         $kept_by_context = [];
 
         foreach ($this->getCallerStates($entry) as $caller) {
-            $taints = $this->getPassedTaints($entry, $this->getUnionTaints($caller)) & ~TaintShadows::INTERNAL;
+            $taints = $this->getPassedTaints($entry, $this->getUnionTaints($caller))
+                & $sought
+                & ~TaintShadows::INTERNAL;
             $context = ($this->state_keys[$caller] >> 32) - 1;
 
             if (!$this->isOutsideOfCalls($context)) {
@@ -5767,12 +5817,37 @@ final class TaintFlowResolution
     }
 
     /**
+     * The taints that the calls entering $contexts may give a sink through a convergence
+     *
+     * @param list<int> $contexts
+     * @psalm-external-mutation-free
+     */
+    private function getTaintsSunkByConvergences(array $contexts): int
+    {
+        $sunk_taints = 0;
+
+        foreach ($this->getConvergencesOfCalls($contexts, [self::ALL_TAINTS]) as $convergence => $givers_by_taint) {
+            foreach ($this->entry_sinks[$convergence] ?? [] as [$sink_id, , , $reaches]) {
+                foreach ($reaches as [$state, , $kept, $added]) {
+                    $kept &= $this->sink_taints[$sink_id] & ~$added & ~$this->state_added[$state];
+
+                    foreach ($givers_by_taint as $taint => $_) {
+                        $sunk_taints |= $kept & $taint;
+                    }
+                }
+            }
+        }
+
+        return $sunk_taints;
+    }
+
+    /**
      * The convergences the flows of the walks $contexts of an entry go through where they would have stayed in the walk
      * but for MAX_FILTER_STATES, with the taints $taints_by_origin of its calls: convergence => taint => the state
      * giving it that one first
      *
-     * @param non-empty-list<int> $contexts
-     * @param array<string, int> $taints_by_origin
+     * @param list<int> $contexts
+     * @param array<int> $taints_by_origin
      * @return array<int, array<int, int>>
      * @psalm-external-mutation-free
      */
