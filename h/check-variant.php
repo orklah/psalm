@@ -24,7 +24,13 @@ $code = str_replace($from, $from . "        if (self::\$check === null) {
 foreach ([
     ["foreach (\$answers as \$earlier) {", "foreach (\$answers as \$question => \$earlier) {"],
     ["                    continue 2;", "                    \$GLOBALS['ib_reasons'][\$question] = (\$GLOBALS['ib_reasons'][\$question] ?? 0) + 1;\n                    continue 2;"],
-    ["                continue;\n            }\n\n            foreach (\$answers", "                \$GLOBALS['ib_reasons']['start'] = (\$GLOBALS['ib_reasons']['start'] ?? 0) + 1;\n                continue;\n            }\n\n            foreach (\$answers"],
+    ["                continue;\n            }\n\n            foreach (\$answers", "                foreach (\$start as \$part => \$value) {
+                    if (!is_int(\$part) || self::isSame(\$earlier_start[\$part], \$value)) continue;
+                    \$names = [\$part];
+                    if (\$part === 5) { \$names = []; foreach (\$value + \$earlier_start[5] as \$property => \$_) if (!self::isSame(\$value[\$property] ?? null, \$earlier_start[5][\$property] ?? null)) \$names[] = \$property; }
+                    foreach (\$names as \$name) \$GLOBALS['ib_reasons']['start: ' . \$name] = (\$GLOBALS['ib_reasons']['start: ' . \$name] ?? 0) + 1;
+                }
+                continue;\n            }\n\n            foreach (\$answers"],
     ["        // recorded issues may be discarded\n", "        \$GLOBALS['ib_bodies'][\$body_id] = (\$GLOBALS['ib_bodies'][\$body_id] ?? 0) + 1;\n        // recorded issues may be discarded\n"],
 ] as $i => [$a, $b]) {
     if (substr_count($code, $a) !== 1) { fwrite(STDERR, "reason $i: " . substr_count($code, $a) . "\n"); exit(1); }

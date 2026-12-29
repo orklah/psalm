@@ -257,86 +257,78 @@ index 9cb48accbd..d17618281a 100644
              }
          }
 diff --git a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
-index d01b30afb1..dc6fbc7d35 100644
+index d01b30afb1..25bda0bc40 100644
 --- a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
-@@ -118,6 +118,7 @@ use function array_any;
- use function array_diff_key;
- use function array_filter;
- use function array_find_key;
-+use function array_flip;
- use function array_keys;
- use function array_map;
- use function array_slice;
-@@ -132,6 +133,7 @@ use function is_string;
- use function ltrim;
- use function max;
- use function preg_match;
-+use function preg_match_all;
- use function preg_split;
- use function sort;
- use function str_contains;
-@@ -365,6 +367,59 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -329,6 +329,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+      */
+     private ?array $param_type_strings = null;
+ 
++    /** The functions that read the constants of a scope, or all it holds, without naming them */
++    private const CONSTANT_READERS = ['constant', 'defined', 'get_defined_vars', 'compact', 'extract'];
++
+     /**
+      * Whether the signature return type rules out the docblock one, by the class the body is analysed in, lazily
+      * computed (see ReturnTypeAnalyzer::isDocblockReturnTypeRejected())
+@@ -365,6 +368,57 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
          $this->codebase = $source->getCodebase();
      }
  
 +    /**
-+     * The constants of the file scope that the body may read: all of them, unless it only reads those it names
++     * The constants of the file scope that the body may read: while it is recorded, only those it names
 +     *
 +     * @return array<string, Union>
 +     */
 +    private function getReadableConstants(?Context $global_context): array
 +    {
-+        $codebase = $this->codebase;
-+        $file_path = $this->getFilePath();
-+        $start = $this->function->getStartFilePos();
-+        $length = $this->function->getEndFilePos() - $start + 1;
-+        $has_aliases = $this->getAliases()->constants !== [];
++        $names = IncludedBodies::isRecording() && $this->getAliases()->constants === []
++            ? self::getNamesOfConstants($this->function)
++            : null;
 +
 +        return IncludedBodies::ask(
-+            'constants',
++            'constants of ' . $this->getFilePath() . ':' . $this->function->getStartFilePos(),
 +            $global_context,
-+            static function (?Context $includer) use ($codebase, $file_path, $start, $length, $has_aliases): array {
-+                $constants = $includer->constants ?? [];
-+
-+                if ($constants === [] || $has_aliases) {
-+                    return $constants;
-+                }
-+
-+                $code = substr($codebase->getFileContents($file_path), $start, $length);
-+
-+                // an included file finds them in the scope of the body
-+                if (preg_match(
-+                    '/\b(?:constant|defined|eval|include|require|get_defined_vars|compact|extract)/i',
-+                    $code,
-+                ) !== 0) {
-+                    return $constants;
-+                }
-+
-+                // neither variables nor functions
-+                if (preg_match_all(
-+                    '/(?<![\w$])[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i',
-+                    $code,
-+                    $matches,
-+                ) === false) {
-+                    return $constants;
-+                }
-+
-+                $names = array_flip($matches[0]);
-+
-+                return array_filter(
-+                    $constants,
++            static fn(?Context $includer): array => $names === null
++                ? $includer->constants ?? []
++                : array_filter(
++                    $includer->constants ?? [],
 +                    static fn(string $name): bool => isset($names[substr($name, (int) strrpos('\\' . $name, '\\'))]),
 +                    ARRAY_FILTER_USE_KEY,
-+                );
-+            },
++                ),
 +        );
++    }
++
++    /**
++     * The names, without their namespaces, of the constants the function-like reads, null if it may read any
++     *
++     * @return ?array<string, true>
++     */
++    private static function getNamesOfConstants(PhpParser\Node\FunctionLike $function): ?array
++    {
++        $names = [];
++
++        foreach ((new NodeFinder())->find($function, static fn(): bool => true) as $node) {
++            if ($node instanceof PhpParser\Node\Expr\ConstFetch) {
++                $names[$node->name->getLast()] = true;
++            } elseif ($node instanceof PhpParser\Node\Expr\Include_
++                || $node instanceof PhpParser\Node\Expr\Eval_
++                // called by its name, or as a callback
++                || ($node instanceof PhpParser\Node\Name
++                    && in_array($node->toLowerString(), self::CONSTANT_READERS, true))
++                || ($node instanceof PhpParser\Node\Scalar\String_
++                    && in_array(strtolower(ltrim($node->value, '\\')), self::CONSTANT_READERS, true))
++            ) {
++                return null;
++            }
++        }
++
++        return $names;
 +    }
 +
      /**
       * @param bool          $add_mutations  whether or not to add mutations to this method
       * @param array<string, Union> $byref_vars
-@@ -402,11 +457,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -402,11 +456,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
              $function_stmts[0]->setAttributes($function_stmts[0]->expr->getAttributes());
          }
  
@@ -353,10 +345,10 @@ index d01b30afb1..dc6fbc7d35 100644
  
 diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
 new file mode 100644
-index 0000000000..994277f231
+index 0000000000..c738cd3859
 --- /dev/null
 +++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
-@@ -0,0 +1,361 @@
+@@ -0,0 +1,367 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -520,6 +512,12 @@ index 0000000000..994277f231
 +        } finally {
 +            self::endRecording();
 +        }
++    }
++
++    /** @psalm-capabilities read-globals */
++    public static function isRecording(): bool
++    {
++        return self::$answers !== null;
 +    }
 +
 +    /**
@@ -1226,7 +1224,7 @@ index 4902fc58a3..6e6c850822 100644
                  ? $function_source->counts_mixed
                  : !$function_source instanceof TraitAnalyzer);
 diff --git a/src/Psalm/Internal/Codebase/Functions.php b/src/Psalm/Internal/Codebase/Functions.php
-index 85965ddf6e..e6f7965566 100644
+index 85965ddf6e..d5185e96a1 100644
 --- a/src/Psalm/Internal/Codebase/Functions.php
 +++ b/src/Psalm/Internal/Codebase/Functions.php
 @@ -10,6 +10,9 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
@@ -1280,57 +1278,70 @@ index 85965ddf6e..e6f7965566 100644
              return $this->reflection->hasFunction($function_id)
                  ? $this->reflection->getFunctionStorage($function_id)
                  : null;
-@@ -147,17 +147,30 @@ final class Functions
+@@ -147,31 +147,40 @@ final class Functions
              return $checked_file_storage->functions[$function_id];
          }
  
 -        $root_file_storage = $this->file_storage_provider->get($root_file_path);
-+        [$included_function, $declaring_file_path] = IncludedBodies::ask(
+-
+-        if (isset($root_file_storage->functions[$function_id])) {
+-            return $root_file_storage->functions[$function_id];
+-        }
+-
+-        // the root file may not know what a file it includes through a path only analysis tells declares
+-        $declaring_file_path = $root_file_storage->declaring_function_ids[$function_id]
+-            ?? $checked_file_storage->declaring_function_ids[$function_id]
+-            ?? null;
++        [$declared_function, $may_be_native] = IncludedBodies::ask(
 +            'function ' . $function_id . ' of ' . $checked_file_path,
 +            $statements_analyzer?->getFileAnalyzer(),
 +            function (?FileAnalyzer $includer) use ($function_id, $root_file_path, $checked_file_storage): array {
 +                $root_file_storage = $this->file_storage_provider->get(
 +                    $includer?->getRootFilePath() ?? (string) $root_file_path,
 +                );
+ 
+-        // PHP skips a polyfill in an included file, but only when the analysed version has the function
+-        if ($this->reflection->hasFunction($function_id)
+-            && ($declaring_file_path === null || InternalCallMapHandler::inCallMap($function_id))
+-        ) {
+-            return $this->reflection->getFunctionStorage($function_id);
+-        }
+-
+-        if ($declaring_file_path === null) {
+-            return null;
+-        }
++                if (isset($root_file_storage->functions[$function_id])) {
++                    return [$root_file_storage->functions[$function_id], false, false];
++                }
+ 
+-        $declaring_file_storage = $this->file_storage_provider->get($declaring_file_path);
++                // the root file may not know what a file it includes through a path only analysis tells declares
++                $declaring_file_path = $root_file_storage->declaring_function_ids[$function_id]
++                    ?? $checked_file_storage->declaring_function_ids[$function_id]
++                    ?? null;
++
++                // PHP skips a polyfill in an included file, but only when the analysed version has the function
++                $may_be_native = $declaring_file_path === null || InternalCallMapHandler::inCallMap($function_id);
 +
 +                return [
-+                    $root_file_storage->functions[$function_id] ?? null,
-+                    // the root file may not know what a file it includes through a path only analysis tells declares
-+                    $root_file_storage->declaring_function_ids[$function_id]
-+                        ?? $checked_file_storage->declaring_function_ids[$function_id]
-+                        ?? null,
++                    $declaring_file_path === null
++                        ? null
++                        : $this->file_storage_provider->get($declaring_file_path)->functions[$function_id] ?? null,
++                    $may_be_native,
 +                    // only to compare: the body itself may register the function
-+                    $this->reflection->hasFunction($function_id),
++                    $may_be_native && $this->reflection->hasFunction($function_id),
 +                ];
 +            },
 +        );
  
--        if (isset($root_file_storage->functions[$function_id])) {
--            return $root_file_storage->functions[$function_id];
-+        if ($included_function !== null) {
-+            return $included_function;
-         }
- 
--        // the root file may not know what a file it includes through a path only analysis tells declares
--        $declaring_file_path = $root_file_storage->declaring_function_ids[$function_id]
--            ?? $checked_file_storage->declaring_function_ids[$function_id]
--            ?? null;
--
-         // PHP skips a polyfill in an included file, but only when the analysed version has the function
-         if ($this->reflection->hasFunction($function_id)
-             && ($declaring_file_path === null || InternalCallMapHandler::inCallMap($function_id))
-@@ -169,9 +182,7 @@ final class Functions
-             return null;
-         }
- 
--        $declaring_file_storage = $this->file_storage_provider->get($declaring_file_path);
--
 -        return $declaring_file_storage->functions[$function_id] ?? null;
-+        return $this->file_storage_provider->get($declaring_file_path)->functions[$function_id] ?? null;
++        return $may_be_native && $this->reflection->hasFunction($function_id)
++            ? $this->reflection->getFunctionStorage($function_id)
++            : $declared_function;
      }
  
      /**
-@@ -381,12 +392,7 @@ final class Functions
+@@ -381,12 +390,7 @@ final class Functions
              return true;
          }
  
@@ -1344,7 +1355,7 @@ index 85965ddf6e..e6f7965566 100644
              if (InternalCallMapHandler::inCallMap($function_id)) {
                  // findStorage() gives it to the files that include a polyfill
                  $this->reflection->registerFunction($function_id);
-@@ -412,6 +418,24 @@ final class Functions
+@@ -412,6 +416,24 @@ final class Functions
          return false;
      }
  
@@ -1370,7 +1381,7 @@ index 85965ddf6e..e6f7965566 100644
       * @param  non-empty-string         $function_name
       * @return non-empty-string
 diff --git a/src/Psalm/Internal/Codebase/TaintFlowGraph.php b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
-index 0391c56448..6afbc2c40d 100644
+index 0391c56448..1f22898458 100644
 --- a/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 +++ b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 @@ -59,6 +59,7 @@ use Psalm\Type\Union;
@@ -1400,7 +1411,7 @@ index 0391c56448..6afbc2c40d 100644
          }
      }
  
-@@ -2786,6 +2796,139 @@ final class TaintFlowGraph extends DataFlowGraph
+@@ -2786,6 +2796,143 @@ final class TaintFlowGraph extends DataFlowGraph
          self::mergeMaps($this->specializations, $other->specializations);
      }
  
@@ -1430,7 +1441,11 @@ index 0391c56448..6afbc2c40d 100644
 +            foreach ($paths as $to_id => $path) {
 +                $known = $other->forward_edges[$from_id][$to_id] ?? null;
 +
-+                if ($known !== null && $known->type !== $path->type) {
++                if ($known !== null
++                    && $known->type !== $path->type
++                    // both give all of the value
++                    && array_diff([$known->type, $path->type], ['=', 'param-out']) !== []
++                ) {
 +                    // see mergePath()
 +                    $variant_id = $from_id . ' via ' . $path->type;
 +                    $known = isset($other->forward_edges[$variant_id][$to_id])
