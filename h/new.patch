@@ -257,7 +257,7 @@ index 9cb48accbd..d17618281a 100644
              }
          }
 diff --git a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
-index d01b30afb1..a6bc9a5f70 100644
+index d01b30afb1..dc6fbc7d35 100644
 --- a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
 @@ -118,6 +118,7 @@ use function array_any;
@@ -276,7 +276,7 @@ index d01b30afb1..a6bc9a5f70 100644
  use function preg_split;
  use function sort;
  use function str_contains;
-@@ -365,6 +367,52 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -365,6 +367,59 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
          $this->codebase = $source->getCodebase();
      }
  
@@ -309,13 +309,20 @@ index d01b30afb1..a6bc9a5f70 100644
 +                if (preg_match(
 +                    '/\b(?:constant|defined|eval|include|require|get_defined_vars|compact|extract)/i',
 +                    $code,
-+                )) {
++                ) !== 0) {
 +                    return $constants;
 +                }
 +
 +                // neither variables nor functions
-+                preg_match_all('/(?<![\w$])[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i', $code, $matches);
-+                $names = array_flip($matches[0] ?? []);
++                if (preg_match_all(
++                    '/(?<![\w$])[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i',
++                    $code,
++                    $matches,
++                ) === false) {
++                    return $constants;
++                }
++
++                $names = array_flip($matches[0]);
 +
 +                return array_filter(
 +                    $constants,
@@ -329,7 +336,7 @@ index d01b30afb1..a6bc9a5f70 100644
      /**
       * @param bool          $add_mutations  whether or not to add mutations to this method
       * @param array<string, Union> $byref_vars
-@@ -402,11 +450,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -402,11 +457,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
              $function_stmts[0]->setAttributes($function_stmts[0]->expr->getAttributes());
          }
  
@@ -346,10 +353,10 @@ index d01b30afb1..a6bc9a5f70 100644
  
 diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
 new file mode 100644
-index 0000000000..beb9f29826
+index 0000000000..994277f231
 --- /dev/null
 +++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
-@@ -0,0 +1,362 @@
+@@ -0,0 +1,361 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -648,9 +655,8 @@ index 0000000000..beb9f29826
 +
 +        return array_any(
 +            $file_storage_provider->get($file_path)->required_by_file_paths,
-+            static fn(string $includer_path): bool => isset(
-+                $file_storage_provider->get($includer_path)->required_file_paths[$file_path_lc],
-+            ),
++            static fn(string $includer_path): bool => $file_storage_provider->has($includer_path)
++                && isset($file_storage_provider->get($includer_path)->required_file_paths[$file_path_lc]),
 +        );
 +    }
 +
@@ -1361,7 +1367,7 @@ index 85965ddf6e..0265abe59f 100644
       * @param  non-empty-string         $function_name
       * @return non-empty-string
 diff --git a/src/Psalm/Internal/Codebase/TaintFlowGraph.php b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
-index 0391c56448..6bd59776d7 100644
+index 0391c56448..87215513d4 100644
 --- a/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 +++ b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 @@ -59,6 +59,7 @@ use Psalm\Type\Union;
@@ -1372,12 +1378,12 @@ index 0391c56448..6bd59776d7 100644
  use function array_diff_key;
  use function array_fill_keys;
  use function array_filter;
-@@ -2786,6 +2787,114 @@ final class TaintFlowGraph extends DataFlowGraph
+@@ -2786,6 +2787,132 @@ final class TaintFlowGraph extends DataFlowGraph
          self::mergeMaps($this->specializations, $other->specializations);
      }
  
 +    /**
-+     * Something this graph has that addGraph() would add to $other, null if nothing
++     * Something this graph has that lets $other report more once added to it (see addGraph()), null if nothing
 +     *
 +     * @psalm-mutation-free
 +     */
@@ -1402,10 +1408,19 @@ index 0391c56448..6bd59776d7 100644
 +            foreach ($paths as $to_id => $path) {
 +                $known = $other->forward_edges[$from_id][$to_id] ?? null;
 +
++                if ($known !== null && $known->type !== $path->type) {
++                    // see mergePath()
++                    $variant_id = $from_id . ' via ' . $path->type;
++                    $known = isset($other->forward_edges[$variant_id][$to_id])
++                        ? $other->forward_edges[$from_id][$variant_id] ?? null
++                        : null;
++                }
++
 +                // a flow takes what any of the paths between two nodes lets through
 +                if ($known === null
 +                    || ($path->added_taints & ~$known->added_taints) !== 0
 +                    || ($known->removed_taints & ~$path->removed_taints) !== 0
++                    || ($path->restored_taints & ~$known->restored_taints) !== 0
 +                ) {
 +                    return $from_id . ' -> ' . $to_id;
 +                }
@@ -1438,8 +1453,18 @@ index 0391c56448..6bd59776d7 100644
 +        }
 +
 +        foreach ($this->sink_messages as $id => $messages) {
-+            if (array_diff($messages, $other->sink_messages[$id] ?? []) !== []) {
-+                return $id;
++            foreach ($messages as $message) {
++                if (!in_array($message, $other->sink_messages[$id] ?? [], true)) {
++                    return $id;
++                }
++            }
++        }
++
++        foreach ($this->cli_output_paths as $from_id => $paths) {
++            foreach ($paths as $to_id => $method_ids) {
++                if (array_diff_key($method_ids, $other->cli_output_paths[$from_id][$to_id] ?? []) !== []) {
++                    return $from_id . ' -> ' . $to_id;
++                }
 +            }
 +        }
 +
@@ -1468,7 +1493,6 @@ index 0391c56448..6bd59776d7 100644
 +            [$this->comparison_paths, $other->comparison_paths],
 +            [$this->closure_calls, $other->closure_calls],
 +            [$this->cli_output_sinks, $other->cli_output_sinks],
-+            [$this->cli_output_paths, $other->cli_output_paths],
 +            [$this->generator_sends, $other->generator_sends],
 +            [$this->literal_generator_sends, $other->literal_generator_sends],
 +            [$this->speculative_calls, $other->speculative_calls],
