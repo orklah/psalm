@@ -70,7 +70,7 @@ final class TaintFlowGraphTest extends TestCase
 
     /**
      * @return iterable<string, array{Closure(TaintFlowGraph): void, Closure(TaintFlowGraph): void, string}>
-     * @psalm-pure
+     * @psalm-capabilities read-props
      */
     public static function providerChanges(): iterable
     {
@@ -98,6 +98,18 @@ final class TaintFlowGraphTest extends TestCase
             static fn(TaintFlowGraph $graph) => $graph->addCliOutputPath($from->id, $to->id, 'b::run'),
             $flow,
         ];
+    }
+
+    public function testPathsGivingAllOfTheValueAreTheSame(): void
+    {
+        $known_graph = self::getGraph(TaintKind::INPUT_HTML, TaintKind::INPUT_HTML, 0);
+        $from = DataFlowNode::getForGlobalVariable('from');
+        $to = DataFlowNode::getForGlobalVariable('to');
+        $known_graph->addPath($from, $to, 'param-out');
+        $graph = new TaintFlowGraph();
+        $graph->addPath($from, $to, '=');
+
+        $this->assertNull($graph->findUnknownIn($known_graph));
     }
 
     private static function getGraph(int $source_taints, int $sink_taints, int $removed_taints): TaintFlowGraph
