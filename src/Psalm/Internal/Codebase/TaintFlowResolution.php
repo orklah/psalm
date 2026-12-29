@@ -2989,8 +2989,10 @@ final class TaintFlowResolution
         $context = ($this->state_keys[$state] >> 32) - 1;
         $outside_of_calls = $this->isOutsideOfCalls($context);
         $has_edges = isset($this->walk_edges[$id]);
+        // the function-like of the call it is in, be it past a convergence (see $converged_functions)
+        $function_id = $context === -1 ? null : $this->getReachingFunction($context);
 
-        if ($has_edges && !$outside_of_calls) {
+        if ($has_edges && $function_id !== null) {
             if (isset($this->shared_state[$id])) {
                 // What a specialized call leaves in shared state (see TaintFlowGraph::addSharedState()), any other
                 // call may read: the flow leaves the calls there (see leaveCalls()), rather than staying in the call
@@ -3001,7 +3003,7 @@ final class TaintFlowResolution
             }
 
             if (isset($this->closures[$id])
-                && !in_array($this->entry_functions[$this->entry_bases[$context]], $this->closures[$id], true)
+                && !in_array($function_id, $this->closures[$id], true)
             ) {
                 // the call only calls the closure, which is held where it was created: past it, the flow isn't in the
                 // call anymore
@@ -3089,7 +3091,7 @@ final class TaintFlowResolution
         // A node with first level specializations (an unspecialized one): leave through all of them outside
         // of any specialized call, else through those of the calls the flow's body was entered through (see
         // addEntryExit()). The call sites of despecialized calls are all exited, keeping the context.
-        if ($outside_of_calls) {
+        if ($outside_of_calls && $function_id === null) {
             if (count($this->state_ids[$id]) >= self::CONVERGING_STATES && !$this->isRoot($state)) {
                 // like any node many flows reach (see enterConvergence()): else each would leave through all its call
                 // sites, a function-like's return reached from many convergences through a property its class sets
@@ -3113,7 +3115,7 @@ final class TaintFlowResolution
             return;
         }
 
-        if (!$this->isExitOfEntered($id, $this->entry_nodes[$context])) {
+        if ($outside_of_calls || !$this->isExitOfEntered($id, $this->entry_nodes[$context])) {
             // An exit of another function-like, reached through something the calls share (a property set in one
             // method and read in another, ...): no call entering this walk has its specialization of the exit, so
             // any call to that function-like may return what the flow holds (see leaveCalls()).
@@ -5516,14 +5518,16 @@ final class TaintFlowResolution
         // the walks of the entry whose calls have the same origins share a search
         $searches = [];
         $callers = [];
-        $origins_by_context = [];
+        $inner_calls = [];
+        $known_origins = [];
 
         foreach ($this->entry_bases as $context => $base) {
             if ($base !== $entry) {
                 continue;
             }
 
-            $callers[$context] = $this->getOriginsOfCalls($context, $origins_by_context);
+            $inner_calls[$context] = [];
+            $callers[$context] = $this->getOriginsOfCalls($context, $known_origins, $inner_calls[$context]);
             $taints_by_origin = [];
 
             foreach ($callers[$context] as $origin => $callers_by_taint) {
@@ -5585,13 +5589,21 @@ final class TaintFlowResolution
                                     );
                                 }
 
-                                $link_to_origin = $link_to_entry;
+                                [$caller, $entered] = $callers[$context][$origin][$taint];
 
-                                foreach ($callers[$context][$origin][$taint] as $caller) {
-                                    $link_to_origin = $this->getLink($caller, $link_to_origin);
-                                }
-
-                                yield [$sink_id, $state, $link_to_origin, $taint];
+                                yield [
+                                    $sink_id,
+                                    $state,
+                                    $this->linkToOrigin(
+                                        $context,
+                                        $caller,
+                                        $entered,
+                                        $taint,
+                                        $link_to_entry,
+                                        $inner_calls[$context],
+                                    ),
+                                    $taint,
+                                ];
                             }
                         }
                     }
@@ -5623,47 +5635,91 @@ final class TaintFlowResolution
     }
 
     /**
-     * The origins of the taints the calls entering $entry give it: origin => taint => the first call giving it that
-     * one, and if it is made in the walk of another specialized call, the call entering that one, and so on
+     * The origins of the taints the calls entering $entry give it: origin => taint => the first call found giving it
+     * that one, and the entry that call enters: $entry, or that of a call it is made in, and so on (see
+     * linkToOrigin())
      *
-     * @param array<int, array<string, array<int, list<int>>>> $known what is known already, by entry
-     * @return array<string, array<int, list<int>>>
+     * @param array<int, array<int, string>> $known the origins known already, by call and taint
+     * @param array<int, array<int, array{int, int}>> $inner_calls entry => taint => the call made in its walk that is
+     *        given it, and the entry that one enters
+     * @return array<string, array<int, array{int, int}>>
      * @psalm-external-mutation-free
      */
-    private function getOriginsOfCalls(int $entry, array &$known): array
+    private function getOriginsOfCalls(int $entry, array &$known, array &$inner_calls): array
     {
-        if (isset($known[$entry])) {
-            return $known[$entry];
-        }
-
-        // calls entering each other: the ones around give the origins
-        $known[$entry] = [];
         $origins = [];
+        $searched = [$entry => self::ALL_TAINTS];
+        $queue = [[$entry, self::ALL_TAINTS]];
 
-        foreach ($this->getCallerStates($entry) as $caller) {
-            $caller_context = ($this->state_keys[$caller] >> 32) - 1;
-            $taints = $this->getPassedTaints($entry, $this->getUnionTaints($caller)) & ~TaintShadows::INTERNAL;
-            $kept = $this->isOutsideOfCalls($caller_context) ? 0 : $taints & ~$this->state_added[$caller];
-            $taints &= ~$kept;
+        for ($i = 0; isset($queue[$i]); $i++) {
+            [$entered, $searched_taints] = $queue[$i];
 
-            for ($taint = 1; $taints !== 0; $taint <<= 1) {
-                if (($taints & $taint) !== 0) {
-                    $taints &= ~$taint;
-                    $origin = $this->findOrigin($caller, 0, $this->getPassedFrom($entry, $taint), PHP_INT_MAX);
-                    $origins[$origin][$taint] ??= [$caller];
+            foreach ($this->getCallerStates($entered) as $caller) {
+                $taints = $this->getPassedTaints($entered, $this->getUnionTaints($caller))
+                    & $searched_taints
+                    & ~TaintShadows::INTERNAL;
+                $context = ($this->state_keys[$caller] >> 32) - 1;
+
+                if (!$this->isOutsideOfCalls($context)) {
+                    $kept = $taints & ~$this->state_added[$caller];
+                    $taints &= ~$kept;
+                    $kept &= ~($searched[$context] ?? 0);
+
+                    if ($kept !== 0) {
+                        $searched[$context] = ($searched[$context] ?? 0) | $kept;
+                        $queue[] = [$context, $kept];
+
+                        for ($taint = 1; $kept !== 0; $taint <<= 1) {
+                            if (($kept & $taint) !== 0) {
+                                $kept &= ~$taint;
+                                $inner_calls[$context][$taint] = [$caller, $entered];
+                            }
+                        }
+                    }
                 }
-            }
 
-            foreach ($kept === 0 ? [] : $this->getOriginsOfCalls($caller_context, $known) as $origin => $callers) {
-                foreach ($callers as $taint => $outer_callers) {
-                    if (($kept & $taint) !== 0) {
-                        $origins[$origin][$taint] ??= [$caller, ...$outer_callers];
+                for ($taint = 1; $taints !== 0; $taint <<= 1) {
+                    if (($taints & $taint) !== 0) {
+                        $taints &= ~$taint;
+                        $given = $this->getPassedFrom($entered, $taint);
+                        $origin = $known[$caller][$given]
+                            ??= $this->findOrigin($caller, 0, $given, PHP_INT_MAX);
+                        $origins[$origin][$taint] ??= [$caller, $entered];
                     }
                 }
             }
         }
 
-        return $known[$entry] = $origins;
+        return $origins;
+    }
+
+    /**
+     * The caller link leading a trace on from the walk of $entry, reached through the calls of $link, to the call
+     * $caller entering $entered that gives it $taint (see getOriginsOfCalls())
+     *
+     * @param array<int, array<int, array{int, int}>> $inner_calls
+     * @psalm-external-mutation-free
+     */
+    private function linkToOrigin(
+        int $entry,
+        int $caller,
+        int $entered,
+        int $taint,
+        int $link,
+        array $inner_calls,
+    ): int {
+        $calls = [$caller];
+
+        while ($entered !== $entry) {
+            [$caller, $entered] = $inner_calls[$entered][$taint];
+            $calls[] = $caller;
+        }
+
+        foreach (array_reverse($calls) as $caller) {
+            $link = $this->getLink($caller, $link);
+        }
+
+        return $link;
     }
 
     /**
