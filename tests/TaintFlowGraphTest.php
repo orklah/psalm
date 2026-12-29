@@ -23,6 +23,7 @@ use ReflectionNamedType;
 use ReflectionProperty;
 
 use function array_diff;
+use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_reverse;
@@ -1833,5 +1834,39 @@ final class TaintFlowGraphTest extends TestCase
 
         // the line fetching the last key
         $this->assertSame([21 => true], $lines);
+    }
+
+    /**
+     * Past MAX_FILTER_STATES too, what the calls of a specialized function leave in a static property is reported once
+     */
+    public function testManyKeysFetchedFromAParameterLeaveTheCallsInSharedState(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "                if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            final class Page {
+                public static string $html = "";
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function fill(array $a): void {
+                $html = "";
+' . $body . str_repeat("                \$html = rand(0, 1) ? \$html . 'a' : \$html . 'b';\n", 200) . '
+                Page::$html = $html;
+            }
+            fill(["k1" => (string) $_GET["a"]]);
+            fill(["k2" => (string) $_POST["b"]]);
+            fill(["k3" => (string) $_COOKIE["c"]]);
+            echo Page::$html;'], false);
+
+        $this->assertCount(
+            1,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, '["TaintedHtml"')),
+        );
     }
 }
