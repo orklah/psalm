@@ -3,6 +3,339 @@
         {
             "project": "drupal",
             "side": "new",
+            "type": "MagicReturnTypeMismatch",
+            "file": "core/modules/package_manager/src/ValidationResult.php",
+            "message": "The type 'array<array-key, Drupal\\Core\\StringTranslation\\TranslatableMarkup|string>' returned by Drupal\\package_manager\\ValidationResult::__get for $messages does not match the type 'array<array-key, Drupal\\Core\\StringTranslation\\TranslatableMarkup>' its @property declares",
+            "verdict": "true-positive",
+            "note": "New check (#18163, 7.58.0). $messages may hold plain strings when they are not asserted to be translatable, but the @property says TranslatableMarkup[]."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/lib/Drupal/Component/DependencyInjection/Container.php",
+            "message": "The inferred type 'non-empty-array<array-key, mixed>|non-empty-mixed|object' does not match the declared return type 'array<array-key, mixed>' for Drupal\\Component\\DependencyInjection\\Container::resolveServicesAndParameters",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/modules/text/src/Plugin/migrate/field/d7/TextField.php",
+            "message": "The inferred type 'array<array-key, string>|mixed|null|string' does not match the declared return type 'string' for Drupal\\text\\Plugin\\migrate\\field\\d7\\TextField::getFieldFormatterType",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/modules/text/src/Plugin/migrate/field/d7/TextField.php",
+            "message": "The inferred type 'array<array-key, string>|mixed|null|string' does not match the declared return type 'string' for Drupal\\text\\Plugin\\migrate\\field\\d7\\TextField::getFieldWidgetType",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/modules/text/src/Plugin/migrate/field/d7/TextField.php",
+            "message": "The inferred type 'array<array-key, string>|mixed|null|string' does not match the declared return type 'string' for Drupal\\text\\Plugin\\migrate\\field\\d7\\TextField::getFieldType",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantFunctionCallGivenDocblockType",
+            "file": "src/Illuminate/Http/Testing/FileFactory.php",
+            "message": "The call to strtolower is unnecessary given the docblock type",
+            "verdict": "true-positive",
+            "note": "in_array() without $strict narrows a string to the listed non-numeric strings since #18704 (7.58.0): they are all lowercase, so strtolower() does nothing."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Illuminate/Http/Testing/FileFactory.php",
+            "message": "Argument 1 of imagejpeg cannot be false, possibly false value provided",
+            "verdict": "true-positive",
+            "note": "imagecreatetruecolor() may return false. in_array() without $strict narrows a string to the listed non-numeric strings since #18704 (7.58.0), so the function called is known."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MagicReturnTypeMismatch",
+            "file": "src/Illuminate/Mail/Events/MessageSent.php",
+            "message": "The type 'Symfony\\Component\\Mime\\RawMessage' returned by Illuminate\\Mail\\Events\\MessageSent::__get for $message does not match the type 'Symfony\\Component\\Mime\\Email' its @property declares",
+            "verdict": "true-positive",
+            "note": "New check (#18163, 7.58.0). getOriginalMessage() returns a RawMessage, the parent of the Email that the @property declares."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Auth/TokenGuard.php",
+            "message": "The inferred type 'non-empty-array<array-key, mixed>|non-empty-mixed|null|string' does not match the declared return type 'null|string' for Illuminate\\Auth\\TokenGuard::getTokenForRequest",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Broadcasting/BroadcastManager.php",
+            "message": "The inferred type 'array<array-key, mixed>|mixed|null|string' does not match the declared return type 'null|string' for Illuminate\\Broadcasting\\BroadcastManager::socket",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Container/RewindableGenerator.php",
+            "message": "The inferred type 'callable|int|mixed' does not match the declared return type 'int' for Illuminate\\Container\\RewindableGenerator::count",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Database/Query/Grammars/Grammar.php",
+            "message": "The inferred type 'float|int|mixed|string' does not match the declared return type 'string' for Illuminate\\Database\\Query\\Grammars\\Grammar::whereRaw",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php",
+            "message": "The inferred type 'array<array-key, mixed>|non-empty-mixed|null|string' does not match the declared return type 'null|string' for Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery::getTokenFromRequest",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Queue/Console/ClearCommand.php",
+            "message": "The inferred type 'mixed|non-empty-array<array-key, mixed>|non-empty-scalar' does not match the declared return type 'string' for Illuminate\\Queue\\Console\\ClearCommand::getQueue",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/Illuminate/Queue/Console/WorkCommand.php",
+            "message": "The inferred type 'mixed|non-empty-array<array-key, mixed>|non-empty-scalar' does not match the declared return type 'string' for Illuminate\\Queue\\Console\\WorkCommand::getQueue",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Argument 2 of Symfony\\Component\\ErrorHandler\\DebugClassLoader::patchMethod cannot be mixed|string, expecting string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$returnTypes."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Argument 3 of Symfony\\Component\\ErrorHandler\\DebugClassLoader::patchMethod cannot be ''|mixed, expecting string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$returnTypes."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Argument 4 of Symfony\\Component\\ErrorHandler\\DebugClassLoader::patchMethod cannot be mixed|string, expecting string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$returnTypes."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Argument 2 of Symfony\\Component\\ErrorHandler\\DebugClassLoader::areFromTheSameVendor cannot be ''|mixed, expecting string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$returnTypes."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message": "Argument 4 of sprintf cannot be mixed|string, expecting float|int|object{__tostring()}|string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$returnTypes."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Argument 1 of Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\Connection::publishMessage cannot be mixed|string, expecting string",
+            "verdict": "expected",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0). waitForConfirms() takes $messages by reference as a plain array, so its items may be mixed in the loop (MixedArrayAccess on the line above)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Argument 2 of Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\Connection::publishMessage cannot be array<array-key, mixed>|mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0). waitForConfirms() takes $messages by reference as a plain array, so its items may be mixed in the loop (MixedArrayAccess on the line above)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Argument 3 of Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\Connection::publishMessage cannot be int|mixed, expecting int",
+            "verdict": "expected",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0). waitForConfirms() takes $messages by reference as a plain array, so its items may be mixed in the loop (MixedArrayAccess on the line above)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/Messenger/Bridge/Amqp/Transport/Connection.php",
+            "message": "Argument 4 of Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\Connection::publishMessage cannot be Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\AmqpStamp|mixed|null, expecting Symfony\\Component\\Messenger\\Bridge\\Amqp\\Transport\\AmqpStamp|null",
+            "verdict": "expected",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0). waitForConfirms() takes $messages by reference as a plain array, so its items may be mixed in the loop (MixedArrayAccess on the line above)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Symfony/Component/String/UnicodeString.php",
+            "message": "Argument 1 of preg_match cannot be non-empty-mixed|non-falsy-string, expecting non-empty-string",
+            "verdict": "true-positive",
+            "note": "Destructuring keeps the mixed part of the value (#18769, 7.58.0); it comes from the untyped array self::$trimChars."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MagicReturnTypeMismatch",
+            "file": "src/Symfony/Component/Validator/Constraints/File.php",
+            "message": "The type 'int|null|string' returned by Symfony\\Component\\Validator\\Constraints\\File::__get for $maxSize does not match the type 'int' its @property declares",
+            "verdict": "true-positive",
+            "note": "New check (#18163, 7.58.0). The property is int|string|null, the @property says int."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MagicReturnTypeMismatch",
+            "file": "src/wp-includes/l10n/class-wp-translations.php",
+            "message": "The type 'list<Translation_Entry>' returned by WP_Translations::__get for $entries does not match the type 'array<string, array<array-key, string>>' its @property declares",
+            "verdict": "true-positive",
+            "note": "New check (#18163, 7.58.0). __get() builds a list of Translation_Entry, the @property-read says array<string, string[]>."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-admin/includes/class-wp-upgrader.php",
+            "message": "The inferred type 'WP_Error|mixed|string' does not match the declared return type 'WP_Error|array<array-key, mixed>|false' for WP_Upgrader::run",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-admin/includes/image-edit.php",
+            "message": "The inferred type 'GdImage|WP_Image_Editor|false|mixed|resource' does not match the declared return type 'WP_Image_Editor' for image_edit_apply_changes",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/SimplePie/src/IRI.php",
+            "message": "The inferred type 'array<array-key, string>|mixed|string' does not match the declared return type 'string' for SimplePie\\IRI::to_uri",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "message": "Argument 2 of usort expects callable(mixed, mixed):int, but list{class-string, 'sort_items'} provided",
+            "verdict": "fixed-false-positive",
+            "note": "An array callable whose class is an unknown class-string may be callable (#18755, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/category.php",
+            "message": "The inferred type 'array<array-key, mixed>|empty-mixed|object' does not match the declared return type 'false|object' for get_category_by_slug",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/general-template.php",
+            "message": "The inferred type 'array<array-key, string>|mixed|string' does not match the declared return type 'string' for get_bloginfo",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-pattern-directory-controller.php",
+            "message": "The inferred type 'WP_Error|array<array-key, mixed>|mixed' does not match the declared return type 'WP_Error|WP_REST_Response' for WP_REST_Pattern_Directory_Controller::get_items",
+            "verdict": "expected",
+            "note": "A mixed part of the value may be the declared type, so only MixedReturnStatement is reported there, no longer a certain InvalidReturnStatement (#18536, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCast",
+            "file": "src/wp-includes/sodium_compat/src/PHP52/SplFixedArray.php",
+            "message": "Redundant cast to int",
+            "verdict": "fixed-false-positive",
+            "note": "The class of the project takes the params it declares, no longer those of the builtin class of the same name (#18312, 7.58.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/IXR/class-IXR-message.php",
+            "message": "Property IXR_Message::$_parser does not have a declared type - consider false|null|resource",
+            "verdict": "better",
+            "note": "xml_parser_create() may return false before PHP 8, so false is now suggested too."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/rss.php",
+            "message": "Property MagpieRSS::$parser does not have a declared type - consider false|null|resource",
+            "verdict": "better",
+            "note": "xml_parser_create() may return false before PHP 8, so false is now suggested too."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "core/lib/Drupal/Core/Render/Element/Number.php",
             "message": "Argument 1 of Drupal\\Component\\Utility\\Number::validStep expects float, but possibly different type numeric provided",
@@ -13002,15 +13335,6 @@
             "type": "InvalidPropertyAssignmentValue",
             "file": "src/wp-includes/SimplePie/src/SimplePie.php",
             "message": "$this->cache_name_function with declared type 'string' cannot be assigned type 'callable[impure]'",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
-            "message": "Argument 2 of usort expects callable[impure](mixed, mixed):int, but list{class-string, 'sort_items'} provided",
             "verdict": "neutral",
             "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
         },
@@ -32117,15 +32441,6 @@
             "project": "wordpress",
             "side": "new",
             "type": "InvalidReturnStatement",
-            "file": "src/wp-includes/class-wp-widget.php",
-            "message": "The inferred type 'ArrayIterator|ArrayObject|array<array-key, mixed>|mixed' does not match the declared return type 'array<array-key, mixed>' for WP_Widget::get_settings",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "InvalidReturnStatement",
             "file": "src/wp-includes/class-wp-xmlrpc-server.php",
             "message": "The inferred type 'WP_Error|mixed' does not match the declared return type 'WP_User|false' for wp_xmlrpc_server::login",
             "verdict": "expected",
@@ -41638,24 +41953,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "TypeDoesNotContainType",
-            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
-            "verdict": "false-positive",
-            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression.",
-            "link": "https://github.com/vimeo/psalm/issues/18764"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "NoValue",
-            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
-            "verdict": "false-positive",
-            "note": "Pre-existing destructuring FP: `[$a, $b] = is_string($r) ? [$r, ''] : $r` with $r mixed gives $b '' only (the mixed branch is dropped); 6.x does the same on a minimal snippet. Here 6.x still had ''|null because `$returnType ??= ...` kept null; 7.x narrows that correctly, which exposes the old bug. Not a 7.x regression.",
-            "link": "https://github.com/vimeo/psalm/issues/18764"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "InvalidFalsableReturnType",
             "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
             "verdict": "true-positive",
@@ -42728,14 +43025,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyNullArgument",
-            "file": "src/Symfony/Component/Messenger/Bridge/Redis/Transport/Connection.php",
-            "verdict": "true-positive",
-            "note": "parse_url() results and $auth are untyped/mixed in parts and kept as such (3716d4b858 family), $url ?string, xpending() returns RedisCluster|array per phpredis stubs."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidReturnStatement",
             "file": "src/Symfony/Component/Messenger/Bridge/Redis/Transport/Connection.php",
             "verdict": "true-positive",
             "note": "parse_url() results and $auth are untyped/mixed in parts and kept as such (3716d4b858 family), $url ?string, xpending() returns RedisCluster|array per phpredis stubs."
@@ -44055,14 +44344,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidReturnStatement",
-            "file": "src/Symfony/Component/DependencyInjection/Argument/RewindableGenerator.php",
-            "verdict": "true-positive",
-            "note": "$this->count is int|Closure (lazy count); the closure result is mixed."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/DependencyInjection/Compiler/ResolveTaggedClassMapArgumentPass.php",
             "verdict": "true-positive",
@@ -44283,14 +44564,6 @@
             "file": "src/Symfony/Component/HttpFoundation/Response.php",
             "verdict": "true-positive",
             "note": "$ret from preg_split()/array functions is array|false."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidReturnStatement",
-            "file": "src/Symfony/Component/HttpFoundation/Session/Storage/Handler/MemcachedSessionHandler.php",
-            "verdict": "true-positive",
-            "note": "$ttl from ini_get()/options is false|int|mixed|string returned as int."
         },
         {
             "project": "symfony",
