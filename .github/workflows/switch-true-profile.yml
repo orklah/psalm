@@ -1,0 +1,65 @@
+name: Profile a switch (true) with a long group of cases
+
+on:
+  push:
+    paths:
+      - .github/workflows/switch-true-profile.yml
+      - snippets/switch-true/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: a6100d03bdb6079ca9d28bfd193e98a61f2fa8cc
+          path: base
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - run: composer install --working-dir=base --no-dev --no-scripts --no-interaction --no-progress
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+      - run: cp -R base noif && php harness/snippets/switch-true/patch.php noif
+      - name: Profile
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cd harness/snippets/switch-true
+          for i in 1 2 3; do
+            for v in base noif; do
+              timeout 120 /usr/bin/time -f "$v $i: %U s cpu, %M KB" php "$GITHUB_WORKSPACE/$v/psalm" \
+                --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | tail -n 6 || true
+            done
+          done
+          for v in base noif; do
+            EXCIMER_OUT="$GITHUB_WORKSPACE/out/$v.collapsed" timeout 120 \
+              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/$v/psalm" \
+              --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/$v.log" 2>&1 || true
+            echo "#### $v"; php ../top.php "$GITHUB_WORKSPACE/out/$v.collapsed" | sed 's/Psalm.Internal.//g' || true
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: switch-true
+          path: out
+          retention-days: 14
