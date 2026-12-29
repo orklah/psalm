@@ -400,9 +400,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
                     return $constants;
                 }
 
-                // neither variables nor members nor functions
-                preg_match_all('/(?<![\w$]|->|::)[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i', $code, $matches);
-                $names = array_flip($matches[0]);
+                // neither variables nor functions
+                preg_match_all('/(?<![\w$])[a-z_\x80-\xff][\w\x80-\xff]*+(?!\s*\()/i', $code, $matches);
+                $names = array_flip($matches[0] ?? []);
 
                 return array_filter(
                     $constants,
