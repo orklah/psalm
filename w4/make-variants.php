@@ -12,6 +12,10 @@ foreach ($files as $v => $dir) {
         $r("        foreach (\$bounded as \$entry => \$_) {\n", "        \$w4b = \\microtime(true); \$w4k = 0;\n        foreach (\$bounded as \$entry => \$_) {\n");
         $r("                \$this->reportRecordedFlow(\$sink_id, \$state, \$link, \$taint, PHP_INT_MAX);\n            }\n        }\n", "                \$this->reportRecordedFlow(\$sink_id, \$state, \$link, \$taint, PHP_INT_MAX); \$w4k++;\n            }\n        }\n        \$GLOBALS['w4_calls'] = ['seconds' => round(\\microtime(true) - \$w4b, 2), 'flows' => \$w4k, 'peak_mb' => \\memory_get_peak_usage(true) >> 20];\n");
     }
+    if (in_array($v, ['new', 'any', 'all'], true)) {
+        $r("            \$callers[\$context] = \$this->getOriginsOfCalls(\$context, \$known_origins, \$inner_calls[\$context]);\n", "            \$w4o = \\microtime(true); \$callers[\$context] = \$this->getOriginsOfCalls(\$context, \$known_origins, \$inner_calls[\$context]); \$GLOBALS['w4_o'] = (\$GLOBALS['w4_o'] ?? 0) + \\microtime(true) - \$w4o; \$GLOBALS['w4_n'] = max(\$GLOBALS['w4_n'] ?? 0, count(\$callers[\$context]));\n");
+        $r("\$GLOBALS['w4_calls'] = [", "\$GLOBALS['w4_calls'] = ['origins seconds' => round(\$GLOBALS['w4_o'] ?? 0, 2), 'most origins' => \$GLOBALS['w4_n'] ?? 0, ");
+    }
     if ($v === 'base') $s = str_replace('$this->filter_state_counts ?? []', '[]', $s);
     @mkdir(__DIR__ . "/variants/$v", 0777, true); file_put_contents(__DIR__ . "/variants/$v/TaintFlowResolution.php", $s);
 }
