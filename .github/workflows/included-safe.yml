@@ -1,7 +1,7 @@
-name: Included bodies, old and safe
+name: Included bodies, skipped ones checked
 on:
   push:
-    branches: ["perf-probe/included-safe"]
+    branches: ["perf-probe/included-safe-check"]
 permissions: {contents: read}
 env: {PSALM_REF: efe7d3f0782eee44f492459d9762e5baec21a38b, PSALM_ALLOW_XDEBUG: "1"}
 defaults: {run: {shell: bash}}
@@ -15,17 +15,9 @@ jobs:
       max-parallel: 12
       matrix:
         c:
-          - {id: "132", once: "once", threads: 4, limit: 5000, order: "base old new new base"}
-          - {id: "132", once: "once", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
           - {id: "132", once: "once", threads: 4, limit: 18000, order: "check"}
-          - {id: "120", once: "-", threads: 4, limit: 5000, order: "base old new new base"}
-          - {id: "120", once: "-", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
           - {id: "120", once: "-", threads: 4, limit: 18000, order: "check"}
-          - {id: "102", once: "once", threads: 4, limit: 5000, order: "base old new new base"}
-          - {id: "102", once: "once", threads: 4, limit: 5000, order: "base-off old-off new-off base-off"}
           - {id: "102", once: "once", threads: 4, limit: 18000, order: "check"}
-          - {id: "019", once: "-", threads: 2, limit: 5000, order: "base old new new base"}
-          - {id: "019", once: "-", threads: 2, limit: 5000, order: "base-off old-off new-off base-off"}
           - {id: "019", once: "-", threads: 2, limit: 18000, order: "check"}
     steps:
       - uses: actions/checkout@v4
