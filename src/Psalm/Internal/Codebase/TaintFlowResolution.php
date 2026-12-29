@@ -3032,9 +3032,8 @@ final class TaintFlowResolution
             if (count($this->state_ids[$id]) >= self::CONVERGING_STATES
                 && !$this->isRoot($state)
                 && ($outside_of_calls
-                    || count($this->call_entries_reaching[$id] ?? []) > 1
-                    || !$this->hasLocation($id)
-                    || $this->isPastFilterStates($this->entry_bases[$context], $state))
+                    || $this->isPastFilterStates($this->entry_bases[$context], $state)
+                    || $this->isShared($id))
             ) {
                 if (!$this->revealHiddenTaints($state)) {
                     $this->enterConvergence($state, $id);
@@ -3436,6 +3435,17 @@ final class TaintFlowResolution
     }
 
     /**
+     * Whether the walks of the entries of several function-likes reach node $id, or it has no location (see
+     * enterConvergence()): any call may read what another leaves there
+     *
+     * @psalm-external-mutation-free
+     */
+    private function isShared(string $id): bool
+    {
+        return count($this->call_entries_reaching[$id] ?? []) > 1 || !$this->hasLocation($id);
+    }
+
+    /**
      * Whether the node of id $id is known and has a location
      *
      * @psalm-external-mutation-free
@@ -3657,18 +3667,20 @@ final class TaintFlowResolution
         );
         $context = ($this->state_keys[$caller] >> 32) - 1;
 
-        $function_id = $context === -1 ? null : $this->getReachingFunction($context);
+        $as_copy = isset($this->copy_positions[$caller]);
 
-        if ($function_id !== null) {
+        if ($context !== -1
+            && ($function_id = $this->getReachingFunction($context)) !== null
+            && !$this->isShared($id)
+        ) {
             $this->converged_functions[$entry] = $function_id;
+            // The state a copy was made of may have been walked before the flows converged at the node: the copy then
+            // enters the convergence alone, as a call.
+            $copied = ($this->state_firsts[$caller] >> 32) - 1;
+            $as_copy = $as_copy
+                && (isset($this->entry_callers[($entry << 32) | ($copied ^ $entry)])
+                    || isset($this->entry_copy_versions[$entry][$copied]));
         }
-
-        // The state a copy was made of may have been walked before the flows converged at the node: the copy then
-        // enters the convergence alone, as a call.
-        $copied = ($this->state_firsts[$caller] >> 32) - 1;
-        $as_copy = isset($this->copy_positions[$caller])
-            && (isset($this->entry_callers[($entry << 32) | ($copied ^ $entry)])
-                || isset($this->entry_copy_versions[$entry][$copied]));
 
         $this->addEntryCaller($entry, $caller, null, $as_copy);
     }
@@ -5260,7 +5272,7 @@ final class TaintFlowResolution
                             continue;
                         }
 
-                        for ($j = $i; $j !== 0; $j = $walks[$j][4]) {
+                        for ($j = $i; $j > 0; $j = $walks[$j][4]) {
                             $link = $this->getLink($walks[$j][3], $link);
                         }
 
