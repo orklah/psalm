@@ -3484,9 +3484,10 @@ final class TaintFlowResolution
      * recorded outcomes are replayed for them instead.
      *
      * Without $specialization_key, the filters of an entry reach $unspecialized_id, a node of the body, in many states
-     * (see MAX_FILTER_STATES): what is reachable from it is walked once for all of them, as the body of a call each of
-     * those states makes there. Where the flows would leave the body, they go on in the context of each of those
-     * states instead (see leaveCalls()).
+     * (see MAX_FILTER_STATES), without knowing the open assignments of their call (see forgotCall()): what is reachable
+     * from it is walked once for those with the same open assignments, as the body of a call each of those states makes
+     * there. Where the flows would leave the body, they go on in the context of each of those states instead (see
+     * leaveCalls()).
      *
      * This keeps the resolution context-sensitive for specialized calls, however many rounds apart their
      * flows arrive, while the states stay bounded by the number of entries rather than by the number of
@@ -3506,28 +3507,32 @@ final class TaintFlowResolution
                     $unspecialized_id,
                     self::ENTRY_CALL,
                     $caller,
-                    self::CALL_OPEN_ASSIGNMENTS,
+                    $specialization_key === null
+                        ? $this->state_keys[$caller] & 0xFFFFFFFF
+                        : self::CALL_OPEN_ASSIGNMENTS,
                     $hidden_shadows,
-                    $specialization_key === null,
                 ),
                 $caller,
                 $specialization_key,
-                // the state a copy was made of may have been walked before there was a shared walk
+                // a shared walk has no filters, the only thing a copy would enter
                 $specialization_key !== null && isset($this->copy_positions[$caller]),
             );
         }
     }
 
     /**
-     * Whether the flows of state $state don't know the open assignments of the call entering their context anymore: no
-     * fetch past it tells the calls apart by them
+     * Whether the flows of state $state know none of the open assignments of the call entering their context anymore:
+     * no fetch past it depends on the call
      *
      * @psalm-mutation-free
      */
     private function forgotCall(int $state): bool
     {
-        foreach ($this->open_assignments[$this->state_keys[$state] & 0xFFFFFFFF][1] as $closed) {
-            if ($closed !== self::NO_CALL && $closed !== self::FORGOTTEN) {
+        [$made, $closed] = $this->open_assignments[$this->state_keys[$state] & 0xFFFFFFFF];
+
+        foreach ($made as $family => $assignments) {
+            // a negative one is one of the call put back (see applyPathType())
+            if ($closed[$family] !== self::FORGOTTEN || ($assignments !== [] && min($assignments) < 0)) {
                 return false;
             }
         }
@@ -3849,17 +3854,11 @@ final class TaintFlowResolution
         int $caller,
         int $open_assignments,
         int $hidden,
-        bool $is_shared_walk = false,
     ): int {
-        // that of the call a shared walk is a part of
-        $function_id = $is_shared_walk
-            ? $this->entry_functions[$this->entry_bases[($this->state_keys[$caller] >> 32) - 1]]
-            : null;
-
         // a convergence hides no shadows
         $entry_key = $kind === self::ENTRY_CONVERGENCE
             ? ($open_assignments << 32) | ($this->node_numbers[$id] ??= count($this->node_numbers))
-            : $id . ' ' . $open_assignments . ' ' . $hidden . ($function_id === null ? '' : ' ' . $function_id);
+            : $id . ' ' . $open_assignments . ' ' . $hidden;
 
         if (isset($this->entry_ids[$entry_key])) {
             return $this->entry_ids[$entry_key];
@@ -3875,11 +3874,14 @@ final class TaintFlowResolution
         $this->entry_roots[$entry] = count($this->state_nodes);
 
         if ($kind === self::ENTRY_CALL) {
-            if ($function_id !== null) {
+            if ($open_assignments === self::CALL_OPEN_ASSIGNMENTS) {
+                $function_id = DataFlowNode::getFunctionLikeOfArgument($id) ?? $id;
+            } else {
+                // it goes on in the body the flows of $caller are in (see enterSpecializedCall())
+                $function_id = $this->entry_functions[$this->entry_bases[($this->state_keys[$caller] >> 32) - 1]];
                 $this->shared_walks[$entry] = true;
             }
 
-            $function_id ??= DataFlowNode::getFunctionLikeOfArgument($id) ?? $id;
             $this->entry_functions[$entry] = $function_id;
 
             if (isset($this->impure_functions[DataFlowNode::getMethodOfBody($function_id)])) {

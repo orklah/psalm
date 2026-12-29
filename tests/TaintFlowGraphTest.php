@@ -1800,6 +1800,55 @@ final class TaintFlowGraphTest extends TestCase
     }
 
     /**
+     * Past MAX_FILTER_STATES too, a fetch of a key the specialized function sets, in it or from what it returns, doesn't
+     * take the values of the others.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheKeysTheFunctionSets(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "                if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $step = "                \$b = rand(0, 1) ? \$b + ['p' => 'a'] : \$b + ['q' => 'b'];\n";
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             * @return array<string, string>
+             */
+            function render(array $a): array {
+                $html = "";
+' . $body . '
+                $b = ["tainted" => $html, "safe" => str_repeat("a", rand(1, 2))];
+' . str_repeat($step, 300) . '
+                echo $b["safe"];
+                echo $b["tainted"];
+
+                return $b;
+            }
+            echo render(["k1" => (string) $_GET["a"]])["safe"];
+            echo render(["k1" => (string) $_GET["a"]])["tainted"];'], false);
+
+        $lines = [];
+
+        foreach ($issues as $issue) {
+            /** @var array{string, string, int} $data */
+            $data = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+            [$type, , $line] = $data;
+
+            if ($type === 'TaintedHtml') {
+                $lines[$line] = true;
+            }
+        }
+
+        ksort($lines);
+        // the lines of the two "tainted" keys
+        $this->assertSame([373 => true, 378 => true], $lines);
+    }
+
+    /**
      * Past MAX_FILTER_STATES too, a call made in a specialized function gets the taint of the key it is given under, and
      * its fetches of the other keys don't take it.
      */
