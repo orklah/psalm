@@ -11,6 +11,7 @@ use Psalm\Context;
 use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Codebase\DataFlowGraph;
 use Psalm\Internal\Codebase\TaintFlowGraph;
+use Psalm\Internal\Codebase\TaintFlowResolution;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\DataFlow\Path;
 use Psalm\Internal\Perf;
@@ -80,6 +81,7 @@ final class TaintFlowGraphTest extends TestCase
         array $files,
         bool $reverse_merge_order,
         bool $serialize = false,
+        int $max_filter_states = TaintFlowResolution::MAX_FILTER_STATES,
     ): array {
         IssueBuffer::clear();
 
@@ -130,7 +132,7 @@ final class TaintFlowGraphTest extends TestCase
             $merged->addGraph($partial);
         }
         $codebase->taint_flow_graph = $merged;
-        $merged->connectSinksAndSources($codebase->progress);
+        $merged->connectSinksAndSources($codebase->progress, $max_filter_states);
 
         $issues = [];
         foreach (IssueBuffer::getIssuesData() as $file_issues) {
@@ -1736,7 +1738,7 @@ final class TaintFlowGraphTest extends TestCase
             render(new Page(), ["k1" => (string) $_GET["a"]]);
             render(new Page(), ["k60" => (string) $_POST["b"]]);
             render(new Page(), ["k30" => (string) $_COOKIE["c"]]);
-            render(new Page(), ["other" => (string) $_REQUEST["d"]]);'], false);
+            render(new Page(), ["other" => (string) $_REQUEST["d"]]);'], false, max_filter_states: 5_000);
         $caps = array_column(Perf\Collector::finish(0, 0)['caps'] ?? [], 'count', 'name');
         Perf\Collector::reset();
 
@@ -1753,6 +1755,114 @@ final class TaintFlowGraphTest extends TestCase
         ksort($sources);
         $this->assertSame(['$_COOKIE', '$_GET', '$_POST'], array_keys($sources));
         $this->assertArrayHasKey('taint.filter_states', $caps);
+    }
+
+    /**
+     * A fetch of a key set before the flows converged asks which key they were set under: each call keeps its sources
+     * past that fetch too.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheSourcesPastAnotherFetch(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 300; $i++) {
+            $steps .= "        \$s = rand(0, 1) ? \$s . 'a' : \$s . 'b';\n";
+        }
+
+        $array_steps = '';
+        for ($i = 1; $i <= 13; $i++) {
+            $array_steps .= "        if (rand(0, 1)) { \$row = ['outer' => ['n$i' => \$s]]; }\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            class Page {
+                public int $shown = 0;
+                public function show(string $s): void {
+                    $this->shown++;
+' . $steps . '
+                    $row = ["outer" => ["title" => "t"]];
+' . $array_steps . '
+                    $row = rand(0, 1) ? $row : $row;
+                    $row = rand(0, 1) ? $row : $row;
+                    echo $row["outer"]["n3"];
+                    echo $row["outer"]["title"];
+                }
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(Page $page, array $a): void {
+                $html = "";
+' . $body . '
+                $page->show($html);
+            }
+            render(new Page(), ["k1" => (string) $_GET["a"]]);
+            render(new Page(), ["k60" => (string) $_POST["b"]]);
+            render(new Page(), ["k30" => (string) $_COOKIE["c"]]);
+            render(new Page(), ["other" => (string) $_REQUEST["d"]]);'], false, max_filter_states: 5_000);
+
+        $sources = [];
+
+        foreach ($issues as $issue) {
+            foreach (['$_GET', '$_POST', '$_COOKIE', '$_REQUEST'] as $source) {
+                if (str_starts_with($issue, '["TaintedHtml"') && str_contains($issue, $source)) {
+                    $sources[$source] = ($sources[$source] ?? 0) + 1;
+                }
+            }
+        }
+
+        ksort($sources);
+        $this->assertSame(['$_COOKIE' => 1, '$_GET' => 1, '$_POST' => 1], $sources);
+    }
+
+    /**
+     * The flows a filter gets from a walk that went on before they converged do converge.
+     */
+    public function testManyCallsKeepTheSinksOfEachKeyFetched(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 20; $i++) {
+            $body .= "\necho \$a['k$i'];";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             * @return array<string, string>
+             * @psalm-flow ($a) -> return
+             */
+            function h(array $a): array {' . $body . '
+                return $a;
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function r(array $a): void {
+                ' . str_repeat("h(\$a);\n", 100) . '
+                $b = h($a);
+                echo $b["k13"];
+            }
+            r(["k13" => (string) $_GET["a"]]);
+            r(["k1" => "x"]);'], false, max_filter_states: 500);
+
+        $lines = [];
+
+        foreach ($issues as $issue) {
+            if (str_starts_with($issue, '["TaintedHtml"')) {
+                /** @var array{string, string, int} $decoded */
+                $decoded = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+                $lines[$decoded[2]] = true;
+            }
+        }
+
+        $this->assertCount(21, $lines);
     }
 
     /**
@@ -1781,7 +1891,7 @@ final class TaintFlowGraphTest extends TestCase
                 return $html;
             }
             echo render(["k1" => (string) $_GET["a"]]);
-            echo render(["k2" => "safe"]);'], false);
+            echo render(["k2" => "safe"]);'], false, max_filter_states: 5_000);
 
         $lines = [];
 
@@ -1829,7 +1939,7 @@ final class TaintFlowGraphTest extends TestCase
                 return $b;
             }
             echo render(["k1" => (string) $_GET["a"]])["safe"];
-            echo render(["k1" => (string) $_GET["a"]])["tainted"];'], false);
+            echo render(["k1" => (string) $_GET["a"]])["tainted"];'], false, max_filter_states: 5_000);
 
         $lines = [];
 
@@ -1878,7 +1988,7 @@ final class TaintFlowGraphTest extends TestCase
 ' . str_repeat("                show(\$a);\n", 400) . '
             }
             render(["k13" => (string) $_GET["a"]]);
-            render(["k1" => "safe"]);'], false);
+            render(["k1" => "safe"]);'], false, max_filter_states: 5_000);
 
         $lines = [];
 
@@ -1922,7 +2032,7 @@ final class TaintFlowGraphTest extends TestCase
             fill(["k1" => (string) $_GET["a"]]);
             fill(["k2" => (string) $_POST["b"]]);
             fill(["k3" => (string) $_COOKIE["c"]]);
-            echo Page::$html;'], false);
+            echo Page::$html;'], false, max_filter_states: 5_000);
 
         $this->assertCount(
             1,
@@ -1961,7 +2071,7 @@ final class TaintFlowGraphTest extends TestCase
                 echo $html;
             }
             fill();
-            show();'], false);
+            show();'], false, max_filter_states: 5_000);
 
         $this->assertCount(
             12,
