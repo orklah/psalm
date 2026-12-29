@@ -257,10 +257,18 @@ index 9cb48accbd..d17618281a 100644
              }
          }
 diff --git a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
-index d01b30afb1..25bda0bc40 100644
+index d01b30afb1..9df7e433e8 100644
 --- a/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
 +++ b/src/Psalm/Internal/Analyzer/FunctionLikeAnalyzer.php
-@@ -329,6 +329,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -118,6 +118,7 @@ use function array_any;
+ use function array_diff_key;
+ use function array_filter;
+ use function array_find_key;
++use function array_intersect;
+ use function array_keys;
+ use function array_map;
+ use function array_slice;
+@@ -329,6 +330,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
       */
      private ?array $param_type_strings = null;
  
@@ -270,7 +278,7 @@ index d01b30afb1..25bda0bc40 100644
      /**
       * Whether the signature return type rules out the docblock one, by the class the body is analysed in, lazily
       * computed (see ReturnTypeAnalyzer::isDocblockReturnTypeRejected())
-@@ -365,6 +368,57 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -365,6 +369,60 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
          $this->codebase = $source->getCodebase();
      }
  
@@ -281,7 +289,10 @@ index d01b30afb1..25bda0bc40 100644
 +     */
 +    private function getReadableConstants(?Context $global_context): array
 +    {
-+        $names = IncludedBodies::isRecording() && $this->getAliases()->constants === []
++        $aliases = $this->getAliases();
++        $names = IncludedBodies::isRecording()
++            && $aliases->constants === []
++            && array_intersect(array_map(strtolower(...), $aliases->functions), self::CONSTANT_READERS) === []
 +            ? self::getNamesOfConstants($this->function)
 +            : null;
 +
@@ -328,7 +339,7 @@ index d01b30afb1..25bda0bc40 100644
      /**
       * @param bool          $add_mutations  whether or not to add mutations to this method
       * @param array<string, Union> $byref_vars
-@@ -402,11 +456,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
+@@ -402,11 +460,9 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
              $function_stmts[0]->setAttributes($function_stmts[0]->expr->getAttributes());
          }
  
@@ -345,10 +356,10 @@ index d01b30afb1..25bda0bc40 100644
  
 diff --git a/src/Psalm/Internal/Analyzer/IncludedBodies.php b/src/Psalm/Internal/Analyzer/IncludedBodies.php
 new file mode 100644
-index 0000000000..c738cd3859
+index 0000000000..273034bac7
 --- /dev/null
 +++ b/src/Psalm/Internal/Analyzer/IncludedBodies.php
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,377 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -407,6 +418,9 @@ index 0000000000..c738cd3859
 +    /** @var ?array<string, array{Closure, bool, mixed}> null when no body is recorded */
 +    private static ?array $answers = null;
 +
++    /** @var array<string, mixed> the last answer to each question, for the bodies getting the same to share it */
++    private static array $last_answers = [];
++
 +    /** @var list<Context|FileAnalyzer> */
 +    private static array $sealed = [];
 +
@@ -430,6 +444,7 @@ index 0000000000..c738cd3859
 +    public static function clearCache(): void
 +    {
 +        self::$analyses = [];
++        self::$last_answers = [];
 +        self::$included_files = [];
 +    }
 +
@@ -555,9 +570,15 @@ index 0000000000..c738cd3859
 +                return $given;
 +            }
 +
-+            self::$answers[$question] = [$answer, $includer instanceof Context, $given];
++            if (!self::isSame(self::$last_answers[$question] ?? null, $given)) {
++                self::$last_answers[$question] = $given;
++            }
 +
-+            return $given;
++            self::$answers[$question] = [
++                $answer,
++                $includer instanceof Context,
++                self::$last_answers[$question] ?? null,
++            ];
 +        }
 +
 +        /** @var TAnswer */
