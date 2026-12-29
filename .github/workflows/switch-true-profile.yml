@@ -15,6 +15,12 @@ defaults:
 
 jobs:
   profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: base, repo: vimeo/psalm, ref: 64b80164e9b5e5633ff029111d72585b9ffc9350 }
+          - { name: head, repo: orklah/psalm, ref: bdde347c9311f2ccd3f9d00e4c542b0b8a3a1645 }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,9 +30,9 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: vimeo/psalm
-          ref: a6100d03bdb6079ca9d28bfd193e98a61f2fa8cc
-          path: base
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: psalm
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -35,31 +41,28 @@ jobs:
           coverage: none
           extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
           ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
-      - run: composer install --working-dir=base --no-dev --no-scripts --no-interaction --no-progress
+      - run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
         env:
           COMPOSER_ROOT_VERSION: dev-master
-      - run: cp -R base noif && php harness/snippets/switch-true/patch.php noif
       - name: Profile
         env:
           PSALM_ALLOW_XDEBUG: "1"
         run: |
           mkdir -p out
-          cd harness/snippets/switch-true
-          for i in 1 2 3; do
-            for v in base noif; do
-              timeout 120 /usr/bin/time -f "$v $i: %U s cpu, %M KB" php "$GITHUB_WORKSPACE/$v/psalm" \
-                --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | tail -n 6 || true
+          for n in real and6 and9 and12; do
+            cd "$GITHUB_WORKSPACE/harness/snippets/switch-true/$n"
+            for i in 1 2; do
+              timeout 60 /usr/bin/time -f "$n $i: %U s cpu, %M KB" php "$GITHUB_WORKSPACE/psalm/psalm" \
+                --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | grep -v '^$' | tail -n 6 || true
             done
-          done
-          for v in base noif; do
-            EXCIMER_OUT="$GITHUB_WORKSPACE/out/$v.collapsed" timeout 120 \
-              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/$v/psalm" \
-              --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/$v.log" 2>&1 || true
-            echo "#### $v"; php ../top.php "$GITHUB_WORKSPACE/out/$v.collapsed" | sed 's/Psalm.Internal.//g' || true
+            EXCIMER_OUT="$GITHUB_WORKSPACE/out/$n.collapsed" timeout 60 \
+              php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/psalm/psalm" \
+              --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/$n.log" 2>&1 || true
+            echo "#### $n"; php ../../top.php "$GITHUB_WORKSPACE/out/$n.collapsed" | sed 's/Psalm.Internal.//g' | grep -E 'total|Algebra|Clause|Switch|IfElse|Formula|Or|checkFor|Return' || true
           done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: switch-true
+          name: switch-true-${{ matrix.name }}
           path: out
           retention-days: 14
