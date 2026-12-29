@@ -1,5 +1,13 @@
 [
     {
+        "id": "s01-symfony__symfony",
+        "worker": 1,
+        "repo": "symfony/symfony",
+        "sha": "bf87b9fa8fb16095fe4293f9b32d961bdc44079d",
+        "php_bytes": 1,
+        "stars": 1
+    },
+    {
         "id": "001-moodle__moodle",
         "worker": 1,
         "repo": "moodle/moodle",
