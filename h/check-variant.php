@@ -20,4 +20,21 @@ $code = str_replace($from, $from . "        if (self::\$check === null) {
             };
         }
 ", $code);
+// why each body skipped or analysed again did not match an earlier analysis
+foreach ([
+    ["foreach (\$answers as \$earlier) {", "foreach (\$answers as \$question => \$earlier) {"],
+    ["                    continue 2;", "                    \$GLOBALS['ib_reasons'][\$question] = (\$GLOBALS['ib_reasons'][\$question] ?? 0) + 1;\n                    continue 2;"],
+    ["                continue;\n            }\n\n            foreach (\$answers", "                \$GLOBALS['ib_reasons']['start'] = (\$GLOBALS['ib_reasons']['start'] ?? 0) + 1;\n                continue;\n            }\n\n            foreach (\$answers"],
+    ["        // recorded issues may be discarded\n", "        \$GLOBALS['ib_bodies'][\$body_id] = (\$GLOBALS['ib_bodies'][\$body_id] ?? 0) + 1;\n        // recorded issues may be discarded\n"],
+] as $i => [$a, $b]) {
+    if (substr_count($code, $a) !== 1) { fwrite(STDERR, "reason $i: " . substr_count($code, $a) . "\n"); exit(1); }
+    $code = str_replace($a, $b, $code);
+}
+$code = str_replace("(string) \$count);", "(string) \$count);
+                    \$reasons = \$GLOBALS['ib_reasons'] ?? [];
+                    arsort(\$reasons);
+                    \$bodies = \$GLOBALS['ib_bodies'] ?? [];
+                    arsort(\$bodies);
+                    file_put_contents($here . '/../out/reasons-' . getmypid() . '.txt', json_encode(['bodies' => count(\$bodies), 'analyses' => array_sum(\$bodies), 'times' => array_count_values(\$bodies), 'most' => array_slice(\$bodies, 0, 25), 'reasons' => array_slice(\$reasons, 0, 60)], JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));", $code, $n);
+if ($n !== 1) exit(1);
 file_put_contents($file, $code);

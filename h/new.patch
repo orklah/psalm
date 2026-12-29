@@ -1226,7 +1226,7 @@ index 4902fc58a3..6e6c850822 100644
                  ? $function_source->counts_mixed
                  : !$function_source instanceof TraitAnalyzer);
 diff --git a/src/Psalm/Internal/Codebase/Functions.php b/src/Psalm/Internal/Codebase/Functions.php
-index 85965ddf6e..0265abe59f 100644
+index 85965ddf6e..e6f7965566 100644
 --- a/src/Psalm/Internal/Codebase/Functions.php
 +++ b/src/Psalm/Internal/Codebase/Functions.php
 @@ -10,6 +10,9 @@ use PhpParser\Node\Expr\Closure as ClosureNode;
@@ -1280,22 +1280,25 @@ index 85965ddf6e..0265abe59f 100644
              return $this->reflection->hasFunction($function_id)
                  ? $this->reflection->getFunctionStorage($function_id)
                  : null;
-@@ -147,16 +147,29 @@ final class Functions
+@@ -147,17 +147,30 @@ final class Functions
              return $checked_file_storage->functions[$function_id];
          }
  
 -        $root_file_storage = $this->file_storage_provider->get($root_file_path);
 +        [$included_function, $declaring_file_path] = IncludedBodies::ask(
-+            'function ' . $function_id,
++            'function ' . $function_id . ' of ' . $checked_file_path,
 +            $statements_analyzer?->getFileAnalyzer(),
-+            function (?FileAnalyzer $includer) use ($function_id, $root_file_path): array {
++            function (?FileAnalyzer $includer) use ($function_id, $root_file_path, $checked_file_storage): array {
 +                $root_file_storage = $this->file_storage_provider->get(
 +                    $includer?->getRootFilePath() ?? (string) $root_file_path,
 +                );
 +
 +                return [
 +                    $root_file_storage->functions[$function_id] ?? null,
-+                    $root_file_storage->declaring_function_ids[$function_id] ?? null,
++                    // the root file may not know what a file it includes through a path only analysis tells declares
++                    $root_file_storage->declaring_function_ids[$function_id]
++                        ?? $checked_file_storage->declaring_function_ids[$function_id]
++                        ?? null,
 +                    // only to compare: the body itself may register the function
 +                    $this->reflection->hasFunction($function_id),
 +                ];
@@ -1308,14 +1311,14 @@ index 85965ddf6e..0265abe59f 100644
 +            return $included_function;
          }
  
-         // the root file may not know what a file it includes through a path only analysis tells declares
+-        // the root file may not know what a file it includes through a path only analysis tells declares
 -        $declaring_file_path = $root_file_storage->declaring_function_ids[$function_id]
 -            ?? $checked_file_storage->declaring_function_ids[$function_id]
 -            ?? null;
-+        $declaring_file_path ??= $checked_file_storage->declaring_function_ids[$function_id] ?? null;
- 
+-
          // PHP skips a polyfill in an included file, but only when the analysed version has the function
          if ($this->reflection->hasFunction($function_id)
+             && ($declaring_file_path === null || InternalCallMapHandler::inCallMap($function_id))
 @@ -169,9 +182,7 @@ final class Functions
              return null;
          }
@@ -1367,7 +1370,7 @@ index 85965ddf6e..0265abe59f 100644
       * @param  non-empty-string         $function_name
       * @return non-empty-string
 diff --git a/src/Psalm/Internal/Codebase/TaintFlowGraph.php b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
-index 0391c56448..87215513d4 100644
+index 0391c56448..6afbc2c40d 100644
 --- a/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 +++ b/src/Psalm/Internal/Codebase/TaintFlowGraph.php
 @@ -59,6 +59,7 @@ use Psalm\Type\Union;
@@ -1378,7 +1381,26 @@ index 0391c56448..87215513d4 100644
  use function array_diff_key;
  use function array_fill_keys;
  use function array_filter;
-@@ -2786,6 +2787,132 @@ final class TaintFlowGraph extends DataFlowGraph
+@@ -1725,8 +1726,17 @@ final class TaintFlowGraph extends DataFlowGraph
+ 
+         foreach ([$first, $second] as [$operand, $paths]) {
+             $this->comparison_operands[$operand->id] = $this->table->encode($operand);
++            $known_paths = $this->comparison_paths[$operand->id] ?? [];
++
++            // those of an earlier analysis of the file, for another file including it (see startFile())
++            if ($this->earlier_paths !== null) {
++                foreach (array_intersect_key($known_paths, $paths) as $from_id => $types) {
++                    $paths[$from_id] = array_values(array_unique([...$types, ...$paths[$from_id]]));
++                }
++            }
++
+             // the other ones of a comparison analyzed again, as in a loop
+-            $this->comparison_paths[$operand->id] = $paths + ($this->comparison_paths[$operand->id] ?? []);
++            $this->comparison_paths[$operand->id] = $paths + $known_paths;
+         }
+     }
+ 
+@@ -2786,6 +2796,139 @@ final class TaintFlowGraph extends DataFlowGraph
          self::mergeMaps($this->specializations, $other->specializations);
      }
  
@@ -1460,6 +1482,14 @@ index 0391c56448..87215513d4 100644
 +            }
 +        }
 +
++        foreach ($this->comparison_paths as $operand => $paths) {
++            foreach ($paths as $from_id => $types) {
++                if (array_diff($types, $other->comparison_paths[$operand][$from_id] ?? []) !== []) {
++                    return $from_id . ' -> ' . $operand;
++                }
++            }
++        }
++
 +        foreach ($this->cli_output_paths as $from_id => $paths) {
 +            foreach ($paths as $to_id => $method_ids) {
 +                if (array_diff_key($method_ids, $other->cli_output_paths[$from_id][$to_id] ?? []) !== []) {
@@ -1490,7 +1520,6 @@ index 0391c56448..87215513d4 100644
 +        foreach ([
 +            [$this->stack_trace_arguments, $other->stack_trace_arguments],
 +            [$this->suppressions, $other->suppressions],
-+            [$this->comparison_paths, $other->comparison_paths],
 +            [$this->closure_calls, $other->closure_calls],
 +            [$this->cli_output_sinks, $other->cli_output_sinks],
 +            [$this->generator_sends, $other->generator_sends],
