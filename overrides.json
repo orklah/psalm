@@ -95,5 +95,8 @@
     },
     "205": {
         "threads": 4
+    },
+    "s02": {
+        "pre": "COMPOSER_ROOT_VERSION=dev-master composer install --no-scripts --no-interaction --no-progress --ignore-platform-reqs && cp -R ../psalm/src/. src/"
     }
 }

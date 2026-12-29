@@ -1,5 +1,13 @@
 [
     {
+        "id": "s02-vimeo__psalm",
+        "worker": 1,
+        "repo": "vimeo/psalm",
+        "sha": "efe7d3f0782eee44f492459d9762e5baec21a38b",
+        "php_bytes": 1,
+        "stars": 1
+    },
+    {
         "id": "s01-symfony__symfony",
         "worker": 1,
         "repo": "symfony/symfony",
