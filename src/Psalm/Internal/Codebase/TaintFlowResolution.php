@@ -5488,7 +5488,7 @@ final class TaintFlowResolution
 
         foreach ($bounded as $entry => $_) {
             foreach ($this->getFlowsOfConvergedCalls($entry) as [$sink_id, $state, $link, $taint]) {
-                $this->reportRecordedFlow($sink_id, $state, $link, $taint, PHP_INT_MAX);
+                $this->reportRecordedFlow($sink_id, $state, $link, $taint, $this->sequence);
             }
         }
 
@@ -5683,7 +5683,7 @@ final class TaintFlowResolution
                         $taints &= ~$taint;
                         $given = $this->getPassedFrom($entered, $taint);
                         $origin = $known[$caller][$given]
-                            ??= $this->findOrigin($caller, 0, $given, PHP_INT_MAX);
+                            ??= $this->findOrigin($caller, 0, $given, $this->sequence);
                         $origins[$origin][$taint] ??= [$caller, $entered];
                     }
                 }
