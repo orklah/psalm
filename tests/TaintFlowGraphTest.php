@@ -1786,7 +1786,9 @@ final class TaintFlowGraphTest extends TestCase
         $lines = [];
 
         foreach ($issues as $issue) {
-            [$type, , $line] = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+            /** @var array{string, string, int} $data */
+            $data = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+            [$type, , $line] = $data;
 
             if ($type === 'TaintedHtml') {
                 $lines[$line] = true;
@@ -1832,7 +1834,9 @@ final class TaintFlowGraphTest extends TestCase
         $lines = [];
 
         foreach ($issues as $issue) {
-            [$type, , $line] = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+            /** @var array{string, string, int} $data */
+            $data = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+            [$type, , $line] = $data;
 
             if ($type === 'TaintedHtml') {
                 $lines[$line] = true;
