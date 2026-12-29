@@ -51,7 +51,7 @@ jobs:
           SHA: ${{ matrix.p.sha }}
           W4_OUT: ${{ github.workspace }}/out
           W4_DIR: ${{ github.workspace }}/w4
-          W4_ORDER: "stat pr200k chain256 chain64 base"
+          W4_ORDER: "base defer defer5 pr200k defer base"
         run: bash run.sh "$REPO" "$SHA"
       - if: always()
         uses: actions/upload-artifact@v4
