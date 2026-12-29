@@ -5526,7 +5526,7 @@ final class TaintFlowResolution
         $searches = [];
         $callers = [];
         $inner_calls = [];
-        $known_origins = [];
+        $known_givers = [];
 
         foreach ($this->entry_bases as $context => $base) {
             if ($base !== $entry) {
@@ -5534,7 +5534,7 @@ final class TaintFlowResolution
             }
 
             $inner_calls[$context] = [];
-            $callers[$context] = $this->getOriginsOfCalls($context, $known_origins, $inner_calls[$context]);
+            $callers[$context] = $this->getOriginsOfCalls($context, $known_givers, $inner_calls[$context]);
             $taints_by_origin = [];
 
             foreach ($callers[$context] as $origin => $callers_by_taint) {
@@ -5646,7 +5646,8 @@ final class TaintFlowResolution
      * that one, and the entry that call enters: $entry, or that of a call it is made in, and so on (see
      * linkToOrigin())
      *
-     * @param array<int, array<int, string>> $known the origins known already, by call and taint
+     * @param array<int, array{array<string, array<int, int>>, array<int, array<int, int>>}> $known what getGivers()
+     *        returned already, by entry
      * @param array<int, array<int, array{int, int}>> $inner_calls entry => taint => the call made in its walk that is
      *        given it, and the entry that one enters
      * @return array<string, array<int, array{int, int}>>
@@ -5660,44 +5661,80 @@ final class TaintFlowResolution
 
         for ($i = 0; isset($queue[$i]); $i++) {
             [$entered, $searched_taints] = $queue[$i];
+            [$callers_by_origin, $callers_by_context] = $known[$entered] ??= $this->getGivers($entered);
 
-            foreach ($this->getCallerStates($entered) as $caller) {
-                $taints = $this->getPassedTaints($entered, $this->getUnionTaints($caller))
-                    & $searched_taints
-                    & ~TaintShadows::INTERNAL;
-                $context = ($this->state_keys[$caller] >> 32) - 1;
+            foreach ($callers_by_origin as $origin => $callers) {
+                foreach ($callers as $taint => $caller) {
+                    if (($searched_taints & $taint) !== 0) {
+                        $origins[$origin][$taint] ??= [$caller, $entered];
+                    }
+                }
+            }
 
-                if (!$this->isOutsideOfCalls($context)) {
-                    $kept = $taints & ~$this->state_added[$caller];
-                    $taints &= ~$kept;
-                    $kept &= ~($searched[$context] ?? 0);
+            foreach ($callers_by_context as $context => $callers) {
+                $new_taints = 0;
 
-                    if ($kept !== 0) {
-                        $searched[$context] = ($searched[$context] ?? 0) | $kept;
-                        $queue[] = [$context, $kept];
-
-                        for ($taint = 1; $kept !== 0; $taint <<= 1) {
-                            if (($kept & $taint) !== 0) {
-                                $kept &= ~$taint;
-                                $inner_calls[$context][$taint] = [$caller, $entered];
-                            }
-                        }
+                foreach ($callers as $taint => $caller) {
+                    if (($searched_taints & $taint & ~($searched[$context] ?? 0)) !== 0) {
+                        $new_taints |= $taint;
+                        $inner_calls[$context][$taint] = [$caller, $entered];
                     }
                 }
 
-                for ($taint = 1; $taints !== 0; $taint <<= 1) {
-                    if (($taints & $taint) !== 0) {
-                        $taints &= ~$taint;
-                        $given = $this->getPassedFrom($entered, $taint);
-                        $origin = $known[$caller][$given]
-                            ??= $this->findOrigin($caller, 0, $given, $this->sequence);
-                        $origins[$origin][$taint] ??= [$caller, $entered];
-                    }
+                if ($new_taints !== 0) {
+                    $searched[$context] = ($searched[$context] ?? 0) | $new_taints;
+                    $queue[] = [$context, $new_taints];
                 }
             }
         }
 
         return $origins;
+    }
+
+    /**
+     * The first calls entering $entry giving it each taint: by the origin of the taint, and for those the calls keep
+     * from the call they are made in, by the entry of that one
+     *
+     * @return array{array<string, array<int, int>>, array<int, array<int, int>>}
+     * @psalm-external-mutation-free
+     */
+    private function getGivers(int $entry): array
+    {
+        $callers_by_origin = [];
+        $callers_by_context = [];
+        $kept_by_context = [];
+
+        foreach ($this->getCallerStates($entry) as $caller) {
+            $taints = $this->getPassedTaints($entry, $this->getUnionTaints($caller)) & ~TaintShadows::INTERNAL;
+            $context = ($this->state_keys[$caller] >> 32) - 1;
+
+            if (!$this->isOutsideOfCalls($context)) {
+                $kept = $taints & ~$this->state_added[$caller];
+                $taints &= ~$kept;
+                $kept &= ~($kept_by_context[$context] ?? 0);
+
+                if ($kept !== 0) {
+                    $kept_by_context[$context] = ($kept_by_context[$context] ?? 0) | $kept;
+
+                    for ($taint = 1; $kept !== 0; $taint <<= 1) {
+                        if (($kept & $taint) !== 0) {
+                            $kept &= ~$taint;
+                            $callers_by_context[$context][$taint] = $caller;
+                        }
+                    }
+                }
+            }
+
+            for ($taint = 1; $taints !== 0; $taint <<= 1) {
+                if (($taints & $taint) !== 0) {
+                    $taints &= ~$taint;
+                    $origin = $this->findOrigin($caller, 0, $this->getPassedFrom($entry, $taint), $this->sequence);
+                    $callers_by_origin[$origin][$taint] ??= $caller;
+                }
+            }
+        }
+
+        return [$callers_by_origin, $callers_by_context];
     }
 
     /**
