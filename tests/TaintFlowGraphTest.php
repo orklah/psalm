@@ -1789,4 +1789,49 @@ final class TaintFlowGraphTest extends TestCase
         // the line of the first call
         $this->assertSame([371 => true], $lines);
     }
+    /**
+     * Past MAX_FILTER_STATES too, a call made in a specialized function gets the taint of the key it is given under, and
+     * its fetches of the other keys don't take it.
+     */
+    public function testManyCallsFetchingKeysOfAParameterTakeTheTaintOfItsKey(): void
+    {
+        $fetches = '';
+        for ($i = 1; $i <= 13; $i++) {
+            $fetches .= "                echo \$a['k$i'];\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             * @return array<string, string>
+             * @psalm-flow ($a) -> return
+             */
+            function show(array $a): array {
+' . $fetches . '
+                return $a;
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(array $a): void {
+' . str_repeat("                show(\$a);\n", 400) . '
+            }
+            render(["k13" => (string) $_GET["a"]]);
+            render(["k1" => "safe"]);'], false);
+
+        $lines = [];
+
+        foreach ($issues as $issue) {
+            [$type, , $line] = json_decode($issue, true, 512, JSON_THROW_ON_ERROR);
+
+            if ($type === 'TaintedHtml') {
+                $lines[$line] = true;
+            }
+        }
+
+        // the line fetching the last key
+        $this->assertSame([21 => true], $lines);
+    }
 }
