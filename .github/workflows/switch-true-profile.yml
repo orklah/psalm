@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { name: base, repo: vimeo/psalm, ref: 64b80164e9b5e5633ff029111d72585b9ffc9350 }
-          - { name: head, repo: orklah/psalm, ref: 8617a92252f31957a119b46d3abf9bbf8f4eb842 }
+          - { name: head, repo: orklah/psalm, ref: 28e3a5302e3a0311a24593e7bb7eb79d188225dd }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
