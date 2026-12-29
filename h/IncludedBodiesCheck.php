@@ -14,6 +14,8 @@ use Psalm\IssueBuffer;
 use ReflectionClass;
 
 use function array_diff_key;
+use function array_key_exists;
+use function array_keys;
 use function array_slice;
 use function count;
 use function is_array;
@@ -45,6 +47,16 @@ final class IncludedBodiesCheck
     public static function install(Codebase $codebase, Closure $report): void
     {
         IncludedBodies::$check = static function (string $body_id, Closure $analyze) use ($codebase, $report): void {
+            static $is_checking = false;
+
+            // a function declared in the body being checked: its flows go in the graph of that body
+            if ($is_checking) {
+                $analyze();
+
+                return;
+            }
+
+            $is_checking = true;
             $issues_before = IssueBuffer::getAllIssuesData();
             $graph = $codebase->taint_flow_graph;
 
@@ -57,6 +69,7 @@ final class IncludedBodiesCheck
                 $body_graph = $codebase->taint_flow_graph;
             } finally {
                 $codebase->taint_flow_graph = $graph;
+                $is_checking = false;
             }
 
             foreach (IssueBuffer::getAllIssuesData() as $file_path => $issues) {
@@ -70,10 +83,10 @@ final class IncludedBodiesCheck
                 $known = self::getContents($graph);
 
                 foreach (self::getContents($body_graph) as $name => $contents) {
-                    $path = self::findUnknownKey($contents, $known[$name]);
+                    $unknown = self::findUnknown($contents, $known[$name], $name);
 
-                    if ($path !== null) {
-                        $report($body_id . ': taint graph: ' . $name . $path);
+                    if ($unknown !== null) {
+                        $report($body_id . ': taint graph: ' . $unknown);
                     }
                 }
             }
@@ -89,10 +102,8 @@ final class IncludedBodiesCheck
 
         foreach ([TaintFlowGraph::class, DataFlowGraph::class] as $class) {
             foreach ((new ReflectionClass($class))->getProperties() as $property) {
-                $value = $property->isStatic() ? null : $property->getValue($graph);
-
-                if (is_array($value)) {
-                    $contents[$property->getName()] = $value;
+                if (!$property->isStatic() && (string) $property->getType() === 'array') {
+                    $contents[$property->getName()] = (array) $property->getValue($graph);
                 }
             }
         }
@@ -100,28 +111,32 @@ final class IncludedBodiesCheck
         return array_diff_key($contents, self::UNCHECKED);
     }
 
-    private static function findUnknownKey(array $contents, array $known): ?string
+    /**
+     * @psalm-pure
+     */
+    private static function findUnknown(mixed $contents, mixed $known, string $path): ?string
     {
-        foreach ($contents as $key => $value) {
-            if (!isset($known[$key])) {
-                return '[' . $key . ']';
-            }
+        // a flow takes what any of the paths between two nodes lets through
+        if ($contents instanceof Path
+            && $known instanceof Path
+            && (($contents->added_taints & ~$known->added_taints) !== 0
+                || ($known->removed_taints & ~$contents->removed_taints) !== 0)
+        ) {
+            return $path . ' with other taints';
+        }
 
-            $known_value = $known[$key];
+        if (!is_array($contents) || !is_array($known)) {
+            return null;
+        }
 
-            // a flow takes what any of the paths between two nodes lets through
-            if ($value instanceof Path
-                && $known_value instanceof Path
-                && (($value->added_taints & ~$known_value->added_taints) !== 0
-                    || ($known_value->removed_taints & ~$value->removed_taints) !== 0)
-            ) {
-                return '[' . $key . '] with other taints';
-            }
+        foreach (array_keys($contents) as $key) {
+            $key_path = $path . '[' . $key . ']';
+            $unknown = array_key_exists($key, $known)
+                ? self::findUnknown($contents[$key], $known[$key], $key_path)
+                : $key_path;
 
-            $path = is_array($value) && is_array($known_value) ? self::findUnknownKey($value, $known_value) : null;
-
-            if ($path !== null) {
-                return '[' . $key . ']' . $path;
+            if ($unknown !== null) {
+                return $unknown;
             }
         }
 
