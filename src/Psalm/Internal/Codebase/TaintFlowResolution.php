@@ -227,10 +227,10 @@ final class TaintFlowResolution
     private const MAX_FILTERS = 64;
 
     /**
-     * How many states the walks of the filters of an entry make before the flows of the entry converge at any node
-     * reached in many states, even one that a single function-like reaches (see enterConvergence()): each filter walks
-     * again everything reachable from the fetches it passes. The calls the flows came from are then found once the walk
-     * is done (see getFlowsOfConvergedCalls()).
+     * How many states the walks of the filters of a specialized call entry make before the flows of the entry converge
+     * at any node reached in many states, even one that a single function-like reaches (see enterConvergence()): each
+     * filter walks again everything reachable from the fetches it passes. The calls the flows came from are then found
+     * once the walk is done (see getFlowsOfConvergedCalls()).
      */
     private const MAX_FILTER_STATES = 5_000;
 
@@ -885,7 +885,7 @@ final class TaintFlowResolution
     private array $entry_bases = [];
 
     /**
-     * Entry that isn't a filter => how many states the walks of its filters made
+     * Specialized call entry that isn't a filter => how many states the walks of its filters made
      *
      * @var array<int, int>
      */
@@ -2916,7 +2916,10 @@ final class TaintFlowResolution
                 $this->call_entries_reaching[$node_id][$function_id] = true;
             }
 
-            if ($context !== -1 && $this->entry_bases[$context] !== $context) {
+            if ($context !== -1
+                && $this->entry_bases[$context] !== $context
+                && $this->entry_kinds[$context] === self::ENTRY_CALL
+            ) {
                 $base = $this->entry_bases[$context];
                 $this->filter_state_counts[$base] = ($this->filter_state_counts[$base] ?? 0) + 1;
             }
@@ -3361,13 +3364,17 @@ final class TaintFlowResolution
             }
         }
 
-        if (isset($this->impure_entries[$entry])) {
-            return true;
+        if (!isset($this->impure_entries[$entry])) {
+            $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
+
+            if (isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]])) {
+                return false;
+            }
         }
 
-        $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
+        Perf\Collector::cap('taint.filter_states');
 
-        return !isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]]);
+        return true;
     }
 
     /**

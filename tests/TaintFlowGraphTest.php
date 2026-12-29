@@ -1869,4 +1869,43 @@ final class TaintFlowGraphTest extends TestCase
             array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, '["TaintedHtml"')),
         );
     }
+
+    /**
+     * MAX_FILTER_STATES only bounds the walks of calls: a property many arrays are set in is a convergence already, and
+     * reports the first flow giving it each taint
+     */
+    public function testManyKeysFetchedFromAPropertyKeepTheSourcesTheyHad(): void
+    {
+        $sets = '';
+        foreach (range(1, 14) as $i) {
+            $sets .= "                if (rand(0, 1)) { Store::\$a['x'] = ['k$i' => (string) \$_GET['a']]; }\n";
+        }
+
+        $fetches = '';
+        foreach (range(1, 60) as $i) {
+            $fetches .= "                if (rand(0, 1)) { \$html = \$html . \$a['x']['k$i']; }\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            final class Store {
+                /** @var array<string, array<string, string>> */
+                public static array $a = [];
+            }
+            function fill(): void {
+' . $sets . '
+            }
+            function show(): void {
+                $a = Store::$a;
+                $html = "";
+' . $fetches . str_repeat("                \$html = rand(0, 1) ? \$html . 'a' : \$html . 'b';\n", 300) . '
+                echo $html;
+            }
+            fill();
+            show();'], false);
+
+        $this->assertCount(
+            12,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, '["TaintedHtml"')),
+        );
+    }
 }
