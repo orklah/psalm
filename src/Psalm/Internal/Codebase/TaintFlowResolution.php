@@ -231,7 +231,7 @@ final class TaintFlowResolution
      * the fetches it passes. The sinks reached past there are given back to the filters once the walk is done (see
      * addSinksOfConvergedCalls()).
      */
-    public const MAX_FILTER_STATES = 200_000;
+    public const MAX_FILTER_STATES = 0;
 
     /**
      * The taints reportFlow() reports the most general of for a flow, dropping the others: they depend on each other,
