@@ -1,0 +1,54 @@
+name: Types of the property fetches of Psalm
+
+# For the PoC packing the properties of Union: which `$x->from_docblock` read a Union and which an Atomic
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-properties-types.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FETCH_NAMES: from_docblock,kind_from_docblock,from_calculation,from_array_key,from_property,from_static_property,from_global_state,possibly_filled_by_include,possibly_missing_offset,offset_asserted_set,initialized,checked,failed_reconciliation,ignore_nullable_issues,ignore_falsable_issues,ignore_isset,possibly_undefined,possibly_undefined_from_try,explicit_never,had_template,from_template_default,by_ref,reference_free,closure_state,allow_mutations,has_mutations,different,propagate_parent_nodes
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: 35dc33c39e4949b228e2eac4ee75e4b9766d6bfd
+          fetch-depth: 0
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Run
+        working-directory: psalm
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
+          cp ../tools/snippets/packed-properties/TypesOfFetches.php .
+          sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/; s#<plugins>#<plugins><plugin filename="TypesOfFetches.php"/>#' psalm.xml.dist
+          grep -n 'plugin\|runTaint' psalm.xml.dist
+          export FETCH_LOG=$PWD/fetches.log
+          php ./psalm --no-cache --no-progress --output-format=compact > run.log 2>&1 || true
+          tail -5 run.log
+          cat fetches.log.* | sed "s#^$PWD/##" | sort -u > ../fetches.tsv
+          wc -l ../fetches.tsv
+      - uses: actions/upload-artifact@v4
+        with: { name: fetches, path: fetches.tsv, retention-days: 14 }
