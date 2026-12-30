@@ -1,7 +1,7 @@
 name: A/B/C packed properties without taints
 
 # PR 18963 without taint analysis, three versions on the same runner in the order 0 1 2 2 1 0:
-# 0 master, 1 the packed properties, 2 the same with the only type of a union held without an array.
+# 0 master, 1 the packed properties, 2 the same with the array of an only type built when first read.
 
 on:
   push:
@@ -18,7 +18,7 @@ defaults:
 env:
   REF0: 74381b2f3bbd514470530fa463685e5c0c96cfae
   REF1: 0c223b40601c12cbfdef5522b6895aa6dc35639c
-  REF2: 0d97c3b16f2101a09fa8844286ec9342b216a7b8
+  REF2: fbcc14045767b039fcbbb7e387a53f34700c9696
 
 jobs:
   run:
