@@ -3349,11 +3349,11 @@ final class TaintFlowResolution
     }
 
     /**
-     * Whether the flows of state $state, in the walk of $entry, converge for being past MAX_FILTER_STATES. Those a place
-     * in a string removed taints of don't: they would get them back (see revealHiddenTaints()). Nor do those of a call
-     * that still know an open assignment: a fetch would take in the convergence what it ignores for them. A convergence
-     * leaves through all the call sites of the exits it reaches (see enterConvergence()), but the flows of a call
-     * through that call only: they don't converge where they can still reach an exit.
+     * Whether the flows of state $state, in the walk of $entry, converge for being past MAX_FILTER_STATES. Those a
+     * place in a string removed taints of don't: they would get them back (see revealHiddenTaints()). Nor do those of
+     * a call that still know an open assignment: a fetch would take in the convergence what it ignores for them. A
+     * convergence leaves through all the call sites of the exits it reaches (see enterConvergence()), but the flows of
+     * a call through that call only: they don't converge where they can still reach an exit.
      *
      * @psalm-external-mutation-free
      */
