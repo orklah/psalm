@@ -226,9 +226,9 @@ final class TaintFlowResolution
 
     /**
      * How many states the walks of the filters of a specialized call entry make before the flows of the entry converge
-     * at any node reached in many states, even one that a single function-like reaches (see enterConvergence()): each
-     * filter walks again everything reachable from the fetches it passes. The calls the flows came from are then found
-     * once the walk is done (see addSinksOfConvergedCalls()).
+     * at nodes only that call reaches too (see isPastFilterStates()): each filter walks again everything reachable from
+     * the fetches it passes. The sinks reached past there are given back to the filters once the walk is done (see
+     * addSinksOfConvergedCalls()).
      */
     public const MAX_FILTER_STATES = 200_000;
 
@@ -2904,10 +2904,10 @@ final class TaintFlowResolution
             }
 
             if ($context !== -1
-                && $this->entry_kinds[$context] === self::ENTRY_CALL
+                && ($function_id = $this->getReachingFunction($context)) !== null
                 && count($this->call_entries_reaching[$node_id] ?? []) < 2
             ) {
-                $this->call_entries_reaching[$node_id][$this->entry_functions[$this->entry_bases[$context]]] = true;
+                $this->call_entries_reaching[$node_id][$function_id] = true;
             }
 
             if ($context !== -1
@@ -3342,11 +3342,10 @@ final class TaintFlowResolution
 
     /**
      * Whether the flows of state $state, in the walk of $entry, converge for being past MAX_FILTER_STATES. Those that
-     * still know the open assignments of their call don't: a fetch would take in the convergence what it ignores for
-     * them. They forget them in a node reached in more states (see widenOpenAssignments()). A convergence leaves
-     * through all the call sites of the exits it reaches (see enterConvergence()), but the flows of a call through that
-     * call only: they don't converge where they can still reach an exit. The calls of an impure function-like get what
-     * the others leave with anyway (see reachCallSites()).
+     * still know an open assignment don't: a fetch would take in the convergence what it ignores for them. They forget
+     * them in a node reached in more states (see forgetOpenAssignments()). A convergence leaves through all the call
+     * sites of the exits it reaches (see enterConvergence()), but the flows of a call through that call only: they
+     * don't converge where they can still reach an exit.
      *
      * @psalm-external-mutation-free
      */
@@ -3356,18 +3355,20 @@ final class TaintFlowResolution
             return false;
         }
 
-        foreach ($this->open_assignments[$this->state_keys[$state] & 0xFFFFFFFF][1] as $closed) {
-            if ($closed !== self::NO_CALL && $closed !== self::FORGOTTEN) {
+        [$made, $closed] = $this->open_assignments[$this->state_keys[$state] & 0xFFFFFFFF];
+
+        foreach (self::FAMILIES as $family => $_) {
+            if ($made[$family] !== []
+                || ($closed[$family] !== self::NO_CALL && $closed[$family] !== self::FORGOTTEN)
+            ) {
                 return false;
             }
         }
 
-        if (!isset($this->impure_entries[$entry])) {
-            $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
+        $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
 
-            if (isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]])) {
-                return false;
-            }
+        if (isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]])) {
+            return false;
         }
 
         Perf\Collector::cap('taint.filter_states');
@@ -3646,7 +3647,8 @@ final class TaintFlowResolution
      * anymore. (The filters of an entry share its node, so a property only their walks reach would otherwise be
      * walked in each of them, with all that its value reaches.) The entries of the parameters of one function-like
      * all reach the nodes of its body, but each call has its own: a flow entered through one call leaves through
-     * that call only.
+     * that call only. Past MAX_FILTER_STATES, those that can't reach an exit converge at the other nodes too (see
+     * isPastFilterStates()).
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
@@ -3660,7 +3662,6 @@ final class TaintFlowResolution
             0,
         );
         $context = ($this->state_keys[$caller] >> 32) - 1;
-
         $as_copy = isset($this->copy_positions[$caller]);
 
         if ($context !== -1
@@ -5233,7 +5234,8 @@ final class TaintFlowResolution
                     $entered = $dependents[$j + 1];
 
                     $gives_back[$entered] ??= $this->entry_kinds[$entered] !== self::ENTRY_CALL
-                        && !$this->isShared($this->entry_nodes[$entered]);
+                        && (isset($this->converged_functions[$this->entry_bases[$entered]])
+                            || !$this->isShared($this->entry_nodes[$entered]));
 
                     if (!$gives_back[$entered]) {
                         continue;

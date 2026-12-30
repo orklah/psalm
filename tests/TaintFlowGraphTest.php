@@ -1821,6 +1821,83 @@ final class TaintFlowGraphTest extends TestCase
     }
 
     /**
+     * What a call gives a function changing global state, called in a specialized one, leaves through that call only.
+     */
+    public function testManyKeysFetchedInAnImpureFunctionLeaveThroughTheirCall(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 100; $i++) {
+            $steps .= "        \$html = rand(0, 1) ? \$html . 'a' : \$html . 'b';\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /** @param array<string, string> $a */
+            function build(array $a): string {
+                global $n;
+                $n = 1;
+                $html = "";
+' . $body . $steps . '
+                return $html;
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(array $a): string {
+                return build($a);
+            }
+            echo render(["k1" => (string) $_GET["a"]]);
+            echo render(["k2" => "safe"]);'], false, max_filter_states: 1_000);
+
+        $this->assertCount(
+            1,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, '["TaintedHtml"')),
+        );
+    }
+
+    /**
+     * However many keys a specialized function sets, a fetch of one doesn't take the values of the others.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheManyKeysTheFunctionSets(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 20; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $keys = '';
+        for ($i = 1; $i <= 9; $i++) {
+            $keys .= "'r$i' => \$html, ";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 100; $i++) {
+            $steps .= "        \$row = rand(0, 1) ? \$row + ['p' => 'a'] : \$row + ['q' => 'b'];\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(array $a): void {
+                $html = "";
+' . $body . '
+                $row = [' . $keys . '"safe" => str_repeat("a", rand(1, 2))];
+' . $steps . '
+                echo $row["safe"];
+            }
+            render(["k1" => (string) $_GET["a"]]);'], false, max_filter_states: 1_000);
+
+        $this->assertSame([], $issues);
+    }
+
+    /**
      * The flows a filter gets from a walk that went on before they converged do converge.
      */
     public function testManyCallsKeepTheSinksOfEachKeyFetched(): void
