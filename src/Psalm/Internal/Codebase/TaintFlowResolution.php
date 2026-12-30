@@ -16,6 +16,7 @@ use Psalm\Type\TaintKind;
 
 use function array_combine;
 use function array_filter;
+use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
 use function array_key_last;
@@ -898,6 +899,13 @@ final class TaintFlowResolution
     private array $converged_functions = [];
 
     /**
+     * Convergences that got a sink since addSinksOfConvergedCalls() last looked at them => true
+     *
+     * @var array<int, true>
+     */
+    private array $sunk_convergences = [];
+
+    /**
      * Entry past MAX_FILTER_STATES => the nodes a flow can go from to an exit of the function-like it enters
      *
      * @var array<int, array<string, true>>
@@ -1335,8 +1343,7 @@ final class TaintFlowResolution
             }
         }
 
-        // a call entered past a convergence may give it the sinks it gets
-        while ($this->addSinksOfConvergedCalls());
+        $this->addSinksOfConvergedCalls();
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
@@ -1372,6 +1379,7 @@ final class TaintFlowResolution
         $this->reported_pointers = [];
         $this->filter_state_counts = [];
         $this->converged_functions = [];
+        $this->sunk_convergences = [];
         $this->nodes_leading_to_exits = [];
         $this->reverse_edges = [];
         $this->unwalked_nodes = [];
@@ -5137,6 +5145,7 @@ final class TaintFlowResolution
         $this->entry_sinks[$entry][$sink_key] = [$sink_id, $sink[1] | $new_kept, $all_added, $reaches];
 
         if ($this->entry_kinds[$entry] !== self::ENTRY_CALL) {
+            $this->sunk_convergences[$entry] = true;
             $entry_taints = $this->entry_taints[$entry] ?? 0;
             $taints = (($entry_taints & $new_kept) | $this->getTaintsAddedTo($entry_taints, $new_added))
                 & $this->sink_taints[$sink_id];
@@ -5202,88 +5211,92 @@ final class TaintFlowResolution
      * Gives each walk of an entry past MAX_FILTER_STATES the sinks reached past the convergences its flows entered, as
      * if they had gone on in it: a convergence only reports, for each taint, the first flow giving it (see
      * getRootCaller()), and a specialized call all those of its calls (see addSink()). Those at a node several calls
-     * reach are left out: the flows would have entered them anyway. Returns whether there were new ones.
+     * reach are left out: the flows would have entered them anyway.
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function addSinksOfConvergedCalls(): bool
+    private function addSinksOfConvergedCalls(): void
     {
-        $has_new_sinks = false;
         // the entries entered => whether their sinks are given back
         $gives_back = [];
 
-        foreach ($this->entry_bases as $context => $base) {
-            if (($this->filter_state_counts[$base] ?? 0) <= $this->max_filter_states
-                || $this->entry_kinds[$context] !== self::ENTRY_CALL
-            ) {
-                continue;
-            }
+        do {
+            $this->sunk_convergences = [];
 
-            // breadth first: [walk, taints of the context it keeps, taints added, state entering it, index of the walk
-            // of that state]
-            $walks = [[$context, self::ALL_TAINTS, 0, -1, -1]];
-            $kept_by_walk = [];
-            $added_by_walk = [];
-
-            for ($i = 0; isset($walks[$i]); $i++) {
-                [$walk, $walk_kept, $walk_added] = $walks[$i];
-                $dependents = unpack('V*', $this->entry_taint_dependents[$walk]);
-
-                for ($j = 1, $count = count($dependents); $j < $count; $j += 2) {
-                    $caller = $dependents[$j];
-                    $entered = $dependents[$j + 1];
-
-                    $gives_back[$entered] ??= $this->entry_kinds[$entered] !== self::ENTRY_CALL
-                        && (isset($this->converged_functions[$this->entry_bases[$entered]])
-                            || !$this->isShared($this->entry_nodes[$entered]));
-
-                    if (!$gives_back[$entered]) {
-                        continue;
-                    }
-
-                    [$kept, $added] = $this->composeTaints(
-                        $walk_kept,
-                        $walk_added,
-                        $this->state_kept[$caller],
-                        $this->state_added[$caller],
-                    );
-                    $kept = $this->getPassedTaints($entered, $kept);
-                    $added = $this->getPassedTaints($entered, $added);
-
-                    if (($kept & ~($kept_by_walk[$entered] ?? 0)) === 0
-                        && ($added & ~($added_by_walk[$entered] ?? 0)) === 0
-                    ) {
-                        continue;
-                    }
-
-                    $kept_by_walk[$entered] = ($kept_by_walk[$entered] ?? 0) | $kept;
-                    $added_by_walk[$entered] = ($added_by_walk[$entered] ?? 0) | $added;
-                    $walks[] = [$entered, $kept, $added, $caller, $i];
+            foreach ($this->entry_bases as $context => $base) {
+                if (($this->filter_state_counts[$base] ?? 0) <= $this->max_filter_states
+                    || $this->entry_kinds[$context] !== self::ENTRY_CALL
+                ) {
+                    continue;
                 }
-            }
 
-            foreach ($walks as $i => [$walk, $walk_kept, $walk_added]) {
-                foreach ($i === 0 ? [] : $this->entry_sinks[$walk] ?? [] as $sink_key => [$sink_id, , , $reaches]) {
-                    foreach ($reaches as [$state, $link, $kept, $added]) {
-                        [$kept, $added] = $this->composeTaints($walk_kept, $walk_added, $kept, $added);
-                        $sink = $this->entry_sinks[$context][$sink_key] ?? ['', 0, 0];
+                // breadth first: [walk, taints of the context it keeps, taints added, state entering it, index of the
+                // walk of that state]
+                $walks = [[$context, $this->entry_taints[$context] ?? 0, 0, -1, -1]];
+                $kept_by_walk = [];
+                $added_by_walk = [];
 
-                        if ((($kept & ~$sink[1]) | ($added & ~$sink[2])) === 0) {
+                for ($i = 0; isset($walks[$i]); $i++) {
+                    [$walk, $walk_kept, $walk_added] = $walks[$i];
+                    $dependents = unpack('V*', $this->entry_taint_dependents[$walk]);
+
+                    for ($j = 1, $count = count($dependents); $j < $count; $j += 2) {
+                        $caller = $dependents[$j];
+                        $entered = $dependents[$j + 1];
+
+                        $gives_back[$entered] ??= $this->entry_kinds[$entered] !== self::ENTRY_CALL
+                            && (isset($this->converged_functions[$this->entry_bases[$entered]])
+                                || !$this->isShared($this->entry_nodes[$entered]));
+
+                        if (!$gives_back[$entered]) {
                             continue;
                         }
 
-                        for ($j = $i; $j > 0; $j = $walks[$j][4]) {
-                            $link = $this->getLink($walks[$j][3], $link);
+                        [$kept, $added] = $this->composeTaints(
+                            $walk_kept,
+                            $walk_added,
+                            $this->state_kept[$caller],
+                            $this->state_added[$caller],
+                        );
+                        $kept = $this->getPassedTaints($entered, $kept);
+                        $added = $this->getPassedTaints($entered, $added);
+
+                        if (($kept & ~($kept_by_walk[$entered] ?? 0)) === 0
+                            && ($added & ~($added_by_walk[$entered] ?? 0)) === 0
+                        ) {
+                            continue;
                         }
 
-                        $this->addSink($context, $sink_id, $this->state_nodes[$state], $state, $link, $kept, $added);
-                        $has_new_sinks = true;
+                        $kept_by_walk[$entered] = ($kept_by_walk[$entered] ?? 0) | $kept;
+                        $added_by_walk[$entered] = ($added_by_walk[$entered] ?? 0) | $added;
+                        $walks[] = [$entered, $kept, $added, $caller, $i];
+                    }
+                }
+
+                foreach ($walks as $i => [$walk, $walk_kept, $walk_added]) {
+                    $sinks = $i === 0 ? [] : $this->entry_sinks[$walk] ?? [];
+
+                    foreach ($sinks as $sink_key => [$sink_id, , , $reaches]) {
+                        foreach ($reaches as [$state, $link, $kept, $added]) {
+                            [$kept, $added] = $this->composeTaints($walk_kept, $walk_added, $kept, $added);
+                            $sink = $this->entry_sinks[$context][$sink_key] ?? ['', 0, 0];
+
+                            if ((($kept & ~$sink[1]) | ($added & ~$sink[2])) === 0) {
+                                continue;
+                            }
+
+                            for ($j = $i; $j > 0; $j = $walks[$j][4]) {
+                                $link = $this->getLink($walks[$j][3], $link);
+                            }
+
+                            $this->addSink($context, $sink_id, $this->state_nodes[$state], $state, $link, $kept, $added);
+                        }
                     }
                 }
             }
-        }
 
-        return $has_new_sinks;
+            // a call entered past a convergence may have given it sinks
+        } while (array_intersect_key($this->sunk_convergences, array_filter($gives_back)));
     }
 
     /**
