@@ -3349,11 +3349,11 @@ final class TaintFlowResolution
     }
 
     /**
-     * Whether the flows of state $state, in the walk of $entry, converge for being past MAX_FILTER_STATES. Those that
-     * still know an open assignment don't: a fetch would take in the convergence what it ignores for them. Nor do those
-     * a place in a string removed taints of: they would get them back (see revealHiddenTaints()). A convergence leaves
-     * through all the call sites of the exits it reaches (see enterConvergence()), but the flows of a call through that
-     * call only: they don't converge where they can still reach an exit.
+     * Whether the flows of state $state, in the walk of $entry, converge for being past MAX_FILTER_STATES. Those a place
+     * in a string removed taints of don't: they would get them back (see revealHiddenTaints()). Nor do those of a call
+     * that still know an open assignment: a fetch would take in the convergence what it ignores for them. A convergence
+     * leaves through all the call sites of the exits it reaches (see enterConvergence()), but the flows of a call
+     * through that call only: they don't converge where they can still reach an exit.
      *
      * @psalm-external-mutation-free
      */
@@ -3367,6 +3367,10 @@ final class TaintFlowResolution
             return false;
         }
 
+        if ($converged) {
+            return true;
+        }
+
         [$made, $closed] = $this->open_assignments[$this->state_keys[$state] & 0xFFFFFFFF];
 
         foreach (self::FAMILIES as $family => $_) {
@@ -3377,13 +3381,10 @@ final class TaintFlowResolution
             }
         }
 
-        // past a first convergence, they can't anymore
-        if (!$converged) {
-            $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
+        $this->nodes_leading_to_exits[$entry] ??= $this->getNodesLeadingToExits($this->entry_nodes[$entry]);
 
-            if (isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]])) {
-                return false;
-            }
+        if (isset($this->nodes_leading_to_exits[$entry][$this->state_nodes[$state]])) {
+            return false;
         }
 
         Perf\Collector::cap('taint.filter_states');

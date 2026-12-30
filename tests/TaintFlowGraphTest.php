@@ -37,7 +37,6 @@ use function in_array;
 use function json_decode;
 use function json_encode;
 use function ksort;
-use function max;
 use function memory_get_usage;
 use function range;
 use function serialize;
@@ -1939,14 +1938,16 @@ final class TaintFlowGraphTest extends TestCase
      */
     public function testManyKeysFetchedFromAParameterKeepTheCallsOfOtherFunctions(): void
     {
-        $fetches = static function (int $count): string {
-            $body = '';
-            for ($i = 1; $i <= $count; $i++) {
-                $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
-            }
+        $fetches =
+            /** @psalm-pure */
+            static function (int $count): string {
+                $body = '';
+                for ($i = 1; $i <= $count; $i++) {
+                    $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+                }
 
-            return $body;
-        };
+                return $body;
+            };
 
         $steps = static fn(string $var, int $count): string
             => str_repeat("        \$$var = rand(0, 1) ? \$$var . 'a' : \$$var . 'b';\n", $count);
@@ -1981,18 +1982,13 @@ final class TaintFlowGraphTest extends TestCase
             echo small(["k1" => $q]);
             echo small(["k2" => "safe"]);'], false, max_filter_states: 1_000);
 
-        $last_line = max(array_map(
-            static fn(string $issue): int => json_decode($issue, true, 512, JSON_THROW_ON_ERROR)[2],
-            $issues,
-        ));
         $last_issues = array_filter(
             $issues,
-            static fn(string $issue): bool
-                => json_decode($issue, true, 512, JSON_THROW_ON_ERROR)[2] === $last_line,
+            static fn(string $issue): bool => str_contains($issue, 'echo small([\"k2\" => \"safe\"]);'),
         );
 
         $this->assertNotSame([], $last_issues);
-        $this->assertSame([], array_filter($last_issues, static fn(string $i): bool => str_contains($i, "\$_POST")));
+        $this->assertSame([], array_filter($last_issues, static fn(string $issue): bool => str_contains($issue, '$_POST')));
     }
 
     /**
