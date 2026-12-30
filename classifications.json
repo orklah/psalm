@@ -1,6 +1,284 @@
 {
     "entries": [
         {
+            "project": "laravel",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Illuminate/Database/Connectors/Concerns/ConfiguresPooledConnections.php",
+            "verdict": "true-positive",
+            "note": "Right side of a ?? whose left side is always set, so it is dead code (#18453, 7.59.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "InvalidReturnStatement",
+            "file": "core/lib/Drupal/Core/Database/Statement/StatementBase.php",
+            "message": "The inferred type 'array<array-key, mixed>|null|object|scalar' does not match the declared return type 'array<array-key, mixed>|false|object' for Drupal\\Core\\Database\\Statement\\StatementBase::fetch",
+            "verdict": "expected",
+            "note": "scalar contains the declared false, so the value is reported as more general (LessSpecificReturnStatement on the same line), no longer as certainly invalid (7.59.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Illuminate/Database/Connectors/Concerns/ConfiguresPooledConnections.php",
+            "message": "Type true for $config['pooled'] is always isset",
+            "verdict": "true-positive",
+            "note": "An isset() or ?? on an offset that an earlier condition proved set is now reported (#18453, 7.59.0). Both paths that reach this line have set the key."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/Illuminate/Database/Connectors/Concerns/ConfiguresPooledConnections.php",
+            "message": "Type array<array-key, mixed> for $config['options'] is always isset",
+            "verdict": "true-positive",
+            "note": "An isset() or ?? on an offset that an earlier condition proved set is now reported (#18453, 7.59.0). Both paths that reach this line have set the key."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/Illuminate/Foundation/Exceptions/Handler.php",
+            "message": "Type mixed should be a subtype of class-string<Throwable>",
+            "verdict": "expected",
+            "note": "diff() takes iterable<TKey, TValue>, and the items of an array given to it now count for TValue (#18803, 7.59.0): $exceptions is an untyped array|string, not class-strings of Throwable. diff() only removes items, so the property stays right at runtime."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PropertyTypeCoercion",
+            "file": "src/Illuminate/Foundation/Exceptions/Handler.php",
+            "message": "Type string should be a subtype of class-string<Throwable>",
+            "verdict": "expected",
+            "note": "diff() takes iterable<TKey, TValue>, and the items of an array given to it now count for TValue (#18803, 7.59.0): $exceptions is an untyped array|string, not class-strings of Throwable. diff() only removes items, so the property stays right at runtime."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidNullableReturnType",
+            "file": "packages/io/src/Psl/IO/input_handle.php",
+            "message": "The declared return type 'Psl\\IO\\CloseHandleInterface&Psl\\IO\\ReadHandleInterface&Psl\\IO\\StreamHandleInterface' for Psl\\IO\\input_handle is not nullable, but 'Psl\\IO\\CloseHandleInterface&Psl\\IO\\ReadHandleInterface&Psl\\IO\\StreamHandleInterface|Psl\\IO\\CloseReadStreamHandle|null' contains null",
+            "verdict": "fixed-false-positive",
+            "note": "What isset()/offsetExists() proved about an ArrayAccess offset, here of a WeakMap, is now kept (#18174, 7.59.0): offsetGet() after offsetExists() with the same key is not null."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "NullableReturnStatement",
+            "file": "packages/io/src/Psl/IO/input_handle.php",
+            "message": "The declared return type 'Psl\\IO\\CloseHandleInterface&Psl\\IO\\ReadHandleInterface&Psl\\IO\\StreamHandleInterface' for Psl\\IO\\input_handle is not nullable, but the function returns 'Psl\\IO\\CloseHandleInterface&Psl\\IO\\ReadHandleInterface&Psl\\IO\\StreamHandleInterface|null'",
+            "verdict": "fixed-false-positive",
+            "note": "What isset()/offsetExists() proved about an ArrayAccess offset, here of a WeakMap, is now kept (#18174, 7.59.0): offsetGet() after offsetExists() with the same key is not null."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "InvalidNullableReturnType",
+            "file": "packages/io/src/Psl/IO/output_handle.php",
+            "message": "The declared return type 'Psl\\IO\\StreamHandleInterface&Psl\\IO\\WriteHandleInterface&Psl\\IO\\CloseHandleInterface' for Psl\\IO\\output_handle is not nullable, but 'Psl\\IO\\CloseWriteStreamHandle|Psl\\IO\\StreamHandleInterface&Psl\\IO\\WriteHandleInterface&Psl\\IO\\CloseHandleInterface|null' contains null",
+            "verdict": "fixed-false-positive",
+            "note": "What isset()/offsetExists() proved about an ArrayAccess offset, here of a WeakMap, is now kept (#18174, 7.59.0): offsetGet() after offsetExists() with the same key is not null."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "NullableReturnStatement",
+            "file": "packages/io/src/Psl/IO/output_handle.php",
+            "message": "The declared return type 'Psl\\IO\\StreamHandleInterface&Psl\\IO\\WriteHandleInterface&Psl\\IO\\CloseHandleInterface' for Psl\\IO\\output_handle is not nullable, but the function returns 'Psl\\IO\\StreamHandleInterface&Psl\\IO\\WriteHandleInterface&Psl\\IO\\CloseHandleInterface|null'",
+            "verdict": "fixed-false-positive",
+            "note": "What isset()/offsetExists() proved about an ArrayAccess offset, here of a WeakMap, is now kept (#18174, 7.59.0): offsetGet() after offsetExists() with the same key is not null."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/BackedEnumValueResolver.php",
+            "message": "The type 'object' is more general than the declared return type 'BackedEnum|null' for Symfony\\Component\\Console\\ArgumentResolver\\ValueResolver\\BackedEnumValueResolver::resolveArgument",
+            "verdict": "true-positive",
+            "note": "$a instanceof $b makes $a an object even if the class in $b is not known (#18454, 7.59.0), so it is returned as object. The class is a plain string for Psalm, nothing says it is one of the declared return type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/BackedEnumValueResolver.php",
+            "message": "The type 'object' is more general than the declared return type 'BackedEnum|null' for Symfony\\Component\\Console\\ArgumentResolver\\ValueResolver\\BackedEnumValueResolver::resolveOption",
+            "verdict": "true-positive",
+            "note": "$a instanceof $b makes $a an object even if the class in $b is not known (#18454, 7.59.0), so it is returned as object. The class is a plain string for Psalm, nothing says it is one of the declared return type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/UidValueResolver.php",
+            "message": "The type 'object' is more general than the declared return type 'Symfony\\Component\\Uid\\AbstractUid|null' for Symfony\\Component\\Console\\ArgumentResolver\\ValueResolver\\UidValueResolver::resolveArgument",
+            "verdict": "true-positive",
+            "note": "$a instanceof $b makes $a an object even if the class in $b is not known (#18454, 7.59.0), so it is returned as object. The class is a plain string for Psalm, nothing says it is one of the declared return type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Console/ArgumentResolver/ValueResolver/UidValueResolver.php",
+            "message": "The type 'object' is more general than the declared return type 'Symfony\\Component\\Uid\\AbstractUid|null' for Symfony\\Component\\Console\\ArgumentResolver\\ValueResolver\\UidValueResolver::resolveOption",
+            "verdict": "true-positive",
+            "note": "$a instanceof $b makes $a an object even if the class in $b is not known (#18454, 7.59.0), so it is returned as object. The class is a plain string for Psalm, nothing says it is one of the declared return type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/Form/Extension/Core/Type/ChoiceType.php",
+            "message": "Cannot access value on variable $this->sortedChoiceViews[$choiceListView] using possibly false offset $cacheKey of type false|non-empty-string, which is 0",
+            "verdict": "true-positive",
+            "note": "json_encode() may return false, and $cacheKey is used as an array key. The type of the item is now kept after ??= on the WeakMap offset (7.59.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/Symfony/Component/DependencyInjection/Compiler/AutowirePass.php",
+            "message": "Operand of type array<array-key, mixed>|bool contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "better",
+            "note": "$a instanceof $b makes $a an object even if the class in $b is not known (#18454, 7.59.0), so $value->value is no longer mixed once is_array() tested it."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/ObjectMapper/Metadata/EnumMappingMetadataFactory.php",
+            "message": "Cannot determine the type of $refl->getproperty($property) when calling method getType",
+            "verdict": "better",
+            "note": "Same finding; the message now names the expression (#18174, 7.59.0), though with the method in lowercase."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "Cannot concatenate with a array<never, string>|null|string",
+            "verdict": "expected",
+            "note": "Same finding; preg_replace() on a value that cannot exist now gives both branches of its conditional return type (#18779, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "ArgumentTypeCoercion",
+            "file": "src/wp-admin/includes/template.php",
+            "message": "Argument 1 of ReflectionFunction::__construct expects Closure[impure]|callable-string, but parent type callable-object|callable-string provided",
+            "verdict": "true-positive",
+            "note": "A callable-object may be an invokable object, which ReflectionFunction refuses. An object given for a Closure is now a coercion (#18776, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/blocks/navigation-link.php",
+            "message": "Type non-empty-mixed for $attributes['label'] is always isset",
+            "verdict": "true-positive",
+            "note": "An isset() or ?? on an offset that an earlier condition proved set is now reported (#18453, 7.59.0). The function returned when the label is empty."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/blocks/navigation-submenu.php",
+            "message": "Type non-empty-mixed for $attributes['label'] is always isset",
+            "verdict": "true-positive",
+            "note": "An isset() or ?? on an offset that an earlier condition proved set is now reported (#18453, 7.59.0). The function returned when the label is empty."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/blocks/post-navigation-link.php",
+            "message": "Type non-empty-mixed for $attributes['linkLabel'] is always isset",
+            "verdict": "true-positive",
+            "note": "An isset() or ?? on an offset that an earlier condition proved set is now reported (#18453, 7.59.0). The condition before it tested ! $attributes['linkLabel']."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "Cannot concatenate with a array<array-key, string>|null",
+            "verdict": "expected",
+            "note": "Same finding; preg_replace() on a value that cannot exist now gives both branches of its conditional return type (#18779, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-admin/includes/template.php",
+            "message": "Argument 1 of ReflectionFunction::__construct expects Closure|callable-string, but possibly different type callable-object|callable-string provided",
+            "verdict": "expected",
+            "note": "Now reported as ArgumentTypeCoercion on the same line (#18776, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args['items'] using offset value of 'items', expecting int",
+            "verdict": "expected",
+            "note": "Only the first writes on the string part are reported (lines 1707 to 1709, still there): string leaves the union once an offset excludes it (#18811, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args['show_summary'] using offset value of 'show_summary', expecting int",
+            "verdict": "expected",
+            "note": "Only the first writes on the string part are reported (lines 1707 to 1709, still there): string leaves the union once an offset excludes it (#18811, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args['show_author'] using offset value of 'show_author', expecting int",
+            "verdict": "expected",
+            "note": "Only the first writes on the string part are reported (lines 1707 to 1709, still there): string leaves the union once an offset excludes it (#18811, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args['show_date'] using offset value of 'show_date', expecting int",
+            "verdict": "expected",
+            "note": "Only the first writes on the string part are reported (lines 1707 to 1709, still there): string leaves the union once an offset excludes it (#18811, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/widgets.php",
+            "message": "Cannot access value on variable $args using offset value of 'url|title|items|show_summary|show_author|show_date', expecting int",
+            "verdict": "expected",
+            "note": "Only the first writes on the string part are reported (lines 1707 to 1709, still there): string leaves the union once an offset excludes it (#18811, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-admin/includes/class-wp-importer.php",
+            "message": "Cannot concatenate with a possibly null array<never, string>|null|string",
+            "verdict": "neutral",
+            "note": "Same finding; preg_replace() on a value that cannot exist now gives both branches of its conditional return type (#18779, 7.59.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyNullPropertyFetch",
+            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
+            "message": "Cannot get property on possibly null variable $document->getelementsbytagname('body')->item(0) of type DOMElement|null",
+            "verdict": "better",
+            "note": "Same finding; the message names the call, but with the method in lowercase since #18174 (7.59.0)."
+        },
+        {
             "project": "drupal",
             "side": "new",
             "type": "MagicReturnTypeMismatch",
@@ -13245,15 +13523,6 @@
             "type": "MixedArgument",
             "file": "src/wp-admin/includes/template.php",
             "message": "Argument 1 of _get_plugin_from_callback cannot be mixed, expecting callable[impure]",
-            "verdict": "neutral",
-            "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-admin/includes/template.php",
-            "message": "Argument 1 of ReflectionFunction::__construct expects Closure[impure]|callable-string, but possibly different type callable-object|callable-string provided",
             "verdict": "neutral",
             "note": "purity of callables/closures now printed as callable[impure]/Closure[impure] (ad71353197)"
         },
@@ -29353,15 +29622,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-admin/admin.php",
-            "message": "WP_ADMIN is not mixed has already been asserted",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/wp-admin/authorize-application.php",
             "message": "Argument 1 of urlencode cannot be mixed, expecting string",
@@ -34578,24 +34838,6 @@
             "message": "The inferred type 'array{add_media: mixed, add_to_widget: mixed, edit_media: mixed, media_library_state_multi: mixed, media_library_state_single: mixed, missing_attachment: false|string, no_media_selected: mixed, replace_media: mixed, unsupported_file_type: mixed}' does not match the declared return type 'array<array-key, array<array-key, mixed>|string>' for WP_Widget_Media::get_l10n_defaults",
             "verdict": "expected",
             "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "ParadoxicalCondition",
-            "file": "src/wp-load.php",
-            "message": "Condition (ABSPATH is not mixed) contradicts a previously-established condition (ABSPATH is mixed)",
-            "verdict": "expected",
-            "note": "consequence of 2593074387 (negated defined() keeps constant checks): wp-load.php is analysed inline from a script that already established ABSPATH is defined, so its `! defined('ABSPATH')` guard is paradoxical in that include context."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "RedundantCondition",
-            "file": "src/wp-load.php",
-            "message": "ABSPATH is not mixed has already been asserted",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
         },
         {
             "project": "wordpress",
@@ -43508,14 +43750,6 @@
             "file": "src/Symfony/Component/HttpKernel/DataCollector/ConfigDataCollector.php",
             "verdict": "unsure",
             "note": "isset($this->kernel) on a typed property 7.x believes is set in the constructor; not investigated."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedReturnTypeCoercion",
-            "file": "src/Symfony/Component/HttpKernel/Event/ControllerEvent.php",
-            "verdict": "unsure",
-            "note": "getController() declares callable but returns the array|object|string property; Psalm does not see array|object|string as contained in callable (see InvalidPropertyAssignmentValue on line 74). Not investigated."
         },
         {
             "project": "symfony",
@@ -60542,15 +60776,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "PossiblyNullPropertyFetch",
-            "file": "src/wp-includes/SimplePie/src/Sanitize.php",
-            "message": "Cannot get property on possibly null variable $document->getElementsByTagName('body')->item(0) of type DOMElement|null",
-            "verdict": "better",
-            "note": "Replaces stale entry 1803: the message names the receiver (6.x printed an empty name), and with the dom stub loaded (ff1411aad2 (7.25.0, \"Load the stubs of the extensions composer.json doesn't require\") / 4580f5d900) getElementsByTagName()->item(0) is DOMElement|null instead of DOMNode|null."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-content/themes/twentyfourteen/inc/featured-content.php",
             "message": "Docblock-defined type 'post_tag' can never contain array<array-key, mixed>",
@@ -61954,15 +62179,6 @@
             "file": "lib/PhpParser/Internal/TokenPolyfill.php",
             "verdict": "expected",
             "note": "Since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body); under PHP 7.4 substr() returns string|false, so $text/$newText = substr(...) passed to __construct()/strlen() is possibly false."
-        },
-        {
-            "project": "php-parser",
-            "side": "new",
-            "type": "StringIncrement",
-            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
-            "verdict": "false-positive",
-            "note": "vimeo/psalm#16234: `$origTokens[$i + 1][2]--` after `$origTokens[$i + 1][0] === T_WHITESPACE` (token_get_all() item array{int,string,int}|string) is an int line number, but the narrowing is lost for an expression key; 6.21.4 had the same bug as PossiblyInvalidOperand (snippet), reported only now because since e417d0faad/6a0cda6739/f323ad4639 (7.31.0) the scanner evaluates PHP_VERSION_ID in project files and keeps a class declared after a top-level return, so for the analysed PHP 7.4 TokenPolyfill is the polyfill class after `return` (6.21.4 reported DuplicateClass and never analysed its body).",
-            "link": "https://github.com/vimeo/psalm/issues/18682"
         },
         {
             "project": "php-parser",
@@ -65049,17 +65265,6 @@
             "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "better",
             "note": "The value is typed now instead of mixed. WordPress documents $args twice in wpdb::prepare() (`@param array|mixed $args` and `@param mixed ...$args`); 6.x and 7.36.0 dropped the whole docblock, 7.37.0 keeps it (#16535), so prepare() is string|void instead of mixed."
-        },
-        {
-            "project": "php-parser",
-            "side": "new",
-            "type": "InvalidOperand",
-            "file": "lib/PhpParser/Internal/TokenPolyfill.php",
-            "text": "$origTokens[$i + 1][2]--",
-            "message": "Cannot process ints and floats in strict binary operands mode, please cast explicitly",
-            "verdict": "false-positive",
-            "note": "`$origTokens[$i + 1][0] === T_WHITESPACE` means the token is an array, so `[2]` is an int; Psalm keeps the string tokens, whose offset `--` makes a number (typed since 7.38.0, #16127), hence int|float on the next turn of the loop. Same root as the StringIncrement on this line.",
-            "link": "https://github.com/vimeo/psalm/issues/18682"
         },
         {
             "project": "symfony",
@@ -72217,15 +72422,6 @@
         },
         {
             "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/wp-includes/widgets.php",
-            "message": "Cannot access value on variable $args using offset value of 'number', expecting int",
-            "verdict": "expected",
-            "note": "Only one part of the type (int, or the string part) refuses the offset, and the message names it (7.40.0, #17262)."
-        },
-        {
-            "project": "wordpress",
             "side": "gone",
             "type": "InvalidArgument",
             "file": "src/wp-admin/admin-header.php",
@@ -75621,24 +75817,6 @@
             "message": "Cannot find referenced variable $s",
             "verdict": "fixed-false-positive",
             "note": "extract() in the if above may define $s (7.45.1, #17110)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidOperand",
-            "file": "src/wp-admin/includes/class-wp-importer.php",
-            "message": "Cannot concatenate with a array<never, string>|null",
-            "verdict": "neutral",
-            "note": "Same finding; only the printed type of preg_replace() on a value that cannot exist differs."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyNullOperand",
-            "file": "src/wp-admin/includes/class-wp-importer.php",
-            "message": "Cannot concatenate with a possibly null array<never, string>|null",
-            "verdict": "neutral",
-            "note": "Same finding; only the printed type of preg_replace() on a value that cannot exist differs."
         },
         {
             "project": "wordpress",
