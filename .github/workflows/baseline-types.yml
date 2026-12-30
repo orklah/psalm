@@ -1,0 +1,34 @@
+name: Baseline precise types
+
+on:
+  push:
+    branches: ['baseline/types-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: types-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: 1882a54a87569dd4f6e8d6c0faba2c41992ec70e
+  COMPOSER_ROOT_VERSION: dev-master
+
+jobs:
+  psalm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      with:
+        fetch-depth: 0
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: "8.6"
+        ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=1, opcache.jit=off
+        tools: composer:v2
+        coverage: none
+    - run: composer install --prefer-dist --no-progress --no-suggest
+    - run: vendor/bin/phpcs -q --parallel=4 $(git diff --name-only $BASE -- src tests)
+    - run: ./psalm --no-cache --output-format=github
