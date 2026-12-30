@@ -1,0 +1,72 @@
+name: Profile writes to nested shapes kept apart
+
+on:
+  push:
+    paths:
+      - .github/workflows/nested-shapes-profile.yml
+      - snippets/nested-shapes/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: base, max: 8, budget: 0 }
+          - { name: max4, max: 4, budget: 0 }
+          - { name: max1, max: 1, budget: 0 }
+          - { name: budget64, max: 8, budget: 64 }
+          - { name: budget16, max: 8, budget: 16 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vimeo/psalm
+          ref: ef4e124a26d997719c247f9d2ab2816776a22846
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+      - name: Profile
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mkdir -p out
+          cd harness/snippets/nested-shapes
+          php run.php "$GITHUB_WORKSPACE/psalm" ${{ matrix.max }} ${{ matrix.budget }}
+          php -l "$GITHUB_WORKSPACE/psalm/src/Psalm/Internal/Type/TypeCombiner.php"
+          cd case
+          for i in 1 2; do
+            timeout 120 /usr/bin/time -f "run $i: %U s cpu, %M KB" php "$GITHUB_WORKSPACE/psalm/psalm" \
+              --no-cache --no-progress --threads=1 --output-format=compact 2>&1 | grep -v '^$' | tail -n 6 || true
+          done
+          EXCIMER_OUT="$GITHUB_WORKSPACE/out/p.collapsed" timeout 120 \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/prepend.php" "$GITHUB_WORKSPACE/psalm/psalm" \
+            --no-cache --no-progress --threads=1 --output-format=compact > "$GITHUB_WORKSPACE/out/p.log" 2>&1 || true
+          php ../../top.php "$GITHUB_WORKSPACE/out/p.collapsed" | sed 's/Psalm.Internal.//g'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-shapes-${{ matrix.name }}
+          path: out
+          retention-days: 14
