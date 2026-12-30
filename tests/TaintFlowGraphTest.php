@@ -30,12 +30,14 @@ use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_reverse;
+use function explode;
 use function hrtime;
 use function implode;
 use function in_array;
 use function json_decode;
 use function json_encode;
 use function ksort;
+use function max;
 use function memory_get_usage;
 use function range;
 use function serialize;
@@ -1895,6 +1897,102 @@ final class TaintFlowGraphTest extends TestCase
             render(["k1" => (string) $_GET["a"]]);'], false, max_filter_states: 1_000);
 
         $this->assertSame([], $issues);
+    }
+
+    /**
+     * What a place in a string removed stays removed: only the path of the URL is tainted.
+     */
+    public function testManyKeysFetchedFromAParameterKeepWhatAPlaceInAStringRemoves(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 100; $i++) {
+            $steps .= "        \$url = rand(0, 1) ? \$url . 'a' : \$url . 'b';\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(array $a): void {
+                $html = "";
+' . $body . '
+                $url = "https://example.com/" . $html;
+' . $steps . '
+                file_get_contents($url);
+            }
+            render(["k1" => (string) $_GET["a"]]);'], false, max_filter_states: 1_000);
+
+        $this->assertSame(
+            ['TaintedUrlComponent'],
+            array_map(static fn(string $issue): string => explode('"', $issue)[1], $issues),
+        );
+    }
+
+    /**
+     * A function called past the limit of another one keeps its own calls apart.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheCallsOfOtherFunctions(): void
+    {
+        $fetches = static function (int $count): string {
+            $body = '';
+            for ($i = 1; $i <= $count; $i++) {
+                $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+            }
+
+            return $body;
+        };
+
+        $steps = static fn(string $var, int $count): string
+            => str_repeat("        \$$var = rand(0, 1) ? \$$var . 'a' : \$$var . 'b';\n", $count);
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            function wrap(string $s): string {
+                global $n;
+                $n = 1;
+                return $s;
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function big(array $a): void {
+                $html = "";
+' . $fetches(60) . $steps('html', 100) . '
+                echo wrap(htmlspecialchars($html, ENT_QUOTES));
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function small(array $a): string {
+                $html = wrap("x");
+' . $fetches(14) . $steps('html', 30) . '
+                return $html;
+            }
+            big(["k1" => (string) $_GET["a"]]);
+            $q = (string) $_POST["b"];
+' . $steps('q', 200) . '
+            echo small(["k1" => $q]);
+            echo small(["k2" => "safe"]);'], false, max_filter_states: 1_000);
+
+        $last_line = max(array_map(
+            static fn(string $issue): int => json_decode($issue, true, 512, JSON_THROW_ON_ERROR)[2],
+            $issues,
+        ));
+        $last_issues = array_filter(
+            $issues,
+            static fn(string $issue): bool
+                => json_decode($issue, true, 512, JSON_THROW_ON_ERROR)[2] === $last_line,
+        );
+
+        $this->assertNotSame([], $last_issues);
+        $this->assertSame([], array_filter($last_issues, static fn(string $i): bool => str_contains($i, "\$_POST")));
     }
 
     /**
