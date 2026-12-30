@@ -1,0 +1,69 @@
+name: Baseline precise types
+
+on:
+  push:
+    branches: ['baseline/types-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: types-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - &checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+    - &php
+      uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: '8.6'
+        ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=1, opcache.jit=off
+        tools: composer:v2
+        coverage: none
+      env:
+        fail-fast: true
+    - &install
+      run: |
+        COMPOSER_ROOT_VERSION=dev-master composer install --prefer-dist --no-progress --no-suggest
+        sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm.xml.dist
+        mkdir -p out
+    - run: ./psalm --no-cache --ignore-baseline --output-format=json > out/base.json || true
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: base
+        path: out
+  variant:
+    needs: base
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [A, B, C, D]
+    steps:
+    - *checkout
+    - *php
+    - *install
+    - uses: actions/download-artifact@v7
+      with:
+        name: base
+        path: out
+    - name: Follow the types up to their declarations
+      run: |
+        php .baseline/seed.php ${{ matrix.v }} out/base.json | tee out/seed.txt
+        for i in 1 2 3 4 5 6; do
+          git diff -- src stubs > out/types-$i.patch
+          ./psalm --no-cache --ignore-baseline --output-format=json > out/issues.json 2> out/err.txt || true
+          php .baseline/round.php out/base.json out/issues.json out/log-$i.txt || break
+        done
+        rm -f out/base.json
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: variant-${{ matrix.v }}
+        path: out
