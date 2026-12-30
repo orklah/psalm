@@ -1,0 +1,113 @@
+name: Baseline precise types
+
+on:
+  push:
+    branches: ['baseline/types-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: types-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: 1882a54a87569dd4f6e8d6c0faba2c41992ec70e
+  COMPOSER_ROOT_VERSION: dev-master
+
+jobs:
+  psalm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [base, head, update]
+    steps:
+    - &checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      with:
+        fetch-depth: 0
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: '8.6'
+        ini-values: zend.assertions=1, assert.exception=1, opcache.enable_cli=1, opcache.jit=off
+        tools: composer:v2
+        coverage: none
+      env:
+        fail-fast: true
+    - run: composer install --prefer-dist --no-progress --no-suggest
+    - run: mkdir -p out
+    - if: matrix.v == 'base'
+      run: git checkout -q $BASE -- src stubs tests
+    - if: matrix.v != 'update'
+      run: ./psalm --no-cache --ignore-baseline --output-format=json > out/issues.json 2> out/err.txt || true
+    - if: matrix.v == 'update'
+      run: |
+        ./psalm --no-cache --update-baseline --output-format=compact > out/log.txt 2>&1 || true
+        cp psalm-baseline.xml out/
+        tail -30 out/log.txt
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: psalm-${{ matrix.v }}
+        path: out
+  style:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - *checkout
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: '8.5'
+        tools: composer:v2
+        coverage: none
+    - run: composer install --prefer-dist --no-progress --no-suggest
+    - run: vendor/bin/phpcs -q --parallel=4 $(git diff --name-only $BASE -- src tests)
+  bcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - *checkout
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: '8.5'
+        tools: composer:v2
+        coverage: none
+    - run: |
+        composer install -o --no-progress
+        composer bin bcc install
+        vendor/bin/roave-backward-compatibility-check --from=$BASE
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        p: [laravel, phpunit, symfony, wordpress]
+    steps:
+    - *checkout
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      with:
+        php-version: '8.4'
+        tools: composer:v2
+        coverage: none
+    - run: |
+        mkdir -p out ../w && cd ../w
+        cp -R "$GITHUB_WORKSPACE" head && rm -rf head/.git
+        git clone -q --depth 1 https://github.com/psalm/psalm-plugin-${{ matrix.p }} plugin
+        git -C plugin log -1 --format=%H
+        cd plugin
+        unset COMPOSER_ROOT_VERSION
+        if [ ${{ matrix.p }} = laravel ]; then export COMPOSER_ROOT_VERSION=4.99.0; fi
+        composer config repositories.psalm-local '{"type":"path","url":"../head","options":{"symlink":false,"versions":{"vimeo/psalm":"7.99.0"}}}'
+        composer update --no-progress --no-interaction 2>&1 | tail -15
+        composer show vimeo/psalm | head -5
+        vendor/bin/psalm --no-cache --output-format=json > "$GITHUB_WORKSPACE/out/head.json" 2> "$GITHUB_WORKSPACE/out/head.err" || true
+        (cd "$GITHUB_WORKSPACE" && git archive $BASE src stubs) | tar -x -C vendor/vimeo/psalm
+        vendor/bin/psalm --no-cache --output-format=json > "$GITHUB_WORKSPACE/out/base.json" 2> "$GITHUB_WORKSPACE/out/base.err" || true
+        wc -c "$GITHUB_WORKSPACE"/out/*
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: plugin-${{ matrix.p }}
+        path: out
