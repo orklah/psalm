@@ -1,0 +1,85 @@
+name: A/B packed properties on drupal
+
+# PoC: Union (38 -> 7 properties), CodeLocation (15 -> 7) and DataFlowNode (8 -> 7) packed. Same runner, base and head
+# alternating in the order B H H B B H: wall, CPU, PHP peak, max RSS, and whether the output is the same.
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-properties-ab.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_REF: 35dc33c39e4949b228e2eac4ee75e4b9766d6bfd
+  HEAD_REF: caca57993d30da0ccedac548493545f7c7ba5c34
+
+jobs:
+  run:
+    name: ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [taint, notaint, taint-threads4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: vimeo/psalm, ref: "${{ env.BASE_REF }}", path: psalm-base, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: "${{ env.HEAD_REF }}", path: psalm-head, persist-credentials: false }
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install
+        run: |
+          for side in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-$side --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          repo=$(jq -r '.projects.drupal.repo' corpus.json) ref=$(jq -r '.projects.drupal.ref' corpus.json) tag=$(jq -r '.projects.drupal.tag' corpus.json)
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$repo"
+          git -C project fetch -q --depth 1 origin "$ref"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+          (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+            --ignore-platform-reqs --no-interaction --no-progress)
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project drupal --no-library-plugins > project/psalm-perf.xml
+      - name: Analyse
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          mkdir -p out
+          flags=(--no-progress --ignore-baseline --output-format=console --monochrome --memory-limit=14G --no-cache)
+          case "$MODE" in
+            taint) flags+=(--threads=1) ;;
+            notaint) flags+=(--threads=1 --no-taint-analysis) ;;
+            taint-threads4) flags+=(--threads=4) ;;
+          esac
+          i=0
+          for side in base head head base base head; do
+            i=$((i + 1)) rc=0 n="$i-$side"
+            (cd project && /usr/bin/time -v -o "../out/$n.time" \
+              php -d memory_limit=-1 ../psalm-$side/psalm --root="$PWD" -c psalm-perf.xml \
+              "${flags[@]}" --debug-performance="../out/$n.profile.json") > "out/$n.log" 2>&1 < /dev/null || rc=$?
+            t() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$n.time"; }
+            line=$(jq -r '"wall=\(.totals.wall_us / 1e6 * 100 | round / 100)s php_peak=\(.totals.php_peak_bytes / 1048576 | round)MB"' "out/$n.profile.json" || echo missing)
+            echo "RESULT $MODE $n exit=$rc $line cpu=$(t 'User time')s rss=$(( $(t 'Maximum resident') / 1024 ))MB issues=$(grep -a -c '^ERROR' "out/$n.log")" | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -a '^ERROR\|^INFO' "out/$n.log" | sed 's#psalm-\(base\|head\)#psalm#g' | sort > "out/$side-$i.issues"
+          done
+          if cmp -s out/base-1.issues out/head-2.issues; then echo "RESULT $MODE output identical"; else
+            echo "RESULT $MODE output DIFFERS"; diff out/base-1.issues out/head-2.issues | head -60; echo "base against base:"; diff out/base-1.issues out/base-4.issues | wc -l; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "packed-properties-${{ matrix.mode }}", path: out, retention-days: 14 }
