@@ -1866,6 +1866,71 @@ final class TaintFlowGraphTest extends TestCase
     }
 
     /**
+     * Past nodes where flows from outside of the calls converged before those of the calls came, each call keeps its
+     * sources too.
+     */
+    public function testManyKeysFetchedFromAParameterKeepTheSourcesPastEarlierFlows(): void
+    {
+        $body = '';
+        for ($i = 1; $i <= 60; $i++) {
+            $body .= "        if (rand(0, 1)) { \$html = \$html . \$a['k$i']; }\n";
+        }
+
+        $steps = '';
+        for ($i = 1; $i <= 300; $i++) {
+            $steps .= "        \$html = rand(0, 1) ? \$html . 'a' : \$html . 'b';\n";
+        }
+
+        $array_steps = '';
+        for ($i = 1; $i <= 5; $i++) {
+            $array_steps .= "        \$row = rand(0, 1) ? \$row : \$row;\n";
+        }
+
+        $earlier = '';
+        for ($i = 1; $i <= 14; $i++) {
+            $earlier .= "        \$page->show(['outer' => ['n$i' => (string) \$_POST['s']]]);\n";
+        }
+
+        $issues = $this->analyzeWithMergeOrder(['page.php' => '<?php
+            class Page {
+                public int $shown = 0;
+                /** @param array<string, array<string, string>> $row */
+                public function show(array $row): void {
+                    $this->shown++;
+' . $array_steps . '
+                    echo $row["outer"]["n1"];
+                }
+            }
+            /**
+             * @psalm-taint-specialize
+             * @param array<string, string> $a
+             */
+            function render(Page $page, array $a): void {
+                $html = "";
+' . $body . $steps . '
+                $page->show(["outer" => ["n1" => $html]]);
+            }
+            $page = new Page();
+' . $earlier . '
+            render($page, ["k1" => (string) $_GET["a"]]);
+            render($page, ["k60" => (string) $_REQUEST["b"]]);
+            render($page, ["k30" => (string) $_COOKIE["c"]]);'], false, max_filter_states: 5_000);
+
+        $sources = [];
+
+        foreach ($issues as $issue) {
+            foreach (['$_GET', '$_POST', '$_COOKIE', '$_REQUEST'] as $source) {
+                if (str_starts_with($issue, '["TaintedHtml"') && str_contains($issue, $source)) {
+                    $sources[$source] = true;
+                }
+            }
+        }
+
+        ksort($sources);
+        $this->assertSame(['$_COOKIE', '$_GET', '$_POST', '$_REQUEST'], array_keys($sources));
+    }
+
+    /**
      * Past MAX_FILTER_STATES too, what a call of a specialized function gives it leaves through that call only.
      */
     public function testManyKeysFetchedFromAParameterLeaveThroughTheirCall(): void

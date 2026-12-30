@@ -897,9 +897,6 @@ final class TaintFlowResolution
      */
     private array $converged_functions = [];
 
-    /** Whether one of those convergences reached a sink addSinksOfConvergedCalls() didn't look at yet */
-    private bool $has_new_converged_sinks = false;
-
     /**
      * Entry past MAX_FILTER_STATES => the nodes a flow can go from to an exit of the function-like it enters
      *
@@ -1338,11 +1335,8 @@ final class TaintFlowResolution
             }
         }
 
-        // a call entered past such a convergence may give it sinks too
-        while ($this->has_new_converged_sinks) {
-            $this->has_new_converged_sinks = false;
-            $this->addSinksOfConvergedCalls();
-        }
+        // a call entered past a convergence may give it the sinks it gets
+        while ($this->addSinksOfConvergedCalls());
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
@@ -5142,10 +5136,6 @@ final class TaintFlowResolution
         $this->entry_sinks[$entry][$sink_key] = [$sink_id, $sink[1] | $new_kept, $all_added, $reaches];
 
         if ($this->entry_kinds[$entry] !== self::ENTRY_CALL) {
-            if (isset($this->converged_functions[$this->entry_bases[$entry]])) {
-                $this->has_new_converged_sinks = true;
-            }
-
             $entry_taints = $this->entry_taints[$entry] ?? 0;
             $taints = (($entry_taints & $new_kept) | $this->getTaintsAddedTo($entry_taints, $new_added))
                 & $this->sink_taints[$sink_id];
@@ -5208,14 +5198,19 @@ final class TaintFlowResolution
     }
 
     /**
-     * Gives the sinks reached past the convergences the flows of a call only entered for being past MAX_FILTER_STATES
-     * to the walks they came from, as if they had reached them there: a convergence only reports, for each taint, the
-     * first flow giving it (see getRootCaller()), and a specialized call all those of its calls (see addSink()).
+     * Gives each walk of an entry past MAX_FILTER_STATES the sinks reached past the convergences its flows entered, as
+     * if they had gone on in it: a convergence only reports, for each taint, the first flow giving it (see
+     * getRootCaller()), and a specialized call all those of its calls (see addSink()). Those at a node several calls
+     * reach are left out: the flows would have entered them anyway. Returns whether there were new ones.
      *
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function addSinksOfConvergedCalls(): void
+    private function addSinksOfConvergedCalls(): bool
     {
+        $has_new_sinks = false;
+        // the entries entered => whether their sinks are given back
+        $gives_back = [];
+
         foreach ($this->entry_bases as $context => $base) {
             if (($this->filter_state_counts[$base] ?? 0) <= $this->max_filter_states
                 || $this->entry_kinds[$context] !== self::ENTRY_CALL
@@ -5237,7 +5232,10 @@ final class TaintFlowResolution
                     $caller = $dependents[$j];
                     $entered = $dependents[$j + 1];
 
-                    if (!isset($this->converged_functions[$this->entry_bases[$entered]])) {
+                    $gives_back[$entered] ??= $this->entry_kinds[$entered] !== self::ENTRY_CALL
+                        && !$this->isShared($this->entry_nodes[$entered]);
+
+                    if (!$gives_back[$entered]) {
                         continue;
                     }
 
@@ -5277,10 +5275,13 @@ final class TaintFlowResolution
                         }
 
                         $this->addSink($context, $sink_id, $this->state_nodes[$state], $state, $link, $kept, $added);
+                        $has_new_sinks = true;
                     }
                 }
             }
         }
+
+        return $has_new_sinks;
     }
 
     /**
