@@ -293,6 +293,7 @@ final class InstancePropertyAssignmentAnalyzer
 
     /**
      * @param list<AssignedProperty> $assigned_properties
+     * @param non-falsy-string|null $var_id
      */
     private static function checkAssignmentToNamedProperty(
         StatementsAnalyzer $statements_analyzer,
@@ -564,6 +565,7 @@ final class InstancePropertyAssignmentAnalyzer
 
     /**
      * @param non-empty-list<AssignedProperty> $assigned_properties
+     * @param non-falsy-string|null $var_id
      */
     public static function checkAssignedProperties(
         StatementsAnalyzer $statements_analyzer,
@@ -1792,6 +1794,7 @@ final class InstancePropertyAssignmentAnalyzer
     }
 
     /**
+     * @param non-falsy-string|null $var_id
      * @return list<AssignedProperty>
      */
     private static function analyzeRegularAssignment(
@@ -2050,6 +2053,7 @@ final class InstancePropertyAssignmentAnalyzer
     }
 
     /**
+     * @param non-falsy-string|null $var_id
      * @psalm-suppress ComplexMethod Unavoidably complex method
      */
     private static function analyzeAtomicAssignment(
@@ -2782,6 +2786,8 @@ final class InstancePropertyAssignmentAnalyzer
     /**
      * An object that takes any property (stdClass, SimpleXMLElement, `object`) isn't checked: it holds the value under
      * the name of the property
+     *
+     * @param non-falsy-string|null $var_id
      */
     private static function analyzeUniversalObjectAssignment(
         StatementsAnalyzer $statements_analyzer,
@@ -3211,6 +3217,9 @@ final class InstancePropertyAssignmentAnalyzer
             || $expr instanceof Expr\ConstFetch;
     }
 
+    /**
+     * @param non-falsy-string|null $var_id
+     */
     private static function analyzeSetCall(
         ?string $var_id,
         Context $context,
