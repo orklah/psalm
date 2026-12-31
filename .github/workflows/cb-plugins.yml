@@ -1,0 +1,89 @@
+name: Carte blanche plugins
+
+# The test suites of the latest releases of the plugins, against several commits of Psalm
+on:
+  push:
+    branches: ['carte-blanche-ci-compat']
+    paths: [plugins-request.json, .github/workflows/cb-plugins.yml, bin/plugin-summary.php]
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      psalm: ${{ steps.p.outputs.psalm }}
+      suite: ${{ steps.p.outputs.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "psalm=$(jq -c .psalm plugins-request.json)"; echo "suite=$(jq -c .suites plugins-request.json)"; } >> "$GITHUB_OUTPUT"
+  tests:
+    needs: plan
+    name: "${{ matrix.suite.name }} on ${{ matrix.psalm.name }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        psalm: ${{ fromJson(needs.plan.outputs.psalm) }}
+        suite: ${{ fromJson(needs.plan.outputs.suite) }}
+    env:
+      COMPOSER_ROOT_VERSION: "${{ matrix.suite.root }}"
+      SUITE: "${{ matrix.suite.name }}"
+      OUT: "${{ github.workspace }}/out"
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          ini-values: memory_limit=-1, zend.assertions=1
+          tools: composer:v2
+          coverage: none
+      - uses: actions/checkout@v4
+        with: {repository: "${{ matrix.suite.repo }}", ref: "${{ matrix.suite.ref }}", path: plugin}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.psalm.sha }}", path: psalm}
+      - name: What the plugin reads of the former properties
+        run: |
+          mkdir -p out
+          cd plugin && { grep -rnP --include='*.php' --exclude-dir=vendor --exclude-dir=stubs --exclude-dir=tests -e "->(from_docblock|kind_from_docblock|from_calculation|from_array_key|from_property|from_static_property|from_global_state|possibly_filled_by_include|possibly_missing_offset|offset_asserted_set|initialized|checked|failed_reconciliation|ignore_nullable_issues|ignore_falsable_issues|ignore_isset|possibly_undefined|possibly_undefined_from_try|explicit_never|had_template|from_template_default|by_ref|reference_free|closure_state|allow_mutations|has_mutations|propagate_parent_nodes|different|raw_line_number|file_start|file_end|single_line|preview_start|docblock_line_number|regex_type|previous_location|located_code|unspecialized_id|specialization_key)\b(?!\()" . || true; } | cut -c1-220 | tee ../out/reads.txt
+          grep -rnE --include='*.php' --exclude-dir=vendor --exclude-dir=stubs --exclude-dir=tests 'extends \\?(Psalm\\)?(CodeLocation|Union|MutableUnion)\b' . | tee ../out/extends.txt || true
+      - name: Install
+        working-directory: plugin
+        run: |
+          rm -f composer.lock
+          composer config repositories.psalm '{"type": "path", "url": "../psalm", "options": {"symlink": false, "versions": {"vimeo/psalm": "7.61.99"}}}'
+          composer update --no-interaction --no-progress --prefer-dist --prefer-stable --no-audit --no-security-blocking
+          composer show | grep -iE 'psalm|phpunit|laravel/framework|php-parser' | tee ../out/versions.txt
+      - name: Psalm on the plugin itself
+        if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: timeout 1500 vendor/bin/psalm --no-cache --no-progress --output-format=json > ../out/self.json 2> ../out/self.err || true; tail -5 ../out/self.err; wc -c ../out/self.json
+      - name: Tests
+        if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: |
+          set +e
+          case "$SUITE" in
+            laravel-unit) vendor/bin/paratest --processes=auto --testsuite=unit --log-junit="$OUT/junit.xml" ;;
+            laravel-type) vendor/bin/paratest --functional --processes=auto --testsuite=type --log-junit="$OUT/junit.xml" ;;
+            symfony) vendor/bin/phpunit --configuration=phpunit.xml --log-junit="$OUT/junit.xml"
+              vendor/bin/codecept build && vendor/bin/codecept run -g symfony-common --xml="$OUT/junit2.xml" ;;
+            phpunit) (cd tools/behat && composer install --no-interaction --no-progress --no-audit --no-security-blocking --ignore-platform-reqs) && tools/behat/behat-parallel.sh ;;
+            wordpress) vendor/bin/phpunit --log-junit="$OUT/junit.xml" ;;
+          esac > "$OUT/tests.log" 2>&1
+          echo "exit $?" >> "$OUT/tests.log"; tail -60 "$OUT/tests.log" | cut -c1-300
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "plugin-${{ matrix.suite.name }}-${{ matrix.psalm.name }}", path: out, retention-days: 60}
+  summary:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plugin-*', path: in}
+      - run: php -d memory_limit=-1 bin/plugin-summary.php in | tee summary.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: plugins-summary, path: summary.txt, retention-days: 60}
