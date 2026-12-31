@@ -29,9 +29,12 @@ final class ClassLikeStorageProvider
     /**
      * The same storages, by the name they were asked for with: the names are written with few different cases
      *
+     * get() gives one of them when it is there: Methods reads them itself, as it does so for each call.
+     *
      * @var array<string, ClassLikeStorage>
+     * @psalm-allow-private-mutation
      */
-    private static array $storage_by_name = [];
+    public static array $storage_by_name = [];
 
     /**
      * @var array<string, ClassLikeStorage>
