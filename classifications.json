@@ -978,15 +978,6 @@
         {
             "project": "pixelfed",
             "side": "new",
-            "type": "UndefinedMagicMethod",
-            "message_pattern": "/::getiterator does not exist$/",
-            "verdict": "false-positive",
-            "note": "Psalm bug: for a union Status|Collection, foreach types the Collection part with a virtual getIterator() call on the whole expression (ForeachAnalyzer::handleIteratorAggregate), so the Status part, which has __call(), gets this issue. A raw object never runs getIterator() and PossibleRawObjectIteration is already reported. 6.24.0 is silent: https://psalm.dev/r/0cb5f7392b",
-            "link": "https://github.com/vimeo/psalm/issues/18933"
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
             "type": "PossibleRawObjectIteration",
             "file": "app/Http/Controllers/Admin/AdminReportController.php",
             "verdict": "expected",
