@@ -20,6 +20,7 @@ use Psalm\Plugin\EventHandler\BeforeFileAnalysisInterface;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
 use Psalm\Storage\MethodStorage;
+use Psalm\Type\Union;
 use Throwable;
 
 use function array_all;
@@ -583,7 +584,7 @@ final class TraitBodyReplays
 
             if ($type !== null) {
                 $values .= '$' . $name . ':' . str_replace($class_storage->name, 'static', $type->getId())
-                    . ' ' . $type->flags . ' ';
+                    . ' ' . ($type->flags & ~Union::STABLE) . ' ';
             }
         }
 

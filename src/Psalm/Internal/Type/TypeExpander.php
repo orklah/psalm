@@ -127,6 +127,26 @@ final class TypeExpander
      */
     private static ?WeakMap $combined = null;
 
+    /** The flags expand() resets, and Union::STABLE => their value in a type it gives back */
+    private const STABLE_MASK = Union::STABLE
+        | Union::FROM_CALCULATION
+        | Union::FAILED_RECONCILIATION
+        | Union::IGNORE_ISSET
+        | Union::FROM_TEMPLATE_DEFAULT
+        | Union::REFERENCE_FREE
+        | Union::CLOSURE_STATE
+        | Union::ALLOW_MUTATIONS
+        | Union::HAS_MUTATIONS
+        | Union::PROPAGATE_PARENT_NODES
+        | Union::DIFFERENT;
+    private const STABLE_FLAGS = Union::STABLE | Union::ALLOW_MUTATIONS | Union::HAS_MUTATIONS;
+
+    /** The names of classes that depend on where the type is read */
+    private const RELATIVE_NAMES = ['self' => true, 'static' => true, 'parent' => true, '$this' => true];
+
+    /** Whether the classes are known, and stay the same until the end of the run */
+    private static bool $keeps_stable_types = false;
+
     /**
      * The constants whose types are being expanded around this one
      *
@@ -226,11 +246,78 @@ final class TypeExpander
     public static function clearCache(): void
     {
         self::$combined = null;
+        self::$keeps_stable_types = false;
         self::$recursive_aliases = [];
         self::$unfolded = [];
         self::$unfolded_by_union = null;
         self::$unfolded_not_from_docblock = null;
         self::$computed_from_themselves = [];
+    }
+
+    /**
+     * @psalm-capabilities write-globals
+     */
+    public static function keepStableTypes(bool $keep): void
+    {
+        self::$keeps_stable_types = $keep;
+    }
+
+    /**
+     * Whether a type that was just expanded to itself always is, wherever it is read: see Union::STABLE. The types
+     * inside it were expanded before it.
+     *
+     * @psalm-mutation-free
+     */
+    private static function isStable(Union $type): bool
+    {
+        foreach ($type->types as $atomic) {
+            $class = $atomic::class;
+
+            if (isset(LeafTypes::LEAF_CLASSES[$class]) || $class === TEnumCase::class) {
+                continue;
+            }
+
+            if ($class === TNamedObject::class || $class === TGenericObject::class) {
+                /** @var TNamedObject $atomic */
+                if ($atomic->is_static
+                    || $atomic->extra_types !== []
+                    || isset(self::RELATIVE_NAMES[strtolower($atomic->value)])
+                ) {
+                    return false;
+                }
+
+                if ($atomic instanceof TGenericObject) {
+                    if ($atomic->getProjections() !== []) {
+                        return false;
+                    }
+
+                    $inner_types = $atomic->type_params;
+                } else {
+                    continue;
+                }
+            } elseif ($atomic instanceof TArray) {
+                $inner_types = $atomic->type_params;
+            } elseif ($class === TKeyedArray::class) {
+                /** @var TKeyedArray $atomic */
+                if ($atomic->disjoint_shapes !== null || $atomic->disjoint_shapes_beside_empty !== null) {
+                    return false;
+                }
+
+                $inner_types = $atomic->fallback_params === null
+                    ? $atomic->properties
+                    : [...array_values($atomic->properties), ...$atomic->fallback_params];
+            } else {
+                return false;
+            }
+
+            foreach ($inner_types as $inner_type) {
+                if (($inner_type->flags & Union::STABLE) === 0) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -440,6 +527,14 @@ final class TypeExpander
         bool $expand_templates = false,
         bool $throw_on_unresolvable_constant = false,
     ): Union {
+        if (($return_type->flags & self::STABLE_MASK) === self::STABLE_FLAGS
+            && !$expand_generic
+            && $return_type->initialized_class === null
+            && $return_type->int_mask_bits === null
+        ) {
+            return $return_type;
+        }
+
         return (new self(
             $codebase,
             $self_class,
@@ -505,6 +600,14 @@ final class TypeExpander
      */
     private function expand(Union $return_type): Union
     {
+        if (($return_type->flags & self::STABLE_MASK) === self::STABLE_FLAGS
+            && !$this->expand_generic
+            && $return_type->initialized_class === null
+            && $return_type->int_mask_bits === null
+        ) {
+            return $return_type;
+        }
+
         // the aliases are expanded when it is unfolded, the types next to them here, like `static`
         if ($return_type instanceof RecursiveUnion) {
             $recursive_parts = $return_type->getRecursiveParts();
@@ -609,6 +712,10 @@ final class TypeExpander
                 && ($return_type->flags & Union::PROPAGATE_PARENT_NODES) === 0
                 && ($return_type->flags & Union::DIFFERENT) === 0
             ) {
+                if (self::$keeps_stable_types && $this->evaluate_class_constants && self::isStable($return_type)) {
+                    $return_type->flags |= Union::STABLE;
+                }
+
                 return $return_type;
             }
 

@@ -352,6 +352,21 @@ class Union implements TypeNode
     public const DIFFERENT = 1 << 27;
 
     /**
+     * Whether expanding the type gives it back whatever the class it is read in, and it holds no template, however
+     * deeply: a cache of TypeExpander, true of the types and not of what the other flags say
+     *
+     * @internal
+     */
+    public const STABLE = 1 << 28;
+
+    /**
+     * What is known of the types a union holds: a union of other types starts without it
+     *
+     * @internal
+     */
+    public const FLAGS_OF_TYPES = self::CHECKED | self::STABLE;
+
+    /**
      * @param TProperties $properties
      * @return static
      */

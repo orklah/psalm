@@ -256,6 +256,7 @@ final class Populator
 
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
+        TypeExpander::keepStableTypes(!$codebase->server_mode && !$codebase->language_server);
     }
 
     /**

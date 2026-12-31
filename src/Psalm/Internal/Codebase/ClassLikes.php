@@ -216,8 +216,9 @@ final class ClassLikes
      * The names getUnAliasedName() found to be no alias, as they were written
      *
      * @var array<string, true>
+     * @psalm-allow-private-mutation
      */
-    private array $names_without_alias = [];
+    public array $names_without_alias = [];
 
     /**
      * @var array<string, bool>
@@ -3661,10 +3662,13 @@ final class ClassLikes
      */
     public function getStorageFor(string $fq_class_name): ?ClassLikeStorage
     {
-        $fq_class_name = $this->getUnAliasedName($fq_class_name);
+        if (!isset($this->names_without_alias[$fq_class_name])) {
+            $fq_class_name = $this->getUnAliasedName($fq_class_name);
+        }
 
         try {
-            return $this->classlike_storage_provider->get($fq_class_name);
+            return ClassLikeStorageProvider::$storage_by_name[$fq_class_name]
+                ?? $this->classlike_storage_provider->get($fq_class_name);
         } catch (InvalidArgumentException) {
             return null;
         }

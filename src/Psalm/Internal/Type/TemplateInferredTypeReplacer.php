@@ -95,6 +95,10 @@ final class TemplateInferredTypeReplacer
         TemplateResult $template_result,
         ?Codebase $codebase,
     ): Union {
+        if (($union->flags & Union::STABLE) !== 0 && !$template_result->star_input) {
+            return $union;
+        }
+
         $recursive_parts = $union->getRecursiveParts();
 
         // a recursive alias can't hold a template: only the types next to it, and the arguments of other aliases, can

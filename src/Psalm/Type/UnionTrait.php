@@ -126,7 +126,7 @@ trait UnionTrait
         }
 
         // a new union is always unchecked, whatever $properties say
-        $this->flags = $flags & ~Union::CHECKED;
+        $this->flags = $flags & ~Union::FLAGS_OF_TYPES;
         $this->types = $keyed_types;
     }
 
@@ -143,7 +143,7 @@ trait UnionTrait
     private function getNonDefaultProperties(): array
     {
         $properties = [];
-        $flags = $this->flags & ~Union::CHECKED;
+        $flags = $this->flags & ~Union::FLAGS_OF_TYPES;
 
         if ($flags !== Union::DEFAULT_FLAGS) {
             $properties['flags'] = $flags;

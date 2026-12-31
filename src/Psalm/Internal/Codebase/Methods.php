@@ -1339,9 +1339,15 @@ final class Methods
             TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
         }
 
-        $fq_class_name = $this->classlikes->getUnAliasedName($method_id->fq_class_name);
+        $fq_class_name = $method_id->fq_class_name;
 
-        $class_storage = $this->classlike_storage_provider->get($fq_class_name);
+        // most names were asked for before
+        if (!isset($this->classlikes->names_without_alias[$fq_class_name])) {
+            $fq_class_name = $this->classlikes->getUnAliasedName($fq_class_name);
+        }
+
+        $class_storage = ClassLikeStorageProvider::$storage_by_name[$fq_class_name]
+            ?? $this->classlike_storage_provider->get($fq_class_name);
 
         $method_name = $method_id->method_name;
 
@@ -1438,9 +1444,15 @@ final class Methods
             TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
         }
 
-        $fq_class_name = $this->classlikes->getUnAliasedName($method_id->fq_class_name);
+        $fq_class_name = $method_id->fq_class_name;
 
-        $class_storage = $this->classlike_storage_provider->get($fq_class_name);
+        // most names were asked for before
+        if (!isset($this->classlikes->names_without_alias[$fq_class_name])) {
+            $fq_class_name = $this->classlikes->getUnAliasedName($fq_class_name);
+        }
+
+        $class_storage = ClassLikeStorageProvider::$storage_by_name[$fq_class_name]
+            ?? $this->classlike_storage_provider->get($fq_class_name);
 
         $method_name = $method_id->method_name;
 
@@ -1605,7 +1617,8 @@ final class Methods
         }
 
         try {
-            $class_storage = $this->classlike_storage_provider->get($method_id->fq_class_name);
+            $class_storage = ClassLikeStorageProvider::$storage_by_name[$method_id->fq_class_name]
+                ?? $this->classlike_storage_provider->get($method_id->fq_class_name);
         } catch (InvalidArgumentException $e) {
             throw new UnexpectedValueException($e->getMessage(), 0, $e);
         }
@@ -1668,7 +1681,8 @@ final class Methods
         }
 
         try {
-            $class_storage = $this->classlike_storage_provider->get($method_id->fq_class_name);
+            $class_storage = ClassLikeStorageProvider::$storage_by_name[$method_id->fq_class_name]
+                ?? $this->classlike_storage_provider->get($method_id->fq_class_name);
         } catch (InvalidArgumentException) {
             return false;
         }
