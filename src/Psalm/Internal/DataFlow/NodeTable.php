@@ -160,39 +160,45 @@ final class NodeTable
             $flags |= self::SPECIALIZED;
         }
 
-        $location = '';
         $code_location = $node->code_location;
+        $taints = $node->taints;
 
-        if ($code_location !== null) {
-            $state = $code_location->getCompactState();
-
-            if ($state === null) {
-                return $node;
-            }
-
-            $flags |= self::LOCATED;
-            $location = pack(
-                'Vlll',
-                $this->internFile($code_location->file_path, $code_location->file_name),
-                $code_location->raw_file_start,
-                $code_location->raw_file_end,
-                $code_location->raw_line_number,
-            );
-
-            if ($state !== []) {
-                $flags |= self::STATEFUL;
-                $location .= pack('V', $this->intern(self::encodeState($state)));
-            }
-        }
-
-        $taints = '';
-
-        if ($node->taints !== 0) {
+        if ($taints !== 0) {
             $flags |= self::TAINTED;
-            $taints = pack('q', $node->taints);
         }
 
-        return pack('CV', $flags, $this->intern($node->label)) . $location . $taints;
+        if ($code_location === null) {
+            return pack('CV', $flags, $this->intern($node->label)) . ($taints === 0 ? '' : pack('q', $taints));
+        }
+
+        $state = $code_location->getCompactState();
+
+        if ($state === null) {
+            return $node;
+        }
+
+        $flags |= self::LOCATED;
+        $rest = '';
+
+        if ($state !== []) {
+            $flags |= self::STATEFUL;
+            $rest = pack('V', $this->intern(self::encodeState($state)));
+        }
+
+        if ($taints !== 0) {
+            $rest .= pack('q', $taints);
+        }
+
+        // nearly all nodes have a location, and most no rest
+        return pack(
+            'CVVlll',
+            $flags,
+            $this->intern($node->label),
+            $this->internFile($code_location->file_path, $code_location->file_name),
+            $code_location->raw_file_start,
+            $code_location->raw_file_end,
+            $code_location->raw_line_number,
+        ) . $rest;
     }
 
     /**
