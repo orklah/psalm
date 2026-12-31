@@ -44,7 +44,7 @@ final class TraitProbe
         $like = self::members($method, $class);
         $n = self::$users[$id]['*'] = (self::$users[$id]['*'] ?? 0) + 1;
         $m = self::$users[$id][$like] = (self::$users[$id][$like] ?? 0) + 1;
-        self::$rows[] = ['m' => $id, 'n' => $n, 'like' => $m, 'depends' => $depends, 'project' => $project, 's' => $s];
+        self::$rows[] = ['m' => $id, 'n' => $n, 'like' => $m, 'depends' => $depends, 'project' => $project, 'k' => \Psalm\Internal\Analyzer\TraitBodyReplays::$probe_key, 's' => $s];
     }
 
     /** where the members that the method names on its class are declared, and with which types */

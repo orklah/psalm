@@ -3148,6 +3148,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                             $storage,
                         );
 
+                    TraitBodyReplays::$probe_key = 'none';
                     $trait_probe_start = \Psalm\Internal\TraitProbe::now();
                     $trait_method_analyzer = $has_nodes_of_its_own
                         ? InheritedMethodTaints::analyzeTraitBody($storage->name, $analyze_trait_method)

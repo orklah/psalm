@@ -186,6 +186,8 @@ final class TraitBodyReplays
     /** How many bodies weren't analyzed again */
     public static int $replay_count = 0;
 
+    public static string $probe_key = 'none';
+
     private static ?int $graph_id = null;
 
     /**
@@ -414,24 +416,33 @@ final class TraitBodyReplays
     ): ?string {
         $location = $method_storage->location;
 
-        if ($location === null
-            || $method_storage->cased_name === '__construct'
-            || $codebase->config->isInProjectDirs($location->file_path)
-            || $codebase->config->mayReportIssuesOfFile($location->file_path)
-            || IssueBuffer::isRecording()
-            || DataFlowNode::$body_suffix !== null
-            || DataFlowNode::$method_suffixes !== []
-            || $source->getSuppressedIssues() !== []
-            || !self::isAvailable($codebase, $class_storage)
-            || !self::hasFileOfItsOwn($codebase, $class_storage)
-        ) {
+        self::$probe_key = 'none';
+        $refusal = match (true) {
+            $location === null || $method_storage->cased_name === '__construct' => 'constructor',
+            IssueBuffer::isRecording() => 'recording',
+            DataFlowNode::$body_suffix !== null || DataFlowNode::$method_suffixes !== [] => 'suffix',
+            $source->getSuppressedIssues() !== [] => 'suppressed',
+            !self::isAvailable($codebase, $class_storage) => str_contains($class_storage->name, '\\') ? 'unavailable' : 'no namespace',
+            !self::hasFileOfItsOwn($codebase, $class_storage) => 'file not its own',
+            $class_storage->has_children => 'has children',
+            $class_storage->anonymous => 'anonymous',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            self::$probe_key = '-' . $refusal;
+
             return null;
         }
+
+        assert($location !== null);
 
         $class_key = self::getClassKey($codebase, $class_storage);
         $context_key = self::getContextKey($context);
 
         if ($class_key === null || $context_key === null) {
+            self::$probe_key = $class_key === null ? '-class key' : '-context';
+
             return null;
         }
 
@@ -443,7 +454,11 @@ final class TraitBodyReplays
             // the bodies that don't depend on the class have no suffix
             . (DataFlowNode::$location_suffix === '' ? '' : ' with nodes of the class');
 
-        if (self::seesOwnMembers($codebase, $key, $method_storage, $class_storage) !== false) {
+        $sees = self::seesOwnMembers($codebase, $key, $method_storage, $class_storage);
+
+        if ($sees !== false) {
+            self::$probe_key = $sees === null ? '-unknown names' : '-own members';
+
             return null;
         }
 
@@ -456,7 +471,10 @@ final class TraitBodyReplays
             }
         }
 
-        return $key;
+        self::$probe_key = hash('xxh3', $key);
+
+        // measured only: every body is analyzed
+        return null;
     }
 
     /**
