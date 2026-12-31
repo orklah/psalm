@@ -1,0 +1,135 @@
+name: Cost of single features
+
+# probe: resolves one taint graph once per kind of taint, without that kind (snippets/feature-cost/probe.php).
+# ab: the whole analysis with a feature switched off (snippets/feature-cost/patch.php), against the unchanged one.
+on:
+  push:
+    paths: [.github/workflows/feature-cost.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, pixelfed]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: 19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f, path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          php harness/snippets/feature-cost/patch.php psalm
+      - name: Run
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; t="$GITHUB_WORKSPACE/work"; mkdir -p "$o" "$t"
+          run() { # name, env...
+            local name="$1"; shift; local rc=0
+            (cd project && env "$@" /usr/bin/time -v -o "$o/$name.time" php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+              --output-format=compact --report="$t/$name.json" --memory-limit=12G) > "$t/$name.log" 2> "$o/$name.stderr" < /dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { echo "exit $rc"; tail -n 20 "$o/$name.stderr"; return 1; }
+            echo "RUN $name $(awk -F': ' '/User time/ {print $2}' "$o/$name.time")"
+            php harness/snippets/feature-cost/count.php "$t/$name.json" "$o/$name.places" > "$o/$name.counts"
+          }
+          run probe FC_PROBE="$GITHUB_WORKSPACE/harness/snippets/feature-cost/probe.php" FC_OUT="$o/probe.txt" FC_ROUNDS=3 FC_SLOTS=2
+          sort "$o/probe.txt"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.project }}
+          path: out
+          retention-days: 60
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, pixelfed]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: 19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f, path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          php harness/snippets/feature-cost/patch.php psalm
+      - name: Run
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; t="$GITHUB_WORKSPACE/work"; mkdir -p "$o" "$t"
+          run() { # name, env...
+            local name="$1"; shift; local rc=0
+            (cd project && env "$@" /usr/bin/time -v -o "$o/$name.time" php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+              --output-format=compact --report="$t/$name.json" --memory-limit=12G) > "$t/$name.log" 2> "$o/$name.stderr" < /dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { echo "exit $rc"; tail -n 20 "$o/$name.stderr"; return 1; }
+            echo "RUN $name $(awk -F': ' '/User time/ {print $2}' "$o/$name.time")"
+            php harness/snippets/feature-cost/count.php "$t/$name.json" "$o/$name.places" > "$o/$name.counts"
+          }
+          for r in 1 2; do
+            run base$r FC_OFF=
+            run inherited$r FC_OFF=inherited
+            run init$r FC_OFF=init
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ab-${{ matrix.project }}
+          path: out
+          retention-days: 60
