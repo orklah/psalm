@@ -246,6 +246,7 @@ final class Pool
                     }
 
                     try {
+                        $probe = \microtime(true);
                         $serialized = self::receive($worker->submit(new ChunkedResultTask($final_task)));
                     } catch (ChannelException | WorkerException $e) {
                         throw TaskCrashedException::idleWorkerLost($last_file, $e);
@@ -255,9 +256,14 @@ final class Pool
 
                     Perf\Collector::collectStart();
                     /** @var TFinal $result */
+                    \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d main.wait_final_result %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
+                    $probe = \microtime(true);
                     $result = self::unserialize($serialized);
+                    \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d main.unserialize %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
                     unset($serialized);
+                    $probe = \microtime(true);
                     $consume($result);
+                    \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d main.consume %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
                 } catch (Throwable $e) {
                     // no worker starts another task
                     $failed = true;

@@ -48,12 +48,20 @@ final readonly class ChunkedResultTask implements Task
         $closed = new StreamChannel(new ReadableBuffer(), new WritableBuffer());
         $closed->close();
 
-        $serialized = Pool::createSerializer()->serialize($this->task->run($closed, $cancellation));
+        $probe = \microtime(true);
+        $probe_result = $this->task->run($closed, $cancellation);
+        \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d worker.collect %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
+        $probe = \microtime(true);
+        $serialized = Pool::createSerializer()->serialize($probe_result);
+        \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d worker.serialize_all %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
+        $probe = \microtime(true);
         $length = strlen($serialized);
 
         for ($offset = 0; $offset < $length; $offset += self::CHUNK_SIZE) {
             $channel->send(substr($serialized, $offset, self::CHUNK_SIZE));
         }
+
+        \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d worker.send %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
 
         return $length;
     }

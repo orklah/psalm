@@ -2512,6 +2512,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function __serialize(): array
     {
+        $probe = \microtime(true);
         foreach ([&$this->nodes, &$this->sources, &$this->sinks] as &$rows) {
             foreach ($rows as $id => $row) {
                 if ($row instanceof DataFlowNode) {
@@ -2522,6 +2523,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
         unset($rows);
 
+        \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d worker.encode %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
         $data = get_object_vars($this);
         unset(
             $data['table'],
@@ -2608,6 +2610,7 @@ final class TaintFlowGraph extends DataFlowGraph
         $data['strings'] = $this->table->strings;
         $data['file_paths'] = $this->table->file_paths;
         $data['file_names'] = $this->table->file_names;
+        \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d worker.graph_serialize_total %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
 
         return $data;
     }
