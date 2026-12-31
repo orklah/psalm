@@ -910,6 +910,62 @@ final class LoopStatementMemoTest extends TestCase
                 echo $_GET["b"] . $k;
             }'];
 
+        $cases['destructorOfTheOverwrittenValue'] = ['
+            final class Guard
+            {
+                /** @psalm-pure */
+                public function __construct() {}
+                public function __destruct() { echo "released"; }
+            }
+
+            /**
+             * @psalm-pure
+             * @param list<int> $ids
+             */
+            function firstAssignedInTheLoop(array $ids): int
+            {
+                $n = 0;
+                foreach ($ids as $id) {
+                    $g = new Guard();
+                    $n += $id;
+                }
+                return $n;
+            }
+
+            /**
+             * @psalm-pure
+             * @param list<int> $ids
+             */
+            function overwrittenByNull(array $ids): int
+            {
+                $n = 0;
+                $g = null;
+                foreach ($ids as $id) {
+                    $g = null;
+                    $n += $id;
+                    $g = new Guard();
+                }
+                return $n;
+            }'];
+
+        $cases['overwrittenInATry'] = ['
+            /** @param list<int> $ids */
+            function overwrittenInATry(array $ids): void
+            {
+                $a = "x";
+                foreach ($ids as $id) {
+                    try {
+                        $a = "b";
+                        if ($id > 3) {
+                            throw new Exception();
+                        }
+                    } catch (Exception $e) {
+                        echo $a;
+                    }
+                    $a = (string) $_GET["b"];
+                }
+            }'];
+
         $cases['taintPathsOfTheLastAnalysis'] = ['
             final class Holder
             {

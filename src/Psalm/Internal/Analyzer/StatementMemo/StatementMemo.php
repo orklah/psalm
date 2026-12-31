@@ -8,6 +8,7 @@ use PhpParser\Node\Stmt;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\Statements\BreakAnalyzer;
 use Psalm\Internal\Analyzer\Statements\ContinueAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\DestructorAnalyzer;
 use Psalm\Internal\Analyzer\Statements\ReturnAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
@@ -16,6 +17,7 @@ use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Issue\CodeIssue;
 use Psalm\IssueBuffer;
 use Psalm\Node\VirtualNode;
+use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\TypeNode;
 use Psalm\Type\Union;
 
@@ -597,8 +599,20 @@ final class StatementMemo
             || $context->references_possibly_bound_to !== []
             || $context->captured_by_ref !== []
             || $record->captured_by_reference !== []
+            // the nodes of the overwritten value stay
+            || $context->try_scope !== null
         ) {
             return null;
+        }
+
+        // after a first pass, the variable holds what the statement gave it
+        foreach ([$record->before, $record->after, ['vars_in_scope' => $context->vars_in_scope]] as $state) {
+            /** @var Union|null $type */
+            $type = $state['vars_in_scope'][$overwritten_var_id] ?? null;
+
+            if ($type !== null && $this->isOldValueUsed($type)) {
+                return null;
+            }
         }
 
         $overwritten = [$overwritten_var_id => true];
@@ -623,6 +637,28 @@ final class StatementMemo
         }
 
         return $overwritten_var_id;
+    }
+
+    /**
+     * Whether overwriting a value of this type does more than forgetting it
+     */
+    private function isOldValueUsed(Union $type): bool
+    {
+        if ($type->by_ref || $type->from_global_state) {
+            return true;
+        }
+
+        $codebase = $this->statements_analyzer->codebase;
+
+        foreach ($type->getAtomicTypes() as $atomic_type) {
+            if ($atomic_type instanceof TNamedObject
+                && DestructorAnalyzer::getDestructorId($codebase, $atomic_type->value) !== null
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
