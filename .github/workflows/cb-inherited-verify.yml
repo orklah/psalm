@@ -79,6 +79,8 @@ jobs:
           same=0; diff "$o/without/hashes.txt" "$o/with/hashes.txt" && { echo SAME GRAPH; same=1; }
           if [ $same = 1 ]; then rm -f "$o"/with*/*.gz; fi
           gzip "$o"/report-*.json; [ $same = 1 ]
+          # equality proves nothing without replays
+          if [ "$(head -n 1 "$o/with/stats.txt")" = "replays 0" ] && jq -e --arg p '${{ matrix.project }}' '(.no_replays_expected // []) | index($p) | not' harness/inherited-verify-request.json > /dev/null; then echo "NO REPLAY"; exit 1; fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
