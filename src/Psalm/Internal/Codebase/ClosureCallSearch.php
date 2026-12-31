@@ -193,7 +193,8 @@ final class ClosureCallSearch
      */
     private function findFrom(int $number, int $context): array
     {
-        $visited = [$number << 32 | $context => true];
+        // PHP hashes an int key by its low bits: those of the node, as most states share a few contexts
+        $visited = [$context << 32 | $number => true];
         $queue = [[$number, $context]];
 
         for ($i = 0; isset($queue[$i]); $i++) {
@@ -203,9 +204,12 @@ final class ClosureCallSearch
 
             for ($j = $this->first_steps[$number]; $j < $end; $j++) {
                 $step = $this->steps[$j];
-                $to_context = $this->getContextAfter($context, $step);
                 $to_number = $step >> 32;
-                $state = $to_number << 32 | $to_context;
+                // most steps do nothing to the context
+                $to_context = ($step & 0xFFFFFFFF) === 0 && !isset($this->shared[$to_number])
+                    ? $context
+                    : $this->getContextAfter($context, $step);
+                $state = $to_context << 32 | $to_number;
 
                 if ($to_context === -1 || isset($visited[$state])) {
                     continue;
@@ -336,13 +340,29 @@ final class ClosureCallSearch
             $last_origins[] = 0;
         }
 
+        // type of path => whether a closure takes it
+        $takes_path = [];
+        $result_prefix = DataFlowNode::CLOSURE_RESULT . ' from ';
+
+        // the nodes getSteps() goes to, without what the steps do
         while (($node = array_pop($queue)) !== null) {
-            foreach (self::getSteps($ids[$node], $edges, $specializations, []) as $to_id => $effect) {
-                if ($effect === self::CALL_RESULT && !$returned[$node]) {
-                    continue;
+            $id = $ids[$node];
+            $is_node_returned = $returned[$node];
+
+            foreach ($edges[$id] ?? [] as $to_id => $path) {
+                $path_type = $path->type;
+                $is_returned = $is_node_returned || $path_type === 'closure';
+
+                if (!($takes_path[$path_type] ??= self::getEffect($path_type, '') !== null)
+                    || !$is_returned
+                ) {
+                    $is_result = $path_type !== 'closure' && str_starts_with($to_id, $result_prefix);
+
+                    if ($is_result ? !$is_returned : !$takes_path[$path_type]) {
+                        continue;
+                    }
                 }
 
-                $is_returned = $returned[$node] || $effect === 'closure';
                 $to_node = $reached[$to_id] ?? null;
 
                 if ($to_node === null) {
@@ -352,6 +372,30 @@ final class ClosureCallSearch
                     $returned[] = $is_returned;
                     $last_origins[] = 0;
                 } elseif ($is_returned && !$returned[$to_node]) {
+                    $returned[$to_node] = true;
+                    $queue[] = $to_node;
+                }
+
+                $origins[] = $node << 32 | $last_origins[$to_node];
+                $last_origins[$to_node] = count($origins) - 1;
+            }
+
+            [$unspecialized_id, $call] = TaintFlowGraph::splitSpecializedId($id);
+
+            if (isset($edges[$id]) && ($call === null || !DataFlowNode::isGivenToBody($unspecialized_id))) {
+                continue;
+            }
+
+            foreach ($call !== null ? [$unspecialized_id] : $specializations[$id] ?? [] as $to_id) {
+                $to_node = $reached[$to_id] ?? null;
+
+                if ($to_node === null) {
+                    $to_node = $reached[$to_id] = count($ids);
+                    $queue[] = $to_node;
+                    $ids[] = $to_id;
+                    $returned[] = $is_node_returned;
+                    $last_origins[] = 0;
+                } elseif ($is_node_returned && !$returned[$to_node]) {
                     $returned[$to_node] = true;
                     $queue[] = $to_node;
                 }
