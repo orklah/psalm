@@ -55,7 +55,7 @@ jobs:
           mapfile -t flags < php-flags.txt
           grep -m1 -A1 'nikic/php-parser' psalm/vendor/composer/installed.php
           php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php 8.6 project
-          rm -rf sample && mkdir sample && find project -name '*.php' -size -100k | sort | awk 'NR%4==0' | head -1500 | while read -r f; do cp "$f" "sample/$(echo "$f" | md5sum | cut -c1-12).php"; done
+          rm -rf sample && mkdir sample && find project -name '*.php' -size -100k | sort | awk 'NR%4==0 && ++n<=1500' | while read -r f; do cp "$f" "sample/$(echo "$f" | md5sum | cut -c1-12).php"; done
           php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 8.6 sample
           php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 8.1 sample
           php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 7.4 sample
