@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Internal\Type;
 
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
+use Psalm\Storage\Assertion;
 use Psalm\Storage\FunctionLikeParameter;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TClosure;
@@ -119,6 +120,9 @@ final class TypeTable
     /** @var array<string, array<int, Union|true>> */
     public static array $expanded = [];
 
+    /** @var array<string, array<int, array{Union|true, bool, int}>> */
+    public static array $reconciled = [];
+
     /**
      * Forgets the results: they depend on the classes and functions known
      *
@@ -131,6 +135,7 @@ final class TypeTable
         self::$contained = [];
         self::$contained_results = [];
         self::$expanded = [];
+        self::$reconciled = [];
     }
 
     /**
@@ -194,14 +199,57 @@ final class TypeTable
             return $atomic->type_number = self::NONE;
         }
 
+        $content = self::getContentWithoutNone($atomic);
+
+        return $atomic->type_number = $content === null
+            ? self::NONE
+            : self::getNumber(
+                $atomic::class . ($atomic->from_docblock ? '+' : '-') . ($atomic->from_type_variable ? '+' : '-')
+                    . $content,
+            );
+    }
+
+    public static function ofAssertion(Assertion $assertion): int
+    {
+        if ($assertion->type_number !== 0) {
+            return $assertion->type_number;
+        }
+
+        $content = self::getContentWithoutNone($assertion);
+
+        return $assertion->type_number = $content === null
+            ? self::NONE
+            : self::getNumber($assertion::class . '!' . $content);
+    }
+
+    /**
+     * What tells the templates of a class or function apart, null if they have no number
+     *
+     * @param array<string, array<string, Union>> $template_type_map
+     */
+    public static function getContentOfTemplates(array $template_type_map): ?string
+    {
         $had_none = self::$has_none;
         self::$has_none = false;
-        $content = $atomic::class . ($atomic->from_docblock ? '+' : '-') . ($atomic->from_type_variable ? '+' : '-')
-            . self::getContent($atomic);
+        $content = self::getContentOfValue($template_type_map);
         $has_none = self::$has_none;
         self::$has_none = $had_none;
 
-        return $atomic->type_number = $has_none ? self::NONE : self::getNumber($content);
+        return $has_none ? null : $content;
+    }
+
+    /**
+     * Null if it holds something without a number
+     */
+    private static function getContentWithoutNone(object $object): ?string
+    {
+        $had_none = self::$has_none;
+        self::$has_none = false;
+        $content = self::getContent($object);
+        $has_none = self::$has_none;
+        self::$has_none = $had_none;
+
+        return $has_none ? null : $content;
     }
 
     /**
@@ -315,6 +363,16 @@ final class TypeTable
 
         if ($value instanceof FunctionLikeParameter) {
             return 'p' . self::getContent($value);
+        }
+
+        if ($value instanceof Assertion) {
+            $number = self::ofAssertion($value);
+
+            if ($number < 0) {
+                self::$has_none = true;
+            }
+
+            return 'c' . $number;
         }
 
         if ($value instanceof TypeVariableBounds) {
