@@ -1311,6 +1311,8 @@ final class Php8 extends FastParser
         $this->actions = [];
         $gotos = $this->gotos;
         $this->gotos = [];
+        $renamings = $this->renamings;
+        $this->renamings = [];
 
         try {
             for (;;) {
@@ -1326,6 +1328,15 @@ final class Php8 extends FastParser
 
                 // see FastParser::getAction()
                 $code = $actions[$state << 8 | $symbol] ??= $this->getAction($state, $symbol);
+                if ($code === self::RENAMING) {
+                    // see FastParser::getRenaming()
+                    $previous = $stateStack[$stackPos - 1];
+                    $code = $renamings[$previous << 20 | $state << 8 | $symbol]
+                        ??= $this->getRenaming($previous, $state, $symbol);
+                    $stateStack[$stackPos] = $state = $code & 4095;
+                    $code >>= 12;
+                }
+
                 if ($code > 0) {
                     $stateStack[++$stackPos] = $state = $code & 4095;
                     $semStack[$stackPos] = $token->text;
@@ -5863,6 +5874,7 @@ final class Php8 extends FastParser
         } finally {
             $this->actions = $actions;
             $this->gotos = $gotos;
+            $this->renamings = $renamings;
         }
     }
 }
