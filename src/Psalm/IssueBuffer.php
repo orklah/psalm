@@ -556,6 +556,16 @@ final class IssueBuffer
             );
         }
 
+        if (getenv('PSALM_INIT_PROBE') !== false) {
+            \Psalm\Internal\InitProbe::issue(self::getEmittedKey(
+                $issue_type,
+                $e->code_location->file_name,
+                $e->code_location->getLineNumber(),
+                $e->code_location->getColumn(),
+                $e->dupe_key ?? $e->message,
+            ));
+        }
+
         $is_new = str_starts_with($issue_type, 'Tainted')
             || !self::alreadyEmitted(self::getEmittedKey(
                 $issue_type,

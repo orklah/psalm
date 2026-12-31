@@ -2464,6 +2464,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         }
 
         if ($constructor_analyzer) {
+            if (getenv('PSALM_INIT_PROBE') !== false) {
+                \Psalm\Internal\InitProbe::enter($fq_class_name);
+            }
+
             $method_context = clone $class_context;
             $method_context->collect_initializations = true;
             $method_context->collect_nonprivate_initializations = !$uninitialized_private_properties;
@@ -2599,6 +2603,15 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                                 ->freeze();
                     }
                 }
+            }
+
+            if (getenv('PSALM_INIT_PROBE') !== false) {
+                \Psalm\Internal\InitProbe::leave([
+                    'props' => count($uninitialized_properties),
+                    'private' => $uninitialized_private_properties,
+                    'untyped' => $has_untyped_property,
+                    'ctor' => $constructor_appearing_fqcln,
+                ]);
             }
 
             // recorded issues may be discarded (a loop keeps only those of its last pass): check again next time
