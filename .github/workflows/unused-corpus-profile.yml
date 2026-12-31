@@ -1,0 +1,70 @@
+name: Profile with findUnusedCode
+
+# Excimer profile of the perf corpus with findUnusedCode on (the corpus config turns it off), to see what it costs.
+on:
+  push:
+    paths: [.github/workflows/unused-corpus-profile.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [laravel, symfony, drupal, wordpress, doctrine-orm, phpunit, pixelfed]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: 19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f, path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          sed -i 's/findUnusedCode="false"/findUnusedCode="true"/' project/psalm-perf.xml && grep 'findUnusedCode="true"' project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"; rc=0
+          php -d memory_limit=-1 -m | grep -i excimer
+          (cd project && PSALM_DIR="$GITHUB_WORKSPACE/psalm" EXCIMER_OUT="$o/lines" /usr/bin/time -v -o "$o/time.txt" \
+            php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/lines-prepend.php" \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+            --output-format=compact --report="$o/report.json" --memory-limit=12G) > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+          rm -f "$o/report.json" "$o/psalm.log"; gzip "$o/lines.collapsed"
+          cat "$o/time.txt"; [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm.stderr"; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: profile-${{ matrix.project }}
+          path: out
+          retention-days: 60
