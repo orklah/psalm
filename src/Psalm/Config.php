@@ -3129,9 +3129,6 @@ final class Config
     }
 
     /**
-     * @psalm-capabilities read-props
-     */
-    /**
      * Whether an issue of some type can be reported in the file, unless it is ignored
      *
      * @internal
@@ -3144,6 +3141,9 @@ final class Config
             || (!$this->hide_external_errors && $this->isRequiredByReportedFile($project_analyzer, $file_path));
     }
 
+    /**
+     * @psalm-capabilities read-props
+     */
     private static function canReportIssuesOfFile(ProjectAnalyzer $project_analyzer, string $file_path): bool
     {
         return (!$project_analyzer->full_run
