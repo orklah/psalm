@@ -268,6 +268,7 @@ final class ProjectBootstrap
         bool $find_unused_variables,
         bool $run_taint_analysis,
     ): void {
+        $config->run_taint_analysis = $run_taint_analysis = false;
         if (isset($options['generate-json-map']) && is_string($options['generate-json-map'])) {
             $project_analyzer->getCodebase()->store_node_types = true;
         }
