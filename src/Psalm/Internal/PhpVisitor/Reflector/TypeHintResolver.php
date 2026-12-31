@@ -19,6 +19,7 @@ use Psalm\Issue\ParseError;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FileStorage;
 use Psalm\Type;
+use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TNamedObject;
@@ -33,6 +34,13 @@ use function strtolower;
  */
 final class TypeHintResolver
 {
+    /**
+     * What the types of the keywords (`int`, `?array`) are made of, by version of PHP: each hint has its own Union
+     *
+     * @var array<int, array<string, non-empty-array<string, Atomic>>>
+     */
+    private static array $keyword_types = [];
+
     /**
      * The keys by which a member of a native union duplicates another one, each with the name PHP reports. PHP never
      * resolves `static`, and resolves `self` and `parent` to the class name only from PHP 8.5 on, in a class that is
@@ -207,9 +215,15 @@ final class TypeHintResolver
         }
 
         $type_string = null;
+        $keyword = null;
 
         if ($hint instanceof PhpParser\Node\Identifier) {
             $fq_type_string = $hint->name;
+            $keyword = ($is_nullable ? '?' : '') . $fq_type_string;
+
+            if (isset(self::$keyword_types[$analysis_php_version_id][$keyword])) {
+                return new Union(self::$keyword_types[$analysis_php_version_id][$keyword]);
+            }
         } elseif ($hint instanceof PhpParser\Node\Name\FullyQualified) {
             $fq_type_string = (string)$hint;
 
@@ -253,6 +267,10 @@ final class TypeHintResolver
 
         if ($is_nullable) {
             $type = $type->getBuilder()->addType(new TNull)->freeze();
+        }
+
+        if ($keyword !== null) {
+            self::$keyword_types[$analysis_php_version_id][$keyword] = $type->getAtomicTypes();
         }
 
         return $type;
