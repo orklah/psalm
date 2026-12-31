@@ -431,6 +431,21 @@ final class ExpressionAnalyzer
     }
 
     /**
+     * Whether a part of an expression of the condition may reach the if body (see passesIfBodyContext())
+     *
+     * @psalm-mutation-free
+     */
+    public static function mayChangeIfBody(PhpParser\Node\Expr $stmt, bool $inside_negation): bool
+    {
+        while ($stmt instanceof PhpParser\Node\Expr\BooleanNot) {
+            $stmt = $stmt->expr;
+            $inside_negation = !$inside_negation;
+        }
+
+        return self::passesIfBodyContext($stmt, $inside_negation);
+    }
+
+    /**
      * Only the variable a nullsafe call is made on is still read in isset mode (`$a?->b()["k"] ?? 1` doesn't warn
      * when `$a` is undefined)
      *
