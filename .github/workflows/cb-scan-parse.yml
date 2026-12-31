@@ -1,0 +1,61 @@
+name: Carte blanche scan parse
+
+# Same nodes and time of the two parsers, on whole projects of the corpus (scan-parse-request.json).
+on:
+  push:
+    branches: ['carte-blanche-ci-scan']
+    paths: [scan-parse-request.json, .github/workflows/cb-scan-parse.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.p.outputs.sha }}
+      projects: ${{ steps.p.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "sha=$(jq -r .sha scan-parse-request.json)"; echo "projects=$(jq -c .projects scan-parse-request.json)"; } >> "$GITHUB_OUTPUT"
+  parse:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.sha }}", path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json harness/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Compare
+        run: |
+          mapfile -t flags < php-flags.txt
+          grep -m1 -A1 'nikic/php-parser' psalm/vendor/composer/installed.php
+          php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php 8.6 project
+          rm -rf sample && mkdir sample && find project -name '*.php' -size -100k | sort | awk 'NR%4==0' | head -1500 | while read -r f; do cp "$f" "sample/$(echo "$f" | md5sum | cut -c1-12).php"; done
+          php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 8.6 sample
+          php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 8.1 sample
+          php "${flags[@]}" -d memory_limit=-1 psalm/bin/parser/compare.php --time 7.4 sample
