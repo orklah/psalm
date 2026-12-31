@@ -534,6 +534,19 @@ class Reconciler
             $is_bound_to_an_item = $inside_loop && str_contains($existing_references[$key] ?? '', '[');
 
             foreach (self::orderExclusionOfEmptyStringFirst($new_type_parts) as $offset => $new_type_part_parts) {
+                // not being one of its values says nothing of a mixed value: a long switch asserts it for each of
+                // the cases above
+                if ($result_type !== null
+                    && count($new_type_part_parts) === 1
+                    && (($only_part = reset($new_type_part_parts)) instanceof IsNotIdentical
+                        || $only_part instanceof IsNotLooselyEqual)
+                    && !$result_type->from_array_key
+                    && $result_type->isVanillaMixed()
+                    && $only_part->isAboutALiteral()
+                ) {
+                    continue;
+                }
+
                 $orred_type = null;
                 $may_stay_unset = false;
                 $report_location = $code_location
