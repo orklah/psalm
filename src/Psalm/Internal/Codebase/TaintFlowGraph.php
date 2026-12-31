@@ -179,8 +179,8 @@ final class TaintFlowGraph extends DataFlowGraph
     private const GENERATOR_SEND_STACKS = 16;
 
     /**
-     * The nodes, sources and sinks of the analysis are kept as they are, those of the graph of another worker as rows
-     * of $table (see NodeTable)
+     * The nodes, sources and sinks are kept as rows of $table (see NodeTable), but the nodes of the file being analysed
+     * as they are until its end: many are added several times
      *
      * @var array<string, string|DataFlowNode>
      */
@@ -240,6 +240,9 @@ final class TaintFlowGraph extends DataFlowGraph
     private array $non_object_returns = [];
 
     private NodeTable $table;
+
+    /** @var array<string, true> the ids of the nodes that may not be rows yet (see encodeNodes()) */
+    private array $unencoded_nodes = [];
 
     /**
      * Path type => the path of that type without taints (see getPath())
@@ -829,6 +832,7 @@ final class TaintFlowGraph extends DataFlowGraph
     public function addNode(DataFlowNode $node): void
     {
         $this->nodes[$node->id] = $node;
+        $this->unencoded_nodes[$node->id] = true;
 
         if ($node->unspecialized_id !== null) {
             /** @var string $node->specialization_key */
@@ -984,6 +988,26 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
             }
         }
+
+        $this->encodeNodes();
+    }
+
+    /**
+     * Keeps the nodes added since the last call as rows, which frees them and their locations
+     *
+     * @psalm-external-mutation-free
+     */
+    private function encodeNodes(): void
+    {
+        foreach ($this->unencoded_nodes as $id => $_) {
+            $row = $this->nodes[$id];
+
+            if ($row instanceof DataFlowNode) {
+                $this->nodes[$id] = $this->table->encode($row);
+            }
+        }
+
+        $this->unencoded_nodes = [];
     }
 
     /**
@@ -1085,7 +1109,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addGeneratorSend(DataFlowNode $sent_node, array $generator_nodes): void
     {
-        $this->nodes[$sent_node->id] = $sent_node;
+        $this->nodes[$sent_node->id] = $this->table->encode($sent_node);
 
         foreach ($generator_nodes as $generator_node) {
             $this->generator_sends[$sent_node->id][$generator_node->id] = true;
@@ -1128,7 +1152,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $node = $node->setTaints($taints);
         }
 
-        $this->sources[$node->id] = $node;
+        $this->sources[$node->id] = $this->table->encode($node);
     }
 
     /**
@@ -1174,9 +1198,10 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     private function setSink(DataFlowNode $node): void
     {
-        $this->sinks[$node->id] = $node;
+        $row = $this->table->encode($node);
+        $this->sinks[$node->id] = $row;
         // in the rare case the sink is the _next_ node, this is necessary
-        $this->nodes[$node->id] = $node;
+        $this->nodes[$node->id] = $row;
     }
 
     /**
@@ -2442,30 +2467,22 @@ final class TaintFlowGraph extends DataFlowGraph
      * The graph of a forked worker goes back to the main process serialized: hundreds of thousands of nodes and
      * paths on a large code base. Each id is written once, in a list of them, and the nodes, sources, sinks and
      * paths refer to it by its index there, so that after unserialize() the keys of all those arrays share one
-     * string per id. The nodes go as rows (see NodeTable), with the table of their strings: the graph keeps the rows
-     * in place of its nodes, which frees them before the string is built. The paths go as a string of integers: for
-     * each node with paths from it, its index, the number of its paths, and for each, the index of the node it goes to
-     * and that of its Path in a list of the distinct ones. A source or sink with the row of the node of its id is
-     * written as null.
+     * string per id. The rows of the nodes (see NodeTable) go as they are, with the table of their strings. The
+     * paths go as a string of integers: for each node with paths from it, its index, the number of its paths, and
+     * for each, the index of the node it goes to and that of its Path in a list of the distinct ones. A source or
+     * sink with the row of the node of its id is written as null.
      *
      * @return array<string, mixed>
      * @psalm-external-mutation-free
      */
     public function __serialize(): array
     {
-        foreach ([&$this->nodes, &$this->sources, &$this->sinks] as &$rows) {
-            foreach ($rows as $id => $row) {
-                if ($row instanceof DataFlowNode) {
-                    $rows[$id] = $this->table->encode($row);
-                }
-            }
-        }
-
-        unset($rows);
+        $this->encodeNodes();
 
         $data = get_object_vars($this);
         unset(
             $data['table'],
+            $data['unencoded_nodes'],
             $data['nodes'],
             $data['sources'],
             $data['sinks'],
