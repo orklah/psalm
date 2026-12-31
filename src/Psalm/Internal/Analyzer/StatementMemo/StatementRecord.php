@@ -30,12 +30,6 @@ final class StatementRecord
      */
     public bool $started_without_node_data = false;
 
-    /** Whether the statement was analysed again in the same pass, which replaced its node data */
-    public bool $is_node_data_lost = false;
-
-    /** @var list<StatementRecord> the last analyses of the statements in its blocks when it ended */
-    public array $nested = [];
-
     /** @var array<string, mixed> the properties of the context */
     public array $before = [];
 
