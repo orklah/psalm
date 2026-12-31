@@ -29,6 +29,8 @@ trait UnserializeMemoryUsageSuppressionTrait
     public function __serialize(): array
     {
         $properties = (array) $this;
+        // only this process knows the numbers of its types
+        unset($properties['type_number']);
 
         /** @psalm-suppress ImpureStaticProperty Used for caching */
         $defaults = SerializedProperties::$defaults[static::class]

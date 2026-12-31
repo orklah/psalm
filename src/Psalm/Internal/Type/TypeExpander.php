@@ -120,13 +120,6 @@ final class TypeExpander
         | Union::HAD_TEMPLATE;
 
     /**
-     * The combination of each union whose types expand to themselves, true if it is the union itself
-     *
-     * @var ?WeakMap<Union, Union|true>
-     */
-    private static ?WeakMap $combined = null;
-
-    /**
      * The constants whose types are being expanded around this one
      *
      * @var array<string, true>
@@ -208,6 +201,8 @@ final class TypeExpander
         private readonly bool $expand_generic = false,
         private readonly bool $expand_templates = false,
         private readonly bool $throw_on_unresolvable_constant = false,
+        /** See getContextKey(), null until it is needed */
+        private ?string $context_key = null,
     ) {
     }
 
@@ -224,7 +219,7 @@ final class TypeExpander
      */
     public static function clearCache(): void
     {
-        self::$combined = null;
+        TypeTable::forgetResults();
         self::$recursive_aliases = [];
         self::$unfolded = [];
         self::$unfolded_by_union = null;
@@ -439,7 +434,19 @@ final class TypeExpander
         bool $expand_templates = false,
         bool $throw_on_unresolvable_constant = false,
     ): Union {
-        return (new self(
+        $context_key = self::getContextKey(
+            $self_class,
+            $static_class_type,
+            $parent_class,
+            $evaluate_class_constants,
+            $evaluate_conditional_types,
+            $final,
+            $expand_generic,
+            $expand_templates,
+            $throw_on_unresolvable_constant,
+        );
+
+        return self::getExpanded($return_type, $context_key) ?? (new self(
             $codebase,
             $self_class,
             $static_class_type,
@@ -450,7 +457,119 @@ final class TypeExpander
             $expand_generic,
             $expand_templates,
             $throw_on_unresolvable_constant,
-        ))->expand($return_type);
+            $context_key,
+        ))->expandAnew($return_type);
+    }
+
+    /**
+     * What the expansion of a type depends on besides the type, empty if it can't be named
+     */
+    private static function getContextKey(
+        ?string $self_class,
+        string|TNamedObject|TTemplateParam|null $static_class_type,
+        ?string $parent_class,
+        bool $evaluate_class_constants,
+        bool $evaluate_conditional_types,
+        bool $final,
+        bool $expand_generic,
+        bool $expand_templates,
+        bool $throw_on_unresolvable_constant,
+    ): string {
+        if (!TypeTable::$is_ready) {
+            return '';
+        }
+
+        if ($static_class_type instanceof Atomic) {
+            $static_class_type = $static_class_type->type_number ?: TypeTable::ofAtomic($static_class_type);
+
+            if ($static_class_type < 0) {
+                return '';
+            }
+        }
+
+        return (($evaluate_class_constants ? 1 : 0)
+            | ($evaluate_conditional_types ? 2 : 0)
+            | ($final ? 4 : 0)
+            | ($expand_generic ? 8 : 0)
+            | ($expand_templates ? 16 : 0)
+            | ($throw_on_unresolvable_constant ? 32 : 0)
+            | ($self_class === null ? 64 : 0)
+            | ($parent_class === null ? 128 : 0)
+            | ($static_class_type === null ? 256 : 0))
+            . '|' . $self_class . '|' . $parent_class . '|' . $static_class_type;
+    }
+
+    /**
+     * Whether what is being expanded around a type changes what it expands to
+     */
+    private static function isInsideAnotherExpansion(): bool
+    {
+        return self::$expanding_aliases !== []
+            || self::$expanding_constants !== []
+            || self::$expanding_properties !== []
+            || self::$unfolding !== [];
+    }
+
+    /**
+     * What the type was found to expand to, with its nodes
+     */
+    private static function getExpanded(Union $type, string $context_key): ?Union
+    {
+        $number = $type->type_number;
+        $expanded = $number > 0 && $context_key !== '' ? TypeTable::$expanded[$context_key][$number] ?? null : null;
+
+        if ($expanded === null || self::isInsideAnotherExpansion()) {
+            return null;
+        }
+
+        return $expanded === true ? $type : $expanded->withNodes($type->parent_nodes);
+    }
+
+    private function expand(Union $return_type): Union
+    {
+        $this->context_key ??= self::getContextKey(
+            $this->self_class,
+            $this->static_class_type,
+            $this->parent_class,
+            $this->evaluate_class_constants,
+            $this->evaluate_conditional_types,
+            $this->final,
+            $this->expand_generic,
+            $this->expand_templates,
+            $this->throw_on_unresolvable_constant,
+        );
+
+        return self::getExpanded($return_type, $this->context_key) ?? $this->expandAnew($return_type);
+    }
+
+    private function expandAnew(Union $return_type): Union
+    {
+        if ($this->context_key === null || $this->context_key === '' || self::isInsideAnotherExpansion()) {
+            return $this->expandParts($return_type);
+        }
+
+        $number = $return_type->type_number ?: TypeTable::ofUnion($return_type);
+
+        if ($number < 0) {
+            return $this->expandParts($return_type);
+        }
+
+        // a type numbered just now may be known under another object
+        $expanded = self::getExpanded($return_type, $this->context_key);
+
+        if ($expanded !== null) {
+            return $expanded;
+        }
+
+        $expanded = $this->expandParts($return_type);
+
+        if ($expanded === $return_type) {
+            TypeTable::$expanded[$this->context_key][$number] = true;
+        } elseif ($expanded->parent_nodes === $return_type->parent_nodes) {
+            TypeTable::$expanded[$this->context_key][$number] = $expanded->withNodes([]);
+        }
+
+        return $expanded;
     }
 
     /**
@@ -502,7 +621,7 @@ final class TypeExpander
     /**
      * @psalm-suppress InaccessibleProperty We just created the type
      */
-    private function expand(Union $return_type): Union
+    private function expandParts(Union $return_type): Union
     {
         // the aliases are expanded when it is unfolded, the types next to them here, like `static`
         if ($return_type instanceof RecursiveUnion) {
@@ -570,26 +689,11 @@ final class TypeExpander
         }
 
         $fleshed_out_type = null;
-        $combined = null;
 
         // combining can still simplify the parts, e.g. drop a subclass of another class of the union
         if (!$changed && count($new_return_type_parts) > 1) {
-            $combined = self::$combined ??= new WeakMap();
-
-            $kept = $combined[$return_type] ?? null;
-
-            if ($kept instanceof Union && $kept->parent_nodes === $return_type->parent_nodes) {
-                return $kept;
-            }
-
-            if ($kept !== true) {
-                $fleshed_out_type = TypeCombiner::combineDeclared($new_return_type_parts, $this->codebase);
-                $changed = $fleshed_out_type->getAtomicTypes() !== $return_type->getAtomicTypes();
-
-                if (!$changed) {
-                    $combined[$return_type] = true;
-                }
-            }
+            $fleshed_out_type = TypeCombiner::combineDeclared($new_return_type_parts, $this->codebase);
+            $changed = $fleshed_out_type->getAtomicTypes() !== $return_type->getAtomicTypes();
         }
 
         // keeps the type, its cached ids and the types that hold it, with what a rebuilt type would reset
@@ -626,10 +730,11 @@ final class TypeExpander
             ]);
         }
 
-        $fleshed_out_type ??= TypeCombiner::combineDeclared(
+        // the combined types are shared
+        $fleshed_out_type = ($fleshed_out_type ?? TypeCombiner::combineDeclared(
             $new_return_type_parts,
             $this->codebase,
-        );
+        ))->copy();
 
         $flags = $fleshed_out_type->flags & ~self::KEPT_FLAGS | $return_type->flags & self::KEPT_FLAGS;
         // the union of the branches of a conditional is not a type argument to match exactly: the type is one of them
@@ -641,11 +746,6 @@ final class TypeExpander
         $fleshed_out_type->int_mask_bits = $int_mask_bits !== null && IntMask::fits($fleshed_out_type, $int_mask_bits)
             ? $int_mask_bits
             : null;
-
-        // a recursive union being unfolded doesn't combine as it will once it is
-        if ($combined !== null && self::$unfolding === []) {
-            $combined[$return_type] = $fleshed_out_type;
-        }
 
         return $fleshed_out_type;
     }

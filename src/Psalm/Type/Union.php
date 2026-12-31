@@ -156,6 +156,7 @@ class Union implements TypeNode
      */
     protected function __clone()
     {
+        $this->type_number = 0;
     }
 
     /**
@@ -173,6 +174,13 @@ class Union implements TypeNode
      * @var non-empty-array<string, Atomic>
      */
     private array $types;
+
+    /**
+     * The number of the type in the table of types, see TypeTable
+     *
+     * @internal
+     */
+    public int $type_number = 0;
 
     /**
      * The flags of the type: a bit of each of the constants of Union, packed in one property as there are millions
@@ -415,6 +423,9 @@ class Union implements TypeNode
         $cloned->flags = $propagate_changes
             ? $cloned->flags | self::PROPAGATE_PARENT_NODES
             : $cloned->flags & ~self::PROPAGATE_PARENT_NODES;
+        if ($cloned->flags === $this->flags) {
+            $cloned->type_number = $this->type_number;
+        }
         return $cloned;
     }
 
@@ -434,7 +445,35 @@ class Union implements TypeNode
         }
         $cloned = clone $this;
         $cloned->parent_nodes = $parent_nodes;
+        $cloned->type_number = $this->type_number;
         return $cloned;
+    }
+
+    /**
+     * The same type with other nodes, which are keyed by their ids
+     *
+     * @internal
+     * @param array<string, DataFlowNode> $parent_nodes
+     */
+    public function withNodes(array $parent_nodes): self
+    {
+        if ($parent_nodes === $this->parent_nodes) {
+            return $this;
+        }
+        $cloned = clone $this;
+        $cloned->parent_nodes = $parent_nodes;
+        $cloned->type_number = $this->type_number;
+        return $cloned;
+    }
+
+    /**
+     * A type that may be changed, as the combined types are shared
+     *
+     * @internal
+     */
+    public function copy(): self
+    {
+        return clone $this;
     }
 
     /**

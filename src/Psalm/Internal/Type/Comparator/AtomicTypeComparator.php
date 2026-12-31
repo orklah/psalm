@@ -13,6 +13,7 @@ use Psalm\Internal\Type\StringRefinement;
 use Psalm\Internal\Type\TemplateKeyOrValueOf;
 use Psalm\Internal\Type\TemplateStandinTypeReplacer;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Internal\TypeVisitor\ClassStringMapBoundReplacer;
 use Psalm\Storage\Capabilities;
 use Psalm\Storage\TemplateVariance;
@@ -109,6 +110,68 @@ final class AtomicTypeComparator
             return true;
         }
 
+        $input_number = TypeTable::$is_ready ? $input_type_part->type_number ?: TypeTable::ofAtomic($input_type_part) : 0;
+        $container_number = $input_number > 0 ? $container_type_part->type_number ?: TypeTable::ofAtomic($container_type_part) : 0;
+
+        if ($container_number <= 0
+            || UnionTypeComparator::isInsideAnotherComparison()
+            || ($atomic_comparison_result !== null && !$atomic_comparison_result->isNew())
+        ) {
+            return self::compare(
+                $codebase,
+                $input_type_part,
+                $container_type_part,
+                $allow_interface_equality,
+                $allow_float_int_equality,
+                $atomic_comparison_result,
+            );
+        }
+
+        $options = 16 | ($allow_interface_equality ? 4 : 0) | ($allow_float_int_equality ? 8 : 0);
+        $types = $input_number << TypeTable::BITS | $container_number;
+
+        if ($atomic_comparison_result === null) {
+            return TypeTable::$contained[$options][$types] ??= self::compare(
+                $codebase,
+                $input_type_part,
+                $container_type_part,
+                $allow_interface_equality,
+                $allow_float_int_equality,
+                $atomic_comparison_result,
+            );
+        }
+
+        if (isset(TypeTable::$contained_results[$options][$types])) {
+            [$is_contained, $known_result] = TypeTable::$contained_results[$options][$types];
+            $atomic_comparison_result->take($known_result);
+
+            return $is_contained;
+        }
+
+        $is_contained = self::compare(
+            $codebase,
+            $input_type_part,
+            $container_type_part,
+            $allow_interface_equality,
+            $allow_float_int_equality,
+            $atomic_comparison_result,
+        );
+
+        if (!$atomic_comparison_result->holdsTypes()) {
+            TypeTable::$contained_results[$options][$types] = [$is_contained, clone $atomic_comparison_result];
+        }
+
+        return $is_contained;
+    }
+
+    private static function compare(
+        Codebase $codebase,
+        Atomic $input_type_part,
+        Atomic $container_type_part,
+        bool $allow_interface_equality,
+        bool $allow_float_int_equality,
+        ?TypeComparisonResult $atomic_comparison_result,
+    ): bool {
         // a rigid template of a callable type stands for any type its bound allows: it is contained by what contains
         // its whole bound or a type it is intersected with, and contains only itself (see ObjectComparator) and what
         // any type contains

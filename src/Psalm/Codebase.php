@@ -74,6 +74,7 @@ use Psalm\Internal\Scanner\UnresolvedConstantComponent;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\PatternCharacters;
 use Psalm\Internal\Type\TypeParser;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Internal\TypeVisitor\TypeScanner;
 use Psalm\Issue\CodeIssue;
 use Psalm\Issue\InvalidDocblock;
@@ -1546,6 +1547,7 @@ final class Codebase
             $this->populateAfterScan($threads);
         }
 
+        TypeTable::$is_ready = true;
         Perf\Collector::stage($previous_stage);
     }
 

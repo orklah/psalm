@@ -13,6 +13,7 @@ use Psalm\Internal\Type\TemplateBound;
 use Psalm\Internal\Type\TemplateKeyOrValueOf;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Storage\Assertion\Falsy;
 use Psalm\Storage\FunctionLikeParameter;
 use Psalm\Type;
@@ -270,7 +271,52 @@ final class UnionTypeComparator
             return true;
         }
 
-        return self::isUnfoldedContainedBy(
+        $input_number = TypeTable::$is_ready ? $input_type->type_number ?: TypeTable::ofUnion($input_type) : 0;
+        $container_number = $input_number > 0 ? $container_type->type_number ?: TypeTable::ofUnion($container_type) : 0;
+
+        if ($container_number <= 0
+            || self::isInsideAnotherComparison()
+            || ($union_comparison_result !== null && !$union_comparison_result->isNew())
+        ) {
+            return self::isUnfoldedContainedBy(
+                $codebase,
+                $input_type,
+                $container_type,
+                $ignore_null,
+                $ignore_false,
+                $union_comparison_result,
+                $allow_interface_equality,
+                $allow_float_int_equality,
+            );
+        }
+
+        $options = ($ignore_null ? 1 : 0)
+            | ($ignore_false ? 2 : 0)
+            | ($allow_interface_equality ? 4 : 0)
+            | ($allow_float_int_equality ? 8 : 0);
+        $types = $input_number << TypeTable::BITS | $container_number;
+
+        if ($union_comparison_result === null) {
+            return TypeTable::$contained[$options][$types] ??= self::isUnfoldedContainedBy(
+                $codebase,
+                $input_type,
+                $container_type,
+                $ignore_null,
+                $ignore_false,
+                $union_comparison_result,
+                $allow_interface_equality,
+                $allow_float_int_equality,
+            );
+        }
+
+        if (isset(TypeTable::$contained_results[$options][$types])) {
+            [$is_contained, $known_result] = TypeTable::$contained_results[$options][$types];
+            $union_comparison_result->take($known_result);
+
+            return $is_contained;
+        }
+
+        $is_contained = self::isUnfoldedContainedBy(
             $codebase,
             $input_type,
             $container_type,
@@ -280,6 +326,20 @@ final class UnionTypeComparator
             $allow_interface_equality,
             $allow_float_int_equality,
         );
+
+        if (!$union_comparison_result->holdsTypes()) {
+            TypeTable::$contained_results[$options][$types] = [$is_contained, clone $union_comparison_result];
+        }
+
+        return $is_contained;
+    }
+
+    /**
+     * Whether what is being compared around two types changes how they compare
+     */
+    public static function isInsideAnotherComparison(): bool
+    {
+        return self::$comparing_depth > 0 || LowerBoundProof::isRunning() || TypeExpander::isUnfoldingAny();
     }
 
     /**

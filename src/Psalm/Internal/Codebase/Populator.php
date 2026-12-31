@@ -25,6 +25,7 @@ use Psalm\Internal\Type\TemplateResult;
 use Psalm\Internal\Type\TypeAlias\ClassTypeAlias;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Internal\TypeVisitor\ContainsClassLikeVisitor;
 use Psalm\Internal\TypeVisitor\ContainsTemplateExpressionVisitor;
 use Psalm\Internal\TypeVisitor\TemplateTypeCollector;
@@ -143,6 +144,7 @@ final class Populator
 
         // which unions combining leaves as they are depends on the classes
         TypeExpander::clearCache();
+        TypeTable::$is_ready = false;
 
         // before the members of the classes inherit their internal namespaces
         $this->classlikes->markUnshippedCodeInternal();
@@ -256,6 +258,7 @@ final class Populator
 
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
+        TypeTable::$is_ready = true;
     }
 
     /**

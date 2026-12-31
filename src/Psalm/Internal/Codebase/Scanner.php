@@ -22,6 +22,7 @@ use Psalm\Internal\Provider\FileReferenceProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Scanner\FileScanner;
 use Psalm\Internal\Scanner\UnresolvedConstantComponent;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\IssueBuffer;
 use Psalm\Progress\Phase;
 use Psalm\Progress\Progress;
@@ -502,6 +503,7 @@ final class Scanner
     public function scanFiles(ClassLikes $classlikes, int $pool_size = 1): bool
     {
         $has_changes = false;
+        TypeTable::$is_ready = false;
         while (($this->files_to_scan || $this->classes_to_scan) && !Deadline::hasStopped()) {
             if ($this->files_to_scan) {
                 if ($this->scanFilePaths($pool_size)) {

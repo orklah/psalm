@@ -221,6 +221,58 @@ final class TypeCombiner
             return new Union([$types[0]]);
         }
 
+        $key = '';
+
+        if (TypeTable::$is_ready && $literal_limit === self::LITERAL_LIMIT && !TypeExpander::isUnfoldingAny()) {
+            $key = (string) (($codebase === null ? 1 : 0)
+                | ($overwrite_empty_array ? 2 : 0)
+                | ($allow_mixed_union ? 4 : 0)
+                | ($overwrite_array_values ? 8 : 0));
+
+            foreach ($types as $type) {
+                $number = $type->type_number ?: TypeTable::ofAtomic($type);
+
+                if ($number < 0) {
+                    $key = '';
+                    break;
+                }
+
+                $key .= ',' . $number;
+            }
+
+            if ($key !== '' && isset(TypeTable::$combined_atomics[$key])) {
+                return TypeTable::$combined_atomics[$key];
+            }
+        }
+
+        $combined = self::combineAnew(
+            $types,
+            $codebase,
+            $overwrite_empty_array,
+            $allow_mixed_union,
+            $literal_limit,
+            $overwrite_array_values,
+        );
+
+        if ($key !== '') {
+            TypeTable::$combined_atomics[$key] = $combined;
+        }
+
+        return $combined;
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     * @param  non-empty-list<Atomic>    $types
+     */
+    private static function combineAnew(
+        array $types,
+        ?Codebase $codebase,
+        bool $overwrite_empty_array,
+        bool $allow_mixed_union,
+        int $literal_limit,
+        bool $overwrite_array_values,
+    ): Union {
         $combined = self::combineUnrelated($types, $codebase, $literal_limit) ?? self::combineRelated(
             $types,
             $codebase,

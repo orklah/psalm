@@ -3276,6 +3276,7 @@ final class TypeParser
             }
 
             if ($property_maybe_undefined) {
+                $property_type = $property_type->copy();
                 $property_type->flags |= Union::POSSIBLY_UNDEFINED;
                 $had_optional = true;
             }

@@ -1378,6 +1378,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
                             true,
                         );
 
+                        $check_type = $check_type->copy();
                         /** @psalm-suppress InaccessibleProperty We just created this type */
                         $check_type->flags = $possibly_undefined
                             ? $check_type->flags | Union::POSSIBLY_UNDEFINED

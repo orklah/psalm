@@ -95,6 +95,56 @@ final class TypeComparisonResult
     public array $empty_construction_types = [];
 
     /**
+     * Whether nothing was recorded, and no reason is asked for
+     *
+     * @psalm-mutation-free
+     */
+    public function isNew(): bool
+    {
+        return $this->scalar_type_match_found === null
+            && $this->type_coerced === null
+            && $this->type_coerced_from_mixed === null
+            && $this->type_coerced_from_as_mixed === null
+            && $this->to_string_cast === null
+            && $this->callable_by_reference_mismatch === null
+            && $this->type_coerced_from_scalar === null
+            && $this->mismatch_reasons === null
+            && !$this->has_undeclared_key
+            && !$this->holdsTypes();
+    }
+
+    /**
+     * Whether it holds types, with the nodes of those compared
+     *
+     * @psalm-mutation-free
+     */
+    public function holdsTypes(): bool
+    {
+        return $this->replacement_union_type !== null
+            || $this->replacement_atomic_type !== null
+            || $this->type_variable_lower_bounds !== []
+            || $this->type_variable_upper_bounds !== []
+            || $this->empty_construction_types !== [];
+    }
+
+    /**
+     * Takes what another comparison of the same types recorded, which holds no types
+     *
+     * @psalm-external-mutation-free
+     */
+    public function take(self $result): void
+    {
+        $this->scalar_type_match_found = $result->scalar_type_match_found;
+        $this->type_coerced = $result->type_coerced;
+        $this->type_coerced_from_mixed = $result->type_coerced_from_mixed;
+        $this->type_coerced_from_as_mixed = $result->type_coerced_from_as_mixed;
+        $this->to_string_cast = $result->to_string_cast;
+        $this->callable_by_reference_mismatch = $result->callable_by_reference_mismatch;
+        $this->type_coerced_from_scalar = $result->type_coerced_from_scalar;
+        $this->has_undeclared_key = $result->has_undeclared_key;
+    }
+
+    /**
      * Takes the type-variable bounds recorded by the comparison of a part (an array value, a shape entry).
      *
      * @psalm-external-mutation-free

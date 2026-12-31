@@ -18,6 +18,7 @@ use Psalm\Internal\Provider\FileReferenceProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\StatementsProvider;
 use Psalm\Internal\Scanner\ParsedDocblock;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Internal\Type\TypeTokenizer;
 use Psalm\IssueBuffer;
 
@@ -36,6 +37,7 @@ abstract class RuntimeCaches
         Reflection::clearCache();
         Functions::clearCache();
         TypeTokenizer::clearCache();
+        TypeTable::clearCache();
         FileReferenceProvider::clearCache();
         FileManipulationBuffer::clearCache();
         ClassDocblockManipulator::clearCache();

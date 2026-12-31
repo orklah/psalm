@@ -130,7 +130,15 @@ abstract class Atomic implements TypeNode, Stringable
      */
     protected function __clone()
     {
+        $this->type_number = 0;
     }
+
+    /**
+     * The number of the type in the table of types, see TypeTable
+     *
+     * @internal
+     */
+    public int $type_number = 0;
 
     /**
      * Whether or not the type has been checked yet
