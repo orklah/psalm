@@ -93,6 +93,7 @@ use function count;
 use function is_string;
 use function min;
 use function reset;
+use function spl_object_id;
 use function str_contains;
 use function strcasecmp;
 use function strtolower;
@@ -111,6 +112,18 @@ final class TypeExpander
      * @var ?WeakMap<Union, Union|true>
      */
     private static ?WeakMap $combined = null;
+
+    /**
+     * What each union expands to, by the id of the union, then by the rest of what the expansion depends on (see
+     * getContextKey()). The union is kept, so that no other one gets its id
+     *
+     * @var array<int, array<string, array{Union, Union, string|TNamedObject|TTemplateParam|null}>>
+     */
+    private static array $expanded = [];
+
+    private const MAX_EXPANDED = 200_000;
+
+    private ?string $context_key = null;
 
     /**
      * The constants whose types are being expanded around this one
@@ -211,6 +224,7 @@ final class TypeExpander
     public static function clearCache(): void
     {
         self::$combined = null;
+        self::$expanded = [];
         self::$recursive_aliases = [];
         self::$unfolded = [];
         self::$unfolded_by_union = null;
@@ -425,6 +439,26 @@ final class TypeExpander
         bool $expand_templates = false,
         bool $throw_on_unresolvable_constant = false,
     ): Union {
+        // the usual types without anything to expand, and nothing expand() would reset
+        if ($return_type::class === Union::class
+            && !$return_type->from_calculation
+            && $return_type->isSingleAtomic()
+            && isset(LeafTypes::LEAF_CLASSES[$return_type->getSingleAtomic()::class])
+            && $return_type->int_mask_bits === null
+            && $return_type->initialized_class === null
+            && !$return_type->failed_reconciliation
+            && !$return_type->ignore_isset
+            && !$return_type->from_template_default
+            && !$return_type->reference_free
+            && !$return_type->closure_state
+            && $return_type->allow_mutations
+            && $return_type->has_mutations
+            && !$return_type->propagate_parent_nodes
+            && !$return_type->different
+        ) {
+            return $return_type;
+        }
+
         return (new self(
             $codebase,
             $self_class,
@@ -486,9 +520,82 @@ final class TypeExpander
     }
 
     /**
+     * What the expansion of a type depends on besides the type
+     *
+     * @psalm-external-mutation-free
+     */
+    private function getContextKey(): string
+    {
+        if ($this->context_key !== null) {
+            return $this->context_key;
+        }
+
+        $static = $this->static_class_type;
+
+        if ($static instanceof Atomic) {
+            // most calls make a new object for the same class
+            $static = $static::class === TNamedObject::class
+                && $static->extra_types === []
+                && $static->offset_start === null
+                && $static->text === null
+                && $static->imported_constant === null
+                && $static->scalar === null
+                    ? $static->value . '#' . (
+                        ($static->is_static ? 1 : 0)
+                        | ($static->is_static_resolved ? 2 : 0)
+                        | ($static->definite_class ? 4 : 0)
+                        | ($static->from_docblock ? 8 : 0)
+                        | ($static->from_mixed ? 16 : 0)
+                        | ($static->from_checked_offset ? 32 : 0)
+                        | ($static->from_type_variable ? 64 : 0)
+                    )
+                    : '#' . spl_object_id($static);
+        }
+
+        return $this->context_key = (($this->evaluate_class_constants ? 1 : 0)
+            | ($this->evaluate_conditional_types ? 2 : 0)
+            | ($this->final ? 4 : 0)
+            | ($this->expand_generic ? 8 : 0)
+            | ($this->expand_templates ? 16 : 0)
+            | ($this->throw_on_unresolvable_constant ? 32 : 0))
+            . '|' . ($this->self_class ?? '#') . '|' . ($this->parent_class ?? '#') . '|' . ($static ?? '##');
+    }
+
+    private function expand(Union $return_type): Union
+    {
+        // what is being expanded around this type changes what it expands to
+        if (self::$expanding_aliases !== []
+            || self::$expanding_constants !== []
+            || self::$expanding_properties !== []
+            || self::$unfolding !== []
+        ) {
+            return $this->expandAnew($return_type);
+        }
+
+        $context_key = $this->getContextKey();
+        $id = spl_object_id($return_type);
+
+        if (isset(self::$expanded[$id][$context_key])) {
+            return self::$expanded[$id][$context_key][1];
+        }
+
+        $expanded = $this->expandAnew($return_type);
+
+        if (!$return_type->holdsTypeVariable()) {
+            if (count(self::$expanded) >= self::MAX_EXPANDED) {
+                self::$expanded = [];
+            }
+
+            self::$expanded[$id][$context_key] = [$return_type, $expanded, $this->static_class_type];
+        }
+
+        return $expanded;
+    }
+
+    /**
      * @psalm-suppress InaccessibleProperty We just created the type
      */
-    private function expand(Union $return_type): Union
+    private function expandAnew(Union $return_type): Union
     {
         // the aliases are expanded when it is unfolded, the types next to them here, like `static`
         if ($return_type instanceof RecursiveUnion) {
