@@ -1,0 +1,93 @@
+name: Carte blanche calls
+
+# Excimer profile (per function, per line, call stacks) of the commit named in calls-request.json.
+on:
+  push:
+    branches: ['carte-blanche-ci**']
+    paths: [calls-request.json, .github/workflows/cb-calls.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.p.outputs.sha }}
+      projects: ${{ steps.p.outputs.projects }}
+      tools: ${{ steps.p.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "sha=$(jq -r .sha calls-request.json)"; echo "projects=$(jq -c .projects calls-request.json)"; echo "tools=$(jq -c .tools calls-request.json)"; } >> "$GITHUB_OUTPUT"
+  profile:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+        tool: ${{ fromJson(needs.plan.outputs.tools) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.sha }}", path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.tool == 'xhprof' && '8.4' || '8.6' }}
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: ${{ matrix.tool == 'xhprof' && 'xhprof' || 'excimer' }}, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json harness/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+          TOOL: ${{ matrix.tool }}
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"; rc=0
+          args=(../psalm/psalm --root="$GITHUB_WORKSPACE/project" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --report="$o/report.json" --memory-limit=14G)
+          cd project
+          if [ "$TOOL" = xhprof ]; then
+            XHPROF_OUT="$o/xhprof.ser" /usr/bin/time -v -o "$o/time.txt" php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/xhprof-prepend.php" "${args[@]}" > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+            php -d memory_limit=-1 ../harness/snippets/xhprof-summary.php "$o/xhprof.ser" "$o/xhprof.json" > "$o/summary.md"; rm "$o/xhprof.ser"
+            head -130 "$o/summary.md"
+          else
+            sudo apt-get install -y -q linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1 || sudo apt-get install -y -q linux-tools-azure > /dev/null
+            sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+            perf record -e cpu-clock -F 499 -g -o "$o/perf.data" -- php -d memory_limit=-1 "${flags[@]}" "${args[@]}" > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+            perf report -i "$o/perf.data" --no-children -g none --sort dso,symbol --stdio 2>/dev/null > "$o/symbols.txt" || true
+            head -120 "$o/symbols.txt" || true
+            perf report -i "$o/perf.data" --no-children -g caller,0.5,callee --sort symbol --stdio 2>/dev/null > "$o/callers.txt" || true
+            rm "$o/perf.data"
+          fi
+          rm -f "$o/report.json" "$o/psalm.log"
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm.stderr"; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calls-${{ matrix.tool }}-${{ matrix.project }}
+          path: out
+          retention-days: 60
