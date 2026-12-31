@@ -118,12 +118,17 @@ final class TypeCombiner
      */
     private static array $combinations = [];
 
-    private const MAX_COMBINATIONS = 200_000;
+    private const MAX_COMBINATIONS = 50_000;
 
     /**
      * Any greater number of types is combined each time
      */
     private const MAX_REMEMBERED_TYPES = 8;
+
+    /**
+     * The combinations of shapes with more items are not kept: an array filled item by item makes a larger one each time
+     */
+    private const MAX_REMEMBERED_ITEMS = 50;
 
     /**
      * @psalm-capabilities write-globals
@@ -155,8 +160,8 @@ final class TypeCombiner
         $others = [];
 
         foreach ([
-            ...($parts_1 ?? array_values($type_1->getAtomicTypes())),
-            ...($parts_2 ?? array_values($type_2->getAtomicTypes())),
+            ...($parts_1 ?? array_values($type_1->types)),
+            ...($parts_2 ?? array_values($type_2->types)),
         ] as $part) {
             if ($part instanceof TTypeAlias) {
                 $aliases[] = $part;
@@ -166,7 +171,7 @@ final class TypeCombiner
         }
 
         if ($others !== []) {
-            $others = array_values(self::combine($others, $codebase)->getAtomicTypes());
+            $others = array_values(self::combine($others, $codebase)->types);
         }
 
         $parts = [...$aliases, ...$others];
@@ -288,7 +293,8 @@ final class TypeCombiner
 
         foreach ($types as $type) {
             if (!isset(LeafTypes::LEAF_CLASSES[$type::class])
-                && (new ContainsTypeVariableVisitor())->isIn($type)
+                && (($type instanceof TKeyedArray && count($type->properties) > self::MAX_REMEMBERED_ITEMS)
+                    || (new ContainsTypeVariableVisitor())->isIn($type))
             ) {
                 return $combined;
             }
@@ -361,7 +367,7 @@ final class TypeCombiner
 
         $combined = [];
         foreach ($types_by_key as $types_of_key) {
-            foreach (self::combine($types_of_key, $codebase)->getAtomicTypes() as $type) {
+            foreach (self::combine($types_of_key, $codebase)->types as $type) {
                 $combined[] = $type;
             }
         }
@@ -842,7 +848,7 @@ final class TypeCombiner
      */
     private static function setNextKey(Union $combined, array $types): Union
     {
-        $array = $combined->getAtomicTypes()['array'] ?? null;
+        $array = $combined->types['array'] ?? null;
 
         if (!$array instanceof TKeyedArray && !$array instanceof TArray) {
             return $combined;
@@ -961,13 +967,13 @@ final class TypeCombiner
 
             if (($gathering
                     || ($entry->getRecursiveParts() === null
-                        && count($entry->getAtomicTypes()) >= self::GATHERED_ENTRY_MIN_LITERALS
+                        && count($entry->types) >= self::GATHERED_ENTRY_MIN_LITERALS
                         && self::gatherLiterals($literals, $entry)))
                 && self::gatherLiterals($literals, $type)
             ) {
                 if (!$gathering) {
                     $from_docblock = false;
-                    foreach ($entry->getAtomicTypes() as $atomic) {
+                    foreach ($entry->types as $atomic) {
                         $from_docblock = $from_docblock || $atomic->from_docblock;
                     }
 
@@ -979,7 +985,7 @@ final class TypeCombiner
 
                 return self::setEntryTypes(
                     self::combineValues($entry, $type, $codebase, $overwrite_empty_array),
-                    $entry->getAtomicTypes(),
+                    $entry->types,
                 );
             }
         }
@@ -1022,7 +1028,7 @@ final class TypeCombiner
             return false;
         }
 
-        $atomics = $type->getAtomicTypes();
+        $atomics = $type->types;
 
         foreach ($atomics as $atomic) {
             if ($atomic->from_type_variable
@@ -1062,7 +1068,7 @@ final class TypeCombiner
         $atomics = [...array_values($literals[0]), ...array_values($literals[1])];
         assert($atomics !== []);
 
-        return self::setEntryTypes($entry, self::combine($atomics)->getAtomicTypes());
+        return self::setEntryTypes($entry, self::combine($atomics)->types);
     }
 
     /**
@@ -2293,7 +2299,7 @@ final class TypeCombiner
 
         $members = [];
         $result_keys = [];
-        foreach ($object_type->getAtomicTypes() as $object_atomic_type) {
+        foreach ($object_type->types as $object_atomic_type) {
             if ($object_atomic_type instanceof TNamedObject) {
                 $kind_key = self::getClassStringBoundKey($object_atomic_type);
             } elseif ($object_atomic_type instanceof TObject) {
@@ -3261,9 +3267,9 @@ final class TypeCombiner
             return $container->getId() === $input->getId();
         }
 
-        $container_types = $container->getAtomicTypes();
+        $container_types = $container->types;
 
-        foreach ($input->getAtomicTypes() as $key => $input_type) {
+        foreach ($input->types as $key => $input_type) {
             $container_type = $container_types[$key] ?? null;
 
             if ($container_type === null) {
@@ -3305,9 +3311,9 @@ final class TypeCombiner
         // comparing would read the types inside a recursive alias, which are not known yet
         if (TypeExpander::isUnfoldingAny()) {
             return array_all(
-                $input->getRecursiveParts() ?? $input->getAtomicTypes(),
+                $input->getRecursiveParts() ?? $input->types,
                 static fn(Atomic $part): bool => array_any(
-                    $container->getRecursiveParts() ?? $container->getAtomicTypes(),
+                    $container->getRecursiveParts() ?? $container->types,
                     static fn(Atomic $held): bool => $held->getId() === $part->getId(),
                 ),
             );
