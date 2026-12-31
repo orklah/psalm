@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "b92b1e76a1ad8b2db478dbc9bb628c2d480ea546", "rounds": 2, "jobs": [], "note": "packed properties alone"}
+{"base": "b92b1e76a1ad8b2db478dbc9bb628c2d480ea546", "head": "bc052ebf3bcde95b7bcb5fd6a661379742fed1ca", "rounds": 1, "jobs": ["drupal","symfony","laravel","wordpress"], "note": "numbers of types against the packed properties"}
