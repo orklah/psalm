@@ -1,1 +1,1 @@
-{"base": "3ad11d0de42cb002c7109490e9e842d118fa7749", "head": "9216d676aaa0f5531f4d34249cf742e9826507d9", "rounds": 2, "jobs": [], "note": "scan, after 3ad11d0de4"}
+{"base":"3ad11d0de42cb002c7109490e9e842d118fa7749","head":"9216d676aaa0f5531f4d34249cf742e9826507d9","rounds":2,"jobs":["wordpress"],"note":"scan, wordpress again"}
