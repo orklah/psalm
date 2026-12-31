@@ -24,6 +24,12 @@ final class StatementRecord
      */
     public ?array $node_data = null;
 
+    /**
+     * Whether the node data held nothing for the expressions of the statement when it was analysed: an issue about a
+     * condition is not raised again when its assertions are still there
+     */
+    public bool $started_without_node_data = false;
+
     /** @var array<string, mixed> the properties of the context */
     public array $before = [];
 

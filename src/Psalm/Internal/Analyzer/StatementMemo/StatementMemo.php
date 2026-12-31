@@ -128,7 +128,11 @@ final class StatementMemo
         $state = $context->getState();
         $record = $this->records[$id] ?? null;
 
-        if ($record !== null && $record->is_replayable && $this->startsTheSame($record, $context, $state)) {
+        if ($record !== null
+            && $record->is_replayable
+            && $record->started_without_node_data === ($record->node_data !== null)
+            && $this->startsTheSame($record, $context, $state)
+        ) {
             $this->replay($record, $context);
 
             return null;
@@ -243,6 +247,10 @@ final class StatementMemo
             return $statements_analyzer->analyzeStatement($footprint->stmt, $context, $global_context);
         }
 
+        $old_record = $this->records[spl_object_id($footprint->stmt)] ?? null;
+        $record->started_without_node_data = $old_record !== null
+            ? $old_record->node_data !== null
+            : !$statements_analyzer->node_data->hasTypeOfAny($footprint->exprs);
         $record->before = $state;
         $record->vars_with_type_read = Context::getVarsWithTypeReadCount();
         $record->assigned_root_var_ids = $loop_scope->assigned_root_var_ids;

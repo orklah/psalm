@@ -26,6 +26,7 @@ use Psalm\Type\Union;
 use SplObjectStorage;
 use UnexpectedValueException;
 
+use function array_any;
 use function array_pop;
 use function count;
 use function in_array;
@@ -634,6 +635,15 @@ final class NodeDataProvider implements NodeTypeProvider
                 $storage[$nodes[$j]] = $value;
             }
         }
+    }
+
+    /**
+     * @param list<Expr> $nodes
+     * @psalm-capabilities read-props
+     */
+    public function hasTypeOfAny(array $nodes): bool
+    {
+        return array_any($nodes, fn(Expr $node): bool => isset($this->node_types[$node]));
     }
 
     /**
