@@ -2830,6 +2830,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $undecided !== null => $undecided,
             // the files change under the caches
             $codebase->server_mode || $codebase->language_server => 'server',
+            // every reference made by the inherited bodies is wanted, for this class too
+            $codebase->diff_methods
+                || $codebase->collect_locations
+                || $this->getFileAnalyzer()->project_analyzer->record_references => 'records references',
             !$inherits_constructor && $constructor_analyzer->has_unanalyzed_code => 'unanalyzed code',
             $inherits_constructor
                 && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
