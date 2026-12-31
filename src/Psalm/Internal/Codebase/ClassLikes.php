@@ -998,6 +998,13 @@ final class ClassLikes
                 || !$this->config->isInProjectDirs($owner_storage->location->file_path);
         }, $potential_calls);
 
+        if (getenv('PSALM_INIT_PROBE') !== false) {
+            file_put_contents((string) getenv('PSALM_INIT_PROBE'), json_encode(
+                $code_use_graph->dumpForProbe() + ['potential' => $potential_calls],
+                JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            ));
+        }
+
         // A dynamic entry point remains possibly unused even if it is also
         // referenced by another method in the same recursive call group.
         $dynamic_entry_nodes = [];
