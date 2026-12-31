@@ -1,0 +1,128 @@
+name: Carte blanche perf report
+
+# The perf report of vimeo/psalm (bin/perf copied from master), for the two commits named in perf-request.json.
+# "rounds": how many times each project is analysed by each side; the report keeps the fastest of each.
+on:
+  push:
+    branches: [carte-blanche-ci]
+    paths: [perf-request.json, .github/workflows/cb-perf.yml]
+
+permissions:
+  contents: read
+
+env:
+  PERF_PHP_EXTENSIONS: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      php_version: ${{ steps.plan.outputs.php_version }}
+      base_sha: ${{ steps.plan.outputs.base_sha }}
+      head_sha: ${{ steps.plan.outputs.head_sha }}
+      rounds: ${{ steps.plan.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: plan
+        run: |
+          mkdir -p "$RUNNER_TEMP/plan"
+          yq -o=json bin/perf/corpus.yml | jq --slurpfile r perf-request.json '
+            if ($r[0].jobs | length) > 0 then .jobs |= with_entries(select(.key as $k | $r[0].jobs | index($k))) | (.jobs | [.[][]]) as $p | .projects |= with_entries(select(.key as $k | $p | index($k))) else . end' > "$RUNNER_TEMP/corpus.json"
+          php bin/perf/perf.php plan --corpus "$RUNNER_TEMP/corpus.json" > "$RUNNER_TEMP/plan/plan.json"
+          {
+            echo "matrix=$(jq -c '{include: .jobs}' "$RUNNER_TEMP/plan/plan.json")"
+            echo "php_version=$(jq -r '.php' "$RUNNER_TEMP/corpus.json")"
+            echo "base_sha=$(jq -r .base perf-request.json)"
+            echo "head_sha=$(jq -r .head perf-request.json)"
+            echo "rounds=$(jq -r .rounds perf-request.json)"
+          } >> "$GITHUB_OUTPUT"
+          jq . perf-request.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-plan
+          path: ${{ runner.temp }}/plan
+
+  measure:
+    name: ${{ matrix.job }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.base_sha }}", path: psalm-base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.head_sha }}", path: psalm-head, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ needs.plan.outputs.php_version }}
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: ${{ env.PERF_PHP_EXTENSIONS }}
+        env:
+          fail-fast: true
+      - name: Install Psalm dependencies
+        env:
+          COMPOSER_ROOT_VERSION: dev-master
+        run: |
+          composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress
+          if cmp -s psalm-base/composer.json psalm-head/composer.json; then
+            cp psalm-base/composer.lock psalm-head/composer.lock
+            composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          else
+            composer update --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
+          fi
+      - name: Measure
+        env:
+          PERF_ROUNDS: ${{ needs.plan.outputs.rounds }}
+        run: |
+          harness/bin/perf/run-shard.sh --job "${{ matrix.job }}" \
+            --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
+            --base-sha "${{ needs.plan.outputs.base_sha }}" --head-sha "${{ needs.plan.outputs.head_sha }}" --out "$RUNNER_TEMP/out"
+          for s in base head; do for f in "$RUNNER_TEMP"/out/$s/*.json; do case "$f" in *.issues.json|*.profile.json) ;; *) jq -c '[.project,.rev,.status,.reason,.wall,.cpu,.psalm_mb,.issue_count,.runs]' "$f";; esac; done; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-${{ matrix.job }}
+          path: ${{ runner.temp }}/out
+          retention-days: 60
+
+  report:
+    needs: [plan, measure]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "${{ needs.plan.outputs.php_version }}", coverage: none}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: perf-*
+          path: ${{ runner.temp }}/in
+      - run: |
+          report="$RUNNER_TEMP/report"; mkdir -p "$report"
+          php bin/perf/perf.php compare --plan "$RUNNER_TEMP/in/perf-plan/plan.json" --in "$RUNNER_TEMP/in" \
+            --base-sha "${{ needs.plan.outputs.base_sha }}" --head-sha "${{ needs.plan.outputs.head_sha }}" --deps-changed 0 \
+            --out-md "$report/report.md" --out-json "$report/summary.json" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cat "$report/report.md" >> "$GITHUB_STEP_SUMMARY"
+          head -c 60000 "$report/report.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-report
+          path: ${{ runner.temp }}/report
+          retention-days: 60
