@@ -27,6 +27,13 @@ final class ClassLikeStorageProvider
     private static array $storage = [];
 
     /**
+     * The same storages, by the name they were asked for with: the names are written with few different cases
+     *
+     * @var array<string, ClassLikeStorage>
+     */
+    private static array $storage_by_name = [];
+
+    /**
      * @var array<string, ClassLikeStorage>
      */
     private static array $new_storage = [];
@@ -45,7 +52,8 @@ final class ClassLikeStorageProvider
     public function get(string $fq_classlike_name): ClassLikeStorage
     {
         /** @psalm-suppress ImpureStaticProperty Used only for caching */
-        return self::$storage[strtolower($fq_classlike_name)]
+        return self::$storage_by_name[$fq_classlike_name]
+            ??= self::$storage[strtolower($fq_classlike_name)]
             ?? throw new InvalidArgumentException('Could not get class storage for ' . $fq_classlike_name);
     }
 
@@ -54,10 +62,9 @@ final class ClassLikeStorageProvider
      */
     public function has(string $fq_classlike_name): bool
     {
-        $fq_classlike_name_lc = strtolower($fq_classlike_name);
-
         /** @psalm-suppress ImpureStaticProperty Used only for caching */
-        return isset(self::$storage[$fq_classlike_name_lc]);
+        return isset(self::$storage_by_name[$fq_classlike_name])
+            || isset(self::$storage[strtolower($fq_classlike_name)]);
     }
 
     /**
@@ -85,6 +92,7 @@ final class ClassLikeStorageProvider
         }
 
         self::$storage[$fq_classlike_name_lc] = $cached_value;
+        self::$storage_by_name = [];
         self::$new_storage[$fq_classlike_name_lc] = $cached_value;
 
         return $cached_value;
@@ -175,6 +183,7 @@ final class ClassLikeStorageProvider
 
             self::$new_storage[$k] = $storage;
             self::$storage[$k] = $storage;
+            self::$storage_by_name = [];
         }
     }
 
@@ -195,6 +204,7 @@ final class ClassLikeStorageProvider
 
         $storage = new ClassLikeStorage($fq_classlike_name);
         self::$storage[$fq_classlike_name_lc] = $storage;
+        self::$storage_by_name = [];
         self::$new_storage[$fq_classlike_name_lc] = $storage;
 
         return $storage;
@@ -211,6 +221,7 @@ final class ClassLikeStorageProvider
 
         $this->cache?->evict($fq_classlike_name_lc, $file_path);
 
+        self::$storage_by_name = [];
         unset(self::$storage[$fq_classlike_name_lc], self::$new_storage[$fq_classlike_name_lc]);
     }
 
@@ -220,6 +231,7 @@ final class ClassLikeStorageProvider
     public static function deleteAll(): void
     {
         self::$storage = [];
+        self::$storage_by_name = [];
         self::$new_storage = [];
     }
 

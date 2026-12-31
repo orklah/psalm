@@ -54,8 +54,8 @@ final class StrReplaceReturnTypeProvider implements FunctionReturnTypeProviderIn
             }
         }
 
-        $search_count = self::getElementCount($statements_source->node_data->getType($call_args[0]->value));
-        $replace_count = self::getElementCount($statements_source->node_data->getType($call_args[1]->value));
+        $search_count = self::getElementCount(($statements_source->node_data->node_types[$call_args[0]->value] ?? null));
+        $replace_count = self::getElementCount(($statements_source->node_data->node_types[$call_args[1]->value] ?? null));
         if ($search_count !== null && $replace_count !== null && $replace_count < $search_count) {
             IssueBuffer::maybeAdd(
                 new InvalidArgument(
@@ -68,13 +68,13 @@ final class StrReplaceReturnTypeProvider implements FunctionReturnTypeProviderIn
             );
         }
 
-        if ($subject_type = $statements_source->node_data->getType($call_args[2]->value)) {
+        if ($subject_type = ($statements_source->node_data->node_types[$call_args[2]->value] ?? null)) {
             if (!$subject_type->isSingleStringLiteral()) {
                 return null;
             }
 
-            $first_arg = $statements_source->node_data->getType($call_args[0]->value);
-            $second_arg = $statements_source->node_data->getType($call_args[1]->value);
+            $first_arg = $statements_source->node_data->node_types[$call_args[0]->value] ?? null;
+            $second_arg = $statements_source->node_data->node_types[$call_args[1]->value] ?? null;
             if ($first_arg
                 && $second_arg && $first_arg->isSingleStringLiteral()
                 && $second_arg->isSingleStringLiteral()

@@ -191,14 +191,14 @@ final class ArrayTypeComparator
         bool $allow_float_int_equality,
     ): void {
         $input_key_type = $input->type_params[0];
-        $input_key_atomic_types = $input_key_type->getAtomicTypes();
+        $input_key_atomic_types = $input_key_type->types;
 
         // a template key is compared through the types it stands for
         while (count($input_key_atomic_types) === 1
             && ($template_key_type = reset($input_key_atomic_types)) instanceof TTemplateParam
         ) {
             $input_key_type = $template_key_type->as;
-            $input_key_atomic_types = $input_key_type->getAtomicTypes();
+            $input_key_atomic_types = $input_key_type->types;
         }
 
         $shape_key_type = $shape->getGenericKeyType();
@@ -361,7 +361,7 @@ final class ArrayTypeComparator
 
         $properties = [];
 
-        foreach ($key_type->getAtomicTypes() as $atomic_key_type) {
+        foreach ($key_type->types as $atomic_key_type) {
             if (!$atomic_key_type instanceof TLiteralString && !$atomic_key_type instanceof TLiteralInt) {
                 return null;
             }
@@ -524,7 +524,7 @@ final class ArrayTypeComparator
         $values = self::getValues($array);
 
         foreach ($values as $i => $value) {
-            $types = $value->getAtomicTypes();
+            $types = $value->types;
 
             if (!isset($types['mixed']) || $types['mixed']::class !== TMixed::class) {
                 continue;
@@ -565,6 +565,6 @@ final class ArrayTypeComparator
     {
         // comparing each value on its own is right in any case
         return $type->getRecursiveParts() !== null
-            || (new ContainsDisjointShapesVisitor())->isInAny($type->getAtomicTypes());
+            || (new ContainsDisjointShapesVisitor())->isInAny($type->types);
     }
 }

@@ -99,6 +99,11 @@ final class Clause implements Stringable
 
     public bool $wedge;
 
+    /**
+     * Whether it is about the result of a call with arguments, see Context::hasFunctionCallResults()
+     */
+    public ?bool $is_about_call = null;
+
     public bool $reconcilable;
 
     public string $hash;

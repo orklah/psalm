@@ -51,8 +51,8 @@ final class ImagickPixelColorReturnTypeProvider implements MethodReturnTypeProvi
         if ($call_args === []) {
             $formats[0] = true;
         } else {
-            $normalized = $source->node_data->getType($call_args[0]->value) ?? Type::getMixed();
-            foreach ($normalized->getAtomicTypes() as $t) {
+            $normalized = ($source->node_data->node_types[$call_args[0]->value] ?? null) ?? Type::getMixed();
+            foreach ($normalized->types as $t) {
                 if ($t instanceof TLiteralInt && in_array($t->value, [0, 1, 2], true)) {
                     $formats[$t->value] = true;
                 } else {

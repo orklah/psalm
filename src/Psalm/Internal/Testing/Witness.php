@@ -68,7 +68,7 @@ final class Witness extends CodeIssue implements AfterFileAnalysisInterface
 
         foreach ($event->getCallArgs() as $i => $arg) {
             $types[$arg->name->name ?? $i] = $source instanceof StatementsAnalyzer && !$arg->unpack
-                ? $source->node_data->getType($arg->value)
+                ? ($source->node_data->node_types[$arg->value] ?? null)
                 : null;
         }
 

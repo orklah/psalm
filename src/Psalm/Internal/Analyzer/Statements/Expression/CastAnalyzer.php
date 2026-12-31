@@ -132,7 +132,7 @@ final class CastAnalyzer
             }
 
             $is_int = $stmt instanceof PhpParser\Node\Expr\Cast\Int_;
-            $maybe_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $maybe_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             self::checkRedundancy(
                 $statements_analyzer,
@@ -163,7 +163,7 @@ final class CastAnalyzer
                 return false;
             }
 
-            $maybe_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $maybe_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             self::checkRedundancy(
                 $statements_analyzer,
@@ -195,7 +195,7 @@ final class CastAnalyzer
                 return false;
             }
 
-            $stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $stmt_expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             self::checkRedundancy(
                 $statements_analyzer,
@@ -225,7 +225,7 @@ final class CastAnalyzer
                 return false;
             }
 
-            $stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $stmt_expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             if ($stmt_expr_type) {
                 $stmt_expr_type = self::resolveOperandType($stmt_expr_type, $statements_analyzer->codebase);
@@ -235,7 +235,7 @@ final class CastAnalyzer
                 $statements_analyzer,
                 $stmt,
                 $stmt_expr_type,
-                $stmt_expr_type !== null && array_all($stmt_expr_type->getAtomicTypes(), self::isObject(...)),
+                $stmt_expr_type !== null && array_all($stmt_expr_type->types, self::isObject(...)),
             );
 
             $type = match (true) {
@@ -258,7 +258,7 @@ final class CastAnalyzer
                 return false;
             }
 
-            $stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $stmt_expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             if ($stmt_expr_type) {
                 $stmt_expr_type = self::resolveOperandType($stmt_expr_type, $statements_analyzer->codebase);
@@ -365,7 +365,7 @@ final class CastAnalyzer
      */
     public static function getTemplateBoundAtomics(TTemplateParam $template): array
     {
-        $bound_atomics = array_values($template->as->getAtomicTypes());
+        $bound_atomics = array_values($template->as->types);
 
         if (!$template->extra_types) {
             return $bound_atomics;
@@ -517,7 +517,7 @@ final class CastAnalyzer
     {
         return $atomic_type instanceof TTemplateParam
             ? array_any($atomic_type->extra_types, self::isObject(...))
-                || array_all($atomic_type->as->getAtomicTypes(), self::isObject(...))
+                || array_all($atomic_type->as->types, self::isObject(...))
             : $atomic_type->isObjectType();
     }
 
@@ -579,7 +579,7 @@ final class CastAnalyzer
             return self::getNeverFrom($stmt_type)->setParentNodes($stmt_type->parent_nodes);
         }
 
-        $atomic_types = $stmt_type->getAtomicTypes();
+        $atomic_types = $stmt_type->types;
 
         while ($atomic_types) {
             $atomic_type = array_pop($atomic_types);
@@ -794,13 +794,13 @@ final class CastAnalyzer
         }
 
         $value_types = [];
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         while ($atomic_types) {
             $atomic_type = array_pop($atomic_types);
 
             if ($atomic_type instanceof TTemplateParam) {
-                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->getAtomicTypes())];
+                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->types)];
 
                 continue;
             }
@@ -824,7 +824,7 @@ final class CastAnalyzer
      */
     public static function mayBeString(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 // a template intersected with an object type (`T&Countable`) is an object, whatever its bound
                 foreach ($atomic_type->extra_types as $extra_type) {
@@ -891,7 +891,7 @@ final class CastAnalyzer
             return self::getNeverFrom($stmt_type)->setParentNodes($stmt_type->parent_nodes);
         }
 
-        $atomic_types = $stmt_type->getAtomicTypes();
+        $atomic_types = $stmt_type->types;
 
         $parent_nodes = $statements_analyzer->data_flow_graph
             ? self::getStringConversionParentNodes($statements_analyzer, $context, $stmt, $stmt_type)
@@ -941,7 +941,7 @@ final class CastAnalyzer
                 $object_string = self::castObjectToString($codebase, $atomic_type);
 
                 if ($object_string !== null) {
-                    $castable_types = [...$castable_types, ...array_values($object_string->getAtomicTypes())];
+                    $castable_types = [...$castable_types, ...array_values($object_string->types)];
 
                     continue;
                 }
@@ -968,7 +968,7 @@ final class CastAnalyzer
                 $resolved = TypeVariableTracker::resolveTypeVariables(new Union([$atomic_type]), $codebase);
 
                 if ($resolved->getId() !== $atomic_type->getId()) {
-                    $atomic_types = array_merge($atomic_types, $resolved->getAtomicTypes());
+                    $atomic_types = array_merge($atomic_types, $resolved->types);
 
                     continue;
                 }
@@ -1088,7 +1088,7 @@ final class CastAnalyzer
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $is_non_empty = $atomic_type instanceof TLiteralString
                 ? $atomic_type->value !== ''
                 : $atomic_type instanceof TNonEmptyString
@@ -1163,7 +1163,7 @@ final class CastAnalyzer
         $keeps_value_taints = false;
         $escaped_taints = null;
 
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         while ($atomic_types) {
             $atomic_type = array_pop($atomic_types);
@@ -1409,7 +1409,7 @@ final class CastAnalyzer
     ): Union {
         $permissible_atomic_types = [];
 
-        foreach ($operand_type?->getAtomicTypes() ?? [] as $operand_atomic) {
+        foreach ($operand_type?->types ?? [] as $operand_atomic) {
             $bound_types = self::readTemplateBounds([$operand_atomic]);
 
             // the cast keeps a template that is always an array, and puts one that is always a scalar in a list
@@ -1640,7 +1640,7 @@ final class CastAnalyzer
         $std_class = ['stdclass' => new TNamedObject('stdClass')];
         $object_types = [];
 
-        foreach (self::readTemplateBounds($operand_type->getAtomicTypes()) as $type) {
+        foreach (self::readTemplateBounds($operand_type->types) as $type) {
             if ($type instanceof Scalar) {
                 $object_types[] = new TObjectWithProperties(['scalar' => new Union([$type])], [], $std_class);
             } elseif ($type instanceof TKeyedArray) {
@@ -1670,7 +1670,7 @@ final class CastAnalyzer
             return TaintFlowGraph::ARRAY_CONVERSION_SUFFIX;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if (self::isArray($atomic)
                 || $atomic instanceof TMixed
                 || $atomic instanceof TIterable

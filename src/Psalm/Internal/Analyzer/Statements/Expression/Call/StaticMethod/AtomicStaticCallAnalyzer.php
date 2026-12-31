@@ -347,7 +347,7 @@ final class AtomicStaticCallAnalyzer
             if ($stmt->name instanceof PhpParser\Node\Expr) {
                 $statements_analyzer->node_data->setType(
                     $stmt,
-                    Type::combineUnionTypes($statements_analyzer->node_data->getType($stmt), Type::getMixed()),
+                    Type::combineUnionTypes(($statements_analyzer->node_data->node_types[$stmt] ?? null), Type::getMixed()),
                 );
 
                 self::taintMagicCall($statements_analyzer, $stmt, $fq_class_name, $context);
@@ -815,7 +815,7 @@ final class AtomicStaticCallAnalyzer
 
                     $statements_analyzer->node_data->setType(
                         $stmt,
-                        Type::combineUnionTypes($statements_analyzer->node_data->getType($stmt), Type::getClosure()),
+                        Type::combineUnionTypes(($statements_analyzer->node_data->node_types[$stmt] ?? null), Type::getClosure()),
                     );
 
                     return true;
@@ -830,7 +830,7 @@ final class AtomicStaticCallAnalyzer
             $statements_analyzer->node_data->setType(
                 $stmt,
                 Type::combineUnionTypes(
-                    $statements_analyzer->node_data->getType($stmt),
+                    ($statements_analyzer->node_data->node_types[$stmt] ?? null),
                     self::getFirstClassCallableType(
                         $statements_analyzer,
                         $stmt,
@@ -1000,7 +1000,7 @@ final class AtomicStaticCallAnalyzer
                     $statements_analyzer->node_data->setType(
                         $stmt,
                         Type::combineUnionTypes(
-                            $statements_analyzer->node_data->getType($stmt),
+                            ($statements_analyzer->node_data->node_types[$stmt] ?? null),
                             $return_type_candidate,
                             $codebase,
                         ),
@@ -1078,11 +1078,11 @@ final class AtomicStaticCallAnalyzer
 
                 // Resolve actual static return type according to caller (i.e. $this) static type
                 if (isset($context->vars_in_scope['$this'])
-                    && $method_call_type = $statements_analyzer->node_data->getType($stmt)
+                    && $method_call_type = ($statements_analyzer->node_data->node_types[$stmt] ?? null)
                 ) {
                     $method_call_type = $method_call_type->getBuilder();
 
-                    foreach ($method_call_type->getAtomicTypes() as $name => $type) {
+                    foreach ($method_call_type->types as $name => $type) {
                         if ($type instanceof TNamedObject && $type->is_static && $type->value === $fq_class_name) {
                             // Replace parent&static type to actual static type
                             $method_call_type->removeType($name);
@@ -1109,7 +1109,7 @@ final class AtomicStaticCallAnalyzer
                     $statements_analyzer->node_data->setType(
                         $stmt,
                         Type::combineUnionTypes(
-                            $statements_analyzer->node_data->getType($stmt),
+                            ($statements_analyzer->node_data->node_types[$stmt] ?? null),
                             TypeExpander::expandUnion(
                                 $codebase,
                                 $callstatic_return_type,
@@ -1362,7 +1362,7 @@ final class AtomicStaticCallAnalyzer
         string $fq_class_name,
         Context $context,
     ): void {
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         // from an object of the class, PHP calls __call() if there is one
         $forwards_this = $context->self !== null
@@ -1647,7 +1647,7 @@ final class AtomicStaticCallAnalyzer
                 );
             }
 
-            $stmt_type = $statements_analyzer->node_data->getType($stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
             $statements_analyzer->node_data->setType(
                 $stmt,
@@ -1721,14 +1721,14 @@ final class AtomicStaticCallAnalyzer
                 );
 
                 if (self::hasCheckedMethod(
-                    $lhs_type_part instanceof TTemplateParam ? $lhs_type_part->as->getAtomicTypes() : [$lhs_type_part],
+                    $lhs_type_part instanceof TTemplateParam ? $lhs_type_part->as->types : [$lhs_type_part],
                     strtolower($stmt->name->name),
                 )) {
                     if ($stmt->isFirstClassCallable()) {
                         $statements_analyzer->node_data->setType(
                             $stmt,
                             Type::combineUnionTypes(
-                                $statements_analyzer->node_data->getType($stmt),
+                                ($statements_analyzer->node_data->node_types[$stmt] ?? null),
                                 Type::getClosure(),
                             ),
                         );
@@ -1766,7 +1766,7 @@ final class AtomicStaticCallAnalyzer
         if ($lhs_type_part instanceof TNever) {
             // `static` is the class of $this
             $lhs_type = $stmt->class instanceof PhpParser\Node\Expr
-                ? $statements_analyzer->node_data->getType($stmt->class)
+                ? ($statements_analyzer->node_data->node_types[$stmt->class] ?? null)
                 : $context->vars_in_scope['$this'] ?? null;
 
             ExpressionAnalyzer::reportNoValue(
@@ -1931,12 +1931,12 @@ final class AtomicStaticCallAnalyzer
         $bound = match (true) {
             $lhs_type_part instanceof TTemplateParamClass
                 => $template_bound !== null && $template_bound->isSingleAtomic()
-                    ? $template_bound->getAtomicTypes()
+                    ? $template_bound->types
                     : [],
             $lhs_type_part instanceof TClassString => $lhs_type_part->as_type !== null ? [$lhs_type_part->as_type] : [],
-            $lhs_type_part instanceof TDependentGetClass => $lhs_type_part->as_type->getAtomicTypes(),
+            $lhs_type_part instanceof TDependentGetClass => $lhs_type_part->as_type->types,
             $lhs_type_part instanceof TTemplateParam && $lhs_type_part->as->isSingleAtomic()
-                => $lhs_type_part->as->getAtomicTypes(),
+                => $lhs_type_part->as->types,
             default => [],
         };
 
@@ -1986,7 +1986,7 @@ final class AtomicStaticCallAnalyzer
         ReturnsThisAnalyzer::forwardReturnsThis($fake_method_call_expr, $stmt);
         GlobalStateAnalyzer::forwardCall($fake_method_call_expr, $stmt);
 
-        $fake_method_call_type = $statements_analyzer->node_data->getType($fake_method_call_expr);
+        $fake_method_call_type = $statements_analyzer->node_data->node_types[$fake_method_call_expr] ?? null;
 
         // a call forwarded to `$this` keeps the conditional assertions of the instance call, on `$this` too
         if ($virtual_var_name === 'this') {
@@ -2009,7 +2009,7 @@ final class AtomicStaticCallAnalyzer
         if ($forwarded_type) {
             $statements_analyzer->node_data->setType(
                 $stmt,
-                Type::combineUnionTypes($statements_analyzer->node_data->getType($stmt), $forwarded_type),
+                Type::combineUnionTypes(($statements_analyzer->node_data->node_types[$stmt] ?? null), $forwarded_type),
             );
         }
 

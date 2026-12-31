@@ -111,12 +111,12 @@ final class HighOrderFunctionArgHandler
         //     'C' => ['Bar' => [int]],
         //     'D' => ['Bar' => [string]]
         // ].
-        foreach ($input_function->getFunctionType()->getAtomicTypes() as $input_atomic) {
+        foreach ($input_function->getFunctionType()->types as $input_atomic) {
             if (!$input_atomic instanceof TClosure && !$input_atomic instanceof TCallable) {
                 continue;
             }
 
-            foreach ($container_type->getAtomicTypes() as $container_atomic) {
+            foreach ($container_type->types as $container_atomic) {
                 // a generic callable passes no type of its own: what it is called with is up to its caller
                 if ((!$container_atomic instanceof TClosure && !$container_atomic instanceof TCallable)
                     || $container_atomic->templates !== null
@@ -180,7 +180,7 @@ final class HighOrderFunctionArgHandler
         }
 
         // the callable form drives the template inference, but only the argument as written can be a string param's
-        $original_type = $statements_analyzer->node_data->getType($arg_expr);
+        $original_type = $statements_analyzer->node_data->node_types[$arg_expr] ?? null;
 
         if ($high_order_callable_info->is_analysed_alone) {
             self::addBoundsOfObject($statements_analyzer->codebase, $high_order_template_result, $original_type);
@@ -400,7 +400,7 @@ final class HighOrderFunctionArgHandler
             return false;
         }
 
-        foreach ($container_param->type->getAtomicTypes() as $a) {
+        foreach ($container_param->type->types as $a) {
             // a callable without a signature infers nothing (no params is an empty array, not null), and a generic one
             // takes a generic argument as it is: no call infers the argument's templates
             if (($a instanceof TClosure || $a instanceof TCallable)

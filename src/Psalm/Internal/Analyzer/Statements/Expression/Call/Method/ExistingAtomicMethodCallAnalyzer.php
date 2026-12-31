@@ -915,7 +915,7 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
             );
         }
 
-        $value_type = isset($arg_values[1]) ? $statements_analyzer->node_data->getType($arg_values[1]) : null;
+        $value_type = isset($arg_values[1]) ? ($statements_analyzer->node_data->node_types[$arg_values[1]] ?? null) : null;
 
         if ($value_type !== null) {
             $pseudo_type = TypeExpander::expandUnion(
@@ -1045,12 +1045,12 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
 
         $return_type = self::analyzeAsFunctionCall($statements_analyzer, $stmt, $args, $context);
 
-        $closure_type = $statements_analyzer->node_data->getType($stmt->var);
+        $closure_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if ($closure_type !== null) {
             $closure_capabilities = Capabilities::NONE;
 
-            foreach ($closure_type->getAtomicTypes() as $atomic_type) {
+            foreach ($closure_type->types as $atomic_type) {
                 if ($atomic_type instanceof TClosure) {
                     $closure_capabilities |= CallPurityResolver::resolvePurity(
                         $atomic_type->purity,
@@ -1095,6 +1095,6 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
         FunctionCallAnalyzer::analyze($statements_analyzer, $fake_function_call, $context);
         GlobalStateAnalyzer::forwardCall($fake_function_call, $stmt);
 
-        return $statements_analyzer->node_data->getType($fake_function_call) ?? Type::getMixed();
+        return ($statements_analyzer->node_data->node_types[$fake_function_call] ?? null) ?? Type::getMixed();
     }
 }

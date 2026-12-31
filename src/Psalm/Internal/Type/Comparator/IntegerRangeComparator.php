@@ -43,7 +43,7 @@ final class IntegerRangeComparator
         TIntRange $input_type_part,
         Union $container_type,
     ): bool {
-        $container_atomic_types = $container_type->getAtomicTypes();
+        $container_atomic_types = $container_type->types;
 
         // `int` or `literal-int`
         if (isset($container_atomic_types['int'])) {

@@ -40,7 +40,7 @@ final class ArrayPopReturnTypeProvider implements FunctionReturnTypeProviderInte
             return Type::getMixed();
         }
 
-        $first_arg_type = $statements_source->node_data->getType($first_arg->value);
+        $first_arg_type = $statements_source->node_data->node_types[$first_arg->value] ?? null;
 
         if (!$first_arg_type) {
             return Type::getMixed();

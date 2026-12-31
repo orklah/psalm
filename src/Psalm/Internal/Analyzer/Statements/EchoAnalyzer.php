@@ -43,7 +43,7 @@ final class EchoAnalyzer
                 break;
             }
 
-            $expr_type = $statements_analyzer->node_data->getType($expr);
+            $expr_type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
             if ($statements_analyzer->taint_flow_graph) {
                 CliOutput::addPrintSink(

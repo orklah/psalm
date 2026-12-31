@@ -101,7 +101,7 @@ final class EncapsulatedStringAnalyzer
                     return false;
                 }
 
-                $part_type = $statements_analyzer->node_data->getType($part);
+                $part_type = $statements_analyzer->node_data->node_types[$part] ?? null;
 
                 if ($part_type) {
                     self::reportMixedPart($statements_analyzer, $context, $part, $part_type);
@@ -334,7 +334,7 @@ final class EncapsulatedStringAnalyzer
                 continue;
             }
 
-            $part_type = $statements_analyzer->node_data->getType($part);
+            $part_type = $statements_analyzer->node_data->node_types[$part] ?? null;
 
             if ($part_type === null) {
                 continue;

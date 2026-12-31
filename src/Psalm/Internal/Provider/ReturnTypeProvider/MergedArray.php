@@ -188,7 +188,7 @@ final class MergedArray
             [$key_type, $value_type] = $shape instanceof TKeyedArray
                 ? [$shape->getGenericKeyType(), $shape->getGenericValueType()]
                 : $shape->type_params;
-            $this->addRest($key_type->getAtomicTypes(), $value_type);
+            $this->addRest($key_type->types, $value_type);
         }
 
         $type_params = $this->getRestParams();
@@ -310,7 +310,7 @@ final class MergedArray
             $key_type = ArrayAnalyzer::getRenumberedKeyType($key_type, new TIntRange(0, null));
         }
 
-        $this->addRest($key_type->getAtomicTypes(), $value_type);
+        $this->addRest($key_type->types, $value_type);
     }
 
     /**
@@ -323,7 +323,7 @@ final class MergedArray
             $this->rest_key_types[] = $atomic_type;
         }
 
-        foreach ($value_type->getAtomicTypes() as $atomic_type) {
+        foreach ($value_type->types as $atomic_type) {
             $this->rest_value_types[] = $atomic_type;
         }
     }
@@ -338,7 +338,7 @@ final class MergedArray
      */
     public static function canHoldKey(Union $key_type, int|string $key): bool
     {
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 $holds_key = self::canHoldKey($atomic_type->as, $key);
             } elseif ($atomic_type instanceof TInt) {

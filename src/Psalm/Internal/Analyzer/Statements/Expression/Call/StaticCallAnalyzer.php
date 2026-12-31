@@ -142,7 +142,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
                 ? null
                 : ClassLikeAnalyzer::getFQCLNFromNameObject($stmt->class, $statements_analyzer->getAliases());
 
-            foreach ($context->vars_in_scope['$this']->getAtomicTypes() as $this_atomic) {
+            foreach ($context->vars_in_scope['$this']->types as $this_atomic) {
                 if ($this_atomic instanceof TNamedObject
                     && ($named_class === null
                         || strtolower($named_class) === strtolower($this_atomic->value)
@@ -282,7 +282,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
             $context->inside_general_use = $was_inside_general_use;
             $lhs_type = TypeExpander::expandTemplateKeyOfAndValueOf(
                 $codebase,
-                $statements_analyzer->node_data->getType($stmt->class) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$stmt->class] ?? null) ?? Type::getMixed(),
             );
         }
 
@@ -301,7 +301,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
             $statements_analyzer,
             $stmt,
             $context,
-            $lhs_type->getAtomicTypes(),
+            $lhs_type->types,
             ($lhs_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0 || $class_state->isNullOnlyByShortCircuit(),
             $has_existing_method,
             $args_analyzed,
@@ -319,7 +319,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
         }
 
         if ($class_state !== NullsafeChainState::None) {
-            $stmt_type = $statements_analyzer->node_data->getType($stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
             $class_state->afterLink($stmt_type)->markOn($stmt);
 
@@ -354,11 +354,11 @@ final class StaticCallAnalyzer extends CallAnalyzer
             );
         }
 
-        if (!$statements_analyzer->node_data->getType($stmt)) {
+        if (!($statements_analyzer->node_data->node_types[$stmt] ?? null)) {
             $statements_analyzer->node_data->setType($stmt, Type::getMixed());
         }
 
-        if ($statements_analyzer->node_data->getType($stmt)?->isNever()) {
+        if (($statements_analyzer->node_data->node_types[$stmt] ?? null)?->isNever()) {
             ThrowAnalyzer::addThrowToTries($codebase, $context, null);
             ClosureAnalyzer::addCapturedByRefTypesAtExit($statements_analyzer, $context);
         }
@@ -416,7 +416,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
         PhpParser\Node\Expr\StaticCall $stmt,
     ): bool {
         foreach ($stmt->isFirstClassCallable() ? [] : $stmt->getArgs() as $arg) {
-            if ($statements_analyzer->node_data->getType($arg->value)?->isNever()) {
+            if (($statements_analyzer->node_data->node_types[$arg->value] ?? null)?->isNever()) {
                 return true;
             }
         }
@@ -479,7 +479,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
                 continue;
             }
 
-            $bounds = self::expandUnionBounds($lhs_type_part->as->getAtomicTypes(), $template_type_map);
+            $bounds = self::expandUnionBounds($lhs_type_part->as->types, $template_type_map);
 
             if (count($bounds) === 1
                 && ($bounds[0] instanceof TNamedObject || $bounds[0] instanceof TTemplateParam)

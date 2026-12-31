@@ -29,8 +29,8 @@ final class NonComparisonOpAnalyzer
         PhpParser\Node\Expr\BinaryOp $stmt,
         Context $context,
     ): void {
-        $stmt_left_type = $statements_analyzer->node_data->getType($stmt->left);
-        $stmt_right_type = $statements_analyzer->node_data->getType($stmt->right);
+        $stmt_left_type = $statements_analyzer->node_data->node_types[$stmt->left] ?? null;
+        $stmt_right_type = $statements_analyzer->node_data->node_types[$stmt->right] ?? null;
 
         // a bool whatever the operands are
         if ($stmt instanceof PhpParser\Node\Expr\BinaryOp\LogicalXor) {
@@ -222,7 +222,7 @@ final class NonComparisonOpAnalyzer
             $statements_analyzer->getFQCLN(),
             $statements_analyzer,
         );
-        $array_type = $statements_analyzer->node_data->getType($counted_array);
+        $array_type = $statements_analyzer->node_data->node_types[$counted_array] ?? null;
 
         if ($list_var_id === null
             || $array_type === null

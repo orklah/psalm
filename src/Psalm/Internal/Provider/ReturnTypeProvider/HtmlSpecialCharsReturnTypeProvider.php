@@ -98,7 +98,7 @@ final class HtmlSpecialCharsReturnTypeProvider implements FunctionReturnTypeProv
 
         // ASCII is valid in every encoding htmlspecialchars() supports
         $is_ascii = true;
-        foreach ($string_type->getAtomicTypes() as $atomic) {
+        foreach ($string_type->types as $atomic) {
             if ($atomic instanceof TNumericString) {
                 continue;
             }
@@ -114,7 +114,7 @@ final class HtmlSpecialCharsReturnTypeProvider implements FunctionReturnTypeProv
         }
 
         $single_byte = $encoding_type !== null;
-        foreach ($encoding_type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($encoding_type?->types ?? [] as $atomic) {
             if (!$atomic instanceof TLiteralString || !isset(self::SINGLE_BYTE_ENCODINGS[strtolower($atomic->value)])) {
                 $single_byte = false;
                 break;
@@ -128,7 +128,7 @@ final class HtmlSpecialCharsReturnTypeProvider implements FunctionReturnTypeProv
         // an invalid code unit sequence makes the result '' without ENT_SUBSTITUTE, and with ENT_IGNORE too
         if ($has_flags) {
             $substitutes = $flags_type !== null;
-            foreach ($flags_type?->getAtomicTypes() ?? [] as $atomic) {
+            foreach ($flags_type?->types ?? [] as $atomic) {
                 if (!$atomic instanceof TLiteralInt
                     || ($atomic->value & (ENT_SUBSTITUTE | ENT_IGNORE)) !== ENT_SUBSTITUTE
                 ) {

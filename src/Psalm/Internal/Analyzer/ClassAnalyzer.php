@@ -1150,7 +1150,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             array_map(static fn(string $name): string => preg_quote($name, '/'), $class_names),
         );
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             // PHP takes `iterable` for `Traversable|array`
             if ($atomic_type instanceof TIterable) {
                 $ids[] = strtolower(Type::getArrayAtomic()->getId());
@@ -1940,7 +1940,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         if ($property_storage->signature_type_location) {
             // only the classes: the docblock type replaces the native one everywhere else
             $signature_classes = array_filter(
-                $property_storage->signature_type->getAtomicTypes(),
+                $property_storage->signature_type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TNamedObject
                     && !self::isReservedClassName($atomic->value, $codebase),
             );
@@ -3332,7 +3332,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         $atomic_types = [];
         $has_big_array = false;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (($atomic_type instanceof TArray || $atomic_type instanceof TKeyedArray)
                 && ExceedsSizeVisitor::exceeds($atomic_type, $codebase->config->max_shaped_array_size)
             ) {
@@ -3569,7 +3569,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $atomic_type instanceof TInt => new TInt(),
             $atomic_type instanceof TString && !$atomic_type instanceof TClassString => new TString(),
             default => $atomic_type,
-        }, array_values($type->getAtomicTypes())), $codebase);
+        }, array_values($type->types)), $codebase);
     }
 
     private function analyzeClassMethod(

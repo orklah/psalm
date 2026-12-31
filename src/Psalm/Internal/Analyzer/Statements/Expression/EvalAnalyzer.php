@@ -33,7 +33,7 @@ final class EvalAnalyzer
 
         $codebase = $statements_analyzer->codebase;
 
-        $expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         if ($expr_type && $expr_type->parent_nodes && $statements_analyzer->taint_flow_graph) {
             $statements_analyzer->addValueSink(

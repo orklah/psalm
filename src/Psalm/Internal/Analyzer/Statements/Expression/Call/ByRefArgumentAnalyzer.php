@@ -157,7 +157,7 @@ final class ByRefArgumentAnalyzer
                 return Capabilities::NONE;
             }
 
-            $object_type = $statements_analyzer->node_data->getType($root->var);
+            $object_type = $statements_analyzer->node_data->node_types[$root->var] ?? null;
             $on_global_state = $object_type !== null && ($object_type->flags & Union::FROM_GLOBAL_STATE) !== 0;
 
             $capabilities = $is_this ? Capabilities::WRITE_THIS_PROPS : Capabilities::WRITE_PROPS;

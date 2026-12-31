@@ -435,7 +435,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $var_ids = [];
         $scope_id = null;
 
-        foreach ($statements_analyzer->node_data->getType($callable)?->getAtomicTypes() ?? [] as $closure) {
+        foreach (($statements_analyzer->node_data->node_types[$callable] ?? null)?->types ?? [] as $closure) {
             if (!$closure instanceof TClosure || !$closure->byref_uses) {
                 continue;
             }
@@ -481,7 +481,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $codebase = $statements_analyzer->codebase;
         $types_at_call = $context->vars_in_scope;
 
-        foreach ($statements_analyzer->node_data->getType($callable)?->getAtomicTypes() ?? [] as $closure) {
+        foreach (($statements_analyzer->node_data->node_types[$callable] ?? null)?->types ?? [] as $closure) {
             if (!$closure instanceof TClosure) {
                 continue;
             }
@@ -699,7 +699,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $widened = [];
         $changed = false;
 
-        foreach ($type->getAtomicTypes() as $original) {
+        foreach ($type->types as $original) {
             $atomic = $original;
 
             if ($atomic instanceof TLiteralClassString) {
@@ -893,7 +893,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             return $type;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TNonEmptyMixed) {
                 return $type->getBuilder()
                     ->addType(new TMixed($atomic->from_loop_isset, $atomic->from_docblock))
@@ -1167,7 +1167,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             $closure_analyzer->getMutationNodeId(),
         );
 
-        $closure_type = $statements_analyzer->node_data->getType($stmt) ?? Type::getClosure();
+        $closure_type = ($statements_analyzer->node_data->node_types[$stmt] ?? null) ?? Type::getClosure();
 
         // the names of type variables only mean something in the analysis that made them
         if ($analysed_closures !== null
@@ -1467,7 +1467,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
     private static function forgetVarsNotCaptured(Context $use_context): void
     {
         foreach ($use_context->vars_in_scope as $var_id => $type) {
-            foreach ($type->getAtomicTypes() as $atomic_type) {
+            foreach ($type->types as $atomic_type) {
                 if ($atomic_type instanceof DependentType
                     && (!isset($use_context->vars_in_scope[$atomic_type->getVarId()])
                         || isset($use_context->captured_by_ref[$atomic_type->getVarId()]))
@@ -1585,7 +1585,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject) {
                 return false;
             }

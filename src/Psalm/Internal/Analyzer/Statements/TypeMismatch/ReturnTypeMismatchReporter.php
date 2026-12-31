@@ -170,7 +170,7 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
      */
     private function hasAMixedPartAndAPartThatFits(): bool
     {
-        $atomic_types = $this->value_type->getAtomicTypes();
+        $atomic_types = $this->value_type->types;
 
         if (!isset($atomic_types['mixed'])) {
             return false;

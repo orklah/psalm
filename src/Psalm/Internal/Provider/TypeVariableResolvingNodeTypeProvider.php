@@ -66,7 +66,7 @@ final readonly class TypeVariableResolvingNodeTypeProvider implements NodeTypePr
     #[Override]
     public function getType(NodeAbstract $node): ?Union
     {
-        $type = $this->node_data->getType($node);
+        $type = $this->node_data->node_types[$node] ?? null;
 
         // no variable has been minted in this function-like, so no type can
         // mention one and the traversal is skipped

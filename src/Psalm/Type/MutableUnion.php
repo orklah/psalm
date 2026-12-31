@@ -40,7 +40,7 @@ final class MutableUnion implements TypeNode
     /**
      * @var non-empty-array<string, Atomic>
      */
-    private array $types;
+    public array $types;
 
     /**
      * The flags of the type: a bit of each of the constants of Union, packed in one property as there are millions
@@ -233,7 +233,7 @@ final class MutableUnion implements TypeNode
             return $this;
         }
 
-        foreach ($old_type->getAtomicTypes() as $old_type_part) {
+        foreach ($old_type->types as $old_type_part) {
             if ($this->removeType($old_type_part->getKey())) {
                 continue;
             }
@@ -270,7 +270,7 @@ final class MutableUnion implements TypeNode
                     ? $this->flags | Union::IGNORE_FALSABLE_ISSUES
                     : $this->flags & ~Union::IGNORE_FALSABLE_ISSUES;
 
-            foreach ($new_type->getAtomicTypes() as $key => $new_type_part) {
+            foreach ($new_type->types as $key => $new_type_part) {
                 if (!isset($this->types[$key])
                     || ($new_type_part instanceof Scalar
                         && $new_type_part::class === $this->types[$key]::class)

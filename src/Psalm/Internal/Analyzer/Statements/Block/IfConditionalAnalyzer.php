@@ -1080,7 +1080,7 @@ final class IfConditionalAnalyzer
             return;
         }
 
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         if ($type === null) {
             return;
@@ -1106,7 +1106,7 @@ final class IfConditionalAnalyzer
 
         // the negation of a variable is reported as Reconciler reports it, which makes it the same issue
         if ($stmt instanceof PhpParser\Node\Expr\BooleanNot
-            && ($operand_type = $statements_analyzer->node_data->getType($compared_stmt)) !== null
+            && ($operand_type = ($statements_analyzer->node_data->node_types[$compared_stmt] ?? null)) !== null
             && ($operand_id = ExpressionIdentifier::getExtendedVarId(
                 $compared_stmt,
                 $statements_analyzer->getFQCLN(),
@@ -1148,7 +1148,7 @@ final class IfConditionalAnalyzer
 
         foreach ($assignments as $assign) {
             $var_id = ExpressionIdentifier::getExtendedVarId($assign->var, $self, $statements_analyzer);
-            $type = $statements_analyzer->node_data->getType($assign);
+            $type = $statements_analyzer->node_data->node_types[$assign] ?? null;
 
             if ($var_id !== null && $type !== null) {
                 $assigns_by_var_id[$var_id][spl_object_id($assign)] = $type;

@@ -254,7 +254,7 @@ final class FilterUtils
         StatementsAnalyzer $statements_analyzer,
         Codebase $codebase,
     ): int|Union|null {
-        $filter_arg_type = $statements_analyzer->node_data->getType($filter_arg->value);
+        $filter_arg_type = $statements_analyzer->node_data->node_types[$filter_arg->value] ?? null;
         if (!$filter_arg_type) {
             return null;
         }
@@ -296,7 +296,7 @@ final class FilterUtils
         string $function_id,
         int $filter_int_used,
     ): array|Union|null {
-        $options_arg_type = $statements_analyzer->node_data->getType($options_arg->value);
+        $options_arg_type = $statements_analyzer->node_data->node_types[$options_arg->value] ?? null;
         if (!$options_arg_type) {
             return null;
         }
@@ -332,7 +332,7 @@ final class FilterUtils
                         $return_null = true;
                     } elseif ($filter_int_used === FILTER_CALLBACK) {
                         $only_callables = true;
-                        foreach ($options_type->getAtomicTypes() as $option_atomic) {
+                        foreach ($options_type->types as $option_atomic) {
                             if ($option_atomic->isCallableType()) {
                                 continue;
                             }
@@ -451,7 +451,7 @@ final class FilterUtils
             return null;
         }
 
-        foreach ($options_arg_type->getAtomicTypes() as $atomic_type) {
+        foreach ($options_arg_type->types as $atomic_type) {
             if ($atomic_type instanceof TArray
                 || $atomic_type instanceof TKeyedArray
                 || $atomic_type instanceof TMixed
@@ -862,7 +862,7 @@ final class FilterUtils
         $atomic_types = [];
         $changed = false;
 
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             if ($atomic_type instanceof TArrayKey) {
                 $atomic_types[] = new TInt($atomic_type->from_docblock);
                 $atomic_types[] = new TString($atomic_type->from_docblock);
@@ -875,7 +875,7 @@ final class FilterUtils
                     }
                 }
 
-                foreach (self::getFilteredInputType($atomic_type->as, $codebase)->getAtomicTypes() as $bound_type) {
+                foreach (self::getFilteredInputType($atomic_type->as, $codebase)->types as $bound_type) {
                     $atomic_types[] = $bound_type;
                 }
             } elseif ($atomic_type instanceof TNamedObject || $atomic_type instanceof TObject) {
@@ -900,7 +900,7 @@ final class FilterUtils
         }
 
         return $changed
-            ? $input_type->setTypes(TypeCombiner::combine($atomic_types, $codebase)->getAtomicTypes())
+            ? $input_type->setTypes(TypeCombiner::combine($atomic_types, $codebase)->types)
             : $input_type;
     }
 
@@ -1055,7 +1055,7 @@ final class FilterUtils
 
         $return_types = [];
         $not_arrays = [];
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             $is_array = $atomic_type instanceof TKeyedArray || $atomic_type instanceof TArray;
 
             if (!$is_array) {
@@ -1736,7 +1736,7 @@ final class FilterUtils
         // PHP takes the false of "off" for a failure, and gives the "default" option instead
         $false_types = null;
         if ($options->default && !self::hasFlag($flags_int_used, FILTER_NULL_ON_FAILURE)) {
-            $false_types = array_values($options->default->getAtomicTypes());
+            $false_types = array_values($options->default->types);
             if ($options->default_possibly_undefined) {
                 $false_types[] = new TFalse();
             }
@@ -1829,7 +1829,7 @@ final class FilterUtils
         $can_be_wrong = false;
         $always_wrong = true;
 
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             $is_array = $atomic_type instanceof TArray || $atomic_type instanceof TKeyedArray;
 
             if ($atomic_type instanceof TMixed || $array_required !== $is_array) {

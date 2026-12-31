@@ -40,7 +40,7 @@ final class ArrayUserCompareDiffReturnTypeProvider implements FunctionReturnType
 
         if (!$statements_source instanceof StatementsAnalyzer
             || $first_arg === null
-            || !($first_arg_type = $statements_source->node_data->getType($first_arg))
+            || !($first_arg_type = ($statements_source->node_data->node_types[$first_arg] ?? null))
             || !$first_arg_type->isArray()
         ) {
             return null;
@@ -48,7 +48,7 @@ final class ArrayUserCompareDiffReturnTypeProvider implements FunctionReturnType
 
         $arrays = [];
 
-        foreach ($first_arg_type->getAtomicTypes() as $atomic_type) {
+        foreach ($first_arg_type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 $atomic_type = $atomic_type->getGenericArrayType();
             }

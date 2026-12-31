@@ -845,7 +845,7 @@ final class Context
                 // if the type changed within the block of statements, process the replacement
                 // also never allow ourselves to remove all types from a union
                 if ((!$new_type || !$old_type->equals($new_type))
-                    && ($new_type || count($existing_type->getAtomicTypes()) > 1)
+                    && ($new_type || count($existing_type->types) > 1)
                 ) {
                     // the parts of the type are removed by the keys of their atomic types, which types of different
                     // values share (every string type is a `string`): the values of a wider part skipped the block
@@ -870,9 +870,9 @@ final class Context
 
     private static function hasValuesBeyond(Codebase $codebase, Union $existing_type, Union $old_type): bool
     {
-        $existing_atomic_types = $existing_type->getAtomicTypes();
+        $existing_atomic_types = $existing_type->types;
 
-        foreach ($old_type->getAtomicTypes() as $key => $old_atomic_type) {
+        foreach ($old_type->types as $key => $old_atomic_type) {
             if (isset($existing_atomic_types[$key])
                 && !AtomicTypeComparator::isContainedBy($codebase, $existing_atomic_types[$key], $old_atomic_type)
             ) {
@@ -1535,7 +1535,7 @@ final class Context
         $atomic_types = [];
         $changed = false;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TObjectWithProperties
                 && isset($atomic_type->narrowed_from[$property_name])
             ) {
@@ -1780,7 +1780,9 @@ final class Context
 
         foreach ($clauses as $clause) {
             foreach ($clause->possibilities as $var_id => $_) {
-                if (ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
+                if (str_contains($var_id, $remove_var_id)
+                    && ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)
+                ) {
                     continue 2;
                 }
             }
@@ -1987,7 +1989,7 @@ final class Context
 
         $checked_at = null;
 
-        foreach ($check->getAtomicTypes() as $stamp) {
+        foreach ($check->types as $stamp) {
             if (!$stamp instanceof TLiteralInt) {
                 return null;
             }
@@ -2764,7 +2766,7 @@ final class Context
                 continue;
             }
 
-            if (ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
+            if (str_contains($var_id, $remove_var_id) && ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
                 $this->remove($var_id, false);
                 $removed_any = true;
             }
@@ -2824,7 +2826,7 @@ final class Context
     {
         $builder = null;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof DependentType || $atomic_type->getVarId() !== $var_id) {
                 continue;
             }
@@ -2837,7 +2839,7 @@ final class Context
                 continue;
             }
 
-            foreach ($atomic_type->as_type->getAtomicTypes() as $object_type) {
+            foreach ($atomic_type->as_type->types as $object_type) {
                 $builder->addType(
                     $object_type instanceof TNamedObject
                         // an instance created from the class has type parameters of its own
@@ -3097,15 +3099,16 @@ final class Context
         $vars_to_remove = [];
 
         foreach ($this->vars_in_scope as $var_id => $type) {
-            if ((!$methods_only || ExpressionIdentifier::hasMethodCallResult($var_id))
-                && ($type->flags & Union::HAS_MUTATIONS) !== 0
+            if (($type->flags & Union::HAS_MUTATIONS) !== 0
+                && (!$methods_only
+                    || (str_contains($var_id, '(') && ExpressionIdentifier::hasMethodCallResult($var_id)))
                 && $may_change($var_id)
             ) {
                 $vars_to_remove[] = $var_id;
             }
 
             // a shape can still have a property narrowed when nothing else is known of that property
-            $shape = $methods_only ? null : $type->getAtomicTypes()['object'] ?? null;
+            $shape = $methods_only ? null : $type->types['object'] ?? null;
 
             if ($shape instanceof TObjectWithProperties) {
                 foreach ($shape->narrowed_from as $property_name => $_) {
@@ -3196,20 +3199,36 @@ final class Context
     private function hasFunctionCallResults(): bool
     {
         foreach ($this->vars_in_scope as $var_id => $_) {
-            if (self::isCallWithArgumentsId($var_id)) {
+            if (str_contains($var_id, '(') && self::isCallWithArgumentsId($var_id)) {
                 return true;
             }
         }
 
         foreach ($this->clauses as $clause) {
-            foreach ($clause->possibilities as $key => $_) {
-                if (self::isCallWithArgumentsId($key)) {
-                    return true;
-                }
+            if ($clause->is_about_call ?? self::isAboutCall($clause)) {
+                return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    private static function isAboutCall(Clause $clause): bool
+    {
+        $is_about_call = false;
+
+        foreach ($clause->possibilities as $key => $_) {
+            if (self::isCallWithArgumentsId($key)) {
+                $is_about_call = true;
+                break;
+            }
+        }
+
+        /** @psalm-suppress InaccessibleProperty Cache */
+        return $clause->is_about_call = $is_about_call;
     }
 
     /**
@@ -3271,7 +3290,7 @@ final class Context
 
         foreach ($this->vars_in_scope as $var_id => $_) {
             // `$a[$this->p]` too
-            if (ExpressionIdentifier::dependsOnVar($var_id, $property_id)) {
+            if (str_contains($var_id, $property_id) && ExpressionIdentifier::dependsOnVar($var_id, $property_id)) {
                 $this->forgetWrittenVar($var_id);
             }
         }
@@ -3289,7 +3308,8 @@ final class Context
             $this->removeVarFromConflictingClauses($bound_var_id);
 
             foreach ($this->vars_in_scope as $var_id => $_) {
-                if (ExpressionIdentifier::dependsOnVar($var_id, $bound_var_id)
+                if (str_contains($var_id, $bound_var_id)
+                    && ExpressionIdentifier::dependsOnVar($var_id, $bound_var_id)
                     && !isset($this->references_in_scope[$var_id])
                     && !in_array($var_id, $this->references_in_scope, true)
                 ) {

@@ -199,7 +199,7 @@ final class MatchAnalyzer
             $context->clauses = Context::filterClauses($switch_var_id, $context->clauses);
         }
 
-        $stmt_expr_type = $statements_analyzer->node_data->getType($ternary);
+        $stmt_expr_type = $statements_analyzer->node_data->node_types[$ternary] ?? null;
 
         $statements_analyzer->node_data->setType($stmt, $stmt_expr_type ?? Type::getMixed());
 
@@ -348,14 +348,14 @@ final class MatchAnalyzer
     ): bool {
         $only_null_or_bool = !$type->isUnionEmpty()
             && array_all($all_conds, static function (PhpParser\Node\Expr $cond) use ($statements_analyzer): bool {
-                $cond_type = $statements_analyzer->node_data->getType($cond);
+                $cond_type = $statements_analyzer->node_data->node_types[$cond] ?? null;
 
                 return $cond_type !== null
                     && $cond_type->isSingleAtomic()
                     && AtomicKind::isSingleValue($cond_type->getSingleAtomic());
             });
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TNull) {
                 $only_null_or_bool = $only_null_or_bool && ($type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0;
             } elseif ($atomic_type instanceof TBool) {
@@ -462,7 +462,7 @@ final class MatchAnalyzer
         if ($variable !== $expr
             && !$variable instanceof PhpParser\Node\Expr\Variable
             && ($context->vars_in_scope[$var_id] ?? null)?->getId()
-                !== $statements_analyzer->node_data->getType($expr)?->getId()
+                !== ($statements_analyzer->node_data->node_types[$expr] ?? null)?->getId()
         ) {
             return null;
         }
@@ -495,7 +495,7 @@ final class MatchAnalyzer
     ): array {
         $var_id = '$__tmp_switch__' . (int) $expr->getAttribute('startFilePos');
 
-        $context->vars_in_scope[$var_id] = $statements_analyzer->node_data->getType($expr) ?? Type::getMixed();
+        $context->vars_in_scope[$var_id] = ($statements_analyzer->node_data->node_types[$expr] ?? null) ?? Type::getMixed();
 
         if (AssertionFinder::getReceiversOfNullsafeLinks(FormulaGenerator::getChainWithItsValue($expr)) !== []) {
             self::addClausesOfNullsafeChain($statements_analyzer, $context, $var_id, $expr);
@@ -561,7 +561,7 @@ final class MatchAnalyzer
         $values = [];
 
         foreach ($conds as $cond) {
-            $cond_type = $statements_analyzer->node_data->getType($cond);
+            $cond_type = $statements_analyzer->node_data->node_types[$cond] ?? null;
 
             if (!$cond_type?->isSingleAtomic() || ($cond_type->flags & Union::FROM_DOCBLOCK) !== 0) {
                 continue;

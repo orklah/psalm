@@ -532,7 +532,7 @@ final class FunctionCallReturnTypeFetcher
 
         $atomic_types = [];
 
-        foreach ($stmt_type->getAtomicTypes() as $atomic_type) {
+        foreach ($stmt_type->types as $atomic_type) {
             if ($atomic_type instanceof TArray) {
                 $atomic_type = $atomic_type->setTypeParams([
                     $atomic_type->type_params[0],
@@ -575,7 +575,7 @@ final class FunctionCallReturnTypeFetcher
             return $stmt_type;
         }
 
-        $string_type = $statements_analyzer->node_data->getType($args[1]->value);
+        $string_type = $statements_analyzer->node_data->node_types[$args[1]->value] ?? null;
 
         // an object may be cast to another string each time
         if ($string_type === null || !$string_type->isString()) {
@@ -583,9 +583,9 @@ final class FunctionCallReturnTypeFetcher
         }
 
         if (isset($args[2])) {
-            $limit_type = $statements_analyzer->node_data->getType($args[2]->value);
+            $limit_type = $statements_analyzer->node_data->node_types[$args[2]->value] ?? null;
 
-            foreach ($limit_type?->getAtomicTypes() ?? [null] as $limit) {
+            foreach ($limit_type?->types ?? [null] as $limit) {
                 if (!($limit instanceof TLiteralInt && $limit->value >= 2)
                     && !($limit instanceof TIntRange && $limit->min_bound >= 2)
                 ) {
@@ -608,7 +608,7 @@ final class FunctionCallReturnTypeFetcher
 
         $atomic_types = [];
 
-        foreach ($stmt_type->getAtomicTypes() as $atomic_type) {
+        foreach ($stmt_type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray && $atomic_type->is_list) {
                 $second_part = $atomic_type->properties[1] ?? $atomic_type->fallback_params[1] ?? null;
 
@@ -731,7 +731,7 @@ final class FunctionCallReturnTypeFetcher
             return;
         }
 
-        $stmt_type = $statements_analyzer->node_data->getType($real_stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
         if ($stmt_type === null) {
             return;
@@ -879,7 +879,7 @@ final class FunctionCallReturnTypeFetcher
         $restored_taints = self::getRestoredTaints($target_id, $args);
         foreach ($storage->return_source_params as $i => $path_type) {
             foreach (self::callableArgIndices($storage->params, $args, $i) as $arg_index) {
-                $arg_type = $statements_analyzer->node_data->getType($args[$arg_index]->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$args[$arg_index]->value] ?? null;
 
                 if ($arg_type === null) {
                     continue;
@@ -985,7 +985,7 @@ final class FunctionCallReturnTypeFetcher
                 )->setTaints($param->sinks);
                 $graph->addSink($sink_node);
 
-                foreach ($statements_analyzer->node_data->getType($arg)->parent_nodes ?? [] as $parent_node) {
+                foreach (($statements_analyzer->node_data->node_types[$arg] ?? null)->parent_nodes ?? [] as $parent_node) {
                     $graph->addPath($parent_node, $sink_node, 'arg');
                 }
             }
@@ -1012,7 +1012,7 @@ final class FunctionCallReturnTypeFetcher
         foreach ($params as $i => $param) {
             foreach (self::callableArgIndices($params, $args, $i) as $arg_index) {
                 $arg = $args[$arg_index];
-                $arg_type = $statements_analyzer->node_data->getType($arg->value) ?? Type::getMixed();
+                $arg_type = ($statements_analyzer->node_data->node_types[$arg->value] ?? null) ?? Type::getMixed();
 
                 foreach ($arg_type->parent_nodes as $parent_node) {
                     ShellCommandTaints::addArgumentSink(
@@ -1046,7 +1046,7 @@ final class FunctionCallReturnTypeFetcher
             || $storage->is_static
             || $storage->location === null
             || !$stmt->name instanceof PhpParser\Node\Expr
-            || !($callable_type = $statements_analyzer->node_data->getType($stmt->name))
+            || !($callable_type = ($statements_analyzer->node_data->node_types[$stmt->name] ?? null))
             || !$callable_type->parent_nodes
         ) {
             return;
@@ -1136,7 +1136,7 @@ final class FunctionCallReturnTypeFetcher
             $return_node = DataFlowNode::getForCallableParamReturn($method_id, $offset, $storage);
             $graph->addNode($return_node);
 
-            $stmt_type = $statements_analyzer->node_data->getType($real_stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
             if ($stmt_type !== null) {
                 $statements_analyzer->node_data->setType(
@@ -1146,7 +1146,7 @@ final class FunctionCallReturnTypeFetcher
             }
 
             foreach ($stmt->getArgs() as $argument_offset => $arg) {
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 if ($arg_type === null || !$arg_type->parent_nodes) {
                     continue;
@@ -1190,7 +1190,7 @@ final class FunctionCallReturnTypeFetcher
             return;
         }
 
-        $callee_type = $statements_analyzer->node_data->getType($stmt->name);
+        $callee_type = $statements_analyzer->node_data->node_types[$stmt->name] ?? null;
 
         if ($callee_type === null || ($calls_known && !self::mayBeUnknownCallable($callee_type))) {
             return;
@@ -1212,7 +1212,7 @@ final class FunctionCallReturnTypeFetcher
         }
 
         foreach ($stmt->getArgs() as $argument_offset => $arg) {
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if ($arg_type === null || !$arg_type->parent_nodes) {
                 continue;
@@ -1244,7 +1244,7 @@ final class FunctionCallReturnTypeFetcher
     public static function mayBeUnknownCallable(Union $callee_type): bool
     {
         return array_any(
-            $callee_type->getAtomicTypes(),
+            $callee_type->types,
             static fn(Atomic $atomic): bool => ($atomic instanceof TClosure || $atomic instanceof TCallable)
                 && $atomic->callable_id === null,
         );
@@ -1293,7 +1293,7 @@ final class FunctionCallReturnTypeFetcher
     ): void {
         $param_type = isset($storage->params[$param_offset]) ? $storage->params[$param_offset]->type : null;
 
-        foreach ($input_type->getAtomicTypes() as $atomic) {
+        foreach ($input_type->types as $atomic) {
             if ($atomic instanceof TClosure || $atomic instanceof TCallable) {
                 $return_node = DataFlowNode::getForCallableParamReturn(
                     $cased_method_id,
@@ -1675,7 +1675,7 @@ final class FunctionCallReturnTypeFetcher
             }
 
             $callable_ids = [];
-            foreach ($value_type->getAtomicTypes() as $value_atomic) {
+            foreach ($value_type->types as $value_atomic) {
                 if ($value_atomic instanceof TClosure || $value_atomic instanceof TCallable) {
                     if ($value_atomic->callable_id !== null) {
                         $callable_ids[] = $value_atomic->callable_id;
@@ -1751,7 +1751,7 @@ final class FunctionCallReturnTypeFetcher
             return true;
         }
 
-        foreach ($param_type->getAtomicTypes() as $atomic) {
+        foreach ($param_type->types as $atomic) {
             if ($atomic instanceof TCallableString
                 || $atomic instanceof TCallableObject
                 || ($atomic instanceof TKeyedArray && $atomic->is_callable)
@@ -1772,7 +1772,7 @@ final class FunctionCallReturnTypeFetcher
     {
         $value_type = null;
 
-        foreach ($param_type->getAtomicTypes() as $atomic) {
+        foreach ($param_type->types as $atomic) {
             if ($atomic instanceof TArray) {
                 $value_type = Type::combineUnionTypes($value_type, $atomic->type_params[1]);
             } elseif ($atomic instanceof TKeyedArray && !$atomic->is_callable) {
@@ -1805,7 +1805,7 @@ final class FunctionCallReturnTypeFetcher
             }
 
             foreach (self::callableArgIndices($storage->params, $args, $i) as $arg_index) {
-                $arg_type = $statements_analyzer->node_data->getType($args[$arg_index]->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$args[$arg_index]->value] ?? null;
 
                 if ($arg_type === null || !$arg_type->parent_nodes) {
                     continue;
@@ -1844,7 +1844,7 @@ final class FunctionCallReturnTypeFetcher
         // the callables passed, which the body may call (see taintCallableParamCall())
         foreach ($storage->params as $i => $_) {
             foreach (self::callableArgIndices($storage->params, $args, $i) as $arg_index) {
-                $arg_type = $statements_analyzer->node_data->getType($args[$arg_index]->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$args[$arg_index]->value] ?? null;
 
                 if ($arg_type !== null) {
                     self::taintCallablePassedToParam(
@@ -2005,7 +2005,7 @@ final class FunctionCallReturnTypeFetcher
                 continue;
             }
 
-            $fake_call_type = $statements_analyzer->node_data->getType($fake_call);
+            $fake_call_type = $statements_analyzer->node_data->node_types[$fake_call] ?? null;
             if ($fake_call_type !== null) {
                 foreach ($fake_call_type->parent_nodes as $fake_call_node) {
                     $graph->addPath($fake_call_node, $return_node, 'return');
@@ -2265,7 +2265,7 @@ final class FunctionCallReturnTypeFetcher
         Union $callable_type,
     ): array {
         $nodes = [];
-        foreach ($callable_type->getAtomicTypes() as $atomic) {
+        foreach ($callable_type->types as $atomic) {
             if ($atomic instanceof TClosure || $atomic instanceof TCallable) {
                 $callable_ids = $atomic->callable_id === null ? [] : [$atomic->callable_id];
             } else {
@@ -2408,7 +2408,7 @@ final class FunctionCallReturnTypeFetcher
         }
 
         $path_arg = $args[$offset]->value;
-        $arg_type = $statements_analyzer->node_data->getType($path_arg);
+        $arg_type = $statements_analyzer->node_data->node_types[$path_arg] ?? null;
 
         if ($arg_type && $arg_type->isSingleStringLiteral()) {
             $path = strtolower($arg_type->getSingleStringLiteral()->value);
@@ -2456,7 +2456,7 @@ final class FunctionCallReturnTypeFetcher
 
         foreach ($stmt->getArgs() as $i => $arg) {
             $type = ($arg->name === null ? $i === $offset : $arg->name->name === 'callback')
-                ? $statements_analyzer->node_data->getType($arg->value)
+                ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null)
                 : null;
 
             if ($type === null) {
@@ -2593,7 +2593,7 @@ final class FunctionCallReturnTypeFetcher
         $call_path_type = DecodingCalls::getPathType($statements_analyzer, $function_id, $args, $params);
         foreach ($flows as $offset => $path_type) {
             foreach (self::callableArgIndices($params, $args, $offset) as $arg_offset) {
-                $arg_type = $statements_analyzer->node_data->getType($args[$arg_offset]->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$args[$arg_offset]->value] ?? null;
                 if ($arg_type === null) {
                     continue;
                 }
@@ -2641,7 +2641,7 @@ final class FunctionCallReturnTypeFetcher
         $properties_node = $function_id === 'get_object_vars' && isset($args[0]) && !$args[0]->unpack
             ? ReceiverPropertyTaints::readAsArray(
                 $statements_analyzer,
-                $statements_analyzer->node_data->getType($args[0]->value) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null) ?? Type::getMixed(),
                 new CodeLocation($statements_analyzer, $stmt),
                 true,
             )
@@ -2768,7 +2768,7 @@ final class FunctionCallReturnTypeFetcher
                 return false;
             }
 
-            $args[$name] = $statements_analyzer->node_data->getType($arg->value);
+            $args[$name] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
         }
 
         $array_type = $args['array'] ?? null;
@@ -2848,7 +2848,7 @@ final class FunctionCallReturnTypeFetcher
      */
     private static function holdsOnlyArrays(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 $value_type = $atomic_type->getGenericValueType();
             } elseif ($atomic_type instanceof TArray) {
@@ -2857,7 +2857,7 @@ final class FunctionCallReturnTypeFetcher
                 return false;
             }
 
-            foreach ($value_type->getAtomicTypes() as $value_atomic_type) {
+            foreach ($value_type->types as $value_atomic_type) {
                 if (!$value_atomic_type instanceof TArray && !$value_atomic_type instanceof TKeyedArray) {
                     return false;
                 }
@@ -2909,7 +2909,7 @@ final class FunctionCallReturnTypeFetcher
 
             // only what every branch the arguments leave possible removes is removed
             $removed_taints = ~0;
-            foreach ($possible_branches->getAtomicTypes() as $branch_number) {
+            foreach ($possible_branches->types as $branch_number) {
                 $branch_taints = 0;
                 $branch = $branch_number instanceof TLiteralInt ? $branches[$branch_number->value] ?? null : null;
                 $literal_strings = $branch === null || $branch->isNullable() ? [] : $branch->getLiteralStrings();
@@ -3295,7 +3295,7 @@ final class FunctionCallReturnTypeFetcher
     ): array {
         $values_in_array = $function_id === 'vsprintf';
         $format_arg = self::getSprintfFormatArg($args);
-        $format_type = $format_arg ? $statements_analyzer->node_data->getType($format_arg->value) : null;
+        $format_type = $format_arg ? ($statements_analyzer->node_data->node_types[$format_arg->value] ?? null) : null;
         $formats = $format_type && $format_type->allStringLiterals()
             ? ConcatAnalyzer::getLiteralValues($format_type)
             : [];
@@ -3620,7 +3620,7 @@ final class FunctionCallReturnTypeFetcher
             return [];
         }
 
-        $list_type = $statements_analyzer->node_data->getType($args[1]->value);
+        $list_type = $statements_analyzer->node_data->node_types[$args[1]->value] ?? null;
         $list = $list_type && $list_type->isSingleAtomic() ? $list_type->getSingleAtomic() : null;
 
         if (!$list instanceof TKeyedArray
@@ -3637,7 +3637,7 @@ final class FunctionCallReturnTypeFetcher
 
         if ($count > 1) {
             $first_type = $list->properties[0] ?? null;
-            $separator_type = $statements_analyzer->node_data->getType($args[0]->value);
+            $separator_type = $statements_analyzer->node_data->node_types[$args[0]->value] ?? null;
 
             $starts = $first_type && $first_type->allStringLiterals() && !$first_type->isFromTypeVariable()
                 ? ConcatAnalyzer::concatLiterals(

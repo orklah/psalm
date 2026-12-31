@@ -53,7 +53,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
             }
         }
 
-        $array_type = $array_arg ? $statements_source->node_data->getType($array_arg->value) : null;
+        $array_type = $array_arg ? ($statements_source->node_data->node_types[$array_arg->value] ?? null) : null;
 
         if (!$array_type) {
             return null;
@@ -62,7 +62,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
         $is_key = $event->getFunctionId() === 'array_find_key';
         $found_type = Type::getNever();
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             $array = ArrayType::infer($atomic_type);
 
             if (!$array) {

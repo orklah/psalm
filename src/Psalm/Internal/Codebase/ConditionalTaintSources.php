@@ -122,7 +122,7 @@ final class ConditionalTaintSources
         foreach ($args_by_param as $offset => $param_args) {
             $param_type = null;
             foreach ($param_args as $arg) {
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
                 if ($arg_type === null) {
                     $param_type = null;
 

@@ -49,7 +49,7 @@ final class VersionCompareReturnTypeProvider implements FunctionReturnTypeProvid
         }
 
         if (count($call_args) > 2) {
-            $operator_type = $statements_source->node_data->getType($call_args[2]->value);
+            $operator_type = $statements_source->node_data->node_types[$call_args[2]->value] ?? null;
 
             if ($operator_type) {
                 if (!$operator_type->hasMixed()) {

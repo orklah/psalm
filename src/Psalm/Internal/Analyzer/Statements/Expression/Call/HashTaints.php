@@ -151,7 +151,7 @@ final class HashTaints
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if (!$atomic instanceof TLiteralString || preg_match(self::CHECKSUM_ALGORITHMS, $atomic->value) !== 1) {
                 return false;
             }
@@ -169,6 +169,6 @@ final class HashTaints
     {
         $arg = ArgumentsAnalyzer::getArgByPositionOrName($args, $param[0], $param[1]);
 
-        return $arg ? $statements_analyzer->node_data->getType($arg->value) : null;
+        return $arg ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
     }
 }

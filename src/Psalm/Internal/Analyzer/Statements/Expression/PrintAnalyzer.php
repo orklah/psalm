@@ -45,7 +45,7 @@ final class PrintAnalyzer
             );
         }
 
-        if ($stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr)) {
+        if ($stmt_expr_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)) {
             ArgumentAnalyzer::verifyType(
                 $statements_analyzer,
                 $stmt_expr_type,

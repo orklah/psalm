@@ -51,8 +51,8 @@ final class ArrayFillKeysReturnTypeProvider implements FunctionReturnTypeProvide
             return Type::getNever();
         }
 
-        $first_arg_type = $statements_source->node_data->getType($call_args[0]->value);
-        $second_arg_type = $statements_source->node_data->getType($call_args[1]->value);
+        $first_arg_type = $statements_source->node_data->node_types[$call_args[0]->value] ?? null;
+        $second_arg_type = $statements_source->node_data->node_types[$call_args[1]->value] ?? null;
 
         if ($first_arg_type
             && $first_arg_type->isArray()

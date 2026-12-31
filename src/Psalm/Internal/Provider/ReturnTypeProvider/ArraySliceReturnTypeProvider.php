@@ -79,7 +79,7 @@ final class ArraySliceReturnTypeProvider implements FunctionReturnTypeProviderIn
             return Type::getArray();
         }
 
-        $first_arg_type = $statements_source->node_data->getType($first_arg);
+        $first_arg_type = $statements_source->node_data->node_types[$first_arg] ?? null;
 
         if (!$first_arg_type) {
             return Type::getArray();
@@ -102,14 +102,14 @@ final class ArraySliceReturnTypeProvider implements FunctionReturnTypeProviderIn
         $dont_preserve_int_keys = $preserve_keys_type?->isFalse() ?? false;
         $preserve_int_keys = $preserve_keys_type?->isTrue() ?? false;
 
-        $atomic_types = array_values($first_arg_type->getAtomicTypes());
+        $atomic_types = array_values($first_arg_type->types);
 
         $return_atomic_types = [];
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
                 // bound atomics share keys such as "array", so append them as a list
-                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->getAtomicTypes())];
+                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->types)];
                 continue;
             }
 
@@ -195,7 +195,7 @@ final class ArraySliceReturnTypeProvider implements FunctionReturnTypeProviderIn
 
         $int_keys = [];
         $other_keys = [];
-        foreach ($key_type->getAtomicTypes() as $key) {
+        foreach ($key_type->types as $key) {
             if ($key instanceof TInt) {
                 $int_keys[] = $key;
             } else {

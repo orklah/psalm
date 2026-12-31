@@ -361,6 +361,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         $this->file_path = $source->getFilePath();
         $this->file_name = $source->getFileName();
         $this->suppressed_issues = $source->getSuppressedIssues();
+        StatementsAnalyzer::$suppression_changes++;
         $this->codebase = $source->getCodebase();
     }
 
@@ -501,6 +502,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         }
 
         $this->suppressed_issues = $this->getSource()->getSuppressedIssues() + $storage->suppressed_issues;
+        StatementsAnalyzer::$suppression_changes++;
         if ($this instanceof MethodAnalyzer && $context->self !== null) {
             $this->suppressed_issues += $codebase->classlike_storage_provider->get($context->self)->suppressed_issues;
         }
@@ -1616,7 +1618,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             };
         }
 
-        if ($function_type = $statements_analyzer->node_data->getType($function)) {
+        if ($function_type = ($statements_analyzer->node_data->node_types[$function] ?? null)) {
             /**
              * @var TClosure
              */
@@ -1937,7 +1939,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
                             $bound_type = $class_storage->template_extended_params[$defining_entity][$template_name]
                                 ?? null;
 
-                            foreach ($bound_type?->getAtomicTypes() ?? [] as $bound_atomic) {
+                            foreach ($bound_type?->types ?? [] as $bound_atomic) {
                                 if ($bound_atomic instanceof TTemplateParam) {
                                     $declaring_templates[] = [$bound_atomic->param_name, $bound_atomic->defining_class];
                                 } elseif ($bound_atomic instanceof TNamedObject
@@ -2434,7 +2436,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
     ): void {
         $this->analyzeParamDefault($statements_analyzer, $default, $context, $function_param);
 
-        $default_type = $statements_analyzer->node_data->getType($default);
+        $default_type = $statements_analyzer->node_data->node_types[$default] ?? null;
         $type_location = $function_param->type_location;
 
         if (!$default_type || !$type_location) {
@@ -2545,7 +2547,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
      */
     private static function hasTemplateWithoutBound(Union $param_type): bool
     {
-        foreach ($param_type->getAtomicTypes() as $atomic_type) {
+        foreach ($param_type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam && $atomic_type->as->isMixed()) {
                 return true;
             }
@@ -2594,7 +2596,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         if ($graph !== null && $param->location !== null) {
             $param_node = DataFlowNode::getForAssignment('$' . $param->name, $param->location);
 
-            foreach ($statements_analyzer->node_data->getType($default)->parent_nodes ?? [] as $parent_node) {
+            foreach (($statements_analyzer->node_data->node_types[$default] ?? null)->parent_nodes ?? [] as $parent_node) {
                 $graph->addPath($parent_node, $param_node, '=');
             }
         }
@@ -2816,7 +2818,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
      */
     private static function isSelfOrStatic(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && ($atomic_type->is_static || in_array(strtolower($atomic_type->value), ['self', 'static'], true))
             ) {
@@ -3056,7 +3058,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         $bound_atomic_types = [];
         $narrowed_atomic_types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam
                 && isset($declaring_storage->template_types[$atomic_type->param_name][$atomic_type->defining_class])
                 && !$atomic_type->as->equals(
@@ -3529,7 +3531,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
                 );
 
                 if ($inherits_docblock_type && $signature_type) {
-                    $checked_types = array_diff_key($param_type->getAtomicTypes(), $signature_type->getAtomicTypes());
+                    $checked_types = array_diff_key($param_type->types, $signature_type->types);
                     $checked_type = $checked_types !== [] ? new Union($checked_types) : null;
                 }
 
@@ -3738,7 +3740,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             ) {
                 // only the classes: the docblock type replaces the native one everywhere else
                 $signature_classes = array_filter(
-                    $function_param->signature_type->getAtomicTypes(),
+                    $function_param->signature_type->types,
                     static fn(Atomic $atomic): bool => $atomic instanceof TNamedObject
                         && !ClassLikeAnalyzer::isReservedClassName($atomic->value, $codebase),
                 );
@@ -4829,7 +4831,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
 
                     // still the late static `$this`, narrowed
                     $this_types = [];
-                    foreach ($if_this_is_type->getAtomicTypes() as $this_type) {
+                    foreach ($if_this_is_type->types as $this_type) {
                         $this_types[] = $this_type instanceof TNamedObject
                             ? $this_type->setIsStatic(!$storage->final, true)
                             : $this_type;

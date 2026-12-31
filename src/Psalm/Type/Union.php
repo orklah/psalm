@@ -172,7 +172,7 @@ class Union implements TypeNode
      * @psalm-readonly
      * @var non-empty-array<string, Atomic>
      */
-    private array $types;
+    public array $types;
 
     /**
      * The flags of the type: a bit of each of the constants of Union, packed in one property as there are millions

@@ -57,7 +57,7 @@ final class UnusedAssignmentRemover
 
         // `if ($f !== null) { $f(); }` in the first pass of a loop that sets `$f` later: the call doesn't run
         if ($callee instanceof PhpParser\Node\Expr
-            && $statements_analyzer->node_data->getType($callee)?->isNever()
+            && ($statements_analyzer->node_data->node_types[$callee] ?? null)?->isNever()
         ) {
             return;
         }

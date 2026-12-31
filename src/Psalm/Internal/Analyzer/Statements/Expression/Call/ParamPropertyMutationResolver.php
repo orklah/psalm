@@ -541,7 +541,7 @@ final class ParamPropertyMutationResolver
     {
         $method_storages = [];
 
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic_type) {
+        foreach ($type?->types ?? [] as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject
                 || !$codebase->classlike_storage_provider->has($atomic_type->value)
             ) {

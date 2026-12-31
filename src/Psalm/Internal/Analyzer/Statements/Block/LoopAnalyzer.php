@@ -2195,7 +2195,7 @@ final class LoopAnalyzer
 
                 if ($node instanceof PhpParser\Node\Expr\Assign
                     && $target === $node->var
-                    && ($assigned_type = $statements_analyzer->node_data->getType($node)) !== null
+                    && ($assigned_type = ($statements_analyzer->node_data->node_types[$node] ?? null)) !== null
                 ) {
                     $assigned_types[$var_id] = $assigned_type;
                 }
@@ -2540,7 +2540,7 @@ final class LoopAnalyzer
         $always_enters_loop = false;
 
         if ($stmt instanceof PhpParser\Node\Stmt\While_) {
-            if ($cond_type = $statements_analyzer->node_data->getType($stmt->cond)) {
+            if ($cond_type = ($statements_analyzer->node_data->node_types[$stmt->cond] ?? null)) {
                 $always_enters_loop = $cond_type->isAlwaysTruthy();
             }
 
@@ -2551,7 +2551,7 @@ final class LoopAnalyzer
         }
 
         foreach ($stmt->cond as $cond) {
-            if ($cond_type = $statements_analyzer->node_data->getType($cond)) {
+            if ($cond_type = ($statements_analyzer->node_data->node_types[$cond] ?? null)) {
                 $always_enters_loop = $cond_type->isAlwaysTruthy();
             }
 
@@ -2580,7 +2580,7 @@ final class LoopAnalyzer
         PhpParser\Node\Expr\BinaryOp $cond,
         array $init_var_types,
     ): bool {
-        $cond_value = $statements_analyzer->node_data->getType($cond->right);
+        $cond_value = $statements_analyzer->node_data->node_types[$cond->right] ?? null;
         if (!$cond_value) {
             return false;
         }
@@ -3414,7 +3414,7 @@ final class LoopAnalyzer
     {
         if (!$mixed->isMixedNumber()
             || array_all(
-                $type_before->getAtomicTypes(),
+                $type_before->types,
                 static fn(Atomic $type): bool => $type instanceof TInt
                     || $type instanceof TFloat
                     || $type instanceof TNull,
@@ -3461,8 +3461,8 @@ final class LoopAnalyzer
             || (($type->flags & Union::ALLOW_MUTATIONS) !== 0) !== (($other_type->flags & Union::ALLOW_MUTATIONS) !== 0)
             || (($type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0) !== (($other_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0)
             || (($type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0) !== (($other_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0)
-            || array_diff_key($type->getAtomicTypes(), $other_type->getAtomicTypes()) !== []
-            || array_diff_key($other_type->getAtomicTypes(), $type->getAtomicTypes()) !== []
+            || array_diff_key($type->types, $other_type->types) !== []
+            || array_diff_key($other_type->types, $type->types) !== []
             || $type->containsFromTypeVariable() !== $other_type->containsFromTypeVariable()
             || self::getDetailsMissingFromId($type) !== self::getDetailsMissingFromId($other_type);
     }

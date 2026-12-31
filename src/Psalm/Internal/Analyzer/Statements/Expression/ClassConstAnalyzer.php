@@ -505,7 +505,7 @@ final class ClassConstAnalyzer
             return false;
         }
 
-        $lhs_type = $statements_analyzer->node_data->getType($stmt->class);
+        $lhs_type = $statements_analyzer->node_data->node_types[$stmt->class] ?? null;
 
         if ($lhs_type === null) {
             return true;
@@ -523,7 +523,7 @@ final class ClassConstAnalyzer
 
         // Check all union members, not just the single-type variable case below.
         if (!$codebase->config->allow_string_standin_for_class) {
-            foreach ($lhs_type->getAtomicTypes() as $lhs_atomic_type) {
+            foreach ($lhs_type->types as $lhs_atomic_type) {
                 $lhs_atomic_type = NewAnalyzer::getStringPart($lhs_atomic_type);
 
                 if ($lhs_atomic_type instanceof TString
@@ -628,7 +628,7 @@ final class ClassConstAnalyzer
                 return false;
             }
 
-            $stmt_types[] = $statements_analyzer->node_data->getType($stmt) ?? Type::getMixed();
+            $stmt_types[] = ($statements_analyzer->node_data->node_types[$stmt] ?? null) ?? Type::getMixed();
         }
 
         // the constant of each class the expression may be, mixed as soon as one of them is not typed
@@ -651,7 +651,7 @@ final class ClassConstAnalyzer
 
         $has_mixed_or_object = false;
 
-        foreach ($lhs_type->getAtomicTypes() as $lhs_atomic_type) {
+        foreach ($lhs_type->types as $lhs_atomic_type) {
             if ($lhs_atomic_type instanceof TNamedObject) {
                 $class_string_types[] = new TClassString(
                     $lhs_atomic_type->value,
@@ -703,7 +703,7 @@ final class ClassConstAnalyzer
         bool $may_be_a_subclass,
         bool $is_static,
     ): bool {
-        $name_type = $statements_analyzer->node_data->getType($name);
+        $name_type = $statements_analyzer->node_data->node_types[$name] ?? null;
 
         if ($name_type === null || !$name_type->allStringLiterals()) {
             return true;
@@ -711,7 +711,7 @@ final class ClassConstAnalyzer
 
         $const_types = [];
 
-        foreach ($name_type->getAtomicTypes() as $atomic) {
+        foreach ($name_type->types as $atomic) {
             if (!$atomic instanceof TLiteralString) {
                 return true;
             }
@@ -755,7 +755,7 @@ final class ClassConstAnalyzer
                 return false;
             }
 
-            $const_type = $statements_analyzer->node_data->getType($fetch);
+            $const_type = $statements_analyzer->node_data->node_types[$fetch] ?? null;
 
             if ($const_type === null) {
                 return true;
@@ -1192,7 +1192,7 @@ final class ClassConstAnalyzer
             // Check assigned type matches docblock type
             $const_storage = $class_storage->constants[$const->name->name] ?? null;
             if ($const_storage !== null
-                && ($assigned_type = $statements_analyzer->node_data->getType($const->value))
+                && ($assigned_type = ($statements_analyzer->node_data->node_types[$const->value] ?? null))
             ) {
                 $const_storage_type = $const_storage->type;
 
@@ -1705,7 +1705,7 @@ final class ClassConstAnalyzer
     {
         $types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             // the class-string of a template bounded by a union only has one of its classes
             $bound = $atomic_type instanceof TTemplateParamClass
                 ? $template_type_map[$atomic_type->param_name][$atomic_type->defining_class] ?? null

@@ -74,7 +74,7 @@ final class ClassLikeStringComparator
                 return false;
             }
 
-            foreach ($class_string->as_type->getAtomicTypes() as $bound) {
+            foreach ($class_string->as_type->types as $bound) {
                 if (self::classSatisfiesBound($codebase, $class_name, $bound, $allow_interface_equality)) {
                     return true;
                 }
@@ -137,7 +137,7 @@ final class ClassLikeStringComparator
 
         return $union_bound === null
             ? []
-            : TypeLocalizer::getClassStringsOf($union_bound->getAtomicTypes(), $class_string);
+            : TypeLocalizer::getClassStringsOf($union_bound->types, $class_string);
     }
 
     /**

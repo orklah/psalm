@@ -81,7 +81,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         $callback_arg = ArgumentsAnalyzer::getArgByPositionOrName($call_args, 1, 'callback');
         $mode_arg = ArgumentsAnalyzer::getArgByPositionOrName($call_args, 2, 'mode');
 
-        $array_arg_type = $array_arg ? $statements_source->node_data->getType($array_arg->value) : null;
+        $array_arg_type = $array_arg ? ($statements_source->node_data->node_types[$array_arg->value] ?? null) : null;
         $array_atomic = $array_arg_type
             ? ArrayType::getOnlyArray(ArrayAnalyzer::getUnpackedType($statements_source->codebase, $array_arg_type))
             : null;
@@ -107,11 +107,11 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
             ]);
         }
 
-        if (!$callback_arg || $statements_source->node_data->getType($callback_arg->value)?->isNull()) {
+        if (!$callback_arg || ($statements_source->node_data->node_types[$callback_arg->value] ?? null)?->isNull()) {
             return self::getTypeWithoutFalsyValues($statements_source, $context, $array_atomic);
         }
 
-        $mode_type = $mode_arg ? $statements_source->node_data->getType($mode_arg->value) : Type::getInt(false, 0);
+        $mode_type = $mode_arg ? ($statements_source->node_data->node_types[$mode_arg->value] ?? null) : Type::getInt(false, 0);
         $mode = $mode_type && $mode_type->isSingleIntLiteral() ? $mode_type->getSingleIntLiteral()->value : null;
 
         if ($mode === ARRAY_FILTER_USE_KEY) {
@@ -197,7 +197,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
         return ($callback instanceof PhpParser\Node\Expr\Closure
                 || $callback instanceof PhpParser\Node\Expr\ArrowFunction)
             && array_any(
-                $statements_source->node_data->getType($callback)?->getClosureTypes() ?? [],
+                ($statements_source->node_data->node_types[$callback] ?? null)?->getClosureTypes() ?? [],
                 static fn(TClosure $closure): bool => $closure->return_type?->isVoid() ?? false,
             );
     }
@@ -289,7 +289,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
             return CallAnalyzer::getFunctionIdsFromFirstClassCallable($statements_source, $callback);
         }
 
-        $callback_type = $statements_source->node_data->getType($callback);
+        $callback_type = $statements_source->node_data->node_types[$callback] ?? null;
 
         return $callback_type
             ? CallAnalyzer::getFunctionIdsFromCallable($statements_source, $callback, $callback_type)
@@ -325,10 +325,10 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
             $receiver = $function_call_arg->value->items[0]->value ?? null;
         }
 
-        $receiver_type = $receiver ? $statements_source->node_data->getType($receiver) : null;
+        $receiver_type = $receiver ? ($statements_source->node_data->node_types[$receiver] ?? null) : null;
 
         $receiver_types = $receiver_type
-            ? array_filter($receiver_type->getAtomicTypes(), static fn(Atomic $type): bool => !$type instanceof TNull)
+            ? array_filter($receiver_type->types, static fn(Atomic $type): bool => !$type instanceof TNull)
             : [];
 
         // the method of a template or of an `object` has no id, so what it asserts is not known
@@ -476,7 +476,7 @@ final class ArrayFilterReturnTypeProvider implements FunctionReturnTypeProviderI
                 $fake_array_var_name = "__fake_{$fake_var_discriminator}_array_var__";
                 $array_var_id = '$' . $fake_array_var_name;
                 $context->vars_in_scope[$array_var_id] = $array_arg
-                    ? $statements_source->node_data->getType($array_arg->value) ?? Type::getArray()
+                    ? ($statements_source->node_data->node_types[$array_arg->value] ?? null) ?? Type::getArray()
                     : new Union([new TArray([Type::getArrayKey(), $type])]);
 
                 $replaced_arg = $array_arg ?? $function_call_arg;

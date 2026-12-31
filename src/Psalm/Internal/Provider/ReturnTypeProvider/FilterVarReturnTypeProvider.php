@@ -68,7 +68,7 @@ final class FilterVarReturnTypeProvider implements FunctionReturnTypeProviderInt
             $filter_int_used,
             $flags_int_used,
             $options,
-            $statements_analyzer->node_data->getType($args['value']->value),
+            ($statements_analyzer->node_data->node_types[$args['value']->value] ?? null),
             $statements_analyzer,
             $code_location,
             $codebase,

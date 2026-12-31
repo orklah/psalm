@@ -191,7 +191,7 @@ final class DynamicPropertyTaints
         // a list, a loop, an element or a reference sets a value that no expression gives as it is. A `@var` may change
         // the type of the expression assigned, not its nodes.
         $value_arg = $value !== null
-            && $statements_analyzer->node_data->getType($value)?->parent_nodes === $value_type->parent_nodes
+            && ($statements_analyzer->node_data->node_types[$value] ?? null)?->parent_nodes === $value_type->parent_nodes
             ? new VirtualArg($value)
             : null;
         $set_args = [
@@ -362,11 +362,11 @@ final class DynamicPropertyTaints
     private static function getObjectTypes(Union $object_type): array
     {
         $object_types = [];
-        $queue = array_values($object_type->getAtomicTypes());
+        $queue = array_values($object_type->types);
 
         while (($atomic = array_pop($queue)) !== null) {
             if ($atomic instanceof TTemplateParam) {
-                $queue = [...$queue, ...array_values($atomic->as->getAtomicTypes())];
+                $queue = [...$queue, ...array_values($atomic->as->types)];
             } elseif ($atomic instanceof TMixed
                 || $atomic instanceof TObject
                 || $atomic instanceof TNamedObject
@@ -490,7 +490,7 @@ final class DynamicPropertyTaints
 
         try {
             MethodCallAnalyzer::analyze($statements_analyzer, $call, clone $context, false);
-            $return_type = $statements_analyzer->node_data->getType($call);
+            $return_type = $statements_analyzer->node_data->node_types[$call] ?? null;
         } finally {
             $analyzer->setMixedCountsForFile($file_path, $original_mixed_counts);
             IssueBuffer::stopDiscardedRecording($edits_before);

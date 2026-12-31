@@ -65,7 +65,7 @@ final class ConditionalTaintSinks
             $type = null;
             $is_type_known = true;
             foreach ($param_args as $arg) {
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
                 if ($arg_type === null) {
                     $is_type_known = false;
                     continue;
@@ -86,7 +86,7 @@ final class ConditionalTaintSinks
         $all_nodes = [];
         if ($args_by_param === null) {
             foreach ($args as $arg) {
-                foreach ($statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [] as $parent_node) {
+                foreach (($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [] as $parent_node) {
                     $all_nodes[] = $parent_node;
                 }
             }
@@ -205,7 +205,7 @@ final class ConditionalTaintSinks
     {
         $taints = 0;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TConditional) {
                 $taints |= self::getTaints($codebase, $atomic->if_type, $location);
                 $taints |= self::getTaints($codebase, $atomic->else_type, $location);

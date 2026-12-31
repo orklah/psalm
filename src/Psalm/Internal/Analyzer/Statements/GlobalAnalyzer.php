@@ -342,7 +342,7 @@ final class GlobalAnalyzer
             return $type;
         }
 
-        $atomics = $type->getAtomicTypes();
+        $atomics = $type->types;
 
         foreach ($atomics as $key => $atomic) {
             if ($atomic instanceof TKeyedArray) {

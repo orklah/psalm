@@ -27,7 +27,7 @@ final class BooleanNotAnalyzer
 
         $context->inside_negation = $inside_negation;
 
-        $expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         if ($expr_type) {
             ExpressionAnalyzer::checkRiskyTruthyFalsyComparison($expr_type, $statements_analyzer, $stmt, $context);

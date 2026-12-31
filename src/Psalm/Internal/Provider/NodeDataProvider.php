@@ -35,8 +35,12 @@ use function in_array;
  */
 final class NodeDataProvider implements NodeTypeProvider
 {
-    /** @var SplObjectStorage<Node, Union> */
-    private SplObjectStorage $node_types;
+    /**
+     * Read directly where the type of an expression is asked for, which spares a call to getType() each time
+     *
+     * @var SplObjectStorage<Node, Union>
+     */
+    public SplObjectStorage $node_types;
 
     /**
      * @var SplObjectStorage<Node,list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>|null>

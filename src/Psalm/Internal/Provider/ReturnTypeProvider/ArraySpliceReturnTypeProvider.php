@@ -42,7 +42,7 @@ final class ArraySpliceReturnTypeProvider implements FunctionReturnTypeProviderI
 
         $first_arg = $call_args[0]->value ?? null;
 
-        $first_arg_type = $first_arg ? $statements_source->node_data->getType($first_arg) : null;
+        $first_arg_type = $first_arg ? ($statements_source->node_data->node_types[$first_arg] ?? null) : null;
 
         if ($first_arg_type?->isNever()) {
             // reached in the first pass over a loop, whose other passes give the argument a type

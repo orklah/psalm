@@ -139,7 +139,7 @@ final class ReturnTypeCollector
         $key_type = null;
         $value_type = null;
 
-        foreach ($yield_types ? Type::combineUnionTypeArray($yield_types, null)->getAtomicTypes() : [] as $type) {
+        foreach ($yield_types ? Type::combineUnionTypeArray($yield_types, null)->types : [] as $type) {
             if ($type instanceof TKeyedArray) {
                 $type = $type->getGenericArrayType();
             }

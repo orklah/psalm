@@ -100,13 +100,13 @@ final class IncDecExpressionAnalyzer
 
         $context->inside_assignment = $was_inside_assignment;
 
-        $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
+        $stmt_var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if ($stmt instanceof PostInc || $stmt instanceof PostDec) {
             $statements_analyzer->node_data->setType($stmt, $stmt_var_type ?? Type::getMixed());
         }
 
-        if (($stmt_var_type = $statements_analyzer->node_data->getType($stmt->var))
+        if (($stmt_var_type = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null))
             && $stmt_var_type->hasString()
             && ($stmt instanceof PostInc || $stmt instanceof PreInc || self::mayBeNonNumericString($stmt_var_type))
         ) {
@@ -143,7 +143,7 @@ final class IncDecExpressionAnalyzer
             );
 
             // addDataFlow() set the type with its parent nodes on $stmt
-            $result_type = $statements_analyzer->node_data->getType($stmt) ?? $result_type;
+            $result_type = ($statements_analyzer->node_data->node_types[$stmt] ?? null) ?? $result_type;
 
             if ($stmt instanceof PostInc || $stmt instanceof PostDec) {
                 $statements_analyzer->node_data->setType($stmt, $stmt_var_type);
@@ -196,7 +196,7 @@ final class IncDecExpressionAnalyzer
             if ($stmt instanceof PreInc || $stmt instanceof PreDec) {
                 $statements_analyzer->node_data->setType(
                     $stmt,
-                    $statements_analyzer->node_data->getType($fake_assignment) ?? Type::getMixed(),
+                    ($statements_analyzer->node_data->node_types[$fake_assignment] ?? null) ?? Type::getMixed(),
                 );
             }
         }
@@ -253,7 +253,7 @@ final class IncDecExpressionAnalyzer
      */
     private static function mayBeNonNumericString(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TString
                 && !$atomic instanceof TNumericString
                 && !($atomic instanceof TLiteralString && is_numeric($atomic->value))
@@ -280,7 +280,7 @@ final class IncDecExpressionAnalyzer
             return;
         }
 
-        $stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         foreach ($stmt_type->parent_nodes ?? [] as $parent_node) {
             $statements_analyzer->data_flow_graph->addPath(

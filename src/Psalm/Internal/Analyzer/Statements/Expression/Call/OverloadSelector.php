@@ -123,7 +123,7 @@ final class OverloadSelector
         try {
             foreach ($args as $arg) {
                 ExpressionAnalyzer::analyze($statements_analyzer, $arg->value, $trial_context);
-                $types[] = $statements_analyzer->node_data->getType($arg->value);
+                $types[] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
             }
         } finally {
             IssueBuffer::stopDiscardedRecording($edits_before);
@@ -156,9 +156,9 @@ final class OverloadSelector
 
         $atomic_types = [];
 
-        foreach ($param_type->getAtomicTypes() as $param_atomic_type) {
+        foreach ($param_type->types as $param_atomic_type) {
             if ($param_atomic_type instanceof TTemplateParam) {
-                foreach ($param_atomic_type->as->getAtomicTypes() as $bound_atomic_type) {
+                foreach ($param_atomic_type->as->types as $bound_atomic_type) {
                     $atomic_types[] = $bound_atomic_type;
                 }
             } elseif ($relax_static && $param_atomic_type instanceof TNamedObject && $param_atomic_type->is_static) {

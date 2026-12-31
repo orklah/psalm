@@ -68,7 +68,7 @@ final class YieldAnalyzer
             ? self::getAwaitedType(
                 $codebase,
                 $context,
-                $var_comment_type ?? $statements_analyzer->node_data->getType($stmt->value) ?? Type::getMixed(),
+                $var_comment_type ?? ($statements_analyzer->node_data->node_types[$stmt->value] ?? null) ?? Type::getMixed(),
                 $declared_send_type,
             )
             : null;
@@ -79,7 +79,7 @@ final class YieldAnalyzer
                     $statements_analyzer,
                     $context,
                     $yielded_expr,
-                    $statements_analyzer->node_data->getType($yielded_expr),
+                    ($statements_analyzer->node_data->node_types[$yielded_expr] ?? null),
                 );
             }
         }
@@ -129,7 +129,7 @@ final class YieldAnalyzer
         self::taintGenerator(
             $statements_analyzer,
             $context,
-            $statements_analyzer->node_data->getType($expr),
+            ($statements_analyzer->node_data->node_types[$expr] ?? null),
             $path_type,
         );
 
@@ -149,7 +149,7 @@ final class YieldAnalyzer
     ): ?Union {
         $awaited_types = [];
 
-        foreach ($yielded_type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($yielded_type->types as $key => $atomic_type) {
             $awaited_type = $atomic_type instanceof TNamedObject
                 ? self::getAwaitedTypeOfObject($codebase, $context, $atomic_type)
                 : null;
@@ -169,7 +169,7 @@ final class YieldAnalyzer
 
         $sent_type = null;
 
-        foreach ($yielded_type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($yielded_type->types as $key => $atomic_type) {
             $sent_type = Type::combineUnionTypes(
                 $sent_type,
                 $awaited_types[$key] ?? $declared_send_type ?? new Union([$atomic_type], [
@@ -236,7 +236,7 @@ final class YieldAnalyzer
 
     private static function getDeclaredSendType(Codebase $codebase, Context $context, ?Union $return_type): ?Union
     {
-        foreach ($return_type?->getAtomicTypes() ?? [] as $atomic_type) {
+        foreach ($return_type?->types ?? [] as $atomic_type) {
             if ($atomic_type instanceof TGenericObject && $atomic_type->value === 'Generator') {
                 $send_type = $atomic_type->type_params[2] ?? Type::getMixed();
 

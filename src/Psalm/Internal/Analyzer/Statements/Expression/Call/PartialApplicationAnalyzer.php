@@ -94,7 +94,7 @@ final class PartialApplicationAnalyzer
                 return false;
             }
 
-            $callee_type = $statements_analyzer->node_data->getType($stmt->call);
+            $callee_type = $statements_analyzer->node_data->node_types[$stmt->call] ?? null;
 
             if ($compile_error === null
                 && $callee_type
@@ -356,7 +356,7 @@ final class PartialApplicationAnalyzer
         }
 
         if ($call instanceof MethodCall) {
-            $var_type = $statements_analyzer->node_data->getType($call->var);
+            $var_type = $statements_analyzer->node_data->node_types[$call->var] ?? null;
             $fq_class_name = $var_type
                 && $var_type->isSingleAtomic()
                 && ($atomic = $var_type->getSingleAtomic()) instanceof TNamedObject
@@ -657,7 +657,7 @@ final class PartialApplicationAnalyzer
                 return false;
             }
 
-            $current_type = $statements_analyzer->node_data->getType($location) ?? Type::getMixed();
+            $current_type = ($statements_analyzer->node_data->node_types[$location] ?? null) ?? Type::getMixed();
         }
 
         $param_type = $param->type ?? Type::getMixed();
@@ -685,7 +685,7 @@ final class PartialApplicationAnalyzer
         // PHP refuses a reference to a readonly property or to an item of one
         if ($root instanceof PropertyFetch
             && ($prop_name = InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $root)) !== null
-            && ($object_type = $statements_analyzer->node_data->getType($root->var)) !== null
+            && ($object_type = ($statements_analyzer->node_data->node_types[$root->var] ?? null)) !== null
         ) {
             foreach (InstancePropertyFetchAnalyzer::getObjects($object_type) as $object) {
                 $property_id = $object->value . '::$' . $prop_name;

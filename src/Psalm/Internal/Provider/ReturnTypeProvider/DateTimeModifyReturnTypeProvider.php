@@ -46,14 +46,14 @@ final class DateTimeModifyReturnTypeProvider implements MethodReturnTypeProvider
         }
 
         $first_arg = $call_args[0]->value;
-        $first_arg_type = $statements_source->node_data->getType($first_arg);
+        $first_arg_type = $statements_source->node_data->node_types[$first_arg] ?? null;
         if (!$first_arg_type) {
             return null;
         }
 
         $has_date_time = false;
         $has_false = false;
-        foreach ($first_arg_type->getAtomicTypes() as $type_part) {
+        foreach ($first_arg_type->types as $type_part) {
             if (!$type_part instanceof TLiteralString) {
                 return null;
             }
@@ -98,10 +98,10 @@ final class DateTimeModifyReturnTypeProvider implements MethodReturnTypeProvider
     ): bool {
         $stmt = $event->getStmt();
         $date_type = $stmt instanceof MethodCall
-            ? $statements_analyzer->node_data->getType($stmt->var)
+            ? ($statements_analyzer->node_data->node_types[$stmt->var] ?? null)
             : $event->getContext()->vars_in_scope['$this'] ?? null;
 
-        foreach ($date_type?->getAtomicTypes() ?? [] as $atomic_type) {
+        foreach ($date_type?->types ?? [] as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && $atomic_type->is_static
                 && strtolower($atomic_type->value) === strtolower($class)

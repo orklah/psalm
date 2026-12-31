@@ -1816,14 +1816,14 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         // bound of a template, which an argument for that template doesn't change
         if ($parent_variance === TemplateVariance::Invariant) {
             $template_collector = new TemplateTypeCollector(with_bounds: false);
-            $template_collector->traverseArray($extended_type->getAtomicTypes());
+            $template_collector->traverseArray($extended_type->types);
             $extended_templates = [];
 
             foreach ($template_collector->getTemplateTypes() as $template) {
                 $extended_templates[$template->param_name . ':' . $template->defining_class] = $template;
             }
         } else {
-            $extended_templates = $extended_type->getAtomicTypes();
+            $extended_templates = $extended_type->types;
         }
 
         $own_template_names = array_keys($storage->template_types ?? []);
@@ -1873,7 +1873,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         CodeLocation $code_location,
         array $suppressed_issues,
     ): void {
-        foreach ($extended_type->getAtomicTypes() as $t) {
+        foreach ($extended_type->types as $t) {
             if (!$t instanceof TTemplateParam || !isset($storage->template_types[$t->param_name])) {
                 $problem = ' with a non-template type';
             } else {

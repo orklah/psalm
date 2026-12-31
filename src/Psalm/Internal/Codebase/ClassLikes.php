@@ -213,6 +213,13 @@ final class ClassLikes
     private array $classlike_aliases_map = [];
 
     /**
+     * The names getUnAliasedName() found to be no alias, as they were written
+     *
+     * @var array<string, true>
+     */
+    private array $names_without_alias = [];
+
+    /**
      * @var array<string, bool>
      */
     private array $existing_classlike_aliases = [];
@@ -833,6 +840,7 @@ final class ClassLikes
     public function addClassAlias(string $fq_class_name, string $alias_name): void
     {
         $this->classlike_aliases_map[strtolower($alias_name)] = $fq_class_name;
+        $this->names_without_alias = [];
         $this->existing_classlike_aliases[$alias_name] = true;
     }
 
@@ -897,7 +905,14 @@ final class ClassLikes
     public function getUnAliasedName(string $alias_name): string
     {
         // a name that is no alias is its own: the loop below would return it too
-        if ($this->classlike_aliases_map === [] || !isset($this->classlike_aliases_map[strtolower($alias_name)])) {
+        if (isset($this->names_without_alias[$alias_name])) {
+            return $alias_name;
+        }
+
+        if (!isset($this->classlike_aliases_map[strtolower($alias_name)])) {
+            /** @psalm-suppress ImpurePropertyAssignment, InaccessibleProperty Cache */
+            $this->names_without_alias[$alias_name] = true;
+
             return $alias_name;
         }
 
@@ -2521,11 +2536,11 @@ final class ClassLikes
 
         $types = [];
         if ($enum_types !== null) {
-            $types = array_merge($types, $enum_types->getAtomicTypes());
+            $types = array_merge($types, $enum_types->types);
         }
 
         if ($constant_types !== null) {
-            $types = array_merge($types, $constant_types->getAtomicTypes());
+            $types = array_merge($types, $constant_types->types);
         }
 
         if ($types === []) {
@@ -3124,7 +3139,7 @@ final class ClassLikes
                     continue;
                 }
 
-                $types = $param_type->getAtomicTypes();
+                $types = $param_type->types;
 
                 // the other bool value must not be rejected, and a generated template may hold this one until here
                 if (isset($types['true']) || isset($types['false'])) {
@@ -3594,6 +3609,7 @@ final class ClassLikes
         $this->classlike_kinds_lc = self::mergeKinds($classlike_kinds_lc, $this->classlike_kinds_lc);
         $this->classlike_kinds = self::mergeKinds($classlike_kinds, $this->classlike_kinds);
         $this->classlike_aliases_map += $classlike_aliases_map;
+        $this->names_without_alias = [];
         $this->existing_classlike_aliases = self::mergeThreadData(
             $existing_classlike_aliases,
             $this->existing_classlike_aliases,
@@ -3737,7 +3753,7 @@ final class ClassLikes
                 }
 
                 $resolved_atomics = [];
-                foreach ($resolved_type->getAtomicTypes() as $resolved_atomic) {
+                foreach ($resolved_type->types as $resolved_atomic) {
                     $resolved_atomics[] = $this->convertIntForFloatConstant(
                         $resolved_atomic,
                         $constant_storage->signature_type,
@@ -3777,7 +3793,7 @@ final class ClassLikes
                 $constant_type = $constant_type->replaceClassLike('parent', $declaring_storage->parent_class);
             }
 
-            foreach ($constant_type->getAtomicTypes() as $atomic_type) {
+            foreach ($constant_type->types as $atomic_type) {
                 $new_atomic_types[] = $atomic_type;
             }
             $from_calculation = $from_calculation || ($constant_type->flags & Union::FROM_CALCULATION) !== 0;

@@ -44,6 +44,7 @@ trait HasSuppressedIssues
         }
 
         $this->suppressed_issues = $new_issues + $this->suppressed_issues;
+        StatementsAnalyzer::$suppression_changes++;
     }
 
     /**
@@ -58,5 +59,6 @@ trait HasSuppressedIssues
         }
 
         $this->suppressed_issues = array_diff_key($this->suppressed_issues, $new_issues);
+        StatementsAnalyzer::$suppression_changes++;
     }
 }

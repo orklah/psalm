@@ -356,7 +356,7 @@ final class FunctionLikeDocblockScanner
     {
         $classes = [];
 
-        foreach ($bound->getAtomicTypes() as $atomic) {
+        foreach ($bound->types as $atomic) {
             if ($atomic instanceof TTemplateParam) {
                 $classes = [...$classes, ...self::getClassesOfThrownTemplateBound($atomic->as)];
             } elseif ($atomic instanceof TNamedObject) {
@@ -1259,7 +1259,7 @@ final class FunctionLikeDocblockScanner
         }
 
         if (($is_negation || $is_loose_equality || $is_strict_equality)
-            && count($namespaced_type->getAtomicTypes()) > 1
+            && count($namespaced_type->types) > 1
         ) {
             $storage->docblock_issues[] = new InvalidDocblock(
                 'Docblock assertions cannot contain | characters together with a prefix',
@@ -1276,7 +1276,7 @@ final class FunctionLikeDocblockScanner
 
         // an equality assertion holds one way: `=5` where the call returns true doesn't make it something else than 5
         // where it returns false
-        foreach ($namespaced_type->getAtomicTypes() as $namespaced_type_part) {
+        foreach ($namespaced_type->types as $namespaced_type_part) {
             if ($is_negation) {
                 if ($is_strict_equality) {
                     $assertion_type_parts[] = new IsNotIdentical($namespaced_type_part, is_negatable: false);
@@ -1427,7 +1427,7 @@ final class FunctionLikeDocblockScanner
 
             // `@param T[] $x` of `...$x` is the type of $x. `T|T[]` and `T[]|null` are the type of each argument,
             // unless the native type refuses an array
-            $other_types = array_diff_key($new_param_type->getAtomicTypes(), ['array' => true]);
+            $other_types = array_diff_key($new_param_type->types, ['array' => true]);
             $native_type = $storage_param->signature_type;
 
             if (!$docblock_param_variadic
@@ -1452,7 +1452,7 @@ final class FunctionLikeDocblockScanner
                 }
 
                 if (array_all(
-                    $key_type->getAtomicTypes(),
+                    $key_type->types,
                     static fn(Atomic $atomic_key_type): bool => $atomic_key_type instanceof TInt,
                 )) {
                     $storage_param->int_keyed_docblock_type = $array_type->getId();
@@ -1460,7 +1460,7 @@ final class FunctionLikeDocblockScanner
 
                 if ($other_types !== []) {
                     $new_param_type = TypeCombiner::combineDeclared([
-                        ...array_values($new_param_type->getAtomicTypes()),
+                        ...array_values($new_param_type->types),
                         ...array_values($other_types),
                     ]);
                 }
@@ -1490,16 +1490,16 @@ final class FunctionLikeDocblockScanner
                 ) {
                     $new_param_type = Type::combineUnionTypes($new_param_type, $storage_param->default_type)
                         ->setTypes(TypeCombiner::combineDeclared([
-                            ...array_values($new_param_type->getAtomicTypes()),
-                            ...array_values($storage_param->default_type->getAtomicTypes()),
-                        ])->getAtomicTypes());
+                            ...array_values($new_param_type->types),
+                            ...array_values($storage_param->default_type->types),
+                        ])->types);
                 }
 
                 // a part the native type has too is declared by the signature, not only by the docblock
                 if ($storage_param->type && !$storage_param->type->hasMixed()) {
-                    $native_atomic_types = $storage_param->type->getAtomicTypes();
+                    $native_atomic_types = $storage_param->type->types;
 
-                    foreach ($new_param_type->getAtomicTypes() as $key => $type) {
+                    foreach ($new_param_type->types as $key => $type) {
                         if (isset($native_atomic_types[$key])) {
                             /** @psalm-suppress InaccessibleProperty We just created this type */
                             $type->from_docblock = false;
@@ -1512,8 +1512,8 @@ final class FunctionLikeDocblockScanner
                 continue;
             }
 
-            $native_array = $storage_param->type->getAtomicTypes()['array'] ?? null;
-            $docblock_array = $new_param_type->getAtomicTypes()['array'] ?? null;
+            $native_array = $storage_param->type->types['array'] ?? null;
+            $docblock_array = $new_param_type->types['array'] ?? null;
 
             if ($native_array instanceof TArray
                 && $docblock_array instanceof TArray
@@ -1775,7 +1775,7 @@ final class FunctionLikeDocblockScanner
             return true;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (TypeParser::hasUnresolvedReference($atomic_type)) {
                 return true;
             }
@@ -2140,7 +2140,7 @@ final class FunctionLikeDocblockScanner
         $is_types = [];
         $is_not_types = [];
 
-        foreach ($conditional->conditional_type->getAtomicTypes() as $atomic) {
+        foreach ($conditional->conditional_type->types as $atomic) {
             $is_types[] = new IsType($atomic);
             $is_not_types[] = new Possibilities($offset, [new IsNotType($atomic)]);
         }

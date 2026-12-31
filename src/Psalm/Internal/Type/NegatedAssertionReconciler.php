@@ -191,7 +191,7 @@ final class NegatedAssertionReconciler extends Reconciler
             return $simple_negated_type;
         }
 
-        $existing_var_atomic_types = $existing_var_type->getAtomicTypes();
+        $existing_var_atomic_types = $existing_var_type->types;
         $existing_var_type = $existing_var_type->getBuilder();
 
         $asserts_traversable = !$is_equality
@@ -243,7 +243,7 @@ final class NegatedAssertionReconciler extends Reconciler
 
             // the cases of an enum are of its late static class too, which the comparison below can't tell
             if (!$assertion_type instanceof TEnumCase) {
-                foreach ($existing_var_type->getAtomicTypes() as $atomic_key => $type) {
+                foreach ($existing_var_type->types as $atomic_key => $type) {
                     if ($type instanceof TEnumCase && $type->value === $assertion_type->value) {
                         $existing_var_type->removeType($atomic_key);
                     }
@@ -266,7 +266,7 @@ final class NegatedAssertionReconciler extends Reconciler
                 && !($trait_analyzer instanceof TraitAnalyzer
                     && strtolower($assertion->type) === strtolower((string) $trait_analyzer->using_fq_class_name))
             ) {
-                foreach ($existing_var_type->getAtomicTypes() as $key_type => $existing_atomic_type) {
+                foreach ($existing_var_type->types as $key_type => $existing_atomic_type) {
                     if ($existing_atomic_type instanceof TNamedObject
                         && strtolower($existing_atomic_type->value) === strtolower($assertion->type)
                     ) {
@@ -283,7 +283,7 @@ final class NegatedAssertionReconciler extends Reconciler
             // for a name that isn't loaded or doesn't autoload: a class-like name stays one
         } elseif (!$is_equality && $assertion_type !== null) {
             // a wider type of the same key is no direct hit: `string` stays where `lowercase-string` is negated
-            $same_key_type = $existing_var_type->getAtomicTypes()[$assertion_type->getKey()] ?? null;
+            $same_key_type = $existing_var_type->types[$assertion_type->getKey()] ?? null;
 
             // `static` is the class called, maybe a child: only an object of that same late static class is one
             $late_static_assertion = $assertion_type instanceof TNamedObject && $assertion_type->is_static;
@@ -307,7 +307,7 @@ final class NegatedAssertionReconciler extends Reconciler
                 && !$assertion_type instanceof TObjectWithProperties
                 && !$assertion_type instanceof TTemplateParam
             ) {
-                foreach ($existing_var_type->getAtomicTypes() as $part_key => $existing_var_type_part) {
+                foreach ($existing_var_type->types as $part_key => $existing_var_type_part) {
                     if (!$existing_var_type_part instanceof TTemplateParam
                         && AtomicTypeComparator::isContainedBy($codebase, $existing_var_type_part, $assertion_type)
                     ) {
@@ -329,7 +329,7 @@ final class NegatedAssertionReconciler extends Reconciler
                     && $assertion->allow_string_certain;
                 $template_type_map = $statements_analyzer->getTemplateTypeMap() ?? [];
 
-                foreach ($existing_var_type->getAtomicTypes() as $part_name => $existing_var_type_part) {
+                foreach ($existing_var_type->types as $part_name => $existing_var_type_part) {
                     if ($existing_var_type_part instanceof TTemplateParam) {
                         // the objects (or class-strings when allowed) the assertion excludes can't be what the
                         // template is bound to either
@@ -477,7 +477,7 @@ final class NegatedAssertionReconciler extends Reconciler
                 // one: `is_subclass_of($this, self::class)` is false
                 return $statements_analyzer->collects_initializations
                     && !($assertion instanceof IsNotAClass
-                        && isset($original_var_type->getAtomicTypes()[$assertion->type->getKey()]))
+                        && isset($original_var_type->types[$assertion->type->getKey()]))
                     ? Type::getNever()
                     : $original_var_type;
             }
@@ -529,7 +529,7 @@ final class NegatedAssertionReconciler extends Reconciler
         $result_type = $existing_var_type;
 
         if (!$is_redundant) {
-            foreach ($assertion->always_held?->getAtomicTypes() ?? [] as $held_type) {
+            foreach ($assertion->always_held?->types ?? [] as $held_type) {
                 if ($result_type->isUnionEmpty() || $result_type->isNever()) {
                     break;
                 }
@@ -590,7 +590,7 @@ final class NegatedAssertionReconciler extends Reconciler
         array $suppressed_issues,
     ): Union {
         $codebase = $statements_analyzer->codebase;
-        $existing_types = $existing_var_type->getAtomicTypes();
+        $existing_types = $existing_var_type->types;
         $is_loose = $assertion instanceof IsNotLooselyEqual;
 
         if ($assertion_type instanceof TLiteralInt) {
@@ -967,7 +967,7 @@ final class NegatedAssertionReconciler extends Reconciler
         $as_changed = false;
         $as_has_reverse_match = false;
 
-        foreach ($template_param->as->getAtomicTypes() as $as_part) {
+        foreach ($template_param->as->types as $as_part) {
             if ($allow_string && $as_part instanceof TTemplateParamClass) {
                 $narrowed = self::narrowTemplateParamClassBounds(
                     $codebase,

@@ -51,9 +51,9 @@ final class ArrayFillReturnTypeProvider implements FunctionReturnTypeProviderInt
         }
         $codebase = $statements_source->getCodebase();
 
-        $first_arg_type = isset($call_args[0]) ? $statements_source->node_data->getType($call_args[0]->value) : null;
-        $second_arg_type = isset($call_args[1]) ? $statements_source->node_data->getType($call_args[1]->value) : null;
-        $third_arg_type = isset($call_args[2]) ? $statements_source->node_data->getType($call_args[2]->value) : null;
+        $first_arg_type = isset($call_args[0]) ? ($statements_source->node_data->node_types[$call_args[0]->value] ?? null) : null;
+        $second_arg_type = isset($call_args[1]) ? ($statements_source->node_data->node_types[$call_args[1]->value] ?? null) : null;
+        $third_arg_type = isset($call_args[2]) ? ($statements_source->node_data->node_types[$call_args[2]->value] ?? null) : null;
 
         $value_type_from_third_arg = $third_arg_type ?: Type::getMixed();
 

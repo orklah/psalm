@@ -244,7 +244,7 @@ final class PurityWildcardInference
         $atomics = [];
         $changed = false;
 
-        foreach ($purity->getAtomicTypes() as $key => $atomic) {
+        foreach ($purity->types as $key => $atomic) {
             if ($atomic instanceof TTemplateParam
                 && $atomic->defining_class === self::MARKER_CLASS
                 && !(isset($source->purity_wildcard_markers[$atomic->param_name])
@@ -268,7 +268,7 @@ final class PurityWildcardInference
      */
     public static function isDefaultPurity(Union $purity): bool
     {
-        foreach ($purity->getAtomicTypes() as $atomic) {
+        foreach ($purity->types as $atomic) {
             if (!($atomic instanceof TCapabilities && $atomic->capabilities === Capabilities::ALL)
                 && $atomic::class !== TMixed::class
             ) {

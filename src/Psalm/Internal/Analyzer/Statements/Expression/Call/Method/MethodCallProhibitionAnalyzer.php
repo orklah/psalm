@@ -229,7 +229,7 @@ final class MethodCallProhibitionAnalyzer
                 return;
             }
 
-            $types[] = $statements_analyzer->node_data->getType($arg->value);
+            $types[] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
         }
 
         $count = count($types);
@@ -309,7 +309,7 @@ final class MethodCallProhibitionAnalyzer
      */
     private static function hasKey(?Union $type, string $key): bool
     {
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if ($atomic instanceof TKeyedArray && isset($atomic->properties[$key])) {
                 return true;
             }

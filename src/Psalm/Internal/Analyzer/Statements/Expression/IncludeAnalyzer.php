@@ -95,7 +95,7 @@ final class IncludeAnalyzer
             return false;
         }
 
-        $path_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $path_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         if ($path_type && $path_type->parent_nodes && $statements_analyzer->taint_flow_graph) {
             $statements_analyzer->addValueSink(
@@ -315,7 +315,7 @@ final class IncludeAnalyzer
                         static fn(Atomic $atomic): Atomic => $atomic instanceof TNamedObject
                             ? $atomic->setIsStatic(false)
                             : $atomic,
-                        $this_type->getAtomicTypes(),
+                        $this_type->types,
                     )),
                 )
             ) {
@@ -443,7 +443,7 @@ final class IncludeAnalyzer
 
         $analyzed = ExpressionAnalyzer::analyze($statements_analyzer, $ternary, $context);
 
-        $ternary_type = $statements_analyzer->node_data->getType($ternary);
+        $ternary_type = $statements_analyzer->node_data->node_types[$ternary] ?? null;
 
         if ($ternary_type) {
             $statements_analyzer->node_data->setType($stmt, $ternary_type);

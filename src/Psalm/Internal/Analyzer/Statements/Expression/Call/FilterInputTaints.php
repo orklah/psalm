@@ -348,7 +348,7 @@ final readonly class FilterInputTaints
      */
     private static function mayBeArray(?Union $options): bool
     {
-        foreach ($options?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($options?->types ?? [] as $atomic) {
             if ($atomic instanceof TLiteralInt) {
                 if (($atomic->value & (FILTER_REQUIRE_ARRAY | FILTER_FORCE_ARRAY)) !== 0) {
                     return true;
@@ -518,7 +518,7 @@ final readonly class FilterInputTaints
         $return_nodes = [];
         $path_type = self::mayBeArray($options) ? 'arrayvalue-fetch' : '=';
 
-        foreach ($options?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($options?->types ?? [] as $atomic) {
             $callback = $atomic instanceof TKeyedArray ? $atomic->properties['options'] ?? null : null;
 
             if ($callback === null) {
@@ -558,7 +558,7 @@ final readonly class FilterInputTaints
 
         foreach ($args as $i => $arg) {
             $name = $arg->name->name ?? $params[$i] ?? null;
-            $type = $statements_analyzer->node_data->getType($arg->value);
+            $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if ($arg->unpack || $name === null || $type === null) {
                 return null;
@@ -592,7 +592,7 @@ final readonly class FilterInputTaints
         // only what each of the types removes is
         $removed_taints = ~0;
 
-        foreach ($filter->getAtomicTypes() as $atomic) {
+        foreach ($filter->types as $atomic) {
             $flags = $atomic instanceof TKeyedArray ? $atomic->properties['flags'] ?? null : null;
 
             $removed_taints &= $atomic instanceof TKeyedArray

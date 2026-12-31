@@ -28,6 +28,7 @@ use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scanner\ExtensionStubSymbols;
 use Psalm\Internal\Scanner\UnresolvedConstantComponent;
+use Psalm\Internal\Type\LeafTypes;
 use Psalm\Internal\Type\TypeExpander;
 use Psalm\Issue\DeprecatedConstant;
 use Psalm\Issue\ForbiddenCode;
@@ -917,11 +918,13 @@ final class ConstFetchAnalyzer
      */
     public static function isConstantType(Codebase $codebase, Atomic $type): bool
     {
-        return $type instanceof TClassConstant
-            || $type instanceof TGlobalConstant
-            || ($type instanceof TNamedObject
-                && (self::getDocblockConstant($codebase, $type) !== null
-                    || TypeExpander::getScalarOfDocblockName($codebase, $type) !== null));
+        return !isset(LeafTypes::LEAF_CLASSES[$type::class])
+            && ($type instanceof TClassConstant
+                || $type instanceof TGlobalConstant
+                || ($type instanceof TNamedObject
+                    && (($type->offset_start !== null && self::getDocblockConstant($codebase, $type) !== null)
+                        || ($type->scalar !== null
+                            && TypeExpander::getScalarOfDocblockName($codebase, $type) !== null))));
     }
 
     /**
@@ -1302,7 +1305,7 @@ final class ConstFetchAnalyzer
             self::setDeclaredConstType(
                 $statements_analyzer,
                 $const->name->name,
-                $statements_analyzer->node_data->getType($const->value) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$const->value] ?? null) ?? Type::getMixed(),
                 $context,
             );
         }
