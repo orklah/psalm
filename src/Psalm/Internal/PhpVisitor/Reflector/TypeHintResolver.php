@@ -19,6 +19,7 @@ use Psalm\Issue\ParseError;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FileStorage;
 use Psalm\Type;
+use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TNamedObject;
@@ -33,7 +34,11 @@ use function strtolower;
  */
 final class TypeHintResolver
 {
-    /** @var array<int, array<string, Union>> The types of the keywords (`int`, `?array`), by version of PHP */
+    /**
+     * What the types of the keywords (`int`, `?array`) are made of, by version of PHP: each hint has its own Union
+     *
+     * @var array<int, array<string, non-empty-array<string, Atomic>>>
+     */
     private static array $keyword_types = [];
 
     /**
@@ -217,7 +222,7 @@ final class TypeHintResolver
             $keyword = ($is_nullable ? '?' : '') . $fq_type_string;
 
             if (isset(self::$keyword_types[$analysis_php_version_id][$keyword])) {
-                return self::$keyword_types[$analysis_php_version_id][$keyword];
+                return new Union(self::$keyword_types[$analysis_php_version_id][$keyword]);
             }
         } elseif ($hint instanceof PhpParser\Node\Name\FullyQualified) {
             $fq_type_string = (string)$hint;
@@ -265,7 +270,7 @@ final class TypeHintResolver
         }
 
         if ($keyword !== null) {
-            self::$keyword_types[$analysis_php_version_id][$keyword] = $type;
+            self::$keyword_types[$analysis_php_version_id][$keyword] = $type->getAtomicTypes();
         }
 
         return $type;

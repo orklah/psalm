@@ -11,7 +11,7 @@ use Psalm\Tests\TestCase;
 final class TypeHintResolverTest extends TestCase
 {
     /**
-     * The functions with the same return type have one instance of it
+     * The return types of the same keyword are made of the same parts
      */
     #[Test]
     public function returningByReferenceIsNotSharedByTheFunctionsOfTheSameType(): void
