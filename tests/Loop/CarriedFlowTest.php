@@ -170,6 +170,36 @@ final class CarriedFlowTest extends TestCase
             )),
         );
     }
+
+    public function testAnInnerLoopDoesNotKeepTheMixedOfTheFirstPassAroundIt(): void
+    {
+        $this->testConfig->throw_exception = false;
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, '<?php
+            function f(int $n): void {
+                $top = 3;
+                for ($c = 0; $c <= $n; ++$c) {
+                    if ($c > 5) {
+                        /** @psalm-suppress PossiblyInvalidArrayAccess */
+                        for ($i = $top["where"]; $i <= $c; ++$i) {
+                            echo $i;
+                        }
+                    }
+                    $top = ["where" => $c];
+                }
+            }');
+        $this->project_analyzer->trackTaintedInputs();
+        $this->analyzeFile($file_path, new Context(), false);
+
+        self::assertSame(
+            [],
+            array_values(array_map(
+                static fn(IssueData $issue): string => $issue->type,
+                IssueBuffer::getIssuesDataForFile($file_path),
+            )),
+        );
+    }
+
     /**
      * @return array<string, array{string}>
      */

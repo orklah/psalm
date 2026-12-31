@@ -23,9 +23,10 @@ use function str_ends_with;
  *     array<string, true>,
  *     array<string, string>,
  *     array<string, bool>,
+ *     list<string>,
  * } what a pass over the body of a loop left in the variables it changed, the variables it forgot or unset, those
- *   whose clauses no longer hold (see Context::$parent_remove_vars), the lists it took keys from, and the references
- *   it started and ended with
+ *   whose clauses no longer hold (see Context::$parent_remove_vars), the lists it took keys from, the references it
+ *   started and ended with, and the variables it changed that were mixed before the loop
  */
 final class LoopScope
 {
