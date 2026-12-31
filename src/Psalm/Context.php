@@ -65,6 +65,7 @@ use function array_values;
 use function assert;
 use function count;
 use function explode;
+use function get_object_vars;
 use function implode;
 use function in_array;
 use function is_array;
@@ -1889,6 +1890,35 @@ final class Context
     public static function getLatestRemovalStamp(): int
     {
         return self::$clause_removal_count;
+    }
+
+    /**
+     * @internal
+     * @psalm-external-mutation-free
+     */
+    public static function advanceRemovalStamp(int $stamp): void
+    {
+        self::$clause_removal_count = $stamp;
+    }
+
+    /**
+     * @internal
+     */
+    public static function getVarsWithTypeReadCount(): int
+    {
+        return count(self::$vars_with_type_read);
+    }
+
+    /**
+     * What the context holds, by property
+     *
+     * @internal
+     * @return array<string, mixed>
+     * @psalm-mutation-free
+     */
+    public function getState(): array
+    {
+        return get_object_vars($this);
     }
 
     /**

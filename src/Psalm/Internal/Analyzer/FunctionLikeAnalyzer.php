@@ -4055,6 +4055,16 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
     }
 
     /**
+     * Whether addReturnTypes() keeps what it is given
+     *
+     * @psalm-mutation-free
+     */
+    public function recordsReturns(): bool
+    {
+        return $this->return_vars_in_scope !== null;
+    }
+
+    /**
      * Whether a `return` is reached in the body, once it was analysed with $add_mutations
      *
      * @psalm-mutation-free

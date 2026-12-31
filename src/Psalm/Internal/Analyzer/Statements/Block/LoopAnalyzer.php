@@ -14,6 +14,7 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
 use Psalm\Internal\Analyzer\ScopeAnalyzer;
+use Psalm\Internal\Analyzer\StatementMemo\StatementMemo;
 use Psalm\Internal\Analyzer\Statements\Block\IfElse\IfAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\AndAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
@@ -316,6 +317,14 @@ final class LoopAnalyzer
                         $loop_context->vars_possibly_in_scope[$var_id] = true;
                     }
                 }
+            }
+
+            // the outermost loop with several passes keeps what the statements do for all the loops in it
+            $statement_memo = $statements_analyzer->statement_memo;
+            $starts_statement_memo = $statement_memo === null && !$codebase->alter_code;
+
+            if ($starts_statement_memo) {
+                $statement_memo = $statements_analyzer->statement_memo = new StatementMemo($statements_analyzer);
             }
 
             $edits_before_loop = FileManipulationBuffer::getEdits();
@@ -691,7 +700,15 @@ final class LoopAnalyzer
                         $statements_analyzer->node_data,
                     ),
                 );
-                $traverser->traverse([...$pre_conditions, ...$stmts]);
+                if ($statement_memo !== null && !$statements_analyzer->node_data->isTrialInProgress()) {
+                    $traverser->traverse($pre_conditions);
+
+                    foreach ($stmts as $stmt) {
+                        $statement_memo->detach($stmt);
+                    }
+                } else {
+                    $traverser->traverse([...$pre_conditions, ...$stmts]);
+                }
 
                 if (!$is_do) {
                     self::analyzePreConditions(
@@ -917,6 +934,10 @@ final class LoopAnalyzer
                     $data_flow_pass_added = true;
                     $force_pass = true;
                 }
+            }
+
+            if ($starts_statement_memo) {
+                $statements_analyzer->statement_memo = null;
             }
 
             // the check before a pass adds what the previous one possibly defined: the last pass has none after it

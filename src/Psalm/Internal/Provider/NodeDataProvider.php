@@ -597,6 +597,59 @@ final class NodeDataProvider implements NodeTypeProvider
         );
     }
 
+    /**
+     * Like clearNodeOfTypeAndAssertions() for each expression, returning what is needed to undo it with attach()
+     *
+     * @param list<Expr> $nodes
+     * @return array<int, array<int, mixed>>
+     */
+    public function detach(array $nodes): array
+    {
+        $data = [];
+
+        foreach ($this->getClearedStorages() as $i => $storage) {
+            if ($storage->count() === 0) {
+                continue;
+            }
+
+            foreach ($nodes as $j => $node) {
+                if (isset($storage[$node])) {
+                    $data[$i][$j] = $storage[$node];
+                    unset($storage[$node]);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param list<Expr> $nodes the ones given to detach()
+     * @param array<int, array<int, mixed>> $data what it returned
+     */
+    public function attach(array $nodes, array $data): void
+    {
+        foreach ($this->getClearedStorages() as $i => $storage) {
+            foreach ($data[$i] ?? [] as $j => $value) {
+                $storage[$nodes[$j]] = $value;
+            }
+        }
+    }
+
+    /**
+     * @return list<SplObjectStorage<Expr, mixed>>
+     */
+    private function getClearedStorages(): array
+    {
+        return [
+            $this->node_types,
+            $this->node_assertions,
+            $this->node_literal_prefixes,
+            $this->node_string_contexts,
+            $this->offset_checked,
+        ];
+    }
+
     public function markOffsetChecked(Expr $node): void
     {
         if ($this->trial_log !== null) {

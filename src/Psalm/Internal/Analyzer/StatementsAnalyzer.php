@@ -15,6 +15,7 @@ use Psalm\DocComment;
 use Psalm\Exception\DocblockParseException;
 use Psalm\Exception\TypeParseTreeException;
 use Psalm\FileManipulation;
+use Psalm\Internal\Analyzer\StatementMemo\StatementMemo;
 use Psalm\Internal\Analyzer\Statements\Block\BranchWrites;
 use Psalm\Internal\Analyzer\Statements\Block\DoAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Block\ForAnalyzer;
@@ -272,6 +273,9 @@ final class StatementsAnalyzer extends SourceAnalyzer
 
     private ?ReadVariablesVisitor $read_variables = null;
 
+    /** What the last analysis of each statement did, while the passes over a loop repeat them */
+    public ?StatementMemo $statement_memo = null;
+
     /**
      * Where the statements being analysed start: the code before them may not run them
      */
@@ -508,6 +512,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             $this->unanalyzed_code = [];
             $this->read_variables = null;
             $this->stopping_nodes = [];
+            $this->statement_memo = null;
             $this->resumeAnalysis();
         } elseif ($this->analysis_stopped) {
             return false;
@@ -550,12 +555,13 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 }
 
                 try {
-                    if (Perf\Collector::$enabled) {
-                        $perf_start = Perf\Collector::statementStart();
-                        $analysis_result = $this->analyzeStatement($stmt, $context, $global_context);
+                    $perf_start = Perf\Collector::$enabled ? Perf\Collector::statementStart() : null;
+                    $analysis_result = $this->statement_memo !== null
+                        ? $this->statement_memo->analyze($stmt, $context, $global_context)
+                        : $this->analyzeStatement($stmt, $context, $global_context);
+
+                    if ($perf_start !== null) {
                         Perf\Collector::statementEnd($this, $stmt, $perf_start);
-                    } else {
-                        $analysis_result = $this->analyzeStatement($stmt, $context, $global_context);
                     }
 
                     if ($this->stopsAt($stmt, $analysis_result === false || $this->analysis_stopped)) {
@@ -1515,7 +1521,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
     /**
      * @return false|null
      */
-    private function analyzeStatement(
+    public function analyzeStatement(
         PhpParser\Node\Stmt $stmt,
         Context $context,
         ?Context $global_context,
@@ -2207,6 +2213,40 @@ final class StatementsAnalyzer extends SourceAnalyzer
     public function isReadThroughReference(string $var_id): bool
     {
         return $this->vars_captured_by_reference[$var_id] ?? false;
+    }
+
+    /**
+     * Whether what a statement does can be told from the context: not when a variable is written through a closure
+     * that captured it, or by code run after a goto or not analysed
+     *
+     * @psalm-mutation-free
+     */
+    public function canRepeatStatements(): bool
+    {
+        return !$this->has_jumps_back
+            && !$this->analysis_stopped
+            && !$this->included_unanalyzed_file
+            && $this->vars_captured_by_reference === [];
+    }
+
+    /**
+     * @return array<int, array{string, bool}>
+     * @psalm-mutation-free
+     */
+    public function getOuterMixedAssignments(): array
+    {
+        return $this->outer_mixed_assignments;
+    }
+
+    /**
+     * @param array<int, array{string, bool}> $assignments
+     * @psalm-external-mutation-free
+     */
+    public function addOuterMixedAssignments(array $assignments): void
+    {
+        foreach ($assignments as $offset => $assignment) {
+            $this->outer_mixed_assignments[$offset] = $assignment;
+        }
     }
 
     /**

@@ -190,17 +190,23 @@ final class ReturnAnalyzer
     /**
      * Records the state at a `return`, unless it isn't reached, e.g. after the call of a method that always throws
      */
-    private static function recordReturn(StatementsAnalyzer $statements_analyzer, Context $context): void
+    public static function recordReturn(StatementsAnalyzer $statements_analyzer, Context $context): void
     {
         if ($context->has_returned) {
             return;
         }
 
+        $source = $statements_analyzer->getSource();
+
+        if ($context->constructor_exits !== null
+            || ($source instanceof FunctionLikeAnalyzer && $source->recordsReturns())
+        ) {
+            $statements_analyzer->statement_memo?->addReturn($context);
+        }
+
         $context->has_returned = true;
 
         ConstructorExits::record($statements_analyzer, $context);
-
-        $source = $statements_analyzer->getSource();
 
         if ($source instanceof FunctionLikeAnalyzer) {
             $source->addReturnTypes($context);

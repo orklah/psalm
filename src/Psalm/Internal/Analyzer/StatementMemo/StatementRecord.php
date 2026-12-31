@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Psalm\Internal\Analyzer\StatementMemo;
+
+use Psalm\Issue\CodeIssue;
+use Psalm\Type\Union;
+
+/**
+ * The last analysis of a statement: what the context held before and after it, and what it did besides
+ *
+ * @internal
+ */
+final class StatementRecord
+{
+    /** Whether replaying it does all that the analysis did */
+    public bool $is_replayable = false;
+
+    /**
+     * What the node data held for the expressions of the statement, once taken out of it: see StatementMemo::detach()
+     *
+     * @var array<int, array<int, mixed>>|null
+     */
+    public ?array $node_data = null;
+
+    /** @var array<string, mixed> the properties of the context */
+    public array $before = [];
+
+    /** @var array<string, mixed> */
+    public array $after = [];
+
+    /**
+     * The contexts at the returns, breaks and continues out of the statement
+     *
+     * @var list<StatementExit>
+     */
+    public array $exits = [];
+
+    /** @var list<CodeIssue> */
+    public array $issues = [];
+
+    /** @var list<array{string, string, int, bool}> the arguments of IssueBuffer::remove() */
+    public array $removed_issues = [];
+
+    /** @var array{int, int} */
+    public array $mixed_counts = [0, 0];
+
+    /** @var array<int, array{string, bool}> see StatementsAnalyzer::$outer_mixed_assignments */
+    public array $outer_mixed_assignments = [];
+
+    /** @var array{int, int} the counter of Context::$parent_remove_vars before and after */
+    public array $stamps = [0, 0];
+
+    public int $type_variable_version = 0;
+
+    public int $vars_with_type_read = 0;
+
+    public int $assignment_count = 0;
+
+    /** @var array<string, true> */
+    public array $assigned_root_var_ids = [];
+
+    /** @var array<string, true> */
+    public array $written_root_var_ids = [];
+
+    /** @var array<string, true> the variables holding what the pass assigned (see LoopScope::$pass_assigned_types) */
+    public array $holds_pass_assigned = [];
+
+    /** @var array<string, Union|null> */
+    public array $pass_assigned_types = [];
+
+    /** @var array<string> */
+    public array $final_actions_before = [];
+
+    /** @var array<string> the ones of the statement, or all of them after a try */
+    public array $final_actions = [];
+
+    /** @var array<string, bool> */
+    public array $loop_vars_possibly_in_scope = [];
+
+    public bool $leaves_case = false;
+
+    // what follows is computed from the rest once the statement is about to be analysed again
+
+    public bool $is_prepared = false;
+
+    /** Whether it may depend on any variable */
+    public bool $needs_all_vars = false;
+
+    /** @var array<string, true> the variables it depends on */
+    public array $var_ids = [];
+
+    /** @var array<string, array<string, true>> the other keys it changed, by property */
+    public array $changed_keys = [];
+
+    /** @var array{array<string, mixed>, array<string, array{array<string, mixed>, list<string>}>} */
+    public array $changes = [[], []];
+
+    public function __construct(public readonly StatementFootprint $footprint)
+    {
+    }
+}
