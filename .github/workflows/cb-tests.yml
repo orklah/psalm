@@ -51,6 +51,8 @@ jobs:
         run: |
           git fetch -q --depth 1 origin "${{ needs.plan.outputs.tests_from }}"
           rm -rf tests && git checkout FETCH_HEAD -- tests && git status --short | head
+      - name: Name the test that fills the memory instead of losing the runner
+        run: sed -i "s/ini_set(.memory_limit., .-1.)/ini_set('memory_limit', '3500M')/" tests/TestCase.php && git diff --stat tests
       - run: composer update --no-interaction --no-progress -o
       - name: Run unit tests
         run: bin/ci/tests-github-actions.sh
