@@ -50,3 +50,11 @@ if (str_contains($s, 'function run(')) {
     $sub($f, "        } catch (Throwable) {\n            return null;", "        } catch (Throwable \$cb) {\n            " . $why("'serialize: ' . \$cb->getMessage()") . "\n            return null;");
     $sub($f, "        \$names = self::\$names_of_bodies[\$key];\n\n        return ", "        \$names = self::\$names_of_bodies[\$key];\n        " . $why("'names: ' . (\$names === null ? 'unknown' : (self::hasOneOf(\$class_storage, \$names) ? 'own member' : (self::isNamedIn(\$class_storage, \$names) ? 'named' : 'ok')))") . "\n\n        return ");
 }
+$f = 'Analyzer/InheritedBodySummaries.php';
+if (is_file($d . $f)) {
+    $why = static fn(string $r): string => "@++\$GLOBALS['cb_why']['inherited: ' . $r];";
+    $sub($f, "        if (\$names === null || \$class_key === null) {\n", "        if (\$names === null || \$class_key === null) {\n            " . $why("(\$names === null ? 'names unknown' : (TraitBodyReplays::isSeenByHook(\$codebase, \$names) ? 'hook' : (TraitBodyReplays::isNamedIn(\$class_storage, \$names) ? 'named' : (\$class_storage->has_children ? 'has children' : 'special'))))") . "\n");
+    $sub($f, "            || TraitBodyReplays::hasOneOf(\$class_storage, \$names)\n        ) {\n", "            || TraitBodyReplays::hasOneOf(\$class_storage, \$names)\n        ) {\n            " . $why("(count(self::\$summaries[\$key] ?? []) >= self::MAX_SUMMARIES ? 'too many summaries' : 'own member named')") . "\n");
+    $sub($f, "        if (\$answers === null) {\n", "        " . $why("(\$journal->is_incomplete ? 'incomplete' : (\$answers === null ? 'own member seen' : (\$same_answers !== null ? 'confirming' : (self::isNamedElsewhere(\$class_storage) ? 'summary to confirm' : 'summary'))))") . "\n        if (\$answers === null) {\n");
+    $sub($f, "                    ++self::\$replay_count;\n", "                    ++self::\$replay_count;\n                    " . $why("'replayed'") . "\n");
+}

@@ -22,7 +22,8 @@
     }
     $r = \Psalm\Internal\Analyzer\TraitBodyReplays::class;
     $j = (new ReflectionProperty($r, 'journals'))->getValue();
-    $l = "replays " . $r::$replay_count . "\n";
+    $q = \Psalm\Internal\Analyzer\InheritedBodySummaries::class;
+    $l = "replays " . ($r::$replay_count + (class_exists($q) ? $q::$replay_count : 0)) . "\n";
     foreach ($j as $k => [$journal, $count, $confirmed]) {
         $l .= "journal $count " . (int) $confirmed . ' ' . (int) $journal?->is_incomplete . " $k\n";
     }
