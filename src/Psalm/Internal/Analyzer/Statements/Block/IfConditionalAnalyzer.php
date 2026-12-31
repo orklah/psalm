@@ -16,6 +16,7 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\AlgebraAnalyzer;
 use Psalm\Internal\Analyzer\ConditionIssueFactory;
 use Psalm\Internal\Analyzer\Statements\Block\IfElse\IfAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\AndAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\CoalesceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\GuardedClasses;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOpAnalyzer;
@@ -52,6 +53,7 @@ use function array_key_first;
 use function array_keys;
 use function array_map;
 use function array_merge;
+use function array_slice;
 use function array_values;
 use function count;
 use function in_array;
@@ -147,6 +149,18 @@ final class IfConditionalAnalyzer
             $internally_applied_if_cond_expr = $cond;
         }
 
+        $analyzes_first_operand_once = $externally_applied_if_cond_expr !== $cond
+            && AndAnalyzer::getFirstOperand($cond) === $externally_applied_if_cond_expr
+            && !ExpressionAnalyzer::mayChangeIfBody(
+                $externally_applied_if_cond_expr,
+                $outer_context->inside_negation,
+            );
+
+        if ($analyzes_first_operand_once) {
+            // as AndAnalyzer does before it analyses an operand
+            $outer_context->calculateClauseNegations();
+        }
+
         $pre_condition_vars_in_scope = $outer_context->vars_in_scope;
 
         $referenced_var_ids = $outer_context->cond_referenced_var_ids;
@@ -166,6 +180,14 @@ final class IfConditionalAnalyzer
 
         $outer_context->inside_conditional = true;
 
+        // `$a || $b` is analysed once, for the code after it and for the body of the if: both start from the same context
+        $analyzes_whole_cond_once = $if_context !== null && $externally_applied_if_cond_expr === $cond;
+        $enclosing_if_body_context = $outer_context->if_body_context;
+
+        if ($analyzes_whole_cond_once) {
+            $outer_context->if_body_context = $if_context;
+        }
+
         if (ExpressionAnalyzer::analyze(
             $statements_analyzer,
             $externally_applied_if_cond_expr,
@@ -173,6 +195,10 @@ final class IfConditionalAnalyzer
         ) === false) {
             throw new ScopeAnalysisException();
         }
+
+        $outer_context->if_body_context = $enclosing_if_body_context;
+
+        $context_after_first_operand = $analyzes_first_operand_once ? clone $outer_context : null;
 
         $first_cond_assigned_var_ids = $outer_context->assigned_var_ids;
         $outer_context->assigned_var_ids = array_merge(
@@ -199,7 +225,9 @@ final class IfConditionalAnalyzer
 
         $if_conditional_context = $if_context;
 
-        if ($analyzes_cond_apart) {
+        if ($analyzes_whole_cond_once) {
+            $if_conditional_context = clone $outer_context;
+        } elseif ($analyzes_cond_apart) {
             $if_conditional_context = clone $if_context;
 
             // here we set up a context specifically for the statements in the first `if`, which can
@@ -242,10 +270,28 @@ final class IfConditionalAnalyzer
             $if_conditional_context->cond_referenced_var_ids = [];
             $if_conditional_context->inside_conditional = true;
 
-            $pre_cond_remove_vars = $if_conditional_context->parent_remove_vars;
+            if ($analyzes_whole_cond_once) {
+                $pre_cond_remove_vars = $pre_remove_vars;
+                $if_conditional_context->assigned_var_ids = $first_cond_assigned_var_ids;
+                $if_conditional_context->cond_referenced_var_ids = $first_cond_referenced_var_ids;
+            } else {
+                $pre_cond_remove_vars = $if_conditional_context->parent_remove_vars;
 
-            if (ExpressionAnalyzer::analyze($statements_analyzer, $cond, $if_conditional_context) === false) {
-                throw new ScopeAnalysisException();
+                if ($context_after_first_operand !== null) {
+                    $context_after_first_operand->reconciled_expression_clauses = array_slice(
+                        $context_after_first_operand->reconciled_expression_clauses,
+                        count($if_conditional_context->reconciled_expression_clauses),
+                    );
+                    $context_after_first_operand->if_body_context = $if_context;
+                    $if_conditional_context->analysed_first_operand = [
+                        $externally_applied_if_cond_expr,
+                        $context_after_first_operand,
+                    ];
+                }
+
+                if (ExpressionAnalyzer::analyze($statements_analyzer, $cond, $if_conditional_context) === false) {
+                    throw new ScopeAnalysisException();
+                }
             }
 
             // the operands analysed only here may be skipped, so what they write or forget may have changed after

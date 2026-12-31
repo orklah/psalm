@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Psalm\Tests\Internal\Perf;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psalm\Context;
 use Psalm\Internal\Perf\Collector;
 use Psalm\Tests\TestCase;
 
 use function array_keys;
+use function implode;
 use function str_repeat;
 
 final class WorkCountTest extends TestCase
@@ -82,6 +84,64 @@ final class WorkCountTest extends TestCase
 
         $this->assertNotNull($result);
         $this->assertSame(3, $result['work']['loop.body_passes']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     * @psalm-pure
+     */
+    public static function providerLogicalOperators(): iterable
+    {
+        yield 'or' => ['||'];
+        yield 'and' => ['&&'];
+    }
+
+    #[DataProvider('providerLogicalOperators')]
+    public function testEachOperandOfAConditionIsAnalysedOnce(string $operator): void
+    {
+        $expressions_of_1 = $this->countExpressionsOfCondition(1, $operator);
+        $expressions_of_2 = $this->countExpressionsOfCondition(2, $operator);
+        $expressions_of_5 = $this->countExpressionsOfCondition(5, $operator);
+
+        // each operand adds a call, its argument and the operator
+        $this->assertSame(3, $expressions_of_2 - $expressions_of_1);
+        $this->assertSame(9, $expressions_of_5 - $expressions_of_2);
+    }
+
+    /**
+     * The expressions analysed for a condition of $n operands
+     */
+    private function countExpressionsOfCondition(int $n, string $operator): int
+    {
+        $operands = [];
+
+        for ($i = 0; $i < $n; $i++) {
+            $operands[] = 'ok(' . $i . ')';
+        }
+
+        $file_name = 'condition' . $n . '.php';
+
+        $this->addFile(
+            $file_name,
+            '<?php
+                function ok(int $_i): bool { return (bool) rand(0, 1); }
+                if (' . implode(' ' . $operator . ' ', $operands) . ') {
+                }',
+        );
+
+        Collector::start(null, []);
+
+        try {
+            $this->analyzeFile($file_name, new Context());
+
+            $result = Collector::finish(0, 0);
+        } finally {
+            Collector::reset();
+        }
+
+        $this->assertNotNull($result);
+
+        return $result['work']['expressions'];
     }
 
     public function testSwitchDoesNotCombineAgainTheVariablesItsCasesLeaveAlone(): void
