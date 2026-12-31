@@ -30,7 +30,6 @@ use Psalm\Internal\PhpVisitor\Reflector\ClassLikeNodeScanner;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionResolver;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionScanner;
 use Psalm\Internal\PhpVisitor\Reflector\FunctionLikeNodeScanner;
-use Psalm\Internal\PhpVisitor\Reflector\StringStartScanner;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scanner\DocblockParser;
 use Psalm\Internal\Scanner\FileScanner;
@@ -180,9 +179,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
 
     private readonly EventDispatcher $eventDispatcher;
 
-    /** Only the taint analysis reads the string starts (see TaintStore) */
-    private readonly bool $scan_string_starts;
-
     /**
      * The docblocks of closures given by the statement, argument or array item they are in
      *
@@ -222,7 +218,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
         $this->aliases = new Aliases();
         $this->file_storage->aliases = $this->aliases;
         $this->eventDispatcher = $this->codebase->config->eventDispatcher;
-        $this->scan_string_starts = $this->codebase->mayRunTaintAnalysis();
         $this->closure_doc_comments = new SplObjectStorage();
         $this->closure_storages = new SplObjectStorage();
     }
@@ -266,10 +261,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
         }
 
         if ($node instanceof Expr && !$node instanceof PhpParser\Node\FunctionLike) {
-            if ($this->scan_string_starts && !$this->classlike_node_scanners && $node instanceof Expr\CallLike) {
-                StringStartScanner::scanCall($node, $this->file_storage, $this->aliases);
-            }
-
             ExpressionScanner::scan(
                 $this->codebase,
                 $this->file_scanner,
@@ -1506,10 +1497,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
 
         $classlike_storage = $classlike_node_scanner->finish($node);
 
-        if ($this->scan_string_starts) {
-            StringStartScanner::scan($node, $classlike_storage, $this->aliases);
-        }
-
         if ($classlike_storage->has_visitor_issues) {
             $this->file_storage->has_visitor_issues = true;
         }
@@ -1588,13 +1575,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
 
         if ($storage->has_visitor_issues) {
             $this->file_storage->has_visitor_issues = true;
-        }
-
-        if ($this->scan_string_starts
-            && $node instanceof PhpParser\Node\Stmt\Function_
-            && $storage instanceof FunctionStorage
-        ) {
-            StringStartScanner::scanFunction($node, $storage, $this->aliases);
         }
     }
 
