@@ -118,7 +118,7 @@ final class InheritedBodySummaries
         TaintJournal::$current = null;
 
         try {
-            self::analyzeInherited($statements_analyzer, $method_id, $class_storage, $analyze);
+            $analyze();
         } finally {
             TaintJournal::$current = $outer_journal;
         }
