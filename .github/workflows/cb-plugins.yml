@@ -69,13 +69,21 @@ jobs:
           set +e
           case "$SUITE" in
             laravel-unit*) vendor/bin/paratest --processes=auto --testsuite=unit --log-junit="$OUT/junit.xml" ;;
-            laravel-type*) vendor/bin/paratest --functional --processes=auto --testsuite=type --log-junit="$OUT/junit.xml" ;;
             symfony) vendor/bin/phpunit --configuration=phpunit.xml --log-junit="$OUT/junit.xml"
               vendor/bin/codecept build && vendor/bin/codecept run -g symfony-common --xml="$OUT/junit2.xml" ;;
             phpunit*) if [ -d tools/behat ]; then (cd tools/behat && composer install --no-interaction --no-progress --no-audit --no-security-blocking --ignore-platform-reqs) && tools/behat/behat-parallel.sh; else vendor/bin/phpunit --log-junit="$OUT/junit.xml"; fi ;;
             wordpress*) vendor/bin/phpunit --log-junit="$OUT/junit.xml" ;;
           esac > "$OUT/tests.log" 2>&1
           echo "exit $?" >> "$OUT/tests.log"; tail -60 "$OUT/tests.log" | cut -c1-300
+      - name: Fixtures (psalm-tester)
+        if: ${{ !cancelled() }}
+        working-directory: plugin
+        env: {COMPOSER_PROCESS_TIMEOUT: 0}
+        run: |
+          set +e
+          for script in test:type test:psalm; do
+            if grep -q "\"$script\"" composer.json; then composer "$script" > "$OUT/fixtures.log" 2>&1; echo "exit $?" >> "$OUT/fixtures.log"; tail -40 "$OUT/fixtures.log" | cut -c1-300; fi
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: "plugin-${{ matrix.suite.name }}-${{ matrix.psalm.name }}", path: out, retention-days: 60}

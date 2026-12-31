@@ -10,7 +10,7 @@
         },
         {
             "name": "compat",
-            "sha": "7154d49bf44bdaf4d698d926992eb2913b1bf324"
+            "sha": "04d4b430336a38cb8d8c4bd4c5219ccee37af75f"
         }
     ],
     "suites": [
@@ -22,18 +22,6 @@
         },
         {
             "name": "laravel-unit",
-            "repo": "psalm/psalm-plugin-laravel",
-            "ref": "v4.39.0",
-            "root": "4.39.0"
-        },
-        {
-            "name": "laravel-type-438",
-            "ref": "v4.38.1",
-            "root": "4.38.1",
-            "repo": "psalm/psalm-plugin-laravel"
-        },
-        {
-            "name": "laravel-type",
             "repo": "psalm/psalm-plugin-laravel",
             "ref": "v4.39.0",
             "root": "4.39.0"
