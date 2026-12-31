@@ -19,8 +19,12 @@ use PhpParser\Node\NullableType;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\UnionType;
 use PhpParser\NodeVisitorAbstract;
+use Psalm\Internal\Parser\NodeChildren;
 
 use function in_array;
+use function is_array;
+use function is_object;
+use function is_string;
 use function str_starts_with;
 
 /**
@@ -35,7 +39,47 @@ final class SimpleNameResolver extends NodeVisitorAbstract
         '__tostring' => '__toString',
     ];
 
+    private const DECLARATION = 1;
+    private const CLASS_USE = 2;
+    private const FUNCTION_CALL = 3;
+    private const CONSTANT = 4;
+    private const OTHER_CALL = 5;
+    private const ATTRIBUTE = 6;
+
+    /** What resolve() does with the nodes that hold names or arguments */
+    private const ACTIONS = [
+        Stmt\Namespace_::class => self::DECLARATION,
+        Stmt\Use_::class => self::DECLARATION,
+        Stmt\GroupUse::class => self::DECLARATION,
+        Stmt\Class_::class => self::DECLARATION,
+        Stmt\ClassMethod::class => self::DECLARATION,
+        Stmt\Function_::class => self::DECLARATION,
+        Expr\Closure::class => self::DECLARATION,
+        Expr\ArrowFunction::class => self::DECLARATION,
+        Stmt\Catch_::class => self::DECLARATION,
+        Stmt\Trait_::class => self::DECLARATION,
+        Stmt\TraitUse::class => self::DECLARATION,
+        Expr\StaticCall::class => self::CLASS_USE,
+        Expr\StaticPropertyFetch::class => self::CLASS_USE,
+        Expr\ClassConstFetch::class => self::CLASS_USE,
+        Expr\New_::class => self::CLASS_USE,
+        Expr\Instanceof_::class => self::CLASS_USE,
+        Expr\FuncCall::class => self::FUNCTION_CALL,
+        Expr\ConstFetch::class => self::CONSTANT,
+        Expr\MethodCall::class => self::OTHER_CALL,
+        Expr\NullsafeMethodCall::class => self::OTHER_CALL,
+        Node\Attribute::class => self::ATTRIBUTE,
+    ];
+
     private readonly NameContext $nameContext;
+
+    /**
+     * What each name written since the last `namespace` or `use` stands for, by the kind of name: the attribute that
+     * tells it and its value
+     *
+     * @var array<int, array<string, array{'resolvedName'|'namespacedName', string}>>
+     */
+    private array $resolved_names = [];
 
     private ?int $start_change = null;
 
@@ -67,10 +111,105 @@ final class SimpleNameResolver extends NodeVisitorAbstract
         return null;
     }
 
+    /**
+     * Resolves the names of a whole file, and does the work of PartialApplicationVisitor in the same traversal
+     *
+     * @param list<Stmt> $stmts
+     * @return list<Stmt>
+     */
+    public function resolve(array $stmts): array
+    {
+        $this->nameContext->startNamespace();
+        $this->resolved_names = [];
+        foreach ($stmts as $stmt) {
+            $this->resolveNode($stmt);
+        }
+
+        return $stmts;
+    }
+
+    /**
+     * @return Node the node, or the one replacing it
+     */
+    private function resolveNode(Node $node): Node
+    {
+        $class = $node::class;
+        $action = self::ACTIONS[$class] ?? 0;
+        if ($action === self::CLASS_USE) {
+            /** @var Expr\StaticCall|Expr\StaticPropertyFetch|Expr\ClassConstFetch|Expr\New_|Expr\Instanceof_ $node */
+            if ($node->class instanceof Name) {
+                $node->class = $this->resolveClassName($node->class);
+            }
+
+            if ($node instanceof Expr\StaticCall && $node->name instanceof Identifier) {
+                self::resolveMagicMethodName($node->name);
+            }
+        } elseif ($action === self::FUNCTION_CALL) {
+            /** @var Expr\FuncCall $node */
+            if ($node->name instanceof Name) {
+                $node->name = $this->resolveName($node->name, Stmt\Use_::TYPE_FUNCTION);
+            }
+        } elseif ($action === self::CONSTANT) {
+            $this->enterNode($node);
+
+            return $node;
+        } elseif ($action === self::DECLARATION) {
+            $this->enterNode($node);
+        }
+
+        foreach (NodeChildren::$names[$class] ?? NodeChildren::getNames($node) as $name) {
+            /** @var mixed */
+            $child = $node->$name;
+            if (is_object($child)) {
+                if (isset(NodeChildren::LEAVES[$child::class])
+                    || ($child instanceof Expr\Variable && is_string($child->name))
+                ) {
+                    continue;
+                }
+
+                /** @var Node $child */
+                $resolved = $this->resolveNode($child);
+                if ($resolved !== $child) {
+                    $node->$name = $resolved;
+                }
+            } elseif (is_array($child)) {
+                /** @var mixed $item */
+                foreach ($child as $i => $item) {
+                    if (!is_object($item) || isset(NodeChildren::LEAVES[$item::class])) {
+                        continue;
+                    }
+
+                    /** @var Node $item */
+                    $resolved = $this->resolveNode($item);
+                    if ($resolved !== $item) {
+                        $node->$name[$i] = $resolved;
+                    }
+                }
+            }
+        }
+
+        if ($action === self::ATTRIBUTE
+            || $action === self::OTHER_CALL
+            || $action === self::FUNCTION_CALL
+            || $node instanceof Expr\StaticCall
+            || $node instanceof Expr\New_
+        ) {
+            /** @var Node\Attribute|Expr\CallLike $node */
+            foreach ($node->args as $arg) {
+                if (!$arg instanceof Node\Arg) {
+                    return PartialApplicationVisitor::replace($node) ?? $node;
+                }
+            }
+        }
+
+        return $node;
+    }
+
     #[Override]
     public function enterNode(Node $node): ?int
     {
         if ($node instanceof Stmt\Namespace_) {
+            $this->resolved_names = [];
             $this->nameContext->startNamespace($node->name);
         } elseif ($node instanceof Stmt\Use_) {
             foreach ($node->uses as $use) {
@@ -192,6 +331,7 @@ final class SimpleNameResolver extends NodeVisitorAbstract
         // Type is determined either by individual element or whole use declaration
         $type |= $use->type;
 
+        $this->resolved_names = [];
         $this->nameContext->addAlias(
             $name,
             (string) $use->getAlias(),
@@ -250,17 +390,21 @@ final class SimpleNameResolver extends NodeVisitorAbstract
      */
     private function resolveName(Name $name, int $type): Name
     {
-        $resolvedName = $this->nameContext->getResolvedName($name, $type);
-        if (null !== $resolvedName) {
-            $name->setAttribute('resolvedName', $resolvedName->toString());
-        } else {
-            $namespaceName = Name\FullyQualified::concat(
-                $this->nameContext->getNamespace(),
-                $name,
-                $name->getAttributes(),
-            );
-            $name->setAttribute('namespacedName', $namespaceName->toString());
+        $resolved = $name::class === Name::class ? $this->resolved_names[$type][$name->name] ?? null : null;
+        if ($resolved === null) {
+            $resolvedName = $this->nameContext->getResolvedName($name, $type);
+            $resolved = $resolvedName !== null
+                ? ['resolvedName', $resolvedName->toString()]
+                : [
+                    'namespacedName',
+                    Name\FullyQualified::concat($this->nameContext->getNamespace(), $name)->toString(),
+                ];
+            if ($name::class === Name::class) {
+                $this->resolved_names[$type][$name->name] = $resolved;
+            }
         }
+
+        $name->setAttribute($resolved[0], $resolved[1]);
         return $name;
     }
 

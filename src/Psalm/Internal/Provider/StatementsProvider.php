@@ -19,6 +19,7 @@ use Psalm\Config;
 use Psalm\Internal\Diff\FileDiffer;
 use Psalm\Internal\Diff\FileStatementsDiffer;
 use Psalm\Internal\Fork\IgbinarySerializer;
+use Psalm\Internal\Parser\ParserFactory;
 use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\CloningVisitor;
 use Psalm\Internal\PhpVisitor\PartialApplicationVisitor;
@@ -476,7 +477,7 @@ final class StatementsProvider
             $major_version = Codebase::transformPhpVersionId($analysis_php_version_id, 10_000);
             $minor_version = Codebase::transformPhpVersionId($analysis_php_version_id % 10_000, 100);
             $php_version = PhpVersion::fromComponents($major_version, $minor_version);
-            self::$parsers[$analysis_php_version_id] = (new PhpParser\ParserFactory())->createForVersion($php_version);
+            self::$parsers[$analysis_php_version_id] = ParserFactory::create($php_version);
         }
 
         $parser = self::$parsers[$analysis_php_version_id];
@@ -516,14 +517,14 @@ final class StatementsProvider
             }
         }
 
-        $resolving_traverser = new PhpParser\NodeTraverser;
-        $name_resolver = new SimpleNameResolver(
-            $error_handler,
-            $used_cached_statements ? $file_changes : [],
-        );
-        $resolving_traverser->addVisitor($name_resolver);
-        $resolving_traverser->addVisitor(new PartialApplicationVisitor());
-        $resolving_traverser->traverse($stmts);
+        if ($used_cached_statements) {
+            (new PhpParser\NodeTraverser(
+                new SimpleNameResolver($error_handler, $file_changes),
+                new PartialApplicationVisitor(),
+            ))->traverse($stmts);
+        } else {
+            $stmts = (new SimpleNameResolver($error_handler))->resolve($stmts);
+        }
 
         $parse_errors = array_values($error_handler->getErrors());
 
