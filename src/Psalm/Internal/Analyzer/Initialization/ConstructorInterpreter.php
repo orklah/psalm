@@ -19,8 +19,8 @@ use Psalm\Storage\FunctionLikeStorage;
 use Psalm\Storage\MethodStorage;
 use UnexpectedValueException;
 
-use function array_key_exists;
 use function array_intersect_key;
+use function array_key_exists;
 use function count;
 use function explode;
 use function implode;

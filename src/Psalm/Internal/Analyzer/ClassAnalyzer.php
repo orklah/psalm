@@ -2838,18 +2838,15 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
 
             if ($interpreter->doubt !== null || $exits === []) {
                 $is_set = null;
-            } elseif ($is_private
-                && $returns !== null
-                && $returns[$property_name] !== ConstructorInterpreter::YES
-                && isset($this->getPropertiesOnlyReadUnderIsset()[$property_name])
-            ) {
-                $is_set = null;
-            } elseif (in_array(ConstructorInterpreter::NO, $exits, true)) {
+            } elseif (array_unique($exits) === [ConstructorInterpreter::NO]) {
                 $is_set = false;
-            } elseif (in_array(ConstructorInterpreter::UNSURE, $exits, true)) {
-                $is_set = null;
+            } elseif (array_unique($exits) === [ConstructorInterpreter::YES]
+                && !($is_private && $inherits_constructor)
+            ) {
+                $is_set = true;
             } else {
-                $is_set = $is_private && $inherits_constructor ? null : true;
+                // the types may tell that one of the exits is never reached
+                $is_set = null;
             }
 
             if ($is_set === null) {
