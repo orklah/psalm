@@ -94,6 +94,22 @@ final class AtomicTypeComparator
         bool $allow_float_int_equality = true,
         ?TypeComparisonResult $atomic_comparison_result = null,
     ): bool {
+        $probe = \Psalm\Internal\TypeProbe::enter('atomicContained', [$input_type_part, $container_type_part, $allow_interface_equality, $allow_float_int_equality, $atomic_comparison_result === null]);
+        try {
+            return self::isContainedByReal($codebase, $input_type_part, $container_type_part, $allow_interface_equality, $allow_float_int_equality, $atomic_comparison_result);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function isContainedByReal(
+        Codebase $codebase,
+        Atomic $input_type_part,
+        Atomic $container_type_part,
+        bool $allow_interface_equality = false,
+        bool $allow_float_int_equality = true,
+        ?TypeComparisonResult $atomic_comparison_result = null,
+    ): bool {
         // an object of the same class without intersections is contained, unless only the container is static
         if ($input_type_part::class === TNamedObject::class
             && $container_type_part::class === TNamedObject::class

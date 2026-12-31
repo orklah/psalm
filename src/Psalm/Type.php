@@ -767,6 +767,24 @@ abstract class Type
         ?bool $possibly_undefined,
         bool $overwrite_array_values,
     ): Union {
+        $probe = \Psalm\Internal\TypeProbe::enter('combineUnions', [$type_1, $type_2, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values, $codebase === null]);
+        try {
+            return self::combineUnionsReal($type_1, $type_2, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    private static function combineUnionsReal(
+        ?Union $type_1,
+        ?Union $type_2,
+        ?Codebase $codebase,
+        bool $overwrite_empty_array,
+        bool $allow_mixed_union,
+        int $literal_limit,
+        ?bool $possibly_undefined,
+        bool $overwrite_array_values,
+    ): Union {
         Perf\Collector::work('type.union_combinations');
 
         if ($type_1 === null || $type_2 === null || $type_1 === $type_2) {

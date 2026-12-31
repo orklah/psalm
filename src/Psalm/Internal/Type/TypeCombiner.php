@@ -217,6 +217,22 @@ final class TypeCombiner
         int $literal_limit = self::LITERAL_LIMIT,
         bool $overwrite_array_values = true,
     ): Union {
+        $probe = \Psalm\Internal\TypeProbe::enter('combine', [$types, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $overwrite_array_values, $codebase === null]);
+        try {
+            return self::combineReal($types, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $overwrite_array_values);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function combineReal(
+        array $types,
+        ?Codebase $codebase = null,
+        bool $overwrite_empty_array = false,
+        bool $allow_mixed_union = true,
+        int $literal_limit = self::LITERAL_LIMIT,
+        bool $overwrite_array_values = true,
+    ): Union {
         if (count($types) === 1) {
             return new Union([$types[0]]);
         }

@@ -156,6 +156,7 @@ class Union implements TypeNode
      */
     protected function __clone()
     {
+        $this->probe_id = null;
     }
 
     /**
@@ -173,6 +174,8 @@ class Union implements TypeNode
      * @var non-empty-array<string, Atomic>
      */
     private array $types;
+
+    public ?int $probe_id = null;
 
     /**
      * The flags of the type: a bit of each of the constants of Union, packed in one property as there are millions
@@ -410,11 +413,15 @@ class Union implements TypeNode
         if ($parent_nodes === $this->parent_nodes) {
             return $this;
         }
+        $t = hrtime(true);
         $cloned = clone $this;
         $cloned->parent_nodes = $parent_nodes;
         $cloned->flags = $propagate_changes
             ? $cloned->flags | self::PROPAGATE_PARENT_NODES
             : $cloned->flags & ~self::PROPAGATE_PARENT_NODES;
+        \Psalm\Internal\TypeProbe::$clones++;
+        \Psalm\Internal\TypeProbe::$clones_ns += hrtime(true) - $t;
+        $cloned->probe_id = $this->probe_id;
         return $cloned;
     }
 
@@ -432,8 +439,12 @@ class Union implements TypeNode
         if ($parent_nodes === $this->parent_nodes) {
             return $this;
         }
+        $t = hrtime(true);
         $cloned = clone $this;
         $cloned->parent_nodes = $parent_nodes;
+        \Psalm\Internal\TypeProbe::$clones++;
+        \Psalm\Internal\TypeProbe::$clones_ns += hrtime(true) - $t;
+        $cloned->probe_id = $this->probe_id;
         return $cloned;
     }
 

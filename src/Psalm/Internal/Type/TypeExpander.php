@@ -439,6 +439,27 @@ final class TypeExpander
         bool $expand_templates = false,
         bool $throw_on_unresolvable_constant = false,
     ): Union {
+        $probe = \Psalm\Internal\TypeProbe::enter('expandUnion', [$return_type, $self_class, $static_class_type, $parent_class, $evaluate_class_constants, $evaluate_conditional_types, $final, $expand_generic, $expand_templates, $throw_on_unresolvable_constant, self::$expanding_aliases !== []]);
+        try {
+            return self::expandUnionReal($codebase, $return_type, $self_class, $static_class_type, $parent_class, $evaluate_class_constants, $evaluate_conditional_types, $final, $expand_generic, $expand_templates, $throw_on_unresolvable_constant);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function expandUnionReal(
+        Codebase $codebase,
+        Union $return_type,
+        ?string $self_class,
+        string|TNamedObject|TTemplateParam|null $static_class_type,
+        ?string $parent_class,
+        bool $evaluate_class_constants = true,
+        bool $evaluate_conditional_types = false,
+        bool $final = false,
+        bool $expand_generic = false,
+        bool $expand_templates = false,
+        bool $throw_on_unresolvable_constant = false,
+    ): Union {
         return (new self(
             $codebase,
             $self_class,

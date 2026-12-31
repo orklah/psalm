@@ -381,6 +381,26 @@ final class AssertionReconciler extends Reconciler
         ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
         bool $negated = false,
     ): Union {
+        $probe = \Psalm\Internal\TypeProbe::enter('reconcile', [$assertion, $existing_var_type, $key === null, $inside_loop, $negated, $code_location === null, $template_type_map === [] ? 0 : $template_type_map]);
+        try {
+            return self::reconcileReal($assertion, $existing_var_type, $key, $statements_analyzer, $inside_loop, $template_type_map, $code_location, $suppressed_issues, $failed_reconciliation, $negated);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function reconcileReal(
+        Assertion $assertion,
+        ?Union $existing_var_type,
+        ?string $key,
+        StatementsAnalyzer $statements_analyzer,
+        bool $inside_loop,
+        array $template_type_map,
+        ?CodeLocation $code_location = null,
+        array $suppressed_issues = [],
+        ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
+        bool $negated = false,
+    ): Union {
         if ($assertion instanceof PassesCtype) {
             if ($existing_var_type !== null && !$existing_var_type->hasMixed()) {
                 return self::reconcileCtype(

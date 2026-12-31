@@ -243,6 +243,7 @@ trait UnionTrait
             return $this->id;
         }
 
+        $probe = $this instanceof Union ? \Psalm\Internal\TypeProbe::enter('getId', [$this, $exact]) : null;
         if (count($this->types) === 1) {
             $id = $this->types[array_key_first($this->types)]->getId($exact);
         } else {
@@ -275,6 +276,10 @@ trait UnionTrait
                 /** @psalm-suppress ImpurePropertyAssignment, InaccessibleProperty Cache */
                 $this->id = $id;
             }
+        }
+
+        if ($probe !== null) {
+            \Psalm\Internal\TypeProbe::leave($probe);
         }
 
         return $id;

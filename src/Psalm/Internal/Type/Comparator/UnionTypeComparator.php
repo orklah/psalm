@@ -249,6 +249,24 @@ final class UnionTypeComparator
         bool $allow_interface_equality = false,
         bool $allow_float_int_equality = true,
     ): bool {
+        $probe = \Psalm\Internal\TypeProbe::enter('unionContained', [$input_type, $container_type, $ignore_null, $ignore_false, $allow_interface_equality, $allow_float_int_equality, $union_comparison_result === null]);
+        try {
+            return self::isContainedByReal($codebase, $input_type, $container_type, $ignore_null, $ignore_false, $union_comparison_result, $allow_interface_equality, $allow_float_int_equality);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function isContainedByReal(
+        Codebase $codebase,
+        Union $input_type,
+        Union $container_type,
+        bool $ignore_null = false,
+        bool $ignore_false = false,
+        ?TypeComparisonResult $union_comparison_result = null,
+        bool $allow_interface_equality = false,
+        bool $allow_float_int_equality = true,
+    ): bool {
         if ($input_type instanceof RecursiveUnion || $container_type instanceof RecursiveUnion) {
             return self::isRecursiveContainedBy(
                 $codebase,
@@ -1927,6 +1945,20 @@ final class UnionTypeComparator
      * Can any part of the $type1 be equal to any part of $type2
      */
     public static function canExpressionTypesBeIdentical(
+        Codebase $codebase,
+        Union $type1,
+        Union $type2,
+        bool $allow_interface_equality = true,
+    ): bool {
+        $probe = \Psalm\Internal\TypeProbe::enter('canBeIdentical', [$type1, $type2, $allow_interface_equality]);
+        try {
+            return self::canExpressionTypesBeIdenticalReal($codebase, $type1, $type2, $allow_interface_equality);
+        } finally {
+            \Psalm\Internal\TypeProbe::leave($probe);
+        }
+    }
+
+    public static function canExpressionTypesBeIdenticalReal(
         Codebase $codebase,
         Union $type1,
         Union $type2,
