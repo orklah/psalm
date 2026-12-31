@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
-  HEAD_SHA: 1ae19c3d7f5f433a6f7cb902043a60ad609faa48
+  HEAD_SHA: 1f3d5fd8b4c579e1fafc757da76e2a84129e5551
   PSALM_ALLOW_XDEBUG: "1"
 defaults:
   run:
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
     steps:
       - &harness
         uses: actions/checkout@v4
