@@ -22,7 +22,6 @@ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\Perf;
 use Psalm\Internal\ReferenceConstraint;
 use Psalm\Internal\Scope\CaseScope;
 use Psalm\Internal\Scope\FinallyScope;
@@ -713,8 +712,6 @@ final class Context
      */
     public function __clone()
     {
-        Perf\Collector::work('context.clones');
-
         $this->included_files = [];
 
         if ($this->references_in_scope) {
