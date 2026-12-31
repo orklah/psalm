@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Analyzer\Initialization;
 
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use Psalm\Codebase;
@@ -11,6 +12,7 @@ use Psalm\Context;
 use Psalm\Internal\Analyzer\ClassAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
+use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
@@ -18,7 +20,9 @@ use Psalm\Storage\MethodStorage;
 use UnexpectedValueException;
 
 use function array_key_exists;
+use function array_intersect_key;
 use function count;
+use function explode;
 use function implode;
 use function is_int;
 use function ksort;
@@ -47,8 +51,8 @@ final class ConstructorInterpreter
     /** @var array<lowercase-string, array<lowercase-string, array{string, list<array<int, mixed>>}|null>> */
     private static array $compiled = [];
 
-    /** @var array<string, true> the dynamic writes that are known to set none of the declared properties */
-    public static array $inert_writes = [];
+    /** @var array<string, bool> whether each dynamic write may be of a property whose name the types tell */
+    private static array $dynamic_writes_by_name = [];
 
     /** @var array<string, array<string, true>> what complete passes read before it was set, by method */
     public static array $covered = [];
@@ -65,8 +69,14 @@ final class ConstructorInterpreter
     /** @var array<string, bool> the methods followed, and whether they are those of the class itself */
     public array $followed = [];
 
-    /** @var array<string, true> */
-    public array $dynamic_writes = [];
+    /** Whether the code of the class reads a property without a type, which only a complete pass may report */
+    public bool $reads_untyped = false;
+
+    /** Whether the code of the class reads a property after another method wrote it */
+    public bool $reads_written_elsewhere = false;
+
+    /** @var array<string, string> the method that last wrote each property */
+    private array $writers = [];
 
     /** @var array<string, true> the properties something was written to */
     private array $written = [];
@@ -108,11 +118,20 @@ final class ConstructorInterpreter
     public static function clearCache(): void
     {
         self::$compiled = [];
-        self::$inert_writes = [];
+        self::$dynamic_writes_by_name = [];
         self::$covered = [];
         self::$distrusted = [];
         self::$recorded_runs = [];
         self::$learned = [];
+    }
+
+    public static function recordDynamicWrite(
+        StatementsAnalyzer $statements_analyzer,
+        PropertyFetch $property_fetch,
+        bool $by_name,
+    ): void {
+        $id = strtolower((string) $statements_analyzer->getFQCLN()) . ':' . $property_fetch->getStartFilePos();
+        self::$dynamic_writes_by_name[$id] = $by_name || (self::$dynamic_writes_by_name[$id] ?? false);
     }
 
     public static function startPass(): void
@@ -248,6 +267,8 @@ final class ConstructorInterpreter
 
             switch ($op[0]) {
                 case BodyCompiler::ASSIGN:
+                    $this->writers[$op[1]] = $frame->id;
+
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
                         $state['props'][$op[1]] = $this->assign($op, $state, $frame);
                         $this->written[$op[1]] = true;
@@ -256,6 +277,10 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::READ:
+                    if ($frame->self === $this->class_storage->name) {
+                        $this->checkRead($op[1], $frame);
+                    }
+
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
                         $this->read($op[1] . $op[2], $state['props'][$op[1]], $frame);
                         $state['props'][$op[1]] = self::UNSURE;
@@ -403,11 +428,10 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::DYNAMIC_WRITE:
-                    $id = $frame->id . ':' . $op[1];
-                    $this->dynamic_writes[$id] = true;
+                    $id = strtolower($frame->code_class) . ':' . $op[1];
                     $this->wrote_dynamically = true;
 
-                    if (!isset(self::$inert_writes[$id])) {
+                    if (self::$dynamic_writes_by_name[$id] ?? true) {
                         foreach ($state['props'] as $name => $set) {
                             if ($set === self::NO) {
                                 $state['props'][$name] = self::UNSURE;
@@ -481,6 +505,18 @@ final class ConstructorInterpreter
         // the names are all that the complete pass looks at, except for a private property
         return $this->codebase->classlike_storage_provider->get($declaring_class)->properties[$name]->visibility
             !== ClassLikeAnalyzer::VISIBILITY_PRIVATE;
+    }
+
+    private function checkRead(string $name, Frame $frame): void
+    {
+        $this->reads_written_elsewhere = $this->reads_written_elsewhere
+            || ($this->writers[$name] ?? $frame->id) !== $frame->id;
+        $class_name = $this->codebase->classlike_storage_provider->get($frame->code_class)
+            ->declaring_property_ids[$name] ?? null;
+
+        $this->reads_untyped = $this->reads_untyped
+            || ($class_name !== null
+                && $this->codebase->classlike_storage_provider->get($class_name)->properties[$name]->type === null);
     }
 
     private function read(string $read, int $set, Frame $frame): void
@@ -722,6 +758,8 @@ final class ConstructorInterpreter
                 && $visibility !== ClassLikeAnalyzer::VISIBILITY_PRIVATE
                 && !$is_final)
         ) {
+            $this->decisions[] = 'not followed';
+
             return self::neverReturns($storage) ? null : $state;
         }
 
@@ -852,7 +890,7 @@ final class ConstructorInterpreter
         $end = $this->follow($appearing_method_id, $appearing_method_id->fq_class_name, false, $frame, $state);
 
         if ($name === '__construct' && $end !== null) {
-            $key = $id . ' ' . $this->describeProperties($appearing_method_id->fq_class_name, $state) . ' '
+            $key = $id . ($this->follows_nonprivate ? ' ' : '! ') . $this->describeProperties($appearing_method_id->fq_class_name, $state) . ' '
                 . implode(' ', $this->decisions);
             $this->runs[$id] = array_key_exists($id, $this->runs) ? null : $key;
 
@@ -1178,7 +1216,11 @@ final class ConstructorInterpreter
             $are_set = self::$recorded_runs[$id] ?? null;
 
             if ($key !== null && $are_set !== null) {
-                self::$learned[$key] = $are_set;
+                self::$learned[$key] = array_intersect_key(
+                    $are_set,
+                    $this->codebase->classlike_storage_provider
+                        ->get(explode('::', $id)[0])->appearing_property_ids,
+                );
             }
         }
 

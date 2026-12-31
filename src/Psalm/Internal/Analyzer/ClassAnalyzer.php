@@ -2642,6 +2642,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     'wrong' => $wrong,
                     'undecided' => array_keys(array_filter($interpreted ?? [], static fn($set) => $set === null)),
                     'followed' => array_keys($interpreter->followed),
+                    'elsewhere' => $interpreter->reads_written_elsewhere,
                     'props' => count($uninitialized_properties),
                     'private' => $uninitialized_private_properties,
                     'untyped' => $has_untyped_property,
@@ -2805,6 +2806,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $inherits_constructor
                 && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
                     => 'deprecated constructor class',
+            $interpreter->reads_untyped => 'reads untyped',
             default => $interpreter->getUncovered(),
         };
 
