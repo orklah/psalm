@@ -1,1 +1,1 @@
-{"sha": "4d5050034898a273044aa648fabbf69b6408a2d7", "projects": [], "note": "assembly 3 (-11.7 %)"}
+{"sha": "4d5050034898a273044aa648fabbf69b6408a2d7", "projects": ["laravel","symfony","drupal","wordpress","doctrine-orm","tempest"], "note": "assembly 3 (-11.7 %)"}
