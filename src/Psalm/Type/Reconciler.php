@@ -4377,6 +4377,12 @@ class Reconciler
                     break;
                 }
 
+                if ($new_type_part_part instanceof IsNotIdentical && $new_type_part_part->isAboutALiteral()) {
+                    $passes = true;
+
+                    break;
+                }
+
                 $failed_reconciliation = self::RECONCILIATION_OK;
 
                 $null_candidate = AssertionReconciler::reconcile(
