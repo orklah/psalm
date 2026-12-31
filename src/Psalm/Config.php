@@ -260,8 +260,8 @@ final class Config
 
     /**
      * The files of the project that the plugins loadLibraryPlugins enables read when they have no configuration, for
-     * those that don't declare it themselves (see getUndeclaredPluginReads()). The one of Laravel boots the application:
-     * what it reads isn't known.
+     * those that don't declare it themselves (see getUndeclaredPluginReads()). The one of Laravel boots the
+     * application: what it reads isn't known.
      */
     private const LIBRARY_PLUGIN_READS = [
         'psalm\phpunitplugin\plugin' => ['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'],
