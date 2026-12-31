@@ -93,13 +93,14 @@ final class ResultCache
         private readonly Codebase $codebase,
         private readonly Config $config,
         string $composer_lock,
+        CacheMode $mode,
         private readonly array $options,
     ) {
         $this->cache = new Cache(
             $config,
             'file_results',
             FileStorageCacheProvider::getStorageCacheDependencies($config, $composer_lock),
-            CacheMode::Persistent,
+            $mode,
         );
         $this->fingerprints = new Fingerprints($codebase);
     }

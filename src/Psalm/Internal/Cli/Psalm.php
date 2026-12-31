@@ -635,6 +635,7 @@ final class Psalm
                     $codebase,
                     $config,
                     Composer::getLockFile($current_dir),
+                    $config->read_only_cache ? CacheMode::ReadOnly : CacheMode::Persistent,
                     $options,
                 );
             }
@@ -1042,6 +1043,7 @@ final class Psalm
             && !isset($options['no-cache'])
             && !isset($options['no-reference-cache'])
             && !isset($options['i'])
+            && !isset($options['dump-taint-graph'])
             && $config->cache_directory !== null;
     }
 
@@ -1927,7 +1929,8 @@ final class Psalm
                 Stop after this many seconds: report the files analysed so far and exit with status 124.
 
             --diff, --no-diff
-                Accepted for compatibility and ignored: diff mode is disabled, every run checks all files.
+                With --diff, only analyse again the files that a change since the last run with --diff reaches, for the
+                same issues as without it. The results of the other files come from the cache.
 
             --php-version=PHP_VERSION
                 Explicitly set PHP version to analyse code against.

@@ -290,7 +290,14 @@ Use `--threads` to set the number of threads Psalm scans and analyses with:
 
 `--scan-threads` takes the same values for the scan phase only.
 
-Every run checks all files. Diff mode, which checked only the files changed since the last run, is disabled, so `--diff` and `--no-diff` are accepted but have no effect.
+Every run checks all files. With `--diff` Psalm only analyses again those that a change since the last run with `--diff` reaches, and reports the same issues:
+
+```bash
+./vendor/bin/psalm --diff # analyses every file, and keeps the result of each
+./vendor/bin/psalm --diff # analyses the files that changed, and those that use what changed in them
+```
+
+A change of the config, of `composer.lock`, of the PHP version or of an option makes Psalm analyse every file again. So does a plugin that doesn't declare which files it reads (`PluginFileReadsInterface`), in every run.
 
 Psalm keeps data of the last run in a cache. Preserve it between runs on a build server, see [Caching](caching.md).
 

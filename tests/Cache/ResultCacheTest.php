@@ -344,7 +344,7 @@ final class ResultCacheTest extends TestCase
         $result_cache = null;
 
         if ($is_diff) {
-            $result_cache = new ResultCache($codebase, $config, '', []);
+            $result_cache = new ResultCache($codebase, $config, '', CacheMode::Persistent, []);
             $codebase->analyzer->result_cache = $result_cache;
         }
 
