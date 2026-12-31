@@ -242,7 +242,7 @@ run_once() {
     start="$(now)"
     (export TMPDIR="$prefix.tmp" && cd "$PROJ" && /usr/bin/time "$TIME_FLAG" -o "$prefix.time" "$TIMEOUT_BIN" -k 20 "$TIMEOUT" \
         php "${PHP_FLAGS[@]}" "$psalm_dir/psalm" --root="$PROJ" -c "$PROJ/psalm-perf.xml" --no-cache --no-progress \
-        --ignore-baseline --threads=2 --output-format=console --report="$prefix.report.json" \
+        --ignore-baseline --threads="${PERF_THREADS:-1}" --output-format=console --report="$prefix.report.json" \
         --memory-limit="$MEMORY_LIMIT" ${PROFILING:+"--debug-performance=$prefix.profile.json"}) > "$prefix.log" 2>&1 < /dev/null || rc=$?
     end="$(now)"
     wall="$(elapsed "$start" "$end")"
@@ -260,11 +260,11 @@ run_once() {
         }' > "$prefix.json"
 }
 
-# run_round <n>: base and head run <n>, side by side, or one after the other with PERF_SEQUENTIAL=1: with several
-# threads each, side by side they compete for the cores, and the one that is ahead ends on a loaded machine.
+# run_round <n>: base and head run <n> side by side, so both see the same runner load. Each is single-threaded.
 run_round() {
     local base_pid head_pid rc=0
-    if [ "${PERF_SEQUENTIAL:-1}" = 1 ]; then
+    # with several threads, the side that is ahead would end on a loaded machine: one after the other
+    if [ "${PERF_THREADS:-1}" != 1 ]; then
         if [ $(($1 % 2)) = 1 ]; then run_once base "$1"; run_once head "$1"; else run_once head "$1"; run_once base "$1"; fi
         return 0
     fi
@@ -353,6 +353,9 @@ measure_project() {
     for ((round = 2; round <= ${PERF_ROUNDS:-1}; round++)); do run_round "$round"; done
     write_result base "$BASE_SHA"
     write_result head "$HEAD_SHA"
+    if [ -s "$RUNDIR/base-1.report.json" ] && [ -s "$RUNDIR/head-1.report.json" ]; then
+        php "$SCRIPT_DIR/trace-diff.php" "$RUNDIR/base-1.report.json" "$RUNDIR/head-1.report.json" "$PROJ" "$BASE_DIR" "$HEAD_DIR" "$NAME" | tee "$OUT/$NAME.traces.txt" || true
+    fi
 }
 
 for NAME in $PROJECTS; do

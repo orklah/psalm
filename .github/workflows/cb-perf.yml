@@ -1,10 +1,10 @@
-name: Carte blanche perf report
+name: Taint cheaper perf report
 
 # The perf report of vimeo/psalm (bin/perf copied from master), for the two commits named in perf-request.json.
 # "rounds": how many times each project is analysed by each side; the report keeps the fastest of each.
 on:
   push:
-    branches: ['carte-blanche-ci**']
+    branches: ['taint-cheaper-ci']
     paths: [perf-request.json, .github/workflows/cb-perf.yml]
 
 permissions:
@@ -27,6 +27,7 @@ jobs:
       base_sha: ${{ steps.plan.outputs.base_sha }}
       head_sha: ${{ steps.plan.outputs.head_sha }}
       rounds: ${{ steps.plan.outputs.rounds }}
+      threads: ${{ steps.plan.outputs.threads }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -41,6 +42,7 @@ jobs:
             echo "php_version=$(jq -r '.php' "$RUNNER_TEMP/corpus.json")"
             echo "base_sha=$(jq -r .base perf-request.json)"
             echo "head_sha=$(jq -r .head perf-request.json)"
+            echo "threads=$(jq -r '.threads // 1' perf-request.json)"
             echo "rounds=$(jq -r .rounds perf-request.json)"
           } >> "$GITHUB_OUTPUT"
           jq . perf-request.json
@@ -88,6 +90,7 @@ jobs:
       - name: Measure
         env:
           PERF_ROUNDS: ${{ needs.plan.outputs.rounds }}
+          PERF_THREADS: ${{ needs.plan.outputs.threads }}
         run: |
           harness/bin/perf/run-shard.sh --job "${{ matrix.job }}" \
             --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
