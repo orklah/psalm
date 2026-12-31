@@ -751,8 +751,6 @@ abstract class Type
         ?bool $possibly_undefined,
         bool $overwrite_array_values,
     ): Union {
-        Perf\Collector::work('type.union_combinations');
-
         if ($type_1 === null || $type_2 === null || $type_1 === $type_2) {
             $type = $type_1 ?? $type_2;
 

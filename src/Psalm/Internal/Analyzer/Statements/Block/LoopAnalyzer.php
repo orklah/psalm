@@ -24,7 +24,6 @@ use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\AssignmentMapVisitor;
 use Psalm\Internal\PhpVisitor\NodeCleanerVisitor;
 use Psalm\Internal\Provider\NodeDataProvider;
@@ -1490,10 +1489,6 @@ final class LoopAnalyzer
         $loop_scope->vars_at_continues = null;
 
         self::forgetBranchAssignmentsInTheLoop($continue_context, $stmts, $loop_scope);
-
-        if (Perf\Collector::$enabled) {
-            Perf\Collector::work('loop.body_passes');
-        }
 
         $statements_analyzer->analyze($stmts, $continue_context, null, $loop_scope->body_start);
 
