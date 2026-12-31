@@ -597,30 +597,6 @@
         {
             "project": "pixelfed",
             "side": "new",
-            "type": "RedundantCast",
-            "file": "app/Services/StoryService.php",
-            "verdict": "false-positive",
-            "note": "Story::sum('size') runs SQL SUM() on an integer column: MySQL returns a DECIMAL, which PDO gives back as a string, and Query\\Builder::sum() returns it unchanged. plugin-laravel's BuilderAggregateHandler::narrowSum() says int."
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
-            "type": "TypeDoesNotContainNull",
-            "file": "app/Console/Commands/Admin/FixPostCounts.php",
-            "verdict": "false-positive",
-            "note": "Line 181 is reachable: `--active` is declared `{--active=*}` (VALUE_OPTIONAL | VALUE_IS_ARRAY) and Symfony's ArgvInput gives [null] for a bare `--active` (checked by running ArgvInput). plugin-laravel's CommandArgumentHandler::optionToType() types array options array<int, string> instead of array<int, string|null>."
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
-            "type": "TypeDoesNotContainNull",
-            "file": "app/Console/Commands/Admin/FixProfileCounts.php",
-            "verdict": "false-positive",
-            "note": "Line 188 is reachable: `--active` is declared `{--active=*}` (VALUE_OPTIONAL | VALUE_IS_ARRAY) and Symfony's ArgvInput gives [null] for a bare `--active` (checked by running ArgvInput). plugin-laravel's CommandArgumentHandler::optionToType() types array options array<int, string> instead of array<int, string|null>."
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
             "type": "NoValueGivenDocblockType",
             "verdict": "expected",
             "note": "6.x reported NoValue on the same line; 7.x uses NoValueGivenDocblockType because the impossible type comes from an @property docblock."
@@ -1351,14 +1327,6 @@
             "file": "app/Console/Commands/Dev/ExportLanguages.php",
             "verdict": "expected",
             "note": "Lang::get() is string|array for a group key; 6.x had mixed."
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "message_pattern": "/handleInboundHeaders/",
-            "verdict": "expected",
-            "note": "$headers is mixed narrowed to ArrayAccess|array by its array reads, and ArrayAccess does not fit array. 6.x: MixedArgumentTypeCoercion on the same line."
         },
         {
             "project": "pixelfed",
@@ -4008,14 +3976,6 @@
         {
             "project": "pixelfed",
             "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "message_pattern": "/account: (non-empty-mixed|mixed, bookmarked: bool, favourited)/",
-            "verdict": "better",
-            "note": "The type in the message has fewer mixed parts, or no null that ->filter() had already removed; same issue on the same line."
-        },
-        {
-            "project": "pixelfed",
-            "side": "changed",
             "type": "InvalidArgument",
             "message_pattern": "/account: (non-empty-mixed|mixed, bookmarked: bool, favourited)/",
             "verdict": "better",
@@ -4913,13 +4873,6 @@
             "project": "part-db",
             "side": "new",
             "type": "MixedArrayOffset",
-            "verdict": "expected",
-            "note": "The value comes from an untyped array or query result. 7.x loads its bundled Symfony and Doctrine plugins, 6.x has none, so another part of the type is known and the issue has another type or place (sampled)."
-        },
-        {
-            "project": "part-db",
-            "side": "new",
-            "type": "MixedReturnStatement",
             "verdict": "expected",
             "note": "The value comes from an untyped array or query result. 7.x loads its bundled Symfony and Doctrine plugins, 6.x has none, so another part of the type is known and the issue has another type or place (sampled)."
         },
@@ -6585,15 +6538,6 @@
             "message": "Operand of type int|null contains type int, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "expected",
             "note": "`$tt_ids[$term_id]` may be missing, so null in a loop since #17370 (7.56.0); the usual int|null check follows."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, track_number: mixed|null, tracknumber?: mixed, ...<array-key, mixed>}|non-empty-mixed provided",
-            "verdict": "expected",
-            "note": "Same issue as in 7.55.0, null added to the type of the optional key track_number (#17370); Psalm types $ThisFileInfo['comments'] ArrayAccess|array|mixed."
         },
         {
             "project": "wordpress",
@@ -8901,15 +8845,6 @@
             "type": "MixedArrayAccess",
             "file": "src/wp-admin/includes/file.php",
             "message": "Cannot access array value on mixed variable $submitted_form",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-admin/includes/misc.php",
-            "message": "Could not infer a return type",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -17515,24 +17450,6 @@
             "type": "PossiblyNullOperand",
             "file": "src/wp-includes/ID3/module.audio.mp3.php",
             "message": "Left operand cannot be nullable, got int|null",
-            "verdict": "neutral",
-            "note": "int<min, max>/int<N, max> in a float|int union is now printed as int; same type"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyNullOperand",
-            "file": "src/wp-includes/ID3/module.audio.mp3.php",
-            "message": "Right operand cannot be nullable, got int|null",
-            "verdict": "neutral",
-            "note": "int<min, max>/int<N, max> in a float|int union is now printed as int; same type"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/module.audio.mp3.php",
-            "message": "Argument 1 of getid3_mp3::decodeMPEGaudioHeader expects int, but possibly different type float|int provided",
             "verdict": "neutral",
             "note": "int<min, max>/int<N, max> in a float|int union is now printed as int; same type"
         },
@@ -32867,14 +32784,6 @@
             "project": "psl",
             "side": "new",
             "type": "DeprecatedFunction",
-            "message_pattern": "/^The mbstring encoding .* is deprecated since PHP 8\\.2/",
-            "verdict": "expected",
-            "note": "New check c750bc89a4: mb_str_split($text, 1, $charset->value) where the Str\\Encoding enum has cases BASE64/UUENCODE/HTML-ENTITIES/Quoted-Printable; one issue per deprecated enum value (4 per call although the value is not literal: noisy)."
-        },
-        {
-            "project": "psl",
-            "side": "new",
-            "type": "DeprecatedFunction",
             "message_pattern": "/^The function metaphone is deprecated since PHP 8\\.6/",
             "verdict": "expected",
             "note": "28da9eba6e \"Report what PHP 8.6 deprecates, whatever PHP version is analysed\"."
@@ -33119,14 +33028,6 @@
             "type": "PossiblyUndefinedArrayOffset",
             "verdict": "neutral",
             "note": "Same issue, the stream_get_meta_data()/$_SERVER shape printed in the message changed (bc3e367e66)."
-        },
-        {
-            "project": "psl",
-            "side": "new",
-            "type": "MixedArgument",
-            "message_pattern": "/^Argument 1 cannot be mixed, expecting T:fn-psl\\\\tree\\\\/",
-            "verdict": "expected",
-            "note": "NodeInterface has `@psalm-inheritors LeafNode|TreeNode` without type arguments, so the negated instanceof gives a bare LeafNode and getValue() is mixed. With `LeafNode<T>|TreeNode<T>` it is LeafNode<T>: https://psalm.dev/r/9714901849. 6.x gave an InvalidArgument instead."
         },
         {
             "project": "psl",
@@ -35875,15 +35776,6 @@
             "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/wp-admin/includes/plugin.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-admin/includes/plugin.php",
             "message": "Possibly-mixed return value",
             "verdict": "expected",
             "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
@@ -36449,15 +36341,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/getid3.lib.php",
-            "message": "Argument 2 of array_key_exists expects array<array-key, mixed>, but possibly different type ArrayAccess|array{track?: mixed, tracknumber?: mixed, ...<array-key, mixed>} provided",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/wp-includes/ID3/getid3.lib.php",
             "message": "Possibly undefined array key $ThisFileInfo['comments'][$badkey] on ArrayAccess|array{track?: mixed, tracknumber?: mixed, ...<array-key, mixed>}",
@@ -36566,29 +36449,11 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ID3/module.audio.mp3.php",
-            "message": "Argument 1 of getid3_mp3::decodeMPEGaudioHeader expects int, but possibly different type bool|float|int|mixed provided",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedOperand",
             "file": "src/wp-includes/ID3/module.audio.ogg.php",
             "message": "Left operand cannot be mixed",
             "verdict": "expected",
             "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/ID3/module.audio.ogg.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -37034,15 +36899,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Argument 15 of sprintf cannot be null, possibly null value provided",
@@ -37057,15 +36913,6 @@
             "message": "Cannot access array value on mixed variable $attributes",
             "verdict": "expected",
             "note": "the variable is mixed in both versions; 6.x reported it with a fabricated ArrayAccess|array{...}|mixed union (gone/changed issue in the same function), 7.x keeps mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8), so the reports moved to other accesses."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/bookmark.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -37246,15 +37093,6 @@
             "message": "Operand of type false is always falsy",
             "verdict": "expected",
             "note": "4da8e9b3b0 (#13806, PR #14322: a callable is never falsy, so '' is not a callable): empty()/truthiness checks on callable-typed (docblock) values are redundant/contradictory, and '' given for callable is invalid; WordPress documents these as callable but uses '' as \"none\"."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/class-wp-customize-manager.php",
-            "message": "Argument 1 of WP_Customize_Nav_Menus::insert_auto_draft_post expects array<array-key, mixed>, but possibly different type ArrayAccess|array{post_name: non-empty-mixed, post_type: non-empty-mixed, ...<array-key, mixed>} provided",
-            "verdict": "expected",
-            "note": "at the same location 6.x reported a Mixed*/coercion issue (the value was mixed or less precise, see gone issue at the same line); 7.x infers the type (more precise inference from the changes above: kept globals, parsed hash docblocks, kept mixed narrowing, stubs) and reports the concrete problem instead. Not checked per location."
         },
         {
             "project": "wordpress",
@@ -37693,15 +37531,6 @@
             "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/wp-includes/class-wp-paused-extensions-storage.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/class-wp-paused-extensions-storage.php",
             "message": "Possibly-mixed return value",
             "verdict": "expected",
             "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
@@ -37898,15 +37727,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UninitializedProperty",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Cannot use uninitialized property $this->errors",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedAssignment",
             "file": "src/wp-includes/class-wp-theme.php",
             "message": "Unable to determine the type that $theme_root_template is being assigned to",
@@ -37946,15 +37766,6 @@
             "type": "MixedOperand",
             "file": "src/wp-includes/class-wp-theme.php",
             "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "UninitializedProperty",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Cannot use uninitialized property $this->template",
             "verdict": "expected",
             "note": "consequence of 8e1b0d0158 / 2593074387 (function_exists()/negated defined() no longer switch checks off for the rest of the scope): this function/file now has UndefinedFunction/UndefinedConstant reports in 7.x, and the values coming from those calls/constants are mixed or newly analysed."
         },
@@ -38020,15 +37831,6 @@
             "message": "Docblock-defined type WP_Theme for $this->parent is always WP_Theme",
             "verdict": "expected",
             "note": "fd0fa90a37 / 9603e6c20a (#14040, #14048: a negated instanceof of the variable's own class narrows to never): an instanceof guard on a docblock-typed value is now reported as always true (test negatedInstanceofOfADocblockClassOfItself); 6.21.3 reports nothing for `/** @param U $u */ function f($u) { if (!($u instanceof U)) return false; }` (snippet)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -38908,15 +38710,6 @@
             "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/wp-includes/media.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/media.php",
             "message": "Possibly-mixed return value",
             "verdict": "expected",
             "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
@@ -39086,15 +38879,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/ms-site.php",
-            "message": "Argument 2 of array_merge expects array<array-key, mixed>, but possibly different type ArrayAccess|array{WPLANG: mixed, ...<array-key, mixed>}|mixed provided",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyNullIterator",
             "file": "src/wp-includes/option.php",
             "message": "Cannot iterate over nullable var array<array-key, mixed>|null|object",
@@ -39109,15 +38893,6 @@
             "message": "Operand of type false|int contains type int, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "expected",
             "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/option.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
         {
             "project": "wordpress",
@@ -39379,15 +39154,6 @@
             "message": "Operand of type false|non-empty-mixed|null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
             "verdict": "unsure",
             "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/rest-api/class-wp-rest-server.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
         },
         {
             "project": "wordpress",
@@ -39944,15 +39710,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/taxonomy.php",
             "message": "Argument 2 of wpdb::insert cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "expected",
-            "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/taxonomy.php",
-            "message": "Possibly-mixed return value",
             "verdict": "expected",
             "note": "consequence of d4dbda1817 (WordPress hash notation `@return array {...}`/`@param array $x {...}` read as a description): 6.x reported InvalidDocblock and ignored the docblock (gone InvalidDocblock), 7.x uses the declared type, so values/returns are now checked against it."
         },
@@ -41230,15 +40987,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/class-wp-theme-json.php",
-            "message": "Argument 1 of WP_Theme_JSON::compute_spacing_sizes expects array<array-key, mixed>, but possibly different type ArrayAccess|array{increment: numeric, mediumStep: numeric, operator: '*'|'+', steps: numeric, unit: mixed, ...<array-key, mixed>} provided",
-            "verdict": "neutral",
-            "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-xmlrpc-server.php",
             "message": "Argument 2 of wp_xmlrpc_server::_insert_post cannot be mixed|non-empty-string, expecting IXR_Error|array<array-key, mixed>",
@@ -42374,6 +42122,15 @@
             "type": "RedundantCondition",
             "verdict": "true-positive",
             "note": "Condition redundant on the 7.x type (non-empty array after a write, list{mixed} always truthy, `$profile !== FALSE` on non-empty-mixed, already-isset typed property); the types are more precise in 7.x (#13751 275e288212, #14208), sampled MenuTreeStorage.php:958, Analyzer.php:87, Media.php:140."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "core/modules/views/src/ViewExecutable.php",
+            "message": "Operand of type false is always falsy",
+            "verdict": "false-positive",
+            "note": "ExposedFormPluginBase writes $this->view->build_info['abort'] during renderExposedForm(). Psalm does not see that this call reaches the property, and keeps the shape assigned above (documented default of rememberPropertyAssignmentsAfterCall). Reported since a missing key of a sealed shape is null (#16832, 7.60.0); 6.x gave InvalidArrayOffset at the same place, with the same cause."
         },
         {
             "project": "drupal",
@@ -48379,14 +48136,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
-            "verdict": "true-positive",
-            "note": "$options is an untyped options array: 7.x keeps mixed values mixed instead of building fake shapes (3716d4b858 family; 6.x MixedArrayAccess/PossiblyUndefinedArrayOffset on the same lines are gone), so the remaining ArrayAccess|array|mixed union and auth_bearer null|string are reported."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/HttpClient/Response/TransportResponseTrait.php",
             "verdict": "true-positive",
             "note": "stream(): $multi is a nullable ClientState passed to the subclasses' select(); $e is ErrorChunk|Throwable; reached with real types now."
@@ -49482,14 +49231,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/Form/Extension/Core/Type/RepeatedType.php",
-            "verdict": "true-positive",
-            "note": "Untyped options array: the fabricated shape keeps ArrayAccess|array{...} for $options['options'] (3716d4b858 family)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "CallableByReferenceMismatch",
             "file": "src/Symfony/Component/HttpClient/CachingHttpClient.php",
             "verdict": "expected",
@@ -50046,14 +49787,6 @@
             "file": "src/Symfony/Component/DomCrawler/Field/FileFormField.php",
             "verdict": "true-positive",
             "note": "tempnam()/realpath() return string|false used as offset."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/Symfony/Component/DomCrawler/FormFieldRegistry.php",
-            "verdict": "true-positive",
-            "note": "Value comes from an untyped array/config/decoded payload and is really mixed or a wide union; 7.x keeps it (mixed stays mixed, no fabricated shapes: 3716d4b858 family)."
         },
         {
             "project": "symfony",
@@ -52227,14 +51960,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/Cache/DependencyInjection/CachePoolPass.php",
-            "verdict": "better",
-            "note": "Same issue; the type in the message has fewer mixed parts (more precise inference, fake array shapes from narrowed mixed are gone: 3716d4b858/159dd8ab22)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Symfony/Component/Config/Definition/Dumper/JsonSchemaDumper.php",
             "verdict": "better",
@@ -52462,14 +52187,6 @@
             "side": "changed",
             "type": "MixedArgumentTypeCoercion",
             "file": "src/Symfony/Component/Validator/DependencyInjection/AttributeMetadataPass.php",
-            "verdict": "better",
-            "note": "Same issue; the type in the message has fewer mixed parts (more precise inference, fake array shapes from narrowed mixed are gone: 3716d4b858/159dd8ab22)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/VarDumper/Caster/ExceptionCaster.php",
             "verdict": "better",
             "note": "Same issue; the type in the message has fewer mixed parts (more precise inference, fake array shapes from narrowed mixed are gone: 3716d4b858/159dd8ab22)."
         },
@@ -61312,14 +61029,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php",
-            "verdict": "true-positive",
-            "note": "$context = func_get_arg(3) is mixed; after `($context[KEY] ?? false) &&` it is ArrayAccess|array{...}, and an ArrayAccess object is not array<string, mixed>. 6.x reported MixedArgument/PossiblyFalseArgument there."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
             "file": "src/Symfony/Component/Messenger/Command/ConsumeMessagesCommand.php",
             "verdict": "true-positive",
             "note": "psalm/plugin-symfony is enabled on symfony since 7.20 (1f09c2ded6); its ConsoleHandler types getOption()/getArgument() from configure(): --no-reset is VALUE_OPTIONAL with default false (bool|null|string), passed to sprintf()."
@@ -63194,15 +62903,6 @@
         },
         {
             "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/deprecated.php",
-            "message_pattern": "/^Argument 1 of array_unique expects array<array-key, mixed>, but possibly different type ArrayAccess\\|array\\{theme: /",
-            "verdict": "false-positive",
-            "note": "The argument type still contains mixed (ArrayAccess|array{theme: ...}|mixed, built by writing ['theme'] into a mixed offset), and 7.x reports PossiblyInvalidArgument on top of the MixedArgument that 6.21.4 alone reports (snippet vd-wpo6-h: 6.21.4 MixedArgument only; 7.21.0 and 7.22.0 both). Not new in 7.22: only `theme: ...|mixed` became `|non-empty-mixed` (replaces the stale unsure entry)."
-        },
-        {
-            "project": "wordpress",
             "side": "changed",
             "type": "MixedArgument",
             "file": "src/wp-admin/admin-header.php",
@@ -63387,15 +63087,6 @@
             "file": "src/Promise.php",
             "verdict": "fixed-false-positive",
             "note": "Follows from the inline conditional @var now being parsed (f8fb94ed87, #12989)."
-        },
-        {
-            "project": "monolog",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/Monolog/LogRecord.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "true-positive",
-            "note": "offsetGet returns `$this->{$offset}` with $offset narrowed to the literal keys; now typed per property (3bcbe3ac7b, #14547), it includes `public mixed $formatted`, while the class's `@template-implements ArrayAccess<..., int|string|DateTimeImmutable|array<mixed>>` promises no mixed."
         },
         {
             "project": "phpunit",
@@ -63779,14 +63470,6 @@
             "file": "src/Symfony/Component/JsonStreamer/Read/StreamReaderGenerator.php",
             "verdict": "true-positive",
             "note": "'name' => $propertyMetadata->getName() calls the ?string getter again after the `if (!$name = ...getName()) continue;` check, so it is null|string for ObjectNode's array{name: string, ...}; the code should reuse $name."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArrayTypeCoercion",
-            "file": "src/Symfony/Component/KeyManagement/DependencyInjection/RegisterDoctrineDbalTypesPass.php",
-            "verdict": "true-positive",
-            "note": "v8.2.0 code: foreach over getParameter() (UnitEnum|array|null|scalar) gives an array-key $name (6.x: mixed), used as offset of the @var array<string, string> $entityManagerConnections."
         },
         {
             "project": "symfony",
@@ -64341,14 +64024,6 @@
             "file": "src/wp-admin/network/site-info.php",
             "verdict": "fixed-false-positive",
             "note": "3bcbe3ac7b (#11470): `$existing_details->$c` with $c from a literal list reads the named WP_Site properties instead of a mixed fetch."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "NullableReturnStatement",
-            "file": "src/wp-includes/class-wp-theme.php",
-            "verdict": "expected",
-            "note": "Same issue as entry 584 (uninitialised @var WP_Error property, null); 7.24 adds empty-mixed to the printed type, presumably from the mixed cache write into $this->errors (aea6ece4a6 / 3bcbe3ac7b); not reproduced in a snippet."
         },
         {
             "project": "wordpress",
@@ -67122,15 +66797,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/ID3/module.tag.id3v1.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "`return ($allowSCMPXextended ? $GenreLookupSCMPX : $GenreLookup)`: since 7d5dd0b385 (#10770, 7.29.0) the never-written static $GenreLookup has its array type, while the written $GenreLookupSCMPX stays mixed. The returned type is therefore mixed|array: ReturnAnalyzer reports 'Possibly-mixed return value' and the return type check adds 'Could not infer a return type', as 6.21.4 already does for partly-mixed returns (comment.php:2332). Snippet temp/vd9-t13-wordpress/src/d.php: both only on 7.29.0."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "DocblockTypeContradiction",
             "file": "src/wp-includes/class-wp-comment-query.php",
             "message": "Docblock-defined type non-empty-array<array-key, mixed> for $q_values is never falsy",
@@ -67154,15 +66820,6 @@
             "message": "Cannot call function on mixed",
             "verdict": "fixed-false-positive",
             "note": "`static $checks = array('array' => 'rest_is_array', ...)` is never written, so since 7d5dd0b385 (#10770, PR #15557, 7.29.0) it has its initializer type (an array of callable strings) instead of mixed: `$checks[$type]($value)` after isset() is a call on a string."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/class-wp-customize-nav-menus.php",
-            "message": "Argument 1 of WP_Customize_Nav_Menus::print_post_type_container expects array<array-key, mixed>, but possibly different type ArrayAccess|array{object: 'page', ...<array-key, mixed>} provided",
-            "verdict": "better",
-            "note": "After `'page' === $item_type['object']`, the 'object' key is now 'page' instead of mixed (narrowing an array on === of an offset, 56f7c92616, 7.29.0). Same issue on the same fabricated ArrayAccess|array shape, more precise."
         },
         {
             "project": "wordpress",
@@ -77747,15 +77404,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/category.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "The value comes from an untyped array or a filter and is mixed; only the printed type or the line reported differs from 7.39.0."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayTypeCoercion",
             "file": "src/wp-includes/class-wp-customize-manager.php",
             "message": "Coercion from array offset type 'mixed|non-empty-string' to the expected type 'array-key'",
@@ -78782,15 +78430,6 @@
             "message": "Cannot determine the type of $method->getAttribute(MethodBody::ATTRIBUTE) when calling method comments",
             "verdict": "better",
             "note": "The message names the receiver of the nullsafe operator instead of a generated variable (7.42.0/7.43.0, #17391)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/SimplePie/src/Item.php",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "The call of `$fn`, 'md5' or an unknown callable, is possibly mixed again (#17398 fixed by #17400); 6.x reports the same line as \"Could not infer a return type\"."
         },
         {
             "project": "wordpress",
@@ -98238,6 +97877,650 @@
             "message": "Docblock-defined type non-falsy-string for $login is always string",
             "verdict": "neutral",
             "note": "Same finding, the message shows the type the condition had already narrowed."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "6.x reported the same return twice, as 'Could not infer a return type' and as 'Possibly-mixed return value'. Since #18830 (7.60.0) only one of the two is reported; checked on every place: one is left."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "gone",
+            "type": "MixedArrayTypeCoercion",
+            "message": "Coercion from array offset type 'array-key' to the expected type 'string'",
+            "verdict": "fixed-false-positive",
+            "note": "isset() on a string-keyed array with an array-key offset: PHP turns '1' into an integer key, so the lookup is right. Accepted since #18831 (7.60.0)."
+        },
+        {
+            "project": "doctrine-orm",
+            "side": "changed",
+            "type": "DeprecatedClass",
+            "file": "src/Cache/Persister/CompatOrderings.php",
+            "verdict": "better",
+            "note": "The message now says which library method declares the type and where (#18565, 7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "UnsafeStaticAccess",
+            "verdict": "true-positive",
+            "note": "New in 7.60.0 (#18584): a private member read through static:: in a class that is not final; a subclass that calls or overrides it fails at run time."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "RedundantCastGivenDocblockType",
+            "file": "core/modules/locale/src/LocaleTranslatableProject.php",
+            "verdict": "true-positive",
+            "note": "The documented shape of $data has no 'project_status', so `?? $data['project_status'] ?? FALSE` is bool and the cast does nothing according to the docblock (#16832, 7.60.0: a missing key of a sealed shape is null)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "UndefinedClass",
+            "file": "core/lib/Drupal/Core/Entity/EntityStorageBase.php",
+            "verdict": "fixed-false-positive",
+            "note": "An array key used as a class name is a string, not 'array-key' (#18828, 7.60.0). 7.x reports InvalidStringClass there, which is the right issue."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "PossiblyNullPropertyAssignmentValue",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/BundleConstraint.php",
+            "verdict": "fixed-false-positive",
+            "note": "`$x ?? $this->prop` after parent::__construct(): Symfony's Constraint writes the options with $this->$name = ..., so the property may be initialized. Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "PossiblyNullPropertyAssignmentValue",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityHasFieldConstraint.php",
+            "verdict": "fixed-false-positive",
+            "note": "`$x ?? $this->prop` after parent::__construct(): Symfony's Constraint writes the options with $this->$name = ..., so the property may be initialized. Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "PossiblyNullPropertyAssignmentValue",
+            "file": "core/lib/Drupal/Core/Entity/Plugin/Validation/Constraint/EntityTypeConstraint.php",
+            "verdict": "fixed-false-positive",
+            "note": "`$x ?? $this->prop` after parent::__construct(): Symfony's Constraint writes the options with $this->$name = ..., so the property may be initialized. Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "PossiblyNullPropertyAssignmentValue",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ComplexDataConstraint.php",
+            "verdict": "fixed-false-positive",
+            "note": "`$x ?? $this->prop` after parent::__construct(): Symfony's Constraint writes the options with $this->$name = ..., so the property may be initialized. Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "PossiblyNullIterator",
+            "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/ComplexDataConstraint.php",
+            "verdict": "fixed-false-positive",
+            "note": "`$x ?? $this->prop` after parent::__construct(): Symfony's Constraint writes the options with $this->$name = ..., so the property may be initialized. Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "drupal",
+            "side": "changed",
+            "type": "MixedReturnStatement",
+            "message": "Possibly-mixed return value",
+            "verdict": "neutral",
+            "note": "Same mixed return, only the wording differs: 'Possibly-mixed' since #18830 (7.60.0) reports such a value once."
+        },
+        {
+            "project": "guzzle-promises",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "6.x reported the same return twice, as 'Could not infer a return type' and as 'Possibly-mixed return value'. Since #18830 (7.60.0) only one of the two is reported; checked on every place: one is left."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UnsafeStaticAccess",
+            "verdict": "true-positive",
+            "note": "New in 7.60.0 (#18584): a private member read through static:: in a class that is not final; a subclass that calls or overrides it fails at run time."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/Illuminate/Concurrency/ProcessDriver.php",
+            "verdict": "fixed-false-positive",
+            "note": "throw new $class with a class name that is only known as a string: nothing says it is not a Throwable. Accepted since #18834 (7.60.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/Illuminate/Validation/Concerns/ValidatesAttributes.php",
+            "verdict": "fixed-false-positive",
+            "note": "isset() on a string-keyed array with an array-key offset: PHP turns '1' into an integer key, so the lookup is right. Accepted since #18831 (7.60.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/Illuminate/Validation/Validator.php",
+            "verdict": "fixed-false-positive",
+            "note": "isset() on a string-keyed array with an array-key offset: PHP turns '1' into an integer key, so the lookup is right. Accepted since #18831 (7.60.0)."
+        },
+        {
+            "project": "laravel",
+            "side": "changed",
+            "type": "UndefinedDocblockClass",
+            "file": "src/Illuminate/Queue/AwsCredentialCache.php",
+            "verdict": "better",
+            "note": "The message now says which library method declares the type and where (#18565, 7.60.0)."
+        },
+        {
+            "project": "monolog",
+            "side": "changed",
+            "type": "MixedReturnStatement",
+            "message": "Possibly-mixed return value",
+            "verdict": "neutral",
+            "note": "Same mixed return, only the wording differs: 'Possibly-mixed' since #18830 (7.60.0) reports such a value once."
+        },
+        {
+            "project": "part-db",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/Services/System/UpdateExecutor.php",
+            "verdict": "true-positive",
+            "note": "The default shape built here lacks 'error', which saveProgress() requires; the one getProgress() returns fits, hence possibly (#18545, 7.60.0). 6.x: InvalidArgument at the same place."
+        },
+        {
+            "project": "part-db",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Services/System/UpdateExecutor.php",
+            "verdict": "expected",
+            "note": "$progress is a union of the shape getProgress() returns, which fits, and of a default one without 'error'. 7.x says possibly invalid (#18545, 7.60.0)."
+        },
+        {
+            "project": "part-db",
+            "side": "gone",
+            "type": "UninitializedProperty",
+            "file": "src/Validator/Constraints/UniqueObjectCollection.php",
+            "verdict": "fixed-false-positive",
+            "note": "$normalizer has no type, and Symfony's Constraint constructor writes the options with $this->$name = .... Accepted since #18824 (7.60.0)."
+        },
+        {
+            "project": "part-db",
+            "side": "changed",
+            "type": "DeprecatedClass",
+            "file": "src/Controller/WebauthnKeyRegistrationController.php",
+            "verdict": "better",
+            "note": "The message now says which library method declares the type and where (#18565, 7.60.0)."
+        },
+        {
+            "project": "part-db",
+            "side": "changed",
+            "type": "DeprecatedClass",
+            "file": "src/Security/TwoFactor/WebauthnKeyLastUseTwoFactorProvider.php",
+            "verdict": "better",
+            "note": "The message now says which library method declares the type and where (#18565, 7.60.0)."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "lib/PhpParser/Node/Stmt/ClassMethod.php",
+            "verdict": "fixed-false-positive",
+            "note": "$subNodes['type'] is not in the documented shape: under ?? it is null, no longer mixed (#16832, 7.60.0), so the value is an int."
+        },
+        {
+            "project": "php-parser",
+            "side": "gone",
+            "type": "MixedAssignment",
+            "file": "lib/PhpParser/Node/Stmt/Class_.php",
+            "verdict": "fixed-false-positive",
+            "note": "$subNodes['type'] is not in the documented shape: under ?? it is null, no longer mixed (#16832, 7.60.0), so the value is an int."
+        },
+        {
+            "project": "pixelfed",
+            "side": "new",
+            "type": "UnexpectedValidationRuleParameter",
+            "file": "app/Http/Controllers/Admin/AdminHashtagsController.php",
+            "verdict": "true-positive",
+            "note": "'required:boolean' is a typo for 'required|boolean': Laravel ignores the parameter and the value is not validated. Check of the bundled plugin-laravel."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "6.x reported the same return twice, as 'Could not infer a return type' and as 'Possibly-mixed return value'. Since #18830 (7.60.0) only one of the two is reported; checked on every place: one is left."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "UnsafeStaticAccess",
+            "verdict": "true-positive",
+            "note": "New in 7.60.0 (#18584): a private member read through static:: in a class that is not final; a subclass that calls or overrides it fails at run time."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidStringClass",
+            "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
+            "verdict": "true-positive",
+            "note": "$class is a key of the array the bundles file returns: a string, not a class-string. Reported since the key is read as a string (#18828, 7.60.0)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/HttpClient/HttpClientBundle.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/KeyManagement/KeyManagementBundle.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Mailer/Bridge/Mailgun/Webhook/MailgunRequestParser.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/VarDumper/Caster/ExceptionCaster.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Symfony/Component/Workflow/WorkflowBundle.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "symfony",
+            "side": "changed",
+            "type": "MixedReturnStatement",
+            "message": "Possibly-mixed return value",
+            "verdict": "neutral",
+            "note": "Same mixed return, only the wording differs: 'Possibly-mixed' since #18830 (7.60.0) reports such a value once."
+        },
+        {
+            "project": "tempest",
+            "side": "gone",
+            "type": "MixedArrayTypeCoercion",
+            "file": "packages/mcp/src/ArgumentBinder.php",
+            "verdict": "fixed-false-positive",
+            "note": "isset() on a string-keyed array with an array-key offset: PHP turns '1' into an integer key, so the lookup is right. Accepted since #18831 (7.60.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-admin/includes/media.php",
+            "verdict": "true-positive",
+            "note": "$metadata is built in this function and 'created_timestamp' is never written before the test, so empty() is always true (#16832, 7.60.0: a missing key of a sealed shape is null)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/ID3/getid3.lib.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio.flac.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "UnsafeStaticAccess",
+            "verdict": "true-positive",
+            "note": "New in 7.60.0 (#18584): a private member read through static:: in a class that is not final; a subclass that calls or overrides it fails at run time."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/class-wp-customize-manager.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/class-wp-customize-nav-menus.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/class-wp-xmlrpc-server.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/rest-api.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-global-styles-controller.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/revision.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "6.x reported the same return twice, as 'Could not infer a return type' and as 'Possibly-mixed return value'. Since #18830 (7.60.0) only one of the two is reported; checked on every place: one is left."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArrayTypeCoercion",
+            "file": "src/wp-admin/includes/template.php",
+            "verdict": "fixed-false-positive",
+            "note": "isset() on a string-keyed array with an array-key offset: PHP turns '1' into an integer key, so the lookup is right. Accepted since #18831 (7.60.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "expected",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidThrow",
+            "file": "src/wp-includes/Requests/src/Response.php",
+            "verdict": "fixed-false-positive",
+            "note": "throw new $class with a class name that is only known as a string: nothing says it is not a Throwable. Accepted since #18834 (7.60.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/SimplePie/src/Item.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidPropertyAssignmentValue",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/SimplePie/src/SimplePie.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-customize-nav-menus.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-theme-json.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/class-wp-xmlrpc-server.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/rest-api.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-global-styles-controller.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/revision.php",
+            "verdict": "expected",
+            "note": "ArrayAccess|array is a mixed value whose key was checked: since #18830 (7.60.0) it is reported as a mixed coercion, not as a possibly invalid value. Same place, other issue type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "neutral",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "neutral",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedReturnStatement",
+            "message": "Possibly-mixed return value",
+            "verdict": "neutral",
+            "note": "Same mixed return, only the wording differs: 'Possibly-mixed' since #18830 (7.60.0) reports such a value once."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/ID3/module.audio.mp3.php",
+            "verdict": "neutral",
+            "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
         }
     ]
 }
