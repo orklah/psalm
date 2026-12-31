@@ -6,7 +6,6 @@ namespace Psalm\Internal\Provider\ReturnTypeProvider;
 
 use Psalm\Codebase;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\StringRefinement;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Type;
@@ -178,10 +177,6 @@ final class MergedArray
                 return new Union([
                     $this->is_non_empty && $shape instanceof TKeyedArray ? $shape->setNonEmpty() : $shape,
                 ]);
-            }
-
-            if (count($this->properties) > $this->codebase->config->max_shaped_array_size) {
-                Perf\Collector::cap('shaped_array.size');
             }
 
             // a shape too big to keep goes into the generic array

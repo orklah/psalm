@@ -23,7 +23,6 @@ use Psalm\Internal\Codebase\UrlHosts;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\ReturnTypeProvider\GetObjectVarsReturnTypeProvider;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
@@ -691,8 +690,6 @@ final class CastAnalyzer
 
                 return $floats;
             }
-
-            Perf\Collector::cap('literals.cast_int_range');
         }
 
         if ($atomic_type instanceof TInt) {
@@ -1042,8 +1039,6 @@ final class CastAnalyzer
 
                     return $strings;
                 }
-
-                Perf\Collector::cap('literals.cast_int_range');
             }
 
             // an int is cast to its canonical decimal form

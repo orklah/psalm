@@ -19,7 +19,6 @@ use Psalm\Internal\Codebase\NosqlEqualityOperand;
 use Psalm\Internal\Codebase\ShellCommandTaints;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\PropertyWrites;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TemplateBound;
@@ -1171,10 +1170,6 @@ final class ArrayAnalyzer
                 $array_creation_info->property_types[$item_key_value] = $item_value_type;
 
                 return;
-            }
-
-            if ($array_creation_info->can_create_objectlike) {
-                Perf\Collector::cap('shaped_array.size');
             }
         }
 

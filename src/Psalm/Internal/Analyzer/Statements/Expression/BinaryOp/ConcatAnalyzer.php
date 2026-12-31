@@ -15,7 +15,6 @@ use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Codebase\StringContext;
 use Psalm\Internal\Codebase\TaintStore;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
@@ -405,8 +404,6 @@ final class ConcatAnalyzer
     public static function concatLiterals(array $prefixes, array $suffixes): ?array
     {
         if (count($prefixes) * count($suffixes) > self::MAX_LITERALS) {
-            Perf\Collector::cap('concat.literal_combinations');
-
             return null;
         }
 
@@ -509,8 +506,6 @@ final class ConcatAnalyzer
         $right_parts = $right_type->getAtomicTypes();
 
         if (count($left_parts) * count($right_parts) >= self::MAX_LITERALS) {
-            Perf\Collector::cap('concat.literal_combinations');
-
             return null;
         }
 
@@ -522,8 +517,6 @@ final class ConcatAnalyzer
                 $literal = LiteralCast::toString($left_part->value) . LiteralCast::toString($right_part->value);
 
                 if (strlen($literal) >= $max_string_length) {
-                    Perf\Collector::cap('literal_string.length');
-
                     return null;
                 }
 

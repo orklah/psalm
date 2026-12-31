@@ -62,7 +62,6 @@ use Psalm\Internal\LanguageServer\PHPMarkdownContent;
 use Psalm\Internal\LanguageServer\PositionConverter;
 use Psalm\Internal\LanguageServer\Reference;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileProvider;
 use Psalm\Internal\Provider\FileReferenceProvider;
@@ -1531,36 +1530,24 @@ final class Codebase
 
     /**
      * Scans all files their related files
-     *
-     * @param string $step what the round scans, for the performance summary: `scan.project`, `scan.stubs` or
-     *        `scan.extra`
      */
-    public function scanFiles(int $threads = 1, string $step = 'scan.extra'): void
+    public function scanFiles(int $threads = 1): void
     {
-        [$has_changes, $previous_stage] = $this->scanQueuedFiles($threads, $step);
-
-        Perf\Collector::stage('scan.populate');
+        $has_changes = $this->scanQueuedFiles($threads);
 
         // the deadline passed while scanning: what was scanned may name classes that weren't
         if ($has_changes && !Deadline::hasStopped()) {
             $this->populateAfterScan($threads);
         }
-
-        Perf\Collector::stage($previous_stage);
     }
 
     /**
      * @internal the scan of scanFiles(), for a caller that populates later
-     * @param string $step see scanFiles()
      * @return bool whether anything was scanned
      */
-    public function scanFilesWithoutPopulating(int $threads = 1, string $step = 'scan.extra'): bool
+    public function scanFilesWithoutPopulating(int $threads = 1): bool
     {
-        [$has_changes, $previous_stage] = $this->scanQueuedFiles($threads, $step);
-
-        Perf\Collector::stage($previous_stage);
-
-        return $has_changes;
+        return $this->scanQueuedFiles($threads);
     }
 
     /**
@@ -1568,17 +1555,13 @@ final class Codebase
      */
     public function populateScannedFiles(int $threads = 1): void
     {
-        $previous_stage = Perf\Collector::stage('scan.populate');
-
         $this->populateAfterScan($threads);
-
-        Perf\Collector::stage($previous_stage);
     }
 
     /**
-     * @return array{bool, string} whether anything was scanned, and the stage to go back to after `scan.files`
+     * @return bool whether anything was scanned
      */
-    private function scanQueuedFiles(int $threads, string $step): array
+    private function scanQueuedFiles(int $threads): bool
     {
         // the classes of the global variables of the config are named nowhere else
         foreach ($this->config->globals as $global_type) {
@@ -1587,8 +1570,6 @@ final class Codebase
             );
         }
 
-        $previous_stage = Perf\Collector::stage('scan.files');
-        Perf\Collector::step($step);
         $has_changes = $this->scanner->scanFiles($this->classlikes, $threads);
 
         // a taint analysis analyzes the bodies of inherited methods again, for the classes inheriting them (see
@@ -1599,7 +1580,7 @@ final class Codebase
             }
         }
 
-        return [$has_changes, $previous_stage];
+        return $has_changes;
     }
 
     private function populateAfterScan(int $threads): void

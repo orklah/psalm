@@ -11,7 +11,6 @@ use Override;
 use Psalm\Codebase;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Codebase\TaintFlowGraph;
-use Psalm\Internal\Perf;
 
 /**
  * @internal
@@ -22,7 +21,6 @@ final class InitAnalyzerTask implements Task
     #[Override]
     public function run(Channel $channel, Cancellation $cancellation): mixed
     {
-        Perf\Collector::workerStart('analysis');
         self::reset(ProjectAnalyzer::getInstance()->getCodebase());
 
         return null;

@@ -45,7 +45,6 @@ use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\FileManipulation\FunctionDocblockManipulator;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\ReadVariablesVisitor;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Provider\StatementsProvider;
@@ -1047,8 +1046,6 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             ]);
         }
 
-        $perf_start = Perf\Collector::$enabled ? Perf\Collector::functionStart() : null;
-
         $this->track_mutations = true;
 
         if ($this->function instanceof ArrowFunction && (!$storage->return_type || $storage->return_type->isNever())) {
@@ -1135,20 +1132,6 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             && !$context->collect_initializations
         ) {
             $this->recordMutations($type_provider, $function_stmts, $context);
-        }
-
-        if ($perf_start !== null) {
-            // the id of a method of an anonymous class names the file, and so does the path of the record
-            Perf\Collector::functionEnd(
-                $this->getFilePath(),
-                $this->getFileName(),
-                $this->function->getLine(),
-                $appearing_class_storage?->anonymous === true
-                    ? '{anonymous-class}::' . ($storage->cased_name ?? '')
-                    : $cased_method_id ?? '{closure}',
-                $context->collect_initializations,
-                $perf_start,
-            );
         }
 
         // a method without a body (abstract, interface) assigns nothing to its by-reference parameters

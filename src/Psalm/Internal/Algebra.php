@@ -153,8 +153,6 @@ final class Algebra
         }
 
         if ($clause_count > self::MAX_COMBINATIONS) {
-            Perf\Collector::cap('algebra.simplify_cnf.too_many_clauses');
-
             return [];
         }
 
@@ -177,8 +175,6 @@ final class Algebra
             }
 
             if ($all_has_unknown) {
-                Perf\Collector::cap('algebra.simplify_cnf.unknown_clauses');
-
                 return $clauses;
             }
         }
@@ -253,10 +249,6 @@ final class Algebra
         }
 
         $clause_count = count($simplified_clauses);
-
-        if ($clause_count > self::MAX_FORMULA_CLAUSES) {
-            Perf\Collector::cap('algebra.simplify_cnf.no_resolution_pass');
-        }
 
         // simplify (A || X) && (!A || Y) && (X || Y)
         // to
@@ -1084,8 +1076,6 @@ final class Algebra
                         ++$complexity;
 
                         if ($complexity > self::MAX_COMBINATIONS) {
-                            Perf\Collector::cap('algebra.group_impossibilities.complexity');
-
                             throw new ComplicatedExpressionException();
                         }
                     }
@@ -1116,8 +1106,6 @@ final class Algebra
             $complexity_upper_bound *= $i;
 
             if ($complexity_upper_bound > self::MAX_COMBINATIONS) {
-                Perf\Collector::cap('algebra.group_impossibilities.upper_bound');
-
                 throw new ComplicatedExpressionException();
             }
         }
@@ -1140,8 +1128,6 @@ final class Algebra
 
         // each pair of clauses makes a clause, and simplifyCNF() gives up on more than MAX_COMBINATIONS of them
         if (count($left_clauses) * count($right_clauses) > self::MAX_COMBINATIONS) {
-            Perf\Collector::cap('algebra.combine_ored_clauses');
-
             return [new Clause([], $conditional_object_id, $conditional_object_id, true)];
         }
 

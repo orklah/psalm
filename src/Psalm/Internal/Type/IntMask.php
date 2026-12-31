@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Psalm\Internal\Type;
 
 use PhpParser\Node\Expr\BinaryOp;
-use Psalm\Internal\Perf;
 use Psalm\Type;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TArrayKey;
@@ -180,8 +179,6 @@ final class IntMask
     public static function isTooCostlyPairwise(Union $left_type, Union $right_type): bool
     {
         if (count($left_type->getAtomicTypes()) * count($right_type->getAtomicTypes()) > self::MAX_LITERAL_PAIRS) {
-            Perf\Collector::cap('int_mask.literal_pairs');
-
             return true;
         }
 
@@ -225,8 +222,6 @@ final class IntMask
         if ($sets !== null) {
             return $sets;
         }
-
-        Perf\Collector::cap('int_mask.literal_bits');
 
         // an OR only sets bits: with a negative value it is negative and at least that value
         $min = 0;

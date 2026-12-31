@@ -17,8 +17,6 @@ use Psalm\Internal\ExecutionEnvironment\BuildInfoCollector;
 use Psalm\Internal\ExecutionEnvironment\GitInfoCollector;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\FileManipulation\UnusedSuppressionRemover;
-use Psalm\Internal\Perf;
-use Psalm\Internal\Perf\DumpWriter;
 use Psalm\Internal\Provider\FileProvider;
 use Psalm\Internal\Testing\Witness;
 use Psalm\Issue\CodeIssue;
@@ -1306,8 +1304,6 @@ final class IssueBuffer
             $issues_data = self::$issues_data = $project_analyzer->test_run->check($issues_data);
         }
 
-        Perf\Collector::step('output');
-
         // The report is written to the terminal, not into a web page, so it goes to STDOUT rather than through echo.
         $type_coverage = $codebase->analyzer->getTotalTypeCoverage($codebase);
         self::writeReport(
@@ -1327,8 +1323,6 @@ final class IssueBuffer
                 }
             }
         }
-
-        Perf\Collector::step('plugins.after_analysis');
 
         if ($codebase->config->eventDispatcher->after_analysis) {
             $source_control_info = null;
@@ -1351,11 +1345,7 @@ final class IssueBuffer
             $codebase->config->eventDispatcher->dispatchAfterAnalysis($event);
         }
 
-        Perf\Collector::step('report_files');
-
         self::writeReportFiles($issues_data, $project_analyzer->generated_report_options, $type_coverage);
-
-        Perf\Collector::step('summary');
 
         $prints_to_console = in_array(
             $report_options->format,
@@ -1363,10 +1353,9 @@ final class IssueBuffer
             true,
         );
         $prints_alter_summary = $prints_to_console && $codebase->alter_code && !$error_count;
-        $printed_peak_bytes = null;
 
         if ($prints_alter_summary) {
-            $printed_peak_bytes = self::printAlterSummary(
+            self::printAlterSummary(
                 $codebase->analyzer->getChangedFilesCount(),
                 $project_analyzer->dry_run,
                 $report_options->use_color,
@@ -1385,7 +1374,7 @@ final class IssueBuffer
             self::printConsoleSummary($report_options, $error_count, $info_count, $stopped);
 
             if ($start_time) {
-                $printed_peak_bytes = self::printTiming($start_time);
+                self::printTiming($start_time);
 
                 echo self::getTypeInferenceLine($codebase, $stopped);
 
@@ -1397,10 +1386,8 @@ final class IssueBuffer
             self::printUnusedIssueHandlerNotice($codebase, $is_full);
         } elseif ($start_time) {
             // the report is the output of the other formats: the statistics go to stderr, as plain text
-            $printed_peak_bytes = memory_get_peak_usage();
-
             $project_analyzer->progress->write(
-                self::timingLine($start_time, $printed_peak_bytes)
+                self::timingLine($start_time)
                 . self::getTypeInferenceLine($codebase, $stopped)
                 . ($add_stats ? self::statsBlock($codebase) : ''),
             );
@@ -1416,8 +1403,6 @@ final class IssueBuffer
                 fwrite(STDERR, $summary);
             }
         }
-
-        Perf\Collector::step('cache.write');
 
         if ($is_complete && $start_time) {
             $project_analyzer->finish($start_time, PSALM_VERSION);
@@ -1439,17 +1424,6 @@ final class IssueBuffer
 
         if ($type_coverage_message !== null) {
             fwrite(STDERR, $type_coverage_message . PHP_EOL);
-        }
-
-        // after everything that takes time, so that the report stage and the totals cover the whole run
-        $performance = Perf\Collector::finish($error_count, $info_count, $printed_peak_bytes);
-        if ($performance !== null) {
-            DumpWriter::emit(
-                $performance,
-                $project_analyzer,
-                $start_time > 0 && !$prints_alter_summary,
-                !$prints_to_console && !$report_options->agent_output,
-            );
         }
 
         // whatever it found: its result is incomplete
@@ -1698,7 +1672,7 @@ final class IssueBuffer
         bool $dry_run,
         bool $use_color,
         float $start_time,
-    ): ?int {
+    ): void {
         if ($changed_files_count === 0) {
             $message = 'No changes';
         } else {
@@ -1710,25 +1684,20 @@ final class IssueBuffer
         self::printResultBlock($message, $use_color);
         echo str_repeat('-', 30) . "\n\n";
 
-        return $start_time ? self::printTiming($start_time) : null;
+        if ($start_time) {
+            self::printTiming($start_time);
+        }
     }
 
-    /**
-     * @return int the memory peak it printed
-     */
-    private static function printTiming(float $start_time): int
+    private static function printTiming(float $start_time): void
     {
-        $peak_bytes = memory_get_peak_usage();
-
-        echo self::timingLine($start_time, $peak_bytes);
-
-        return $peak_bytes;
+        echo self::timingLine($start_time);
     }
 
-    private static function timingLine(float $start_time, int $peak_bytes): string
+    private static function timingLine(float $start_time): string
     {
         return 'Checks took ' . number_format(microtime(true) - $start_time, 2) . ' seconds'
-            . ' and used ' . number_format($peak_bytes / (1_024 * 1_024), 3) . 'MB of memory' . "\n";
+            . ' and used ' . number_format(memory_get_peak_usage() / (1_024 * 1_024), 3) . 'MB of memory' . "\n";
     }
 
     public static function printSuccessMessage(ProjectAnalyzer $project_analyzer): void

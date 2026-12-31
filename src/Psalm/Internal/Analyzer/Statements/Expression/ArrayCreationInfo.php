@@ -7,7 +7,6 @@ namespace Psalm\Internal\Analyzer\Statements\Expression;
 use Psalm\Codebase;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ArrayFetchAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Type;
@@ -333,10 +332,6 @@ final class ArrayCreationInfo
                 $this->property_types[$key] = $value_type;
 
                 return true;
-            }
-
-            if ($this->can_create_objectlike) {
-                Perf\Collector::cap('shaped_array.size');
             }
         }
 

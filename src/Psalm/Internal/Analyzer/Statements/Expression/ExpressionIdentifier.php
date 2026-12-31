@@ -21,7 +21,6 @@ use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\InstancePropertyFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PrettyPrinter;
 use Psalm\Storage\FunctionLikeParameter;
 use Psalm\Type\Atomic\TBool;
@@ -119,8 +118,6 @@ final class ExpressionIdentifier
     public static function getLiteralPropertyNames(Union $name_type): array
     {
         if (count($name_type->getAtomicTypes()) > self::MAX_LITERAL_PROPERTY_NAMES) {
-            Perf\Collector::cap('property_names.literals');
-
             return [];
         }
 

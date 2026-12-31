@@ -13,7 +13,6 @@ use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\Codebase\ClassConstantByWildcardResolver;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\CallableTypeComparator;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
@@ -689,8 +688,6 @@ final class SimpleAssertionReconciler extends Reconciler
     {
         // more shapes than are kept apart combine back into this one
         if (count($shape->properties) > Config::getInstance()->max_disjoint_shapes) {
-            Perf\Collector::cap('shapes.disjoint');
-
             return $shape->setNonEmpty();
         }
 
@@ -808,8 +805,6 @@ final class SimpleAssertionReconciler extends Reconciler
 
             // more shapes than are kept apart combine back into one
             if (count($key_sets) > Config::getInstance()->max_disjoint_shapes) {
-                Perf\Collector::cap('shapes.disjoint');
-
                 return [$required_properties !== [] ? $shape : $shape->setNonEmpty()];
             }
         }

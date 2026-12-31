@@ -19,7 +19,6 @@ use Psalm\Config;
 use Psalm\Internal\Diff\FileDiffer;
 use Psalm\Internal\Diff\FileStatementsDiffer;
 use Psalm\Internal\Fork\IgbinarySerializer;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\CloningVisitor;
 use Psalm\Internal\PhpVisitor\PartialApplicationVisitor;
 use Psalm\Internal\PhpVisitor\PartialParserVisitor;
@@ -175,10 +174,6 @@ final class StatementsProvider
             [$kept_parsed_from, $kept_statements] = $this->vendor_statements[$file_path] ?? [null, null];
 
             if ($kept_statements !== null && $kept_parsed_from === $parsed_from) {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::parserCacheHit();
-                }
-
                 return self::unserializeStatements($kept_statements);
             }
 
@@ -192,10 +187,6 @@ final class StatementsProvider
                 $is_read_in_newest_version,
                 $parse_errors,
             );
-
-            if (Perf\Collector::$enabled) {
-                Perf\Collector::parsed();
-            }
 
             self::reportParseErrors($parse_errors, $file_contents, $file_path, $is_user_stub);
 
@@ -254,9 +245,7 @@ final class StatementsProvider
             }
 
             if ($existing_statements !== null && $existing_file_contents !== null) {
-                if (abs(strlen($existing_file_contents) - strlen($file_contents)) >= 5_000) {
-                    Perf\Collector::cap('parser.partial_reparse_size');
-                } else {
+                if (abs(strlen($existing_file_contents) - strlen($file_contents)) < 5_000) {
                     $file_changes = FileDiffer::getDiff($existing_file_contents, $file_contents);
 
                     if ($file_changes !== null && count($file_changes) < 10) {
@@ -266,7 +255,6 @@ final class StatementsProvider
                         /** @var list<PhpParser\Node\Stmt> */
                         $existing_statements_copy = $traverser->traverse($existing_statements);
                     } else {
-                        Perf\Collector::cap('parser.partial_reparse_changes');
                         $file_changes = null;
                     }
                 }
@@ -292,10 +280,6 @@ final class StatementsProvider
                 $stmts,
                 $parse_errors,
             );
-        }
-
-        if (Perf\Collector::$enabled) {
-            Perf\Collector::parsed();
         }
 
         self::reportParseErrors($parse_errors, $file_contents, $file_path, $is_user_stub);
@@ -576,10 +560,6 @@ final class StatementsProvider
         array $parse_errors,
         bool $is_user_stub,
     ): array {
-        if (Perf\Collector::$enabled) {
-            Perf\Collector::parserCacheHit();
-        }
-
         self::reportParseErrors($parse_errors, $file_contents, $file_path, $is_user_stub);
 
         if ($parse_errors !== [] && !$stmts) {
