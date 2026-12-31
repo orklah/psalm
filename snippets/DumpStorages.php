@@ -11,6 +11,11 @@ final class DumpStorages implements BeforeFileAnalysisInterface
 {
     public static function beforeAnalyzeFile(BeforeFileAnalysisEvent $event): void
     {
+        // whether equal types are one instance is not compared
+        Psalm\Internal\Codebase\Populator::shareEqualTypes(
+            ClassLikeStorageProvider::getAll(),
+            FileStorageProvider::getAll(),
+        );
         $out = fopen((string) getenv('DUMP_STORAGES'), 'w');
         $full = (string) getenv('DUMP_ONLY');
         foreach (['class' => ClassLikeStorageProvider::getAll(), 'file' => FileStorageProvider::getAll()] as $kind => $all) {

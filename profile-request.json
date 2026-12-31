@@ -1,1 +1,1 @@
-{"sha": "c477b553d61e7badb056af79e74d7e104f762cf0", "projects": ["laravel","doctrine-orm","tempest","part-db"], "note": "scan 1"}
+{"sha": "620e1a05691d92687c97a3aa47b05f452f322bba", "projects": ["laravel","doctrine-orm","tempest","part-db","drupal","symfony","wordpress","pixelfed","monolog","phpunit","psl","php-parser"], "note": "scan: head"}
