@@ -348,6 +348,9 @@ measure_project() {
     for ((round = 2; round <= ${PERF_ROUNDS:-1}; round++)); do run_round "$round"; done
     write_result base "$BASE_SHA"
     write_result head "$HEAD_SHA"
+    if [ -s "$RUNDIR/base-1.report.json" ] && [ -s "$RUNDIR/head-1.report.json" ]; then
+        php "$SCRIPT_DIR/trace-diff.php" "$RUNDIR/base-1.report.json" "$RUNDIR/head-1.report.json" "$PROJ" "$BASE_DIR" "$HEAD_DIR" "$NAME" | tee "$OUT/$NAME.traces.txt" || true
+    fi
 }
 
 for NAME in $PROJECTS; do
