@@ -3796,6 +3796,9 @@ final class ClassLikes
                 continue;
             }
 
+            $type = $constant_storage->type;
+            $inferred_type = $constant_storage->inferred_type;
+
             if ($constant_storage->unresolved_node) {
                 $resolved_type = ConstantTypeResolver::resolveUnion(
                     $this,
@@ -3817,30 +3820,29 @@ final class ClassLikes
                     );
                 }
 
-                if (ReadRecorder::$enabled) {
-                    // the next file reading the constant has to read what its value names too
-                    $constant_storage = clone $constant_storage;
-                }
-
-                /** @psalm-suppress InaccessibleProperty Lazy resolution */
-                $constant_storage->inferred_type = new Union(
+                $inferred_type = new Union(
                     $resolved_atomics,
                     ['from_calculation' => $resolved_type->from_calculation],
                 );
 
-                if ($constant_storage->type === null || !$constant_storage->type->from_docblock) {
+                if ($type === null || !$type->from_docblock) {
+                    $type = $inferred_type;
+                }
+
+                // the next file reading the constant has to read what its value names too
+                if (!ReadRecorder::$enabled) {
                     /** @psalm-suppress InaccessibleProperty Lazy resolution */
-                    $constant_storage->type = $constant_storage->inferred_type;
+                    $constant_storage->inferred_type = $inferred_type;
+                    /** @psalm-suppress InaccessibleProperty Lazy resolution */
+                    $constant_storage->type = $type;
                 }
             }
 
             // a subclass may give the constant another value, of its docblock or native type
             $constant_type = $late_static_binding
-                ? ($constant_storage->type?->from_docblock
-                    ? $constant_storage->type
-                    : $constant_storage->signature_type ?? $constant_storage->type)
+                ? ($type?->from_docblock ? $type : $constant_storage->signature_type ?? $type)
                 // a value no inferrer understands still defines the constant
-                : ($constant_storage->inferred_type ?? $constant_storage->type);
+                : ($inferred_type ?? $type);
 
             if ($constant_type === null) {
                 continue;

@@ -83,6 +83,9 @@ final class ResultCache
     /** @var array<string, string> */
     private array $changed_reads = [];
 
+    /** @var list<string> */
+    private array $analyzed_files = [];
+
     /**
      * @param array<array-key, mixed> $options those of the command line
      */
@@ -152,7 +155,10 @@ final class ResultCache
         $this->taint_flow_graph = $this->codebase->taint_flow_graph;
         $this->initial_data = $this->takeData();
 
-        return array_diff_key($files, $this->results);
+        $files = array_diff_key($files, $this->results);
+        $this->analyzed_files = array_keys($files);
+
+        return $files;
     }
 
     /**
@@ -178,6 +184,17 @@ final class ResultCache
     public function getChangedReads(): array
     {
         return $this->changed_reads;
+    }
+
+    /**
+     * The files whose result was not known
+     *
+     * @return list<string>
+     * @psalm-mutation-free
+     */
+    public function getAnalyzedFiles(): array
+    {
+        return $this->analyzed_files;
     }
 
     /**
@@ -251,7 +268,8 @@ final class ResultCache
 
     private function save(): void
     {
-        if (!$this->cache->writesToDisk() || $this->config->getPluginFileReads()->getPluginsWithUnknownReads() !== []) {
+        // nothing says when to analyse the files again
+        if ($this->config->getPluginFileReads()->getPluginsWithUnknownReads() !== []) {
             return;
         }
 
@@ -295,7 +313,7 @@ final class ResultCache
     {
         $codebase = $this->codebase;
 
-        return (new StorageHasher())->hash([
+        return (new StorageHasher())->hashGraph([
             self::FORMAT,
             PSALM_VERSION,
             PHP_VERSION_ID,

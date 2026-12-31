@@ -252,6 +252,14 @@ class FileProvider
         return file_exists($file_path);
     }
 
+    /**
+     * @return 'd'|'f'|'' '' if nothing is there
+     */
+    public function getKind(string $file_path): string
+    {
+        return $this->isDirectory($file_path) ? 'd' : ($this->fileExists($file_path) ? 'f' : '');
+    }
+
     public function isDirectory(string $file_path): bool
     {
         ReadRecorder::path($file_path);

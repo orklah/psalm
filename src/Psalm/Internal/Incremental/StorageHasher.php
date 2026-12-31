@@ -17,6 +17,7 @@ use UnitEnum;
 use WeakMap;
 
 use function array_values;
+use function count;
 use function hash;
 use function is_array;
 use function is_bool;
@@ -51,6 +52,10 @@ final class StorageHasher
         'uses_end' => true,
         'namespace_first_stmt_start' => true,
         'docblock_line_number' => true,
+        // the files that the autoloader of the project included, which are scanned
+        "\0Psalm\\Config\0include_collector" => true,
+        "\0Psalm\\Config\0searched_cache_directory" => true,
+        'cache_directory' => true,
         // how often a filter of the config was used
         'suppressions' => true,
         // what Composer didn't find
@@ -78,6 +83,8 @@ final class StorageHasher
         'required_by_file_paths' => true,
         'string_starts' => true,
         'populated' => true,
+        // the analysis looks for the files again
+        'included_paths' => true,
     ] + self::IGNORED;
 
     /** What the resolution of the constant, which each file reading it makes, gives it */
@@ -101,6 +108,9 @@ final class StorageHasher
     /** Whether the hash of an object depends on those it is in */
     private bool $found_cycle = false;
 
+    /** @var array<int, int>|null the objects already met, by id, when each is read once */
+    private ?array $met = null;
+
     public function __construct()
     {
         /** @var WeakMap<object, string> */
@@ -110,6 +120,21 @@ final class StorageHasher
     public function hash(mixed $value): string
     {
         return hash('xxh128', $this->encode($value));
+    }
+
+    /**
+     * Hashes objects that refer to each other in many ways, like those of the config, reading each only once: the
+     * hash also depends on which ones are the same
+     */
+    public function hashGraph(mixed $value): string
+    {
+        $this->met = [];
+
+        try {
+            return $this->hash($value);
+        } finally {
+            $this->met = null;
+        }
     }
 
     private function encode(mixed $value): string
@@ -174,6 +199,14 @@ final class StorageHasher
 
         $id = spl_object_id($value);
 
+        if ($this->met !== null) {
+            if (isset($this->met[$id])) {
+                return 'r' . $this->met[$id] . ';';
+            }
+
+            $this->met[$id] = count($this->met);
+        }
+
         if (isset($this->in_progress[$id])) {
             $this->found_cycle = true;
 
@@ -219,7 +252,9 @@ final class StorageHasher
 
         unset($this->in_progress[$id]);
 
-        if (!$this->found_cycle) {
+        if ($this->met !== null) {
+            // the hash holds only among the objects met before
+        } elseif (!$this->found_cycle) {
             $this->hashes[$value] = $hash;
         } elseif ($this->in_progress === []) {
             $this->found_cycle = false;

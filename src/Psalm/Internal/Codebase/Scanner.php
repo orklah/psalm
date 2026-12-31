@@ -954,6 +954,12 @@ final class Scanner
         $file_storage = $this->file_storage_provider->get($file_path);
         $shallow_storage = null;
 
+        if ($from_cache && !$this->includesSameFiles($file_storage)) {
+            $from_cache = false;
+            $this->forgetCachedScan($file_storage);
+            $file_storage = $this->file_storage_provider->create($file_path);
+        }
+
         if ($from_cache
             && $will_analyze
             && !$file_storage->deep_scan
@@ -968,12 +974,7 @@ final class Scanner
                 Perf\Collector::setScan('rescanned_deep', strlen($file_contents));
             }
 
-            $this->file_storage_provider->cache?->forget($file_path);
-
-            foreach ($shallow_storage->classlikes_in_file as $fq_classlike_name_lc => $_) {
-                $this->codebase->classlike_storage_provider->cache?->forget($fq_classlike_name_lc, $file_path);
-            }
-
+            $this->forgetCachedScan($shallow_storage);
             $file_storage = $this->file_storage_provider->create($file_path);
         } elseif ($from_cache && !$will_analyze && $file_storage->has_function_like_constants) {
             // the constants of the file are those of a scan that visited its functions and methods, which a shallow
@@ -1057,6 +1058,30 @@ final class Scanner
         }
 
         return true;
+    }
+
+    /**
+     * Whether the paths the file includes still name what they did when it was scanned
+     */
+    private function includesSameFiles(FileStorage $file_storage): bool
+    {
+        foreach ($file_storage->included_paths as $path => $kind) {
+            if ($this->file_provider->getKind($path) !== $kind) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function forgetCachedScan(FileStorage $file_storage): void
+    {
+        $file_path = $file_storage->file_path;
+        $this->file_storage_provider->cache?->forget($file_path);
+
+        foreach ($file_storage->classlikes_in_file as $fq_classlike_name_lc => $_) {
+            $this->codebase->classlike_storage_provider->cache?->forget($fq_classlike_name_lc, $file_path);
+        }
     }
 
     /**

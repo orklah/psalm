@@ -116,6 +116,14 @@ final class FileStorage
     /** @var array<lowercase-string, string> */
     public array $required_file_paths = [];
 
+    /**
+     * The paths looked for to find the files it includes: 'f' for those of files, 'd' for directories, '' if nothing
+     * was there
+     *
+     * @var array<string, string>
+     */
+    public array $included_paths = [];
+
     /** @var array<lowercase-string, string> */
     public array $required_by_file_paths = [];
 

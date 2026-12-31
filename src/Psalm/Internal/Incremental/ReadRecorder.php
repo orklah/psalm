@@ -10,7 +10,9 @@ use Psalm\Type\MutableUnion;
 use Psalm\Type\Union;
 
 use function array_keys;
+use function str_starts_with;
 use function strtolower;
+use function substr;
 
 /**
  * What the analysis of the current file reads about the rest of the code, for `--diff` to know when its result still
@@ -102,6 +104,36 @@ final class ReadRecorder
         self::$others = [];
 
         return $keys;
+    }
+
+    /**
+     * @param callable(): void $lookup
+     * @return list<string> the paths whose existence it checked
+     */
+    public static function getPathsOf(callable $lookup): array
+    {
+        $others = self::$others;
+        $enabled = self::$enabled;
+        self::$others = [];
+        self::$enabled = true;
+
+        try {
+            $lookup();
+        } finally {
+            $found = self::$others;
+            self::$others = $others + $found;
+            self::$enabled = $enabled;
+        }
+
+        $paths = [];
+
+        foreach ($found as $key => $_) {
+            if (str_starts_with($key, Fingerprints::PATH)) {
+                $paths[] = substr($key, 1);
+            }
+        }
+
+        return $paths;
     }
 
     /** @psalm-capabilities read-globals|write-globals */

@@ -259,6 +259,18 @@ final class Config
     ];
 
     /**
+     * The files of the project that the plugins loadLibraryPlugins enables read when they have no configuration, for
+     * those that don't declare it themselves. The one of Laravel boots the application: what it reads isn't known.
+     */
+    private const LIBRARY_PLUGIN_READS = [
+        'psalm\phpunitplugin\plugin' => ['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'],
+        'psalm\mockeryplugin\plugin' => [],
+        'psalm\symfonypsalmplugin\plugin' => [],
+        'weirdan\doctrinepsalmplugin\plugin' => [],
+        'webmozart\assert\psalmplugin' => [],
+    ];
+
+    /**
      * @var array<string>
      */
     public static array $ERROR_LEVELS = [
@@ -2707,7 +2719,12 @@ final class Config
                 }
             }
 
-            $declarations[] = [$names['class:' . strtolower(ltrim($class, '\\'))], $reads];
+            $class_lc = strtolower(ltrim($class, '\\'));
+            if ($reads === null && $plugin_config === null && isset(self::LIBRARY_PLUGIN_READS[$class_lc])) {
+                $reads = PluginFileReads::only(self::LIBRARY_PLUGIN_READS[$class_lc]);
+            }
+
+            $declarations[] = [$names['class:' . $class_lc], $reads];
         }
 
         foreach ($this->plugin_paths as $path) {

@@ -22,6 +22,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
 use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
 use Psalm\Internal\Codebase\InternalCallMapHandler;
+use Psalm\Internal\Incremental\ReadRecorder;
 use Psalm\Internal\PhpVisitor\FuncGetArgsVisitor;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scanner\ExtensionStubSymbols;
@@ -1156,6 +1157,24 @@ final class ExpressionScanner
             );
         }
 
+        $paths = ReadRecorder::getPathsOf(
+            static function () use ($codebase, $file_storage, $stmt, $scan_deep, $config): void {
+                self::queueIncludedFiles($codebase, $file_storage, $stmt, $scan_deep, $config);
+            },
+        );
+
+        foreach ($paths as $path) {
+            $file_storage->included_paths[$path] ??= $codebase->file_provider->getKind($path);
+        }
+    }
+
+    private static function queueIncludedFiles(
+        Codebase $codebase,
+        FileStorage $file_storage,
+        PhpParser\Node\Expr\Include_ $stmt,
+        bool $scan_deep,
+        Config $config,
+    ): void {
         foreach (self::getIncludablePathExprs($stmt->expr) as $path_expr) {
             $path_to_file = IncludeAnalyzer::getIncludedFilePath($path_expr, null, $file_storage->file_path, $config);
 

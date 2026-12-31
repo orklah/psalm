@@ -13,9 +13,7 @@ use UnexpectedValueException;
 
 use function array_keys;
 use function explode;
-use function file_exists;
 use function hash;
-use function is_dir;
 use function ksort;
 use function str_contains;
 use function substr;
@@ -118,7 +116,7 @@ final class Fingerprints
                 return $this->hasher->hash($includers);
 
             case self::PATH:
-                return is_dir($name) ? 'd' : (file_exists($name) ? 'f' : '');
+                return $codebase->file_provider->getKind($name);
 
             case self::GLOBAL_FUNCTION:
                 return $this->hasher->hash($codebase->functions->getAllStubbedFunctions()[$name] ?? null);
