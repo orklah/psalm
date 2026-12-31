@@ -3027,6 +3027,7 @@ final class FunctionCallReturnTypeFetcher
         [$added_taints, $removed_taints] = $statements_analyzer->getHandlerTaints($named_call, $context);
 
         [$call_added_taints, $call_removed_taints] = $taint_flow_graph
+            && $codebase->config->eventDispatcher->plugins_change_call_taints
             ? $codebase->config->eventDispatcher->dispatchAddRemoveCallTaints(
                 new AddRemoveCallTaintsEvent($codebase, $cased_function_id, null, null, $node_location),
             )

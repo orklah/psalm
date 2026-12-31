@@ -989,7 +989,7 @@ final class StaticCallAnalyzer extends CallAnalyzer
         }
 
         $call_added_taints = 0;
-        if ($taint_flow_graph) {
+        if ($taint_flow_graph && $codebase->config->eventDispatcher->plugins_change_call_taints) {
             $call_event = new AddRemoveCallTaintsEvent($codebase, $cased_method_id, null, null, $node_location);
             [$call_added_taints, $call_removed_taints] = $codebase->config->eventDispatcher
                 ->dispatchAddRemoveCallTaints($call_event);

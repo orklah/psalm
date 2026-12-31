@@ -2799,9 +2799,15 @@ final class ArgumentAnalyzer
             return [$added_taints, $removed_taints];
         }
 
-        [$call_added_taints, $call_removed_taints] = $dispatcher->dispatchAddRemoveCallTaints(
-            new AddRemoveCallTaintsEvent($codebase, $cased_method_id, $argument_offset, $input_type, $arg_location),
-        );
+        [$call_added_taints, $call_removed_taints] = $dispatcher->plugins_change_call_taints
+            ? $dispatcher->dispatchAddRemoveCallTaints(new AddRemoveCallTaintsEvent(
+                $codebase,
+                $cased_method_id,
+                $argument_offset,
+                $input_type,
+                $arg_location,
+            ))
+            : [0, 0];
 
         // an int the code capped to a delay (min($seconds, 5)) can't make a parameter that sleeps wait for as long as
         // the client chooses. Any other one may scale it, and curl_setopt() takes speed limits too, which are the
