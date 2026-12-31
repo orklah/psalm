@@ -1,1 +1,1 @@
-{"sha": "19c25a6da05125a23db1174649e7672c0ebaf9b1", "projects": ["wordpress","symfony","drupal"], "note": "v3 counters"}
+{"sha": "e339cf5d14045f28a19bd39e04e110ee13e0930e", "projects": ["wordpress","drupal","symfony","laravel"], "note": "loopfix2 probe: first passes redone, by reason"}
