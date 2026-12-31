@@ -2547,6 +2547,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 );
             }
 
+            $outer_initialized_class = $codebase->code_use_graph->initialized_class;
+
             // all the references are wanted when they are looked up or kept for later runs
             if (!$codebase->diff_methods
                 && !$codebase->collect_locations
@@ -2566,7 +2568,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     true,
                 );
             } finally {
-                $codebase->code_use_graph->initialized_class = null;
+                $codebase->code_use_graph->initialized_class = $outer_initialized_class;
             }
 
             // what the statements that weren't analysed assign isn't known
