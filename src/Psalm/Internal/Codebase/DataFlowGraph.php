@@ -177,6 +177,10 @@ abstract class DataFlowGraph
             return;
         }
 
+        if (TaintProbe::$on && $this instanceof TaintFlowGraph) {
+            TaintProbe::edge($from_id, $to_id);
+        }
+
         $length = 0;
 
         if ($from->code_location

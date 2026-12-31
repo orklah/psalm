@@ -98,6 +98,32 @@ final class MethodAnalyzer extends FunctionLikeAnalyzer
         parent::__construct($function, $source, $storage);
     }
 
+    #[\Override]
+    public function analyze(
+        \Psalm\Context $context,
+        \Psalm\Internal\Provider\NodeDataProvider $type_provider,
+        ?\Psalm\Context $global_context = null,
+        bool $add_mutations = false,
+        array &$byref_vars = [],
+    ): ?bool {
+        if (!\Psalm\Internal\Codebase\TaintProbe::$on
+            || \Psalm\Internal\DataFlow\DataFlowNode::$body_suffix !== null
+            || $context->collect_initializations
+        ) {
+            return parent::analyze($context, $type_provider, $global_context, $add_mutations, $byref_vars);
+        }
+
+        \Psalm\Internal\Codebase\TaintProbe::enter(
+            'M ' . strtolower($context->self . '::' . $this->function->name),
+        );
+
+        try {
+            return parent::analyze($context, $type_provider, $global_context, $add_mutations, $byref_vars);
+        } finally {
+            \Psalm\Internal\Codebase\TaintProbe::leave();
+        }
+    }
+
     /**
      * Determines whether a given method is static or not
      *
