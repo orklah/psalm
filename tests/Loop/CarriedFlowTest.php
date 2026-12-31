@@ -73,6 +73,104 @@ final class CarriedFlowTest extends TestCase
     }
 
     /**
+     * The types the iterations of nested loops settle on
+     */
+    #[DataProvider('providerCarriedTypes')]
+    public function testCarriedType(string $code): void
+    {
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, $code);
+        $this->project_analyzer->setPhpVersion('8.0', 'tests');
+        $this->analyzeFile($file_path, new Context());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function providerCarriedTypes(): array
+    {
+        return [
+            'onlyTheIterationsOfTheInnerLoopAssign' => ['<?php
+                final class W { public null|int|string|array $p = null; }
+                /** @param list<int> $l */
+                function f(array $l): void {
+                    $d = 1;
+                    $x = null;
+                    $y = "i";
+                    $w = new W;
+                    $w->p = null;
+                    foreach ($l as $_) {
+                        if ($x === 0) {
+                            foreach ($l as $x) {
+                                $d = 0;
+                                /** @psalm-suppress RedundantCondition */
+                                if (is_int($d)) {
+                                    continue;
+                                }
+                                $w->p = [$y];
+                            }
+                        } else {
+                            $w->p = $d;
+                        }
+                        $y = $w->p;
+                    }
+                    /** @psalm-check-type-exact $y = 0|1|\'i\'|null|list{0|1|\'i\'|null|list{0|1|\'i\'|null|array<array-key, mixed>}} */;
+                }'],
+            'itemsReadAtTheOffsetsAnotherIterationWrote' => ['<?php
+                /** @param list<int> $old */
+                function f(int $max, int $n, array $old): int {
+                    $v = [1 => 0];
+                    $x = 0;
+                    for ($d = 0; $d <= $max; $d++) {
+                        for ($k = -$d; $k <= $d; $k += 2) {
+                            if ($k === -$d || ($k !== $d && $v[$k - 1] < $v[$k + 1])) {
+                                $x = $v[$k + 1];
+                            } else {
+                                $x = $v[$k - 1] + 1;
+                            }
+                            while ($x < $n && $old[$x] > 0) {
+                                $x++;
+                            }
+                            $v[$k] = $x;
+                        }
+                    }
+                    /** @psalm-check-type-exact $x = int<0, max> */;
+                    return $x;
+                }'],
+        ];
+    }
+
+    /**
+     * An object created before an inner loop is not the one an earlier iteration of the outer loop created
+     */
+    public function testAnIssueInAnInnerLoopIsReportedOnce(): void
+    {
+        $this->testConfig->throw_exception = false;
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, '<?php
+            /** @param list<string> $l */
+            function f(array $l): void {
+                foreach ($l as $_) {
+                    $o = new SplObjectStorage();
+                    foreach ([json_decode("1"), json_decode("2")] as $given) {
+                        if ($given !== null) {
+                            $o->offsetSet($given);
+                        }
+                    }
+                }
+            }');
+        $this->project_analyzer->trackTaintedInputs();
+        $this->analyzeFile($file_path, new Context(), false);
+
+        self::assertSame(
+            ['MixedAssignment', 'MixedArgument'],
+            array_values(array_map(
+                static fn(IssueData $issue): string => $issue->type,
+                IssueBuffer::getIssuesDataForFile($file_path),
+            )),
+        );
+    }
+    /**
      * @return array<string, array{string}>
      */
     public static function providerCarriedFlows(): array
