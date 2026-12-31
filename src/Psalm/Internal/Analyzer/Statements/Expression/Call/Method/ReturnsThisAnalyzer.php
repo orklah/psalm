@@ -87,7 +87,7 @@ final class ReturnsThisAnalyzer
 
         return self::isThis($var)
             || (($var instanceof Expr\MethodCall || $var instanceof Expr\StaticCall || $var instanceof Expr\FuncCall)
-                && $var->getAttribute(self::RETURNS_THIS, false) === true);
+                && ($var->attributes[self::RETURNS_THIS] ?? false) === true);
     }
 
     /**
@@ -110,7 +110,7 @@ final class ReturnsThisAnalyzer
         // with a receiver of several types, only if every method does
         $stmt->setAttribute(
             self::CALLABLE_RETURNS_THIS,
-            $stmt->getAttribute(self::CALLABLE_RETURNS_THIS, true) === true
+            ($stmt->attributes[self::CALLABLE_RETURNS_THIS] ?? true) === true
                 && $method_storage !== null
                 && ReturnAnalyzer::mustReturnThis($codebase, $method_storage, $method_id)
                 && self::isReceiverThis($stmt->var),
@@ -162,7 +162,7 @@ final class ReturnsThisAnalyzer
             if (self::isReceiverThis($arg->value)
                 || (($arg->value instanceof Expr\ArrowFunction || $arg->value instanceof Expr\Closure)
                     && !$arg->value->static)
-                || $arg->value->getAttribute(self::CALLABLE_RETURNS_THIS, false) === true
+                || ($arg->value->attributes[self::CALLABLE_RETURNS_THIS] ?? false) === true
             ) {
                 $has_this_arg = true;
 
@@ -323,7 +323,7 @@ final class ReturnsThisAnalyzer
         }
 
         return $callable instanceof Expr\MethodCall
-            && $callable->getAttribute(self::CALLABLE_RETURNS_THIS, false) === true;
+            && ($callable->attributes[self::CALLABLE_RETURNS_THIS] ?? false) === true;
     }
 
     /**
@@ -478,8 +478,8 @@ final class ReturnsThisAnalyzer
      */
     public static function forwardReturnsThis(Expr\MethodCall $forwarded_call, Expr\StaticCall $stmt): void
     {
-        $stmt->setAttribute(self::RETURNS_THIS, $forwarded_call->getAttribute(self::RETURNS_THIS, false) === true);
-        $stmt->setAttribute(self::RETURNS_THIS_MEMBER, $forwarded_call->getAttribute(self::RETURNS_THIS_MEMBER));
+        $stmt->setAttribute(self::RETURNS_THIS, ($forwarded_call->attributes[self::RETURNS_THIS] ?? false) === true);
+        $stmt->setAttribute(self::RETURNS_THIS_MEMBER, $forwarded_call->attributes[self::RETURNS_THIS_MEMBER] ?? null);
     }
 
     /**
@@ -500,7 +500,7 @@ final class ReturnsThisAnalyzer
         // with a receiver of several types, the call gives back `$this` only if every method called does
         $stmt->setAttribute(
             self::RETURNS_THIS,
-            $stmt->getAttribute(self::RETURNS_THIS, true) === true
+            ($stmt->attributes[self::RETURNS_THIS] ?? true) === true
                 && !$stmt->isFirstClassCallable()
                 && (($is_on_this
                         && (ReturnAnalyzer::mustReturnThis($codebase, $method_storage, $method_id)
@@ -523,7 +523,7 @@ final class ReturnsThisAnalyzer
      */
     public static function mayReturnThis(Expr\MethodCall $stmt): bool
     {
-        return $stmt->getAttribute(self::RETURNS_THIS, true) === true && self::isReceiverThis($stmt->var);
+        return ($stmt->attributes[self::RETURNS_THIS] ?? true) === true && self::isReceiverThis($stmt->var);
     }
 
     public static function markReturningThis(Expr\MethodCall $stmt): void

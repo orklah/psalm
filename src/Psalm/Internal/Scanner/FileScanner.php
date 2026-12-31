@@ -8,13 +8,13 @@ use Generator;
 use Override;
 use PhpParser;
 use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
 use Psalm\Aliases;
 use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\FileSource;
 use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\Codebase\CodeUseGraph;
+use Psalm\Internal\Parser\NodeWalker;
 use Psalm\Internal\PhpVisitor\ReflectorVisitor;
 use Psalm\Progress\Progress;
 use Psalm\Progress\VoidProgress;
@@ -87,12 +87,11 @@ class FileScanner implements FileSource
         $contents = $codebase->file_provider->getContents($file_storage->file_path);
         $this->may_call_func_get_args = preg_match('/func_(?:get_arg|num_args)/i', $contents) === 1;
 
-        $traverser = new NodeTraverser();
-        $traverser->addVisitor(
+        (new NodeWalker(
             new ReflectorVisitor($codebase, $this, $file_storage),
-        );
-
-        $traverser->traverse($stmts);
+            ReflectorVisitor::IGNORED_NODES,
+            reads_comments: true,
+        ))->traverse($stmts);
 
         // the scan skips the bodies of the function-likes of the files it doesn't analyze, and the code of the
         // conditions it decides are false
@@ -110,16 +109,15 @@ class FileScanner implements FileSource
 
         $file_storage->deep_scan = $this->will_analyze;
 
-        if (!$codebase->diff_methods && !$codebase->language_server && !$codebase->server_mode) {
-            if ($codebase->scanner->isStubFile($file_storage->file_path)) {
-                // stubs are never analyzed, so nothing else evicts their statements; the few later reads load them
-                // from disk
-                $codebase->statements_provider->evictStatements($file_storage->file_path);
-            } else {
-                // a single process scans every file before it analyzes the first one: kept as they are, the statements
-                // of all of them would stay in memory until then
-                $codebase->statements_provider->packStatements($file_storage->file_path);
-            }
+        if (!$codebase->diff_methods
+            && !$codebase->language_server
+            && !$codebase->server_mode
+            && $codebase->scanner->isStubFile($file_storage->file_path)
+        ) {
+            // stubs are never analyzed, so nothing else evicts their statements; the few later reads load them from
+            // disk. The statements of the other files stay in memory until they are analyzed: packing them takes less
+            // memory, and more time.
+            $codebase->statements_provider->evictStatements($file_storage->file_path);
         }
     }
 

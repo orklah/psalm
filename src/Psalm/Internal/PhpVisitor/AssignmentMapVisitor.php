@@ -7,6 +7,8 @@ namespace Psalm\Internal\PhpVisitor;
 use Override;
 use PhpParser;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
+use Psalm\Internal\Parser\NodeChildren;
+use Psalm\Internal\Parser\NodeWalker;
 
 use function array_all;
 use function array_diff_key;
@@ -175,9 +177,7 @@ final class AssignmentMapVisitor extends PhpParser\NodeVisitorAbstract
      */
     private function visit(array $nodes): void
     {
-        $traverser = new PhpParser\NodeTraverser;
-        $traverser->addVisitor($this);
-        $traverser->traverse($nodes);
+        (new NodeWalker($this, NodeChildren::PLAIN))->traverse($nodes);
     }
 
     #[Override]

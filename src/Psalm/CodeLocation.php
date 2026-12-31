@@ -108,7 +108,7 @@ class CodeLocation
         ?int $comment_line = null,
     ) {
         // read once: the node's getters each look the attributes up again, for every location made
-        $attributes = $stmt->getAttributes();
+        $attributes = $stmt->attributes;
 
         $this->file_start = $attributes['startFilePos'] ?? 0;
         $this->file_end = $attributes['endFilePos'] ?? 0;

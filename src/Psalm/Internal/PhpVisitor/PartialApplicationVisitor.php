@@ -36,6 +36,14 @@ final class PartialApplicationVisitor extends NodeVisitorAbstract
     #[Override]
     public function leaveNode(Node $node): ?Node
     {
+        return self::replace($node);
+    }
+
+    /**
+     * @return Node|null the node replacing it, if any
+     */
+    public static function replace(Node $node): ?Node
+    {
         if ($node instanceof Attribute) {
             $args = array_values(array_filter($node->args, static fn(Node $arg): bool => $arg instanceof Arg));
 

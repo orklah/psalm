@@ -58,7 +58,7 @@ enum NullsafeChainState
     public static function of(Expr $node): self
     {
         /** @var ?self $state */
-        $state = $node->getAttribute(self::ATTRIBUTE);
+        $state = $node->attributes[self::ATTRIBUTE] ?? null;
 
         return $state ?? self::None;
     }

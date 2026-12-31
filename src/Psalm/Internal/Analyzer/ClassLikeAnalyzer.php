@@ -545,7 +545,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
 
         return $stmt_location === null
             || ($stmt_location->file_path === $file_path
-                && $stmt_location->raw_file_start === (int) $stmt->getAttribute('startFilePos'));
+                && $stmt_location->raw_file_start === (int) ($stmt->attributes['startFilePos'] ?? 0));
     }
 
     /**
@@ -976,7 +976,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         PhpParser\Node\Name $class_name,
         Aliases $aliases,
     ): string {
-        $resolved_name = $class_name->getAttribute('resolvedName');
+        $resolved_name = $class_name->attributes['resolvedName'] ?? null;
 
         if ($resolved_name) {
             return $resolved_name;
@@ -1491,8 +1491,8 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
                 $this->getFilePath(),
                 [
                     new FileManipulation(
-                        (int) $const->name->getAttribute('startFilePos'),
-                        (int) $const->name->getAttribute('endFilePos') + 1,
+                        (int) ($const->name->attributes['startFilePos'] ?? 0),
+                        (int) ($const->name->attributes['endFilePos'] ?? 0) + 1,
                         $new_const_name,
                     ),
                 ],
@@ -1527,7 +1527,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
                     $first_statement_pos = $this->getFileAnalyzer()->getFirstStatementOffset();
 
                     if ($first_statement_pos === -1) {
-                        $first_statement_pos = (int) $this->class->getAttribute('startFilePos');
+                        $first_statement_pos = (int) ($this->class->attributes['startFilePos'] ?? 0);
                     }
 
                     FileManipulationBuffer::add($this->getFilePath(), [
@@ -1569,7 +1569,7 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
                 }
 
                 // the global namespace has no "namespace X;" statement
-                if ($stmt->getAttribute('kind') === PhpParser\Node\Stmt\Namespace_::KIND_SEMICOLON
+                if (($stmt->attributes['kind'] ?? null) === PhpParser\Node\Stmt\Namespace_::KIND_SEMICOLON
                     && preg_match(
                         '/\G(?:\s|\/\*.*?\*\/|(?:\/\/|#)[^\n]*\n)*;/s',
                         $codebase->getFileContents($file_path),
@@ -1599,8 +1599,8 @@ abstract class ClassLikeAnalyzer extends SourceAnalyzer
         if ($new_property_name !== null) {
             FileManipulationBuffer::add($this->getFilePath(), [
                 new FileManipulation(
-                    (int) $prop->name->getAttribute('startFilePos'),
-                    (int) $prop->name->getAttribute('endFilePos') + 1,
+                    (int) ($prop->name->attributes['startFilePos'] ?? 0),
+                    (int) ($prop->name->attributes['endFilePos'] ?? 0) + 1,
                     '$' . $new_property_name,
                 ),
             ]);

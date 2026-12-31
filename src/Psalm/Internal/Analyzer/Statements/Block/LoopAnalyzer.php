@@ -24,6 +24,7 @@ use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
+use Psalm\Internal\Parser\NodeWalker;
 use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\AssignmentMapVisitor;
 use Psalm\Internal\PhpVisitor\NodeCleanerVisitor;
@@ -684,14 +685,11 @@ final class LoopAnalyzer
 
                 // what a pass computed of the condition (the assertions of its operands too) and of the body is no
                 // longer true of the next one
-                $traverser = new PhpParser\NodeTraverser;
-
-                $traverser->addVisitor(
+                (new NodeWalker(
                     new NodeCleanerVisitor(
                         $statements_analyzer->node_data,
                     ),
-                );
-                $traverser->traverse([...$pre_conditions, ...$stmts]);
+                ))->traverse([...$pre_conditions, ...$stmts]);
 
                 if (!$is_do) {
                     self::analyzePreConditions(

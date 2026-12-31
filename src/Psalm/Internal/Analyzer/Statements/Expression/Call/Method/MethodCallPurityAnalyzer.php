@@ -316,7 +316,7 @@ final class MethodCallPurityAnalyzer
             ImpureMethodCall::class,
             // implicit calls (__get, __invoke, offsetGet, ...) are virtual nodes without a
             // location of their own, but their name points at the expression that triggers them
-            $stmt->getAttribute('startFilePos') !== null ? $stmt : $stmt->name,
+            isset($stmt->attributes['startFilePos']) ? $stmt : $stmt->name,
             // what the call costs the caller, as checked above: the callee's writes to a receiver
             // other than `$this` are write-props, and reading the receiver needs nothing (without
             // what a purity wildcard of a parameter leaves out, see getInferredTemplateCapabilities())
@@ -468,7 +468,7 @@ final class MethodCallPurityAnalyzer
         }
 
         // implicit calls (__get, ...) have no location of their own, see analyze()
-        $location_node = $stmt->getAttribute('startFilePos') !== null ? $stmt : $stmt->name;
+        $location_node = isset($stmt->attributes['startFilePos']) ? $stmt : $stmt->name;
 
         return $provider->getMethodCapabilities(
             $statements_analyzer,

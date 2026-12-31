@@ -193,7 +193,7 @@ final class ArgumentAnalyzer
         bool $unpacked_position_known = true,
         array $function_params = [],
     ): void {
-        if (!$function_param || $arg->getAttribute(self::NOT_PASSED) === true) {
+        if (!$function_param || ($arg->attributes[self::NOT_PASSED] ?? null) === true) {
             return;
         }
 
@@ -218,7 +218,7 @@ final class ArgumentAnalyzer
         }
 
         if ($function_param->deprecated
-            && (!$arg instanceof VirtualArg || $arg->getAttribute(self::GIVEN_BY_CODE_ATTRIBUTE) === true)
+            && (!$arg instanceof VirtualArg || ($arg->attributes[self::GIVEN_BY_CODE_ATTRIBUTE] ?? null) === true)
             && self::isAlwaysPassed(
                 $codebase,
                 $function_param,
@@ -1753,7 +1753,7 @@ final class ArgumentAnalyzer
                 /** @var Union|null $original_input_type set by HighOrderFunctionArgHandler */
                 $original_input_type = $unpack
                     ? null
-                    : $input_expr->getAttribute(HighOrderFunctionArgHandler::ORIGINAL_ARG_TYPE_ATTRIBUTE);
+                    : ($input_expr->attributes[HighOrderFunctionArgHandler::ORIGINAL_ARG_TYPE_ATTRIBUTE] ?? null);
 
                 foreach (($original_input_type ?? $input_type)->getAtomicTypes() as $input_atomic_type) {
                     if ($input_atomic_type instanceof TLiteralString) {
@@ -1900,7 +1900,8 @@ final class ArgumentAnalyzer
             && (!$type_match_found || $union_comparison_results->type_coerced)
         ) {
             /** @var Union|null $original_input_type set by HighOrderFunctionArgHandler */
-            $original_input_type = $input_expr->getAttribute(HighOrderFunctionArgHandler::ORIGINAL_ARG_TYPE_ATTRIBUTE);
+            $original_input_type = $input_expr->attributes[HighOrderFunctionArgHandler::ORIGINAL_ARG_TYPE_ATTRIBUTE]
+                ?? null;
 
             // the pair of a private method is callable in the scope of the class, but fits the rest of the param as
             // it is
@@ -2790,7 +2791,7 @@ final class ArgumentAnalyzer
         [$added_taints, $removed_taints] = $statements_analyzer->getHandlerTaints($expr, $context);
 
         // printed by code only running from the command line: to a terminal
-        if ($expr->getAttribute(CliOutput::PRINTED_ATTRIBUTE) === true) {
+        if (($expr->attributes[CliOutput::PRINTED_ATTRIBUTE] ?? null) === true) {
             $removed_taints |= CliOutput::HTML_TAINTS;
         }
 
@@ -3160,7 +3161,7 @@ final class ArgumentAnalyzer
         PhpParser\Node\Expr $expr,
     ): ?array {
         /** @var string|null $body_class set by StaticCallAnalyzer */
-        $body_class = $expr->getAttribute(InheritedMethodTaints::BODY_CLASS_ATTRIBUTE);
+        $body_class = $expr->attributes[InheritedMethodTaints::BODY_CLASS_ATTRIBUTE] ?? null;
 
         if ($body_class === null || !$method_id) {
             return null;
@@ -3335,9 +3336,9 @@ final class ArgumentAnalyzer
             && $method_id
             && $method_id->method_name !== '__construct'
             // a call naming its class (parent::, self::, A::) runs that method only (see StaticCallAnalyzer)
-            && $expr->getAttribute(self::NON_VIRTUAL_CALL_ATTRIBUTE) !== true
+            && ($expr->attributes[self::NON_VIRTUAL_CALL_ATTRIBUTE] ?? null) !== true
             // so does a call of a private method on an object
-            && ($expr->getAttribute(self::NON_VIRTUAL_CALL_ATTRIBUTE) === false
+            && (($expr->attributes[self::NON_VIRTUAL_CALL_ATTRIBUTE] ?? null) === false
                 || !self::isPrivateMethod($codebase, $method_id, $function_storage))
                 ? self::getDispatchRoutes(
                     $statements_analyzer,
@@ -3550,7 +3551,7 @@ final class ArgumentAnalyzer
                 : $removed_taints;
 
         /** @var mixed $printed_in_method */
-        $printed_in_method = $expr->getAttribute(CliOutput::PRINTED_ATTRIBUTE);
+        $printed_in_method = $expr->attributes[CliOutput::PRINTED_ATTRIBUTE] ?? null;
 
         foreach ($input_type->parent_nodes as $parent_node) {
             $graph->addPath(

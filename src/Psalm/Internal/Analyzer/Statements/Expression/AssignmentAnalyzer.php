@@ -202,7 +202,7 @@ final class AssignmentAnalyzer
     ): Union {
         $closure_id = strtolower($statements_analyzer->getFilePath())
             . ':' . $closure->getLine()
-            . ':' . (int) $closure->getAttribute('startFilePos')
+            . ':' . (int) ($closure->attributes['startFilePos'] ?? 0)
             . ':-:closure';
 
         try {
@@ -903,7 +903,7 @@ final class AssignmentAnalyzer
 
         if ($extended_var_id) {
             unset($context->cond_referenced_var_ids[$extended_var_id]);
-            $context->assigned_var_ids[$extended_var_id] = (int) $assign_var->getAttribute('startFilePos');
+            $context->assigned_var_ids[$extended_var_id] = (int) ($assign_var->attributes['startFilePos'] ?? 0);
             $context->possibly_assigned_var_ids[$extended_var_id] = true;
         }
 
@@ -996,7 +996,7 @@ final class AssignmentAnalyzer
 
             // the offsets an array union keeps are those still known once its right side has run
             /** @var string|null $union_var_id */
-            $union_var_id = $assign_value->getAttribute('unionKeepsOffsetsOf');
+            $union_var_id = $assign_value->attributes['unionKeepsOffsetsOf'] ?? null;
 
             if ($union_var_id !== null) {
                 $kept_offsets = [];
@@ -1359,7 +1359,7 @@ final class AssignmentAnalyzer
         /** @var Union|null $stored_value_type */
         $stored_value_type = $assign_var instanceof PhpParser\Node\Expr\PropertyFetch
             || $assign_var instanceof PhpParser\Node\Expr\StaticPropertyFetch
-            ? $assign_var->getAttribute(InstancePropertyAssignmentAnalyzer::STORED_VALUE_TYPE)
+            ? ($assign_var->attributes[InstancePropertyAssignmentAnalyzer::STORED_VALUE_TYPE] ?? null)
             : null;
 
         return $stored_value_type ?? $assign_value_type;
@@ -1447,7 +1447,7 @@ final class AssignmentAnalyzer
         while ($assign_value instanceof PhpParser\Node\Expr\Assign) {
             if (($assign_value->var instanceof PhpParser\Node\Expr\PropertyFetch
                     || $assign_value->var instanceof PhpParser\Node\Expr\StaticPropertyFetch)
-                && $assign_value->var->getAttribute(InstancePropertyAssignmentAnalyzer::STORED_VALUE_TYPE) !== null
+                && isset($assign_value->var->attributes[InstancePropertyAssignmentAnalyzer::STORED_VALUE_TYPE])
             ) {
                 return true;
             }
@@ -2090,7 +2090,7 @@ final class AssignmentAnalyzer
 
         if ($array_union_var_id !== null) {
             /** @var array<string, Union> $kept_offsets */
-            $kept_offsets = $operation->getAttribute('keptOffsets', []);
+            $kept_offsets = ($operation->attributes['keptOffsets'] ?? []);
 
             foreach ($kept_offsets as $offset_var_id => $offset_type) {
                 $context->vars_in_scope[$offset_var_id] ??= $offset_type;
@@ -2552,7 +2552,7 @@ final class AssignmentAnalyzer
         );
 
         unset($context->cond_referenced_var_ids[$lhs_var_id]);
-        $context->assigned_var_ids[$lhs_var_id] = (int) $stmt->var->getAttribute('startFilePos');
+        $context->assigned_var_ids[$lhs_var_id] = (int) ($stmt->var->attributes['startFilePos'] ?? 0);
         $context->possibly_assigned_var_ids[$lhs_var_id] = true;
 
         $lhs_location = new CodeLocation($statements_analyzer, $stmt->var);
@@ -3369,7 +3369,7 @@ final class AssignmentAnalyzer
             if ($is_certain_write) {
                 $context->possibly_assigned_var_ids[$var_id] = true;
             } else {
-                $context->assigned_var_ids[$var_id] = (int) $stmt->getAttribute('startFilePos');
+                $context->assigned_var_ids[$var_id] = (int) ($stmt->attributes['startFilePos'] ?? 0);
             }
 
             $context->vars_in_scope[$var_id] = $by_ref_out_type;
@@ -3426,7 +3426,7 @@ final class AssignmentAnalyzer
      */
     private static function isChangedByLoop(PhpParser\Node\Expr $key): bool
     {
-        return $key->getAttribute(self::CHANGED_BY_LOOP_ATTRIBUTE) === true;
+        return ($key->attributes[self::CHANGED_BY_LOOP_ATTRIBUTE] ?? null) === true;
     }
 
     /**
@@ -3969,7 +3969,7 @@ final class AssignmentAnalyzer
         }
 
         // PHP drops one trailing empty entry, the one of a trailing comma (php-parser already did for `[...]`)
-        if ($assign_var->getAttribute('kind') === PhpParser\Node\Expr\List_::KIND_LIST
+        if (($assign_var->attributes['kind'] ?? null) === PhpParser\Node\Expr\List_::KIND_LIST
             && $items
             && end($items) === null
         ) {
@@ -4407,7 +4407,7 @@ final class AssignmentAnalyzer
             $context->vars_possibly_in_scope[$var_id] = true;
         }
 
-        if ($assign_var->getAttribute(InstancePropertyAssignmentAnalyzer::WRITE_CHARGED) === true) {
+        if (($assign_var->attributes[InstancePropertyAssignmentAnalyzer::WRITE_CHARGED] ?? null) === true) {
             return;
         }
 

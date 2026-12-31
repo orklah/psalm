@@ -25,6 +25,7 @@ use Psalm\Internal\Analyzer\CommentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
 use Psalm\Internal\EventDispatcher;
+use Psalm\Internal\Parser\NodeChildren;
 use Psalm\Internal\PhpVisitor\Reflector\AttributeResolver;
 use Psalm\Internal\PhpVisitor\Reflector\ClassLikeNodeScanner;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionResolver;
@@ -87,6 +88,17 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
     private readonly string $file_path;
 
     private readonly bool $scan_deep;
+
+    /** The nodes enterNode() and leaveNode() do nothing for, without a comment */
+    public const IGNORED_NODES = NodeChildren::PLAIN + [
+        Expr\Variable::class => NodeChildren::NAMED_VARIABLE,
+        Expr\PropertyFetch::class => NodeChildren::CHILDREN,
+        Expr\NullsafePropertyFetch::class => NodeChildren::CHILDREN,
+        PhpParser\Node\NullableType::class => NodeChildren::CHILDREN,
+        PhpParser\Node\UnionType::class => NodeChildren::CHILDREN,
+        PhpParser\Node\Param::class => NodeChildren::CHILDREN,
+        PhpParser\Node\PropertyItem::class => NodeChildren::CHILDREN,
+    ];
 
     /**
      * @var list<FunctionLikeNodeScanner>
@@ -1100,7 +1112,7 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
                     && $target->name instanceof PhpParser\Node\Identifier);
         } else {
             $writes_outside = $node instanceof PhpParser\Node\Expr\New_
-                ? !$node->getAttribute('thrownExceptionConstruction', false)
+                ? !($node->attributes['thrownExceptionConstruction'] ?? false)
                 : $node instanceof PhpParser\Node\Expr\CallLike
                 || $node instanceof PhpParser\Node\Expr\AssignRef
                 || $node instanceof PhpParser\Node\Expr\Clone_
@@ -1354,7 +1366,7 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
             $this->aliases->constants_flipped,
         );
 
-        $this->file_storage->namespace_aliases[(int) $node->getAttribute('startFilePos')] = $this->aliases;
+        $this->file_storage->namespace_aliases[(int) ($node->attributes['startFilePos'] ?? 0)] = $this->aliases;
 
         if ($node->stmts) {
             $this->aliases->namespace_first_stmt_start = (int) $node->stmts[0]->getAttribute('startFilePos');
@@ -1388,10 +1400,10 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
         }
 
         if (!$this->aliases->uses_start) {
-            $this->aliases->uses_start = (int) $node->getAttribute('startFilePos');
+            $this->aliases->uses_start = (int) ($node->attributes['startFilePos'] ?? 0);
         }
 
-        $this->aliases->uses_end = (int) $node->getAttribute('endFilePos') + 1;
+        $this->aliases->uses_end = (int) ($node->attributes['endFilePos'] ?? 0) + 1;
     }
 
     /**

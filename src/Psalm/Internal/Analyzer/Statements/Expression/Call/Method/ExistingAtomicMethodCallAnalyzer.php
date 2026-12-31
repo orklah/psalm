@@ -369,7 +369,7 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
         $premixin_method_id = $method_id;
         $premixin_type_params = $lhs_type_part instanceof TGenericObject ? $lhs_type_part->type_params : null;
         /** @var TNamedObject|null $static_mixin_host set by AtomicStaticCallAnalyzer */
-        $static_mixin_host = $stmt->getAttribute(self::STATIC_MIXIN_HOST_ATTRIBUTE);
+        $static_mixin_host = $stmt->attributes[self::STATIC_MIXIN_HOST_ATTRIBUTE] ?? null;
 
         if ($mixin_user_class !== null) {
             $premixin_method_id = new MethodIdentifier($mixin_user_class, $method_name_lc);
@@ -826,8 +826,8 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
         if ($new_method_name !== null) {
             FileManipulationBuffer::add($statements_analyzer->getFilePath(), [
                 new FileManipulation(
-                    (int) $stmt_name->getAttribute('startFilePos'),
-                    (int) $stmt_name->getAttribute('endFilePos') + 1,
+                    (int) ($stmt_name->attributes['startFilePos'] ?? 0),
+                    (int) ($stmt_name->attributes['endFilePos'] ?? 0) + 1,
                     $new_method_name,
                 ),
             ]);

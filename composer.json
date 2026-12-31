@@ -112,7 +112,10 @@
     "autoload": {
         "psr-4": {
             "Psalm\\": "src/Psalm/"
-        }
+        },
+        "files": [
+            "src/Psalm/Internal/Parser/NodeAbstract.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
