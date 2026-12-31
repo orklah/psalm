@@ -1,1 +1,1 @@
-{"sha": "c3f6ca8207f264c81b259fe9dfad61cf1be60cb8", "projects": ["wordpress","symfony","drupal","doctrine-orm","laravel","phpunit"], "note": "ceiling of the per-statement memo"}
+{"sha": "a31dfcbcdd72a5b5eb6cd7b5db1a629faac2ef6a", "projects": ["wordpress","symfony","drupal","doctrine-orm"], "note": "Probe: why the inputs differ"}
