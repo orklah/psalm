@@ -56,7 +56,7 @@ jobs:
             (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
               && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
           fi
-          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" $(jq -r --arg p "$p" 'if .projects[$p].library_plugins then "" else "--no-library-plugins" end' corpus.json) > project/psalm-perf.xml
           if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
           jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
       - name: Analyse
