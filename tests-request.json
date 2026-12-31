@@ -1,1 +1,1 @@
-{"sha": "2b11725ee8b00c890c858eba405433bd88e3bd05", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "v3 unit tests"}
+{"sha": "7434f40df57af003baefc5aaf69ff0674600d993", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "v4: type variables, final fuzz and tests"}
