@@ -245,6 +245,15 @@ final class LoopScope
     public array $inner_loop_start_vars = [];
 
     /**
+     * Kept by the outermost loop while it is analysed, by the id of the first node of each inner loop: what a pass
+     * over its body left in the variables it changed, the variables it forgot or unset, and those whose clauses no
+     * longer hold (see Context::$parent_remove_vars). The next analysis of the loop starts from there.
+     *
+     * @var array<int, array{array<string, Union>, array<string, true>, array<string, true>}|null>
+     */
+    public array $inner_loop_first_passes = [];
+
+    /**
      * Whether a break or continue ran where an `extract()` or an include may have defined variables, which the code
      * after the loop may read
      */

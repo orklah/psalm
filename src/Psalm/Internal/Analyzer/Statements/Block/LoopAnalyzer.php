@@ -357,44 +357,70 @@ final class LoopAnalyzer
             $continue_context->loop_scope = $loop_scope;
 
             $is_in_draft = self::$is_draft;
+
+            // what an earlier pass of a loop around this one found the first pass to leave
+            $known_first_pass = $loop_id !== null
+                && !$is_do
+                && $body_end_is_reached
+                && $loop_context->references_in_scope === []
+                && $loop_context->references_to_external_scope === []
+                ? $outermost_loop_scope->inner_loop_first_passes[$loop_id] ?? null
+                : null;
             $starts_with_draft = !$is_in_draft
+                && $known_first_pass === null
                 && !$loop_scope->iterations_are_closure_calls
                 && self::hasLoop($stmts);
 
-            if ($starts_with_draft) {
-                self::$is_draft = true;
-            }
+            if ($known_first_pass !== null) {
+                [$types_left, $var_ids_forgotten, $var_ids_changed] = $known_first_pass;
 
-            try {
-                $first_assigned_after_stop = array_diff_key(
-                    self::analyzeBody(
-                        $statements_analyzer,
-                        $stmts,
-                        $loop_scope,
-                        $continue_context,
-                        $original_parent_context,
-                        $body_end_is_reached,
-                    ),
-                    $pre_loop_context->vars_in_scope,
+                foreach ($types_left as $var_id => $type) {
+                    $continue_context->vars_in_scope[$var_id] = $type;
+                    $continue_context->vars_possibly_in_scope[$var_id] = true;
+                }
+
+                foreach ($var_ids_forgotten as $var_id => $_) {
+                    unset($continue_context->vars_in_scope[$var_id]);
+                }
+
+                $continue_context->markVarsChanged($var_ids_changed);
+                $first_assigned_after_stop = [];
+            } else {
+                if ($starts_with_draft) {
+                    self::$is_draft = true;
+                }
+
+                try {
+                    $first_assigned_after_stop = array_diff_key(
+                        self::analyzeBody(
+                            $statements_analyzer,
+                            $stmts,
+                            $loop_scope,
+                            $continue_context,
+                            $original_parent_context,
+                            $body_end_is_reached,
+                        ),
+                        $pre_loop_context->vars_in_scope,
+                    );
+                } finally {
+                    self::$is_draft = $is_in_draft;
+                }
+
+                $continue_context->protected_var_ids = $original_protected_var_ids;
+
+                self::analyzeLoopEnd(
+                    $statements_analyzer,
+                    $pre_conditions,
+                    $pre_condition_clauses,
+                    $post_expressions,
+                    $continue_context,
+                    $loop_scope,
+                    $is_do,
+                    $inner_do_context,
+                    $first_condition_written_var_ids,
+                    $forgets_mixed_items,
                 );
-            } finally {
-                self::$is_draft = $is_in_draft;
             }
-
-            $continue_context->protected_var_ids = $original_protected_var_ids;
-
-            self::analyzeLoopEnd(
-                $statements_analyzer,
-                $pre_conditions,
-                $pre_condition_clauses,
-                $post_expressions,
-                $continue_context,
-                $loop_scope,
-                $is_do,
-                $inner_do_context,
-                $first_condition_written_var_ids,
-                $forgets_mixed_items,
-            );
 
             $recorded_issues = IssueBuffer::clearRecordingLevel();
             IssueBuffer::stopRecording();
@@ -403,9 +429,10 @@ final class LoopAnalyzer
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
             // the data flow of the last pass is linked to the reads of the first one by one more pass
-            $max_passes = $is_in_draft ? 0 : $assignment_depth;
-            $draft_pass_added = !$starts_with_draft;
+            $max_passes = $is_in_draft ? ($known_first_pass === null ? 0 : 1) : $assignment_depth;
+            $draft_pass_added = !$starts_with_draft && $known_first_pass === null;
             $data_flow_pass_added = false;
+            $ends_as_started = false;
             $widening_passes = 0;
             $string_passes = 0;
             $growing_string_var_ids = [];
@@ -421,7 +448,9 @@ final class LoopAnalyzer
             $bitwise_passes = 0;
             $widening_bounds = null;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
-            $force_pass = $statements_analyzer->analysis_stopped || $starts_with_draft;
+            $force_pass = $statements_analyzer->analysis_stopped
+                || $starts_with_draft
+                || $known_first_pass !== null;
             // what the variables held where the pass being checked started, before the conditions
             $pass_start_types = Context::copyVarsWithoutReferences($pre_loop_context->vars_in_scope);
             $settled = false;
@@ -929,7 +958,7 @@ final class LoopAnalyzer
                 }
 
                 // what the iterations of the inner loops the draft did not analyse left in a variable
-                if ($i + 1 === $max_passes && !$draft_pass_added) {
+                if ($i + 1 === $max_passes && !$draft_pass_added && !$is_in_draft) {
                     $draft_pass_added = true;
                     $vars_at_end = array_diff_key(
                         self::getVarsStartingNextIteration($continue_context, $loop_scope, $post_expression_var_ids),
@@ -940,8 +969,16 @@ final class LoopAnalyzer
                         array_fill_keys(array_keys($vars_at_end), true),
                         $pass_start_types,
                         $vars_at_end,
-                    )) {
+                    ) !== [] || ($known_first_pass !== null && self::startedWithMore(
+                        array_intersect_key($known_first_pass[0], $vars_at_end),
+                        $pass_start_types,
+                        $vars_at_end,
+                        $original_parent_context->vars_in_scope,
+                        $loop_context->vars_in_scope,
+                    ))) {
                         ++$max_passes;
+                    } else {
+                        $ends_as_started = true;
                     }
                 }
 
@@ -977,6 +1014,14 @@ final class LoopAnalyzer
             // kept for the next analysis of this loop when the variables it defines no longer change; a variable the
             // body unsets would also have to start possibly undefined
             if ($loop_id !== null) {
+                $outermost_loop_scope->inner_loop_first_passes[$loop_id] = self::getKnownFirstPass(
+                    $statements_analyzer,
+                    $continue_context,
+                    $pre_loop_context,
+                    $always_assigned_before_loop_body_vars,
+                    $settled || $is_in_draft || $ends_as_started,
+                );
+
                 if ($is_in_draft) {
                     $outermost_loop_scope->inner_loop_start_vars[$loop_id] = self::getStartVarsAfterDraft(
                         $continue_context,
@@ -2732,6 +2777,100 @@ final class LoopAnalyzer
         }
 
         return true;
+    }
+
+    /**
+     * What a pass over the body of a loop left in the variables it changed, the variables it forgot or unset, and what
+     * the clauses don't hold of anymore: null when starting the next analysis of the loop from there may not be the
+     * same as analysing its first pass
+     *
+     * @param array<string> $always_assigned_before_loop_body_vars
+     * @return array{array<string, Union>, array<string, true>, array<string, true>}|null
+     */
+    private static function getKnownFirstPass(
+        StatementsAnalyzer $statements_analyzer,
+        Context $continue_context,
+        Context $pre_loop_context,
+        array $always_assigned_before_loop_body_vars,
+        bool $is_usable,
+    ): ?array {
+        if (!$is_usable
+            || $statements_analyzer->analysis_stopped
+            || $continue_context->has_returned
+            || $continue_context->references_in_scope !== []
+            || $continue_context->references_to_external_scope !== []
+            || $continue_context->list_key_bound_lists !== []
+        ) {
+            return null;
+        }
+
+        $types_left = [];
+        $is_assigned_before = array_flip($always_assigned_before_loop_body_vars);
+
+        foreach ($continue_context->vars_in_scope as $var_id => $type) {
+            $type_before = $pre_loop_context->vars_in_scope[$var_id] ?? null;
+
+            if ($type !== $type_before
+                && !isset($is_assigned_before[$var_id])
+                && ($type_before !== null || self::isLoopVar($var_id))
+                && ($type_before === null || !self::startTheSame($type, $type_before))
+            ) {
+                $types_left[$var_id] = $type;
+            }
+        }
+
+        $var_ids_forgotten = array_diff_key(
+            $pre_loop_context->vars_in_scope,
+            $continue_context->vars_in_scope,
+            $is_assigned_before,
+        );
+
+        $var_ids_changed = [];
+
+        foreach ($continue_context->parent_remove_vars as $var_id => $stamp) {
+            if ($stamp > ($pre_loop_context->parent_remove_vars[$var_id] ?? 0)) {
+                $var_ids_changed[$var_id] = true;
+            }
+        }
+
+        return [$types_left, array_fill_keys(array_keys($var_ids_forgotten), true), $var_ids_changed];
+    }
+
+    /**
+     * Whether a pass started with more in one of the variables than what an iteration leaves in it, and what it held
+     * before the loop
+     *
+     * @param array<string, Union> $known_types
+     * @param array<string, Union> $vars_at_start
+     * @param array<string, Union> $vars_at_end
+     * @param array<string, Union> $vars_before_loop
+     * @param array<string, Union> $vars_after_condition
+     */
+    private static function startedWithMore(
+        array $known_types,
+        array $vars_at_start,
+        array $vars_at_end,
+        array $vars_before_loop,
+        array $vars_after_condition,
+    ): bool {
+        foreach ($known_types as $var_id => $_) {
+            if (!isset($vars_at_start[$var_id])) {
+                continue;
+            }
+
+            $type = Type::combineUnionTypes($vars_at_end[$var_id], $vars_before_loop[$var_id] ?? null);
+            $type = Type::combineUnionTypes($type, $vars_after_condition[$var_id] ?? null);
+
+            if (!isset($vars_before_loop[$var_id])) {
+                $type = $type->setPossiblyUndefined($vars_at_start[$var_id]->possibly_undefined);
+            }
+
+            if (self::differ($type, $vars_at_start[$var_id])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
