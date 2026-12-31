@@ -1,1 +1,1 @@
-{"sha": "269162e9cd74e19b5944a5c0c9b7a6dab519c79c", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "assembly: taint + scan"}
+{"sha": "b92b1e76a1ad8b2db478dbc9bb628c2d480ea546", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "packed properties alone"}
