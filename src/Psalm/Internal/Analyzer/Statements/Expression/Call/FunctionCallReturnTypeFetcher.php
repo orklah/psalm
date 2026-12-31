@@ -1701,14 +1701,43 @@ final class FunctionCallReturnTypeFetcher
             return $callable_id === null ? [] : [strtolower((string) $callable_id)];
         }
 
-        if ($atomic instanceof TNamedObject
-            && $codebase->classlike_storage_provider->has($atomic->value)
-            && $codebase->methods->getDeclaringMethodId(new MethodIdentifier($atomic->value, '__invoke')) !== null
-        ) {
+        if ($atomic instanceof TNamedObject && self::isInvokable($codebase, $atomic)) {
             return [strtolower($atomic->value . '::__invoke')];
         }
 
         return [];
+    }
+
+    /**
+     * @psalm-capabilities read-props
+     */
+    private static function isInvokable(Codebase $codebase, TNamedObject $object): bool
+    {
+        return $codebase->classlike_storage_provider->has($object->value)
+            && $codebase->methods->getDeclaringMethodId(new MethodIdentifier($object->value, '__invoke')) !== null;
+    }
+
+    /**
+     * Whether taintCallablePassedToParam() may find a callable in a value of type $input_type, whatever the parameter
+     *
+     * @psalm-capabilities read-props
+     */
+    public static function mayHoldCallable(Codebase $codebase, Union $input_type): bool
+    {
+        foreach ($input_type->getAtomicTypes() as $atomic) {
+            if ($atomic instanceof TNamedObject && !$atomic instanceof TClosure
+                ? self::isInvokable($codebase, $atomic)
+                : $atomic instanceof TClosure
+                    || $atomic instanceof TCallable
+                    || $atomic instanceof TArray
+                    || $atomic instanceof TKeyedArray
+                    || $atomic instanceof TLiteralString
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

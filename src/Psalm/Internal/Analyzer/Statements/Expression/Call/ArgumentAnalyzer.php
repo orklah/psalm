@@ -3436,7 +3436,10 @@ final class ArgumentAnalyzer
                 );
             }
 
-            if ($method_id && $dispatch_routes !== []) {
+            if ($method_id
+                && $dispatch_routes !== []
+                && FunctionCallReturnTypeFetcher::mayHoldCallable($codebase, $input_type)
+            ) {
                 self::taintCallablePassedToOverrides(
                     $statements_analyzer,
                     $taint_flow_graph,
