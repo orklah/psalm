@@ -254,6 +254,15 @@ final class ResultCacheTest extends TestCase
             ['A.php', 'B.php'],
         ];
 
+        yield 'fileReadingTheConstantsOfAllFiles' => [
+            [
+                'A.php' => '<?php function a(): int { return 1; }',
+                'B.php' => '<?php /** @return PHP_URL_* */ function b(): int { return PHP_URL_HOST; }',
+            ],
+            ['A.php' => '<?php function a(): int { return "a"; }'],
+            ['A.php'],
+        ];
+
         yield 'positionsOnly' => [
             ['A.php' => '<?php class A { public int $x = "a"; }', 'B.php' => '<?php echo (new A())->y;'],
             ['A.php' => "<?php\n\n\nclass A { public int \$x = 'a'; }"],
