@@ -93,6 +93,18 @@ use const PHP_INT_MAX;
 final class LoopAnalyzer
 {
     /**
+     * The attribute of the first statement of a loop body telling whether the body has a loop
+     */
+    private const HAS_LOOP_ATTRIBUTE = 'psalmHasLoop';
+
+    /**
+     * Whether what is analysed is the draft of a loop body: the first pass over a body with loops, always followed by
+     * another one starting with the types it leaves. The loops in it are analysed once: the next pass finds what
+     * their other iterations change.
+     */
+    private static bool $is_draft = false;
+
+    /**
      * Checks an array of statements in a loop
      *
      * @param  list<PhpParser\Node\Stmt>    $stmts
@@ -344,17 +356,30 @@ final class LoopAnalyzer
 
             $continue_context->loop_scope = $loop_scope;
 
-            $first_assigned_after_stop = array_diff_key(
-                self::analyzeBody(
-                    $statements_analyzer,
-                    $stmts,
-                    $loop_scope,
-                    $continue_context,
-                    $original_parent_context,
-                    $body_end_is_reached,
-                ),
-                $pre_loop_context->vars_in_scope,
-            );
+            $is_in_draft = self::$is_draft;
+            $starts_with_draft = !$is_in_draft
+                && !$loop_scope->iterations_are_closure_calls
+                && self::hasLoop($stmts);
+
+            if ($starts_with_draft) {
+                self::$is_draft = true;
+            }
+
+            try {
+                $first_assigned_after_stop = array_diff_key(
+                    self::analyzeBody(
+                        $statements_analyzer,
+                        $stmts,
+                        $loop_scope,
+                        $continue_context,
+                        $original_parent_context,
+                        $body_end_is_reached,
+                    ),
+                    $pre_loop_context->vars_in_scope,
+                );
+            } finally {
+                self::$is_draft = $is_in_draft;
+            }
 
             $continue_context->protected_var_ids = $original_protected_var_ids;
 
@@ -378,7 +403,8 @@ final class LoopAnalyzer
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
             // the data flow of the last pass is linked to the reads of the first one by one more pass
-            $max_passes = $assignment_depth;
+            $max_passes = $is_in_draft ? 0 : $assignment_depth;
+            $draft_pass_added = !$starts_with_draft;
             $data_flow_pass_added = false;
             $widening_passes = 0;
             $string_passes = 0;
@@ -395,7 +421,7 @@ final class LoopAnalyzer
             $bitwise_passes = 0;
             $widening_bounds = null;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
-            $force_pass = $statements_analyzer->analysis_stopped;
+            $force_pass = $statements_analyzer->analysis_stopped || $starts_with_draft;
             // what the variables held where the pass being checked started, before the conditions
             $pass_start_types = Context::copyVarsWithoutReferences($pre_loop_context->vars_in_scope);
             $settled = false;
@@ -902,6 +928,23 @@ final class LoopAnalyzer
                     ++$bitwise_passes;
                 }
 
+                // what the iterations of the inner loops the draft did not analyse left in a variable
+                if ($i + 1 === $max_passes && !$draft_pass_added) {
+                    $draft_pass_added = true;
+                    $vars_at_end = array_diff_key(
+                        self::getVarsStartingNextIteration($continue_context, $loop_scope, $post_expression_var_ids),
+                        array_flip($always_assigned_before_loop_body_vars),
+                    );
+
+                    if (self::getChangedVarIds(
+                        array_fill_keys(array_keys($vars_at_end), true),
+                        $pass_start_types,
+                        $vars_at_end,
+                    )) {
+                        ++$max_passes;
+                    }
+                }
+
                 if ($i + 1 === $max_passes
                     && !$data_flow_pass_added
                     && $statements_analyzer->data_flow_graph
@@ -934,7 +977,14 @@ final class LoopAnalyzer
             // kept for the next analysis of this loop when the variables it defines no longer change; a variable the
             // body unsets would also have to start possibly undefined
             if ($loop_id !== null) {
-                if ($unset_in_loop_vars
+                if ($is_in_draft) {
+                    $outermost_loop_scope->inner_loop_start_vars[$loop_id] = self::getStartVarsAfterDraft(
+                        $continue_context,
+                        $loop_scope,
+                        $original_parent_context,
+                        $always_assigned_before_loop_body_vars,
+                    );
+                } elseif ($unset_in_loop_vars
                     || (!$settled && !self::doLoopVarsEndAsTheyStarted(
                         $continue_context,
                         $loop_scope,
@@ -2682,6 +2732,73 @@ final class LoopAnalyzer
         }
 
         return true;
+    }
+
+    /**
+     * What the variables a loop defines hold where its second iteration starts, and those only possibly defined there
+     *
+     * @param array<string> $always_assigned_before_loop_body_vars
+     * @return array{array<string, Union>, array<string, true>}
+     */
+    private static function getStartVarsAfterDraft(
+        Context $continue_context,
+        LoopScope $loop_scope,
+        Context $original_parent_context,
+        array $always_assigned_before_loop_body_vars,
+    ): array {
+        $types = $continue_context->has_returned ? [] : $continue_context->vars_in_scope;
+        $start_types = [];
+
+        foreach ($types + $loop_scope->possibly_defined_loop_vars as $var_id => $_) {
+            if (self::isLoopVar($var_id)
+                && !isset($original_parent_context->vars_in_scope[$var_id])
+                && !isset($continue_context->references_in_scope[$var_id])
+                && !in_array($var_id, $always_assigned_before_loop_body_vars, true)
+            ) {
+                $start_types[$var_id] = Type::combineUnionTypes(
+                    $types[$var_id] ?? null,
+                    $loop_scope->possibly_defined_loop_vars[$var_id] ?? null,
+                )->setPossiblyUndefined(false);
+            }
+        }
+
+        $possibly_defined = [];
+
+        foreach ($continue_context->vars_possibly_in_scope as $var_id => $_) {
+            if (!isset($continue_context->vars_in_scope[$var_id])
+                && !isset($original_parent_context->vars_possibly_in_scope[$var_id])
+                && self::isLoopVar($var_id)
+            ) {
+                $possibly_defined[$var_id] = true;
+            }
+        }
+
+        return [$start_types, $possibly_defined];
+    }
+
+    /**
+     * @param list<PhpParser\Node\Stmt> $stmts
+     */
+    private static function hasLoop(array $stmts): bool
+    {
+        if ($stmts === []) {
+            return false;
+        }
+
+        $has_loop = $stmts[0]->getAttribute(self::HAS_LOOP_ATTRIBUTE);
+
+        if ($has_loop === null) {
+            $has_loop = (new NodeFinder())->findFirst(
+                $stmts,
+                static fn(PhpParser\Node $node): bool => $node instanceof PhpParser\Node\Stmt\Foreach_
+                    || $node instanceof PhpParser\Node\Stmt\For_
+                    || $node instanceof PhpParser\Node\Stmt\While_
+                    || $node instanceof PhpParser\Node\Stmt\Do_,
+            ) !== null;
+            $stmts[0]->setAttribute(self::HAS_LOOP_ATTRIBUTE, $has_loop);
+        }
+
+        return $has_loop === true;
     }
 
     /**
