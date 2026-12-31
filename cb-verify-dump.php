@@ -8,6 +8,10 @@
         static fn(array $i): array => [...$i, 'location' => $i['location']->file_path . $i['location']->raw_file_start],
         $codebase->code_use_graph->getMutationInfo(),
     );
+    $sections['param_types'] = array_map(
+        static fn(array $t): array => array_map(static fn($u): string => $u->getId(), $t),
+        $codebase->analyzer->getPossibleMethodParamTypes(),
+    );
     $sections['mixed'] = $codebase->analyzer->getMixedCounts();
     foreach ($sections as $name => $v) {
         $s = serialize($v);
@@ -20,7 +24,7 @@
     $j = (new ReflectionProperty($r, 'journals'))->getValue();
     $l = "replays " . $r::$replay_count . "\n";
     foreach ($j as $k => [$journal, $count, $confirmed]) {
-        $l .= "journal $count " . (int) $confirmed . ' ' . (int) $journal->is_incomplete . " $k\n";
+        $l .= "journal $count " . (int) $confirmed . ' ' . (int) $journal?->is_incomplete . " $k\n";
     }
     foreach ($GLOBALS['cb_no_key'] ?? [] as $k => $n) {
         $l .= "nokey $n $k\n";
