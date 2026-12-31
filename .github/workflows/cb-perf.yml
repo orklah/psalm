@@ -1,10 +1,10 @@
-name: Carte blanche perf report
+name: Unused code comparison
 
 # The perf report of vimeo/psalm (bin/perf copied from master), for the two commits named in perf-request.json.
 # "rounds": how many times each project is analysed by each side; the report keeps the fastest of each.
 on:
   push:
-    branches: ['carte-blanche-ci**']
+    branches: ['init-pass-uses-ci**']
     paths: [perf-request.json, .github/workflows/cb-perf.yml]
 
 permissions:
