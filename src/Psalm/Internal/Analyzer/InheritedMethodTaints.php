@@ -87,7 +87,7 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $codebase->classlike_storage_provider->get($declaring_method_id->fq_class_name)->name;
 
-        TraitBodyReplays::analyzeInherited(
+        InheritedBodySummaries::analyze(
             $statements_analyzer,
             $declaring_method_id,
             $class_storage,

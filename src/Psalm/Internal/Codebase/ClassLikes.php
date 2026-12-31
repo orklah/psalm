@@ -564,6 +564,10 @@ final class ClassLikes
             throw new UnpopulatedClasslikeException($fq_class_name);
         }
 
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('ancestor', $fq_class_name_lc, $this->getUnAliasedNameLc($possible_parent));
+        }
+
         return isset($class_storage->parent_classes[$this->getUnAliasedNameLc($possible_parent)]);
     }
 
@@ -576,6 +580,10 @@ final class ClassLikes
     {
         $interface_id = $this->getUnAliasedNameLc($interface);
         $fq_class_name_lc = $this->getUnAliasedNameLc($fq_class_name);
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('ancestor', $fq_class_name_lc, $interface_id);
+        }
 
         if ($interface_id === 'callable' && $fq_class_name_lc === 'closure') {
             return true;
@@ -2470,6 +2478,7 @@ final class ClassLikes
     public function getConstantsForClass(string $class_name): array
     {
         $storage = $this->classlike_storage_provider->get(strtolower($class_name));
+        TaintJournal::readsAllMembersOf($storage);
 
         return array_filter(
             $storage->constants,
@@ -2490,6 +2499,10 @@ final class ClassLikes
         bool $in_value_of_context = false,
     ): ?Union {
         $class_name = $this->getUnAliasedNameLc($class_name);
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('constant', $class_name, $constant_name);
+        }
 
         if (!$this->classlike_storage_provider->has($class_name)) {
             return null;
@@ -3804,6 +3817,10 @@ final class ClassLikes
         string $constant_name,
         array $visited = [],
     ): ClassLikeStorage {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('constant', $class_storage->name, $constant_name);
+        }
+
         $constant_storage = $class_storage->constants[$constant_name] ?? null;
 
         if ($constant_storage === null) {

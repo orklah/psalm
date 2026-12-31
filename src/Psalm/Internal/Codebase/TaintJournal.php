@@ -14,6 +14,7 @@ use Psalm\Internal\MethodIdentifier;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
 
+use function array_diff_assoc;
 use function hash;
 use function is_array;
 use function is_scalar;
@@ -23,6 +24,7 @@ use function preg_quote;
 use function preg_replace;
 use function str_contains;
 use function str_replace;
+use function strlen;
 use function strtolower;
 
 /**
@@ -52,6 +54,23 @@ final class TaintJournal
     private array $changes = [];
 
     /**
+     * The members and ancestors of the class that were looked up
+     *
+     * @var array{
+     *     method: array<string, true>,
+     *     property: array<string, true>,
+     *     constant: array<string, true>,
+     *     ancestor: array<string, true>,
+     * }
+     */
+    public array $observed = ['method' => [], 'property' => [], 'constant' => [], 'ancestor' => []];
+
+    private readonly string $class_lc;
+
+    /** @var array<string, string> the bodies this one is analyzed in (see DataFlowNode::$method_suffixes) */
+    private readonly array $outer_suffixes;
+
+    /**
      * @param bool $is_inherited whether it is the body of an inherited method, which reports no issue and is given the
      *                           bodies of others, or that of the method of a trait
      * @psalm-mutation-free
@@ -60,6 +79,21 @@ final class TaintJournal
         private readonly string $class,
         private readonly bool $is_inherited,
     ) {
+        $this->class_lc = strtolower($class);
+        $this->outer_suffixes = DataFlowNode::$method_suffixes;
+    }
+
+    /**
+     * The code being analyzed asks whether the class has a member or an ancestor, and which one
+     *
+     * @param 'method'|'property'|'constant'|'ancestor' $kind
+     * @psalm-external-mutation-free
+     */
+    public function observe(string $kind, string $class, string $name): void
+    {
+        if (strlen($class) === strlen($this->class_lc) && strtolower($class) === $this->class_lc) {
+            $this->observed[$kind][$name] = true;
+        }
     }
 
     /**
@@ -85,8 +119,8 @@ final class TaintJournal
                 $class,
                 (string) $method_id,
                 $has_body,
-                // the bodies it is called from
-                DataFlowNode::$method_suffixes,
+                // the bodies it is called from, but for those this body is called from
+                array_diff_assoc(DataFlowNode::$method_suffixes, self::$current->outer_suffixes),
             ]];
         } elseif ($has_body) {
             self::$current->is_incomplete = true;
@@ -294,7 +328,8 @@ final class TaintJournal
         foreach ($this->changes as [$graph, $method, $arguments]) {
             $arguments = self::rename($arguments, $rename, $nodes);
 
-            if ($arguments === null || $is_named) {
+            // only $this gives the body of an inherited method the name of the class (see InheritedBodySummaries)
+            if ($arguments === null || ($is_named && !$this->is_inherited)) {
                 return false;
             }
 
@@ -317,7 +352,7 @@ final class TaintJournal
                 $graph->replay($method, $arguments);
             } elseif ($statements_analyzer !== null) {
                 $method_suffixes = DataFlowNode::$method_suffixes;
-                DataFlowNode::$method_suffixes = $arguments[3];
+                DataFlowNode::$method_suffixes = [...$method_suffixes, ...$arguments[3]];
 
                 try {
                     InheritedMethodTaints::getBodySuffix(

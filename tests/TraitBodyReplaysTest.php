@@ -6,6 +6,7 @@ namespace Psalm\Tests;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psalm\Internal\Analyzer\InheritedBodySummaries;
 use Psalm\Internal\Analyzer\TraitBodyReplays;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
@@ -57,18 +58,20 @@ final class TraitBodyReplaysTest extends TestCase
         );
     }
 
+    /**
+     * @param array<string, string> $classes
+     */
     #[DataProvider('provideInheritedBodies')]
-    public function testSameGraphOfInheritedBodies(string $code, int $replay_count): void
+    public function testSameGraphOfInheritedBodies(array $classes, int $replay_count): void
     {
-        $classes = ['Code' => $code];
         [$expected_graph, $expected_issues] = $this->analyzeClasses('', $classes, false);
         $this->setUp();
-        TraitBodyReplays::$replay_count = 0;
+        InheritedBodySummaries::$replay_count = 0;
         [$graph, $issues] = $this->analyzeClasses('', $classes, true);
 
         self::assertSame($expected_issues, $issues);
         self::assertSame($expected_graph, $graph);
-        self::assertSame($replay_count, TraitBodyReplays::$replay_count);
+        self::assertSame($replay_count, InheritedBodySummaries::$replay_count);
     }
 
     public function testPluginMayDependOnTheClass(): void
@@ -81,15 +84,16 @@ final class TraitBodyReplaysTest extends TestCase
             }
         };
         TraitBodyReplays::$replay_count = 0;
+        InheritedBodySummaries::$replay_count = 0;
         [$library, $classes] = self::provideClasses()['properties'];
         $this->analyzeClasses($library, $classes, true, [$hook::class]);
 
         self::assertSame(0, TraitBodyReplays::$replay_count);
 
         $this->setUp();
-        $this->analyzeClasses('', ['Code' => self::provideInheritedBodies()['otherBodies'][0]], true, [$hook::class]);
+        $this->analyzeClasses('', self::provideInheritedBodies()['otherBodies'][0], true, [$hook::class]);
 
-        self::assertSame(0, TraitBodyReplays::$replay_count);
+        self::assertSame(0, InheritedBodySummaries::$replay_count);
     }
 
     /**
@@ -315,57 +319,64 @@ final class TraitBodyReplaysTest extends TestCase
      * Four classes inherit a method that a tainted value is given to on each; in the first cases its body names one of
      * them, T, which is each of them in turn
      *
-     * @return array<string, array{string, int}>
+     * @return array<string, array{array<string, string>, int}>
      */
     public static function provideInheritedBodies(): array
     {
         $bodies = [
             'staticProperty' => ['T::$last = $v;', 16],
             'staticCall' => ['T::keep($v);', 16],
-            'typeOfCalledMethod' => ['$this->make()->put($v);', 24],
-            'new' => ['(new T)->put($v);', 20],
-            'typeOfFunction' => ['make()->put($v);', 20],
-            'dispatch' => ['other()->put($v);', 17],
+            'typeOfCalledMethod' => ['$this->make()->put($v);', 23],
+            'new' => ['(new T)->put($v);', 18],
+            'typeOfFunction' => ['make()->put($v);', 18],
+            'dispatch' => ['other()->put($v);', 18],
             'classString' => ['$c = "App\\\\InT\\\\T"; $c::keep($v);', 16],
-            'typeOfProperty' => ['$this->peer->put($v);', 20],
+            'typeOfProperty' => ['$this->peer->put($v);', 18],
             'classConstant' => ['foreach ([T::class] as $c) { $c::keep($v); }', 16],
-            'instanceofOther' => ['$o = other(); if ($o instanceof T) { $o->put($v); }', 20],
-            'instanceofThis' => ['if ($this instanceof T) { echo $v; } else { $this->text = $v; }', 20],
+            'instanceofOther' => ['$o = other(); if ($o instanceof T) { $o->put($v); }', 18],
+            'instanceofThis' => ['if ($this instanceof T) { echo $v; } else { $this->text = $v; }', 21],
             'variableOfClass' => ['$name = get_class(make()); if ($this::class === $name) { echo $v; }', 24],
             'removedKey' => [
                 '$a = ["k" => $v, "l" => $this->text]; unset($a["l"]); $this->text = implode("", $a);',
                 24,
             ],
             'callable' => ['array_map([T::class, "keep"], [$v]);', 16],
-            'propertyOfOther' => ['$o = make(); $o->own = $v; echo $o->own;', 19],
-            'parameter' => ['take(make(), $v);', 24],
+            'propertyOfOther' => ['$o = make(); $o->own = $v; echo $o->own;', 21],
+            'parameter' => ['take(make(), $v);', 23],
             'otherBodies' => ['$this->store($v); echo $this->get();', 32],
             'recursion' => ['if (rand()) { $this->run($v . $this->text); } $this->text = $v; $this->store($v);', 32],
             'allProperties' => ['$this->text = $v; echo implode("", get_object_vars($this));', 16],
             'untypedParameters' => ['$this->guess($v . '.'\'a\''.'); $this->guess(12);', 32],
             'untypedParameterOfTheClass' => ['$this->guess($v); $this->guess($this);', 24],
+            'newStatic' => ['$o = new static; $o->store($v); echo $o->get();', 16],
+            'overriddenMethod' => ['$this->put($v);', 26],
+            'fluentCalls' => ['$this->fluent()->put($v);', 34],
+            'callableOfThis' => ['array_map([$this, "put"], [$v]);', 26],
+            'callableOfStatic' => ['array_map([static::class, "keep"], [$v]);', 16],
+            'firstClassCallable' => ['$f = $this->put(...); $f($v);', 21],
+            'givenAway' => ['give($this, $v);', 24],
             'closure' => ['$f = function (string $w): void { $this->text = $w; }; $f($v);', 24],
         ];
         // the declaration of T, its members, what is before and after it, and the members of the others
         $declarations = [
-            'interface' => ['if ($this instanceof Shown) { echo $v; }', 12, ' implements Shown', ''],
+            'interface' => ['if ($this instanceof Shown) { echo $v; }', 21, ' implements Shown', ''],
             'redeclaredProperty' => [
                 'if ($this->peer instanceof Alpha) { $this->peer->put($v); }',
-                13,
+                21,
                 '',
                 'protected T $peer;',
             ],
             'promotedProperty' => [
                 '$this->own = $v;',
-                16,
+                18,
                 '',
                 'public function __construct(public string $own = "") { parent::__construct($own); }',
                 '',
                 '',
                 'public function __construct(string $own = "", public string $other = "") { parent::__construct($own); }',
             ],
-            'specializedInstances' => ['$this->text = $v;', 12, '', '', '/** @psalm-taint-specialize */'],
-            'subclass' => ['$this->store($v);', 16, '', '', '', 'class Child extends T {
+            'specializedInstances' => ['$this->text = $v;', 14, '', '', '/** @psalm-taint-specialize */'],
+            'subclass' => ['$this->store($v);', 19, '', '', '', 'class Child extends T {
                 public function store(string $v): void { echo $v; }
             }'],
         ];
@@ -373,10 +384,10 @@ final class TraitBodyReplaysTest extends TestCase
 
         foreach ($bodies + $declarations as $name => $case) {
             [$body, $replay_count] = $case;
-            $code = '';
+            $files = [];
 
             foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $named) {
-                $code .= 'namespace App\InT {
+                $codes = ['Base' => 'namespace App\InT {
                     class Base {
                         protected string $text = "";
                         protected T $peer;
@@ -386,17 +397,20 @@ final class TraitBodyReplaysTest extends TestCase
                         public function get(): string { return $this->text; }
                         public function store(string $v): void { $this->text .= $v; }
                         public function put(string $v): void {}
+                        public function fluent(): static { return $this; }
+                        public static function keep(string $v): void {}
                         public function guess($v): void { $this->own = is_string($v) ? $v : ""; }
                     }
                     interface Shown {}
                     function make(): T { return new T; }
                     function other(): Base { return rand() ? new Alpha : new Gamma; }
                     function take(T $o, string $v): void { $o->put($v); }
-                ';
+                    function give(Base $o, string $v): void { $o->put($v); }
+                '];
 
                 foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $class) {
                     $is_named = $class === $named;
-                    $code .= ($is_named ? $case[4] ?? '' : '') . " class $class extends Base"
+                    $codes[$class] = 'namespace App\InT { ' . ($is_named ? $case[4] ?? '' : '') . " class $class extends Base"
                         . ($is_named ? $case[2] ?? '' : '') . " {
                         " . ($is_named ? $case[3] ?? '' : $case[6] ?? '') . "
                         public static string \$last = '';
@@ -408,10 +422,16 @@ final class TraitBodyReplaysTest extends TestCase
                     " . ($is_named ? $case[5] ?? '' : '');
                 }
 
-                $code = (string) preg_replace('/\bT\b/', $named, str_replace('InT', "In$named", $code)) . '}';
+                foreach ($codes as $file => $code) {
+                    $files[$named . $file] = (string) preg_replace(
+                        '/\bT\b/',
+                        $named,
+                        str_replace('InT', "In$named", $code),
+                    ) . '}';
+                }
             }
 
-            $cases[$name] = [$code, $replay_count];
+            $cases[$name] = [$files, $replay_count];
         }
 
         return $cases;

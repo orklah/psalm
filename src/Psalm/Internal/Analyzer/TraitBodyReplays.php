@@ -10,7 +10,6 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\MethodIdentifier;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterAnalysisInterface;
 use Psalm\Plugin\EventHandler\AfterClassLikeAnalysisInterface;
@@ -37,6 +36,7 @@ use function get_object_vars;
 use function hash;
 use function in_array;
 use function is_scalar;
+use function ltrim;
 use function preg_match;
 use function preg_match_all;
 use function serialize;
@@ -68,6 +68,8 @@ use const T_NULLSAFE_OBJECT_OPERATOR;
 use const T_OBJECT_OPERATOR;
 use const T_REQUIRE;
 use const T_REQUIRE_ONCE;
+use const T_RETURN;
+use const T_STATIC;
 use const T_STRING;
 use const T_VARIABLE;
 use const T_WHITESPACE;
@@ -82,7 +84,7 @@ use const T_WHITESPACE;
  * What is done for them is only copied after the analysis of the body for two classes gave the same.
  *
  * @internal
- * @psalm-type Names = array{method: array<string, true>, property: array<string, true>, constant: array<string, true>, class: array<string, true>, import: array<string, true>}
+ * @psalm-type Names = array{method: array<string, true>, property: array<string, true>, constant: array<string, true>, class: array<string, true>, import: array<string, true>, own: array<string, true>, escape: array<string, true>}
  */
 final class TraitBodyReplays
 {
@@ -261,38 +263,16 @@ final class TraitBodyReplays
         self::run(
             self::getKeyOfTraitMethod($codebase, $source, $method_storage, $class_storage, $method_id, $context),
             $class_storage->name,
-            null,
             $analyze,
         );
     }
 
     /**
-     * Runs the analysis of the inherited method $method_id for $class_storage, or does what it would
-     *
-     * @param Closure(): void $analyze
-     */
-    public static function analyzeInherited(
-        StatementsAnalyzer $statements_analyzer,
-        MethodIdentifier $method_id,
-        ClassLikeStorage $class_storage,
-        Closure $analyze,
-    ): void {
-        self::run(
-            self::getKeyOfInheritedMethod($statements_analyzer->codebase, $method_id, $class_storage),
-            $class_storage->name,
-            $statements_analyzer,
-            $analyze,
-        );
-    }
-
-    /**
-     * @param ?StatementsAnalyzer $statements_analyzer the code calling the method, for an inherited one
      * @param Closure(): void $analyze
      */
     private static function run(
         ?string $key,
         string $class,
-        ?StatementsAnalyzer $statements_analyzer,
         Closure $analyze,
     ): void {
         $outer_journal = TaintJournal::$current;
@@ -302,7 +282,7 @@ final class TraitBodyReplays
             if ($key === null) {
                 $analyze();
             } else {
-                self::runOrReplay($key, $class, $statements_analyzer, $analyze);
+                self::runOrReplay($key, $class, $analyze);
             }
         } finally {
             TaintJournal::$current = $outer_journal;
@@ -315,13 +295,12 @@ final class TraitBodyReplays
     private static function runOrReplay(
         string $key,
         string $class,
-        ?StatementsAnalyzer $statements_analyzer,
         Closure $analyze,
     ): void {
         [$known, $count, $is_confirmed] = self::$journals[$key] ?? [null, 0, false];
 
         if ($known !== null && $is_confirmed) {
-            if ($known->replayFor($class, $statements_analyzer)) {
+            if ($known->replayFor($class, null)) {
                 ++self::$replay_count;
             } else {
                 $analyze();
@@ -336,7 +315,7 @@ final class TraitBodyReplays
             return;
         }
 
-        $journal = new TaintJournal($class, $statements_analyzer !== null);
+        $journal = new TaintJournal($class, false);
         TaintJournal::$current = $journal;
 
         try {
@@ -358,7 +337,7 @@ final class TraitBodyReplays
     /**
      * Whether this run needs nothing else of the bodies than what the journals have
      */
-    private static function isAvailable(Codebase $codebase, ClassLikeStorage $class_storage): bool
+    public static function isAvailable(Codebase $codebase, ClassLikeStorage $class_storage): bool
     {
         $graph = $codebase->taint_flow_graph;
 
@@ -385,34 +364,6 @@ final class TraitBodyReplays
         }
 
         return true;
-    }
-
-    private static function getKeyOfInheritedMethod(
-        Codebase $codebase,
-        MethodIdentifier $method_id,
-        ClassLikeStorage $class_storage,
-    ): ?string {
-        $class_key = self::isAvailable($codebase, $class_storage)
-            ? self::getClassKey($codebase, $class_storage)
-            : null;
-
-        if ($class_key === null) {
-            return null;
-        }
-
-        $key = $class_key . ' ' . (string) $method_id;
-
-        // the bodies this one is called from
-        foreach (DataFlowNode::$method_suffixes as $method => $suffix) {
-            $key .= ' ' . $method . ($suffix === ' for ' . $class_storage->name ? '' : $suffix);
-        }
-
-        return self::seesOwnMembers(
-            $codebase,
-            $class_key . ' ' . (string) $method_id,
-            $codebase->methods->getStorage($method_id),
-            $class_storage,
-        ) === false ? $key : null;
     }
 
     /**
@@ -513,7 +464,7 @@ final class TraitBodyReplays
      * @param Names $names
      * @psalm-mutation-free
      */
-    private static function isSeenByHook(Codebase $codebase, array $names): bool
+    public static function isSeenByHook(Codebase $codebase, array $names): bool
     {
         foreach ($codebase->plugin_hooks as $hook) {
             foreach (self::HOOKS_ON_MEMBERS[$hook] ?? [] as $name) {
@@ -527,6 +478,29 @@ final class TraitBodyReplays
     }
 
     /**
+     * Whether the class isn't one with a name whose code alone tells what it is
+     */
+    public static function isSpecial(Codebase $codebase, ClassLikeStorage $storage): bool
+    {
+        $methods = $codebase->methods;
+        $properties = $codebase->properties;
+
+        return $storage->is_enum
+            || $storage->is_trait
+            || $storage->is_interface
+            || $storage->anonymous
+            || $storage->location === null
+            || $methods->return_type_provider->has($storage->name)
+            || $methods->capabilities_provider->has($storage->name)
+            || $methods->params_provider->has($storage->name)
+            || $methods->existence_provider->has($storage->name)
+            || $methods->visibility_provider->has($storage->name)
+            || $properties->property_existence_provider->has($storage->name)
+            || $properties->property_type_provider->has($storage->name)
+            || $properties->property_visibility_provider->has($storage->name);
+    }
+
+    /**
      * All there is to know of a class but its own members, the same for the classes that only differ by those: null if
      * its bodies are always analyzed
      */
@@ -537,24 +511,9 @@ final class TraitBodyReplays
         }
 
         self::$class_keys[$storage->name] = null;
-        $methods = $codebase->methods;
-        $properties = $codebase->properties;
-
-        if ($storage->is_enum
-            || $storage->is_trait
-            || $storage->is_interface
-            || $storage->anonymous
-            || $storage->has_children
-            || $storage->location === null
+        if ($storage->has_children
             || $storage->suppressed_issues !== []
-            || $methods->return_type_provider->has($storage->name)
-            || $methods->capabilities_provider->has($storage->name)
-            || $methods->params_provider->has($storage->name)
-            || $methods->existence_provider->has($storage->name)
-            || $methods->visibility_provider->has($storage->name)
-            || $properties->property_existence_provider->has($storage->name)
-            || $properties->property_type_provider->has($storage->name)
-            || $properties->property_visibility_provider->has($storage->name)
+            || self::isSpecial($codebase, $storage)
         ) {
             return null;
         }
@@ -636,7 +595,7 @@ final class TraitBodyReplays
      * @param Names $names
      * @psalm-mutation-free
      */
-    private static function hasOneOf(ClassLikeStorage $storage, array $names): bool
+    public static function hasOneOf(ClassLikeStorage $storage, array $names): bool
     {
         if (array_intersect_key($storage->methods, $names['method']) !== []
             || array_intersect_key($storage->pseudo_methods, $names['method']) !== []
@@ -669,7 +628,7 @@ final class TraitBodyReplays
      * @param Names $names
      * @psalm-mutation-free
      */
-    private static function isNamedIn(ClassLikeStorage $storage, array $names): bool
+    public static function isNamedIn(ClassLikeStorage $storage, array $names): bool
     {
         $name_lc = strtolower($storage->name);
 
@@ -735,7 +694,7 @@ final class TraitBodyReplays
     /**
      * @return Names|null
      */
-    private static function getNamesOf(Codebase $codebase, MethodStorage $storage, bool $is_called): ?array
+    public static function getNamesOf(Codebase $codebase, MethodStorage $storage, bool $is_called): ?array
     {
         $location = $storage->stmt_location ?? $storage->location;
         $types = self::getTypes($storage);
@@ -806,7 +765,7 @@ final class TraitBodyReplays
      */
     private static function getNames(string $code, string $types, bool $is_called): ?array
     {
-        $names = ['method' => [], 'property' => [], 'constant' => [], 'class' => [], 'import' => []];
+        $names = ['method' => [], 'property' => [], 'constant' => [], 'class' => [], 'import' => [], 'own' => [], 'escape' => []];
         $documents = [$types];
         $tokens = [];
 
@@ -824,6 +783,28 @@ final class TraitBodyReplays
         foreach ($tokens as $i => $token) {
             $next = $tokens[$i + 1] ?? null;
             $after_next = $tokens[$i + 2] ?? null;
+
+            if ($token->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON])
+                && $next !== null
+                && in_array(
+                    strtolower(($tokens[$i - 1] ?? null)?->text ?? ''),
+                    // what a call returns may be the object
+                    ['$this', 'static', 'self', 'parent', ')'],
+                    true,
+                )
+            ) {
+                $names['own'][ltrim($next->text, '$')] = true;
+            }
+
+            // the object itself, or its class, rather than one of its members
+            if (($token->text === '$this'
+                    && !$next?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])
+                    && !($next?->is(';') && ($tokens[$i - 1] ?? null)?->is(T_RETURN)))
+                || ($token->is(T_STATIC) && ($tokens[$i - 1] ?? null)?->is(T_NEW))
+                || ($token->is(T_DOUBLE_COLON) && $next?->is(T_CLASS))
+            ) {
+                $names['escape']['$this'] = true;
+            }
 
             if ($token->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE])
                 && !($tokens[$i - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON])
@@ -878,6 +859,7 @@ final class TraitBodyReplays
                 }
             } elseif ($token->is(T_STRING)) {
                 if (in_array(strtolower($token->text), ['get_class', 'get_called_class'], true)) {
+                    $names['escape']['$this'] = true;
                     $names_its_class = true;
                 }
             } elseif ($token->is(',')) {
@@ -945,6 +927,7 @@ final class TraitBodyReplays
     public static function clearCache(): void
     {
         self::$graph_id = null;
+        InheritedBodySummaries::clearCache();
         self::$journals = [];
         self::$class_keys = [];
         self::$names_of_bodies = [];
