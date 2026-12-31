@@ -242,7 +242,7 @@ run_once() {
     start="$(now)"
     (export TMPDIR="$prefix.tmp" && cd "$PROJ" && /usr/bin/time "$TIME_FLAG" -o "$prefix.time" "$TIMEOUT_BIN" -k 20 "$TIMEOUT" \
         php "${PHP_FLAGS[@]}" "$psalm_dir/psalm" --root="$PROJ" -c "$PROJ/psalm-perf.xml" --no-cache --no-progress \
-        --ignore-baseline --threads=1 --output-format=console --report="$prefix.report.json" \
+        --ignore-baseline --threads=2 --output-format=console --report="$prefix.report.json" \
         --memory-limit="$MEMORY_LIMIT" ${PROFILING:+"--debug-performance=$prefix.profile.json"}) > "$prefix.log" 2>&1 < /dev/null || rc=$?
     end="$(now)"
     wall="$(elapsed "$start" "$end")"
