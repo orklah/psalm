@@ -143,6 +143,7 @@ final class Populator
 
         // which unions combining leaves as they are depends on the classes
         TypeExpander::clearCache();
+        TypeCombiner::clearCache();
 
         // before the members of the classes inherit their internal namespaces
         $this->classlikes->markUnshippedCodeInternal();
@@ -256,6 +257,10 @@ final class Populator
 
         ClassLikeStorageProvider::populated();
         FileStorageProvider::populated();
+
+        // what was combined before all the classes were populated
+        TypeExpander::clearCache();
+        TypeCombiner::clearCache();
     }
 
     /**

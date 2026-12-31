@@ -265,8 +265,7 @@ final class FunctionLikeNodeScanner
             $storage->return_type = $this->resolveTypeHint($parser_return_type, $storage->return_type_location, $stmt);
 
             if ($stmt->returnsByRef()) {
-                /** @psalm-suppress InaccessibleProperty We just created this type */
-                $storage->return_type->by_ref = true;
+                $storage->return_type = $storage->return_type->setByRef(true);
             }
 
             $storage->signature_return_type = $storage->return_type;

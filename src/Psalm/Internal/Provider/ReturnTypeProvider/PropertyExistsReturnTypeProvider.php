@@ -67,10 +67,6 @@ final class PropertyExistsReturnTypeProvider implements FunctionReturnTypeProvid
             return null;
         }
 
-        $true = Type::getTrue();
-        /** @psalm-suppress InaccessibleProperty We just created this type */
-        $true->from_docblock = $object_type->from_docblock;
-
-        return $true;
+        return Type::getTrue()->setProperties(['from_docblock' => $object_type->from_docblock]);
     }
 }

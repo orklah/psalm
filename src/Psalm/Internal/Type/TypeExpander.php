@@ -612,10 +612,10 @@ final class TypeExpander
             ]);
         }
 
-        $fleshed_out_type ??= TypeCombiner::combineDeclared(
+        $fleshed_out_type = ($fleshed_out_type ?? TypeCombiner::combineDeclared(
             $new_return_type_parts,
             $this->codebase,
-        );
+        ))->copy();
 
         $fleshed_out_type->from_docblock = $return_type->from_docblock;
         $fleshed_out_type->ignore_nullable_issues = $return_type->ignore_nullable_issues;

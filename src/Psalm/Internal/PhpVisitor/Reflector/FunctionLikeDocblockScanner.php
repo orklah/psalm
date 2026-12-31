@@ -1714,8 +1714,7 @@ final class FunctionLikeDocblockScanner
         self::addIgnoredReturnIssues($codebase, $docblock_info, $storage, $file_storage);
 
         if ($stmt->returnsByRef() && $storage->return_type) {
-            /** @psalm-suppress InaccessibleProperty We just created this type */
-            $storage->return_type->by_ref = true;
+            $storage->return_type = $storage->return_type->setByRef(true);
         }
 
         $storage->return_type_description = $docblock_info->return_type_description;

@@ -106,6 +106,14 @@ abstract class Type
     private static array $intersecting = [];
 
     /**
+     * The unions of one type without parameters, each made once: nothing changes a type in place, so the same object
+     * says that two types are the same
+     *
+     * @var array<0|1, array<string, Union>> by whether they are from a docblock
+     */
+    private static array $shared = [];
+
+    /**
      * Parses a string type representation
      *
      * @param  array<string, array<string, Union>> $template_type_map
@@ -247,7 +255,7 @@ abstract class Type
                 'from_calculation' => $from_calculation,
             ]);
         }
-        return new Union([new TInt()], [
+        return self::$shared[false][$from_calculation ? 'CalculatedInt' : 'Int'] ??= new Union([new TInt()], [
             'from_calculation' => $from_calculation,
         ]);
     }
@@ -269,9 +277,7 @@ abstract class Type
      */
     public static function getLowercaseString(): Union
     {
-        $type = new TLowercaseString();
-
-        return new Union([$type]);
+        return self::$shared[false]['LowercaseString'] ??= new Union([new TLowercaseString()]);
     }
 
     /**
@@ -279,9 +285,7 @@ abstract class Type
      */
     public static function getNonEmptyLowercaseString(): Union
     {
-        $type = new TNonEmptyLowercaseString();
-
-        return new Union([$type]);
+        return self::$shared[false]['NonEmptyLowercaseString'] ??= new Union([new TNonEmptyLowercaseString()]);
     }
 
     /**
@@ -289,9 +293,7 @@ abstract class Type
      */
     public static function getNonEmptyString(): Union
     {
-        $type = new TNonEmptyString();
-
-        return new Union([$type]);
+        return self::$shared[false]['NonEmptyString'] ??= new Union([new TNonEmptyString()]);
     }
 
     /**
@@ -299,9 +301,7 @@ abstract class Type
      */
     public static function getNonFalsyString(): Union
     {
-        $type = new TNonFalsyString();
-
-        return new Union([$type]);
+        return self::$shared[false]['NonFalsyString'] ??= new Union([new TNonFalsyString()]);
     }
 
     /**
@@ -309,9 +309,7 @@ abstract class Type
      */
     public static function getNumeric(): Union
     {
-        $type = new TNumeric;
-
-        return new Union([$type]);
+        return self::$shared[false]['Numeric'] ??= new Union([new TNumeric()]);
     }
 
     /**
@@ -319,9 +317,7 @@ abstract class Type
      */
     public static function getNumericString(): Union
     {
-        $type = new TNumericString;
-
-        return new Union([$type]);
+        return self::$shared[false]['NumericString'] ??= new Union([new TNumericString()]);
     }
 
     /**
@@ -342,7 +338,9 @@ abstract class Type
      */
     public static function getString(?string $value = null): Union
     {
-        return new Union([$value === null ? new TString() : self::getAtomicStringFromLiteral($value)]);
+        return $value === null
+            ? self::$shared[false]['String'] ??= new Union([new TString()])
+            : new Union([self::getAtomicStringFromLiteral($value)]);
     }
 
     /**
@@ -378,9 +376,7 @@ abstract class Type
      */
     public static function getSingleLetter(): Union
     {
-        $type = new TSingleLetter;
-
-        return new Union([$type]);
+        return self::$shared[false]['SingleLetter'] ??= new Union([new TSingleLetter()]);
     }
 
     /**
@@ -413,9 +409,7 @@ abstract class Type
      */
     public static function getNull(bool $from_docblock = false): Union
     {
-        $type = new TNull($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['Null'] ??= new Union([new TNull($from_docblock)]);
     }
 
     /**
@@ -423,9 +417,9 @@ abstract class Type
      */
     public static function getMixed(bool $from_loop_isset = false, bool $from_docblock = false): Union
     {
-        $type = new TMixed($from_loop_isset, $from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock][$from_loop_isset ? 'LoopIssetMixed' : 'Mixed'] ??= new Union([
+            new TMixed($from_loop_isset, $from_docblock),
+        ]);
     }
 
     /**
@@ -435,7 +429,9 @@ abstract class Type
      */
     public static function getPure(bool $from_docblock = false): Union
     {
-        return new Union([new TCapabilities(Capabilities::NONE, $from_docblock)]);
+        return self::$shared[$from_docblock]['Pure'] ??= new Union([
+            new TCapabilities(Capabilities::NONE, $from_docblock),
+        ]);
     }
 
     /**
@@ -445,7 +441,9 @@ abstract class Type
      */
     public static function getImpure(bool $from_docblock = false): Union
     {
-        return new Union([new TCapabilities(Capabilities::ALL, $from_docblock)]);
+        return self::$shared[$from_docblock]['Impure'] ??= new Union([
+            new TCapabilities(Capabilities::ALL, $from_docblock),
+        ]);
     }
 
     /**
@@ -453,9 +451,7 @@ abstract class Type
      */
     public static function getScalar(bool $from_docblock = false): Union
     {
-        $type = new TScalar($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['Scalar'] ??= new Union([new TScalar($from_docblock)]);
     }
 
     /**
@@ -463,8 +459,7 @@ abstract class Type
      */
     public static function getNever(bool $from_docblock = false): Union
     {
-        $type = new TNever($from_docblock);
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['Never'] ??= new Union([new TNever($from_docblock)]);
     }
 
     /**
@@ -472,9 +467,7 @@ abstract class Type
      */
     public static function getBool(bool $from_docblock = false): Union
     {
-        $type = new TBool($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['Bool'] ??= new Union([new TBool($from_docblock)]);
     }
 
     /**
@@ -482,13 +475,9 @@ abstract class Type
      */
     public static function getFloat(?float $value = null, bool $from_docblock = false): Union
     {
-        if ($value !== null) {
-            $type = new TLiteralFloat($value, $from_docblock);
-        } else {
-            $type = new TFloat($from_docblock);
-        }
-
-        return new Union([$type]);
+        return $value !== null
+            ? new Union([new TLiteralFloat($value, $from_docblock)])
+            : self::$shared[$from_docblock]['Float'] ??= new Union([new TFloat($from_docblock)]);
     }
 
     /**
@@ -496,9 +485,7 @@ abstract class Type
      */
     public static function getObject(): Union
     {
-        $type = new TObject;
-
-        return new Union([$type]);
+        return self::$shared[false]['Object'] ??= new Union([new TObject()]);
     }
 
     /**
@@ -516,9 +503,7 @@ abstract class Type
      */
     public static function getArrayKey(bool $from_docblock = false): Union
     {
-        $type = new TArrayKey($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['ArrayKey'] ??= new Union([new TArrayKey($from_docblock)]);
     }
 
     private static ?Union $array = null;
@@ -635,9 +620,7 @@ abstract class Type
      */
     public static function getVoid(bool $from_docblock = false): Union
     {
-        $type = new TVoid($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['Void'] ??= new Union([new TVoid($from_docblock)]);
     }
 
     /**
@@ -645,9 +628,7 @@ abstract class Type
      */
     public static function getFalse(bool $from_docblock = false): Union
     {
-        $type = new TFalse($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['False'] ??= new Union([new TFalse($from_docblock)]);
     }
 
     /**
@@ -655,9 +636,7 @@ abstract class Type
      */
     public static function getTrue(bool $from_docblock = false): Union
     {
-        $type = new TTrue($from_docblock);
-
-        return new Union([$type]);
+        return self::$shared[$from_docblock]['True'] ??= new Union([new TTrue($from_docblock)]);
     }
 
     /**
@@ -665,7 +644,7 @@ abstract class Type
      */
     public static function getResource(bool $from_docblock = false): Union
     {
-        return new Union([new TResource($from_docblock)]);
+        return self::$shared[$from_docblock]['Resource'] ??= new Union([new TResource($from_docblock)]);
     }
 
     /**
@@ -804,6 +783,8 @@ abstract class Type
                 $overwrite_array_values,
             );
         }
+
+        $combined_type = $combined_type->copy();
 
         if (!$type_1->initialized || !$type_2->initialized) {
             $combined_type->initialized = false;

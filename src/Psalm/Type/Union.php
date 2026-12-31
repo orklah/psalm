@@ -6,6 +6,8 @@ namespace Psalm\Type;
 
 use Override;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\Type\LeafTypes;
+use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Internal\TypeVisitor\FromDocblockSetter;
 use Psalm\Internal\TypeVisitor\FromTypeVariableMarker;
 use Psalm\Storage\UnserializeMemoryUsageSuppressionTrait;
@@ -328,6 +330,10 @@ class Union implements TypeNode
      */
     private ?string $exact_id = null;
 
+    /**
+     * This is a cache of holdsTypeVariable()
+     */
+    private ?bool $holds_type_variable = null;
 
     /**
      * @var array<string, DataFlowNode>
@@ -337,6 +343,44 @@ class Union implements TypeNode
     public bool $propagate_parent_nodes = false;
 
     public bool $different = false;
+
+    /**
+     * A union of the same types and flags that belongs to the caller, who may set its flags in place
+     *
+     * @internal
+     * @psalm-return-fresh
+     */
+    public function copy(): static
+    {
+        return clone $this;
+    }
+
+    /**
+     * Whether a type variable is among the types, however deeply nested. What such a type is depends on the bounds the
+     * variable has so far, so nothing computed from it can be kept
+     *
+     * @internal
+     */
+    public function holdsTypeVariable(): bool
+    {
+        if ($this->holds_type_variable === null) {
+            $holds_type_variable = false;
+
+            foreach ($this->types as $type) {
+                if (!isset(LeafTypes::LEAF_CLASSES[$type::class])
+                    && (new ContainsTypeVariableVisitor())->isIn($type)
+                ) {
+                    $holds_type_variable = true;
+                    break;
+                }
+            }
+
+            /** @psalm-suppress ImpurePropertyAssignment, InaccessibleProperty Cache */
+            $this->holds_type_variable = $holds_type_variable;
+        }
+
+        return $this->holds_type_variable;
+    }
 
     /**
      * @param TProperties $properties

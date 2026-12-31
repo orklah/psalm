@@ -12,6 +12,7 @@ use Psalm\Internal\Perf;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\TypeVisitor\ClassStringMapBoundReplacer;
+use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Storage\Capabilities;
 use Psalm\Type;
 use Psalm\Type\Atomic;
@@ -94,6 +95,7 @@ use function implode;
 use function is_int;
 use function min;
 use function sort;
+use function spl_object_id;
 use function strcasecmp;
 use function strcspn;
 use function strlen;
@@ -107,6 +109,30 @@ use const ARRAY_FILTER_USE_BOTH;
  */
 final class TypeCombiner
 {
+    /**
+     * The combinations made so far with the types they were made from, by the ids of these types and what else changes
+     * the result. The types are kept, so that no other object gets their ids. Few types are combined once: loops,
+     * branches and calls combine the same ones again and again.
+     *
+     * @var array<string, list{Union, non-empty-list<Atomic>}>
+     */
+    private static array $combinations = [];
+
+    private const MAX_COMBINATIONS = 200_000;
+
+    /**
+     * Any greater number of types is combined each time
+     */
+    private const MAX_REMEMBERED_TYPES = 8;
+
+    /**
+     * @psalm-capabilities write-globals
+     */
+    public static function clearCache(): void
+    {
+        self::$combinations = [];
+    }
+
     /**
      * The union of two types when one is inside a recursive alias, null otherwise: it is combined when it is unfolded,
      * as combining the types below it could never end
@@ -217,10 +243,78 @@ final class TypeCombiner
         int $literal_limit = self::LITERAL_LIMIT,
         bool $overwrite_array_values = true,
     ): Union {
-        if (count($types) === 1) {
+        $count = count($types);
+
+        if ($count === 1) {
             return new Union([$types[0]]);
         }
 
+        if ($count > self::MAX_REMEMBERED_TYPES || $literal_limit !== self::LITERAL_LIMIT) {
+            return self::combineAnew(
+                $types,
+                $codebase,
+                $overwrite_empty_array,
+                $allow_mixed_union,
+                $literal_limit,
+                $overwrite_array_values,
+            );
+        }
+
+        $key = ($codebase === null ? 1 : 0)
+            | ($overwrite_empty_array ? 2 : 0)
+            | ($allow_mixed_union ? 4 : 0)
+            | ($overwrite_array_values ? 8 : 0);
+
+        foreach ($types as $type) {
+            $key .= ',' . spl_object_id($type);
+        }
+
+        if (isset(self::$combinations[$key])) {
+            return self::$combinations[$key][0];
+        }
+
+        $combined = self::combineAnew(
+            $types,
+            $codebase,
+            $overwrite_empty_array,
+            $allow_mixed_union,
+            $literal_limit,
+            $overwrite_array_values,
+        );
+
+        if (TypeExpander::isUnfoldingAny()) {
+            return $combined;
+        }
+
+        foreach ($types as $type) {
+            if (!isset(LeafTypes::LEAF_CLASSES[$type::class])
+                && (new ContainsTypeVariableVisitor())->isIn($type)
+            ) {
+                return $combined;
+            }
+        }
+
+        if (count(self::$combinations) >= self::MAX_COMBINATIONS) {
+            self::$combinations = [];
+        }
+
+        self::$combinations[$key] = [$combined, $types];
+
+        return $combined;
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     * @param  non-empty-list<Atomic>    $types
+     */
+    private static function combineAnew(
+        array $types,
+        ?Codebase $codebase,
+        bool $overwrite_empty_array,
+        bool $allow_mixed_union,
+        int $literal_limit,
+        bool $overwrite_array_values,
+    ): Union {
         $combined = self::combineUnrelated($types, $codebase, $literal_limit) ?? self::combineRelated(
             $types,
             $codebase,

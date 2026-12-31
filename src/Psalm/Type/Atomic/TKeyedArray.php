@@ -608,8 +608,7 @@ final class TKeyedArray extends Atomic
 
         $key_type = TypeCombiner::combine($key_types);
 
-        /** @psalm-suppress InaccessibleProperty, ImpurePropertyAssignment We just created this type */
-        $key_type->possibly_undefined = $possibly_undefined;
+        $key_type = $key_type->setPossiblyUndefined($possibly_undefined);
 
         if ($this->fallback_params === null) {
             return $key_type;
