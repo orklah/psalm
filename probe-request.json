@@ -1,1 +1,1 @@
-{"sha": "61fa14aad378788690d0c915ccc6c1bfcd64b74b", "projects": ["drupal","pixelfed","part-db","tempest","doctrine-orm","psl","phpunit","php-parser","monolog"], "note": "probe 5"}
+{"sha": "753a34db3100ff5ae4464b4f459a2c104d24044d", "projects": ["symfony","laravel","drupal"], "note": "traits, strict key"}
