@@ -89,6 +89,7 @@ use const PHP_INT_MAX;
 
 /**
  * @internal
+ * @psalm-import-type KnownFirstPass from LoopScope
  */
 final class LoopAnalyzer
 {
@@ -362,17 +363,24 @@ final class LoopAnalyzer
             $known_first_pass = $loop_id !== null
                 && !$is_do
                 && $body_end_is_reached
-                && $loop_context->references_in_scope === []
-                && $loop_context->references_to_external_scope === []
                 ? $outermost_loop_scope->inner_loop_first_passes[$loop_id] ?? null
                 : null;
+
+            if ($known_first_pass !== null
+                && ($known_first_pass[4] !== $loop_context->references_in_scope
+                    || $known_first_pass[5] !== $loop_context->references_to_external_scope)
+            ) {
+                $known_first_pass = null;
+            }
+
             $starts_with_draft = !$is_in_draft
                 && $known_first_pass === null
                 && !$loop_scope->iterations_are_closure_calls
                 && self::hasLoop($stmts);
 
             if ($known_first_pass !== null) {
-                [$types_left, $var_ids_forgotten, $var_ids_changed] = $known_first_pass;
+                [$types_left, $var_ids_forgotten, $var_ids_changed, $list_key_bound_lists] = $known_first_pass;
+                $continue_context->list_key_bound_lists += $list_key_bound_lists;
 
                 foreach ($types_left as $var_id => $type) {
                     $continue_context->vars_in_scope[$var_id] = $type;
@@ -960,9 +968,19 @@ final class LoopAnalyzer
                 // what the iterations of the inner loops the draft did not analyse left in a variable
                 if ($i + 1 === $max_passes && !$draft_pass_added && !$is_in_draft) {
                     $draft_pass_added = true;
-                    $vars_at_end = array_diff_key(
-                        self::getVarsStartingNextIteration($continue_context, $loop_scope, $post_expression_var_ids),
-                        array_flip($always_assigned_before_loop_body_vars),
+                    // an iteration starts without the items and properties it does not start with
+                    $vars_at_end = array_filter(
+                        array_diff_key(
+                            self::getVarsStartingNextIteration(
+                                $continue_context,
+                                $loop_scope,
+                                $post_expression_var_ids,
+                            ),
+                            array_flip($always_assigned_before_loop_body_vars),
+                        ),
+                        static fn(string $var_id): bool => isset($pass_start_types[$var_id])
+                            || self::isLoopVar($var_id),
+                        ARRAY_FILTER_USE_KEY,
                     );
 
                     if (self::getChangedVarIds(
@@ -2785,7 +2803,7 @@ final class LoopAnalyzer
      * same as analysing its first pass
      *
      * @param array<string> $always_assigned_before_loop_body_vars
-     * @return array{array<string, Union>, array<string, true>, array<string, true>}|null
+     * @return KnownFirstPass|null
      */
     private static function getKnownFirstPass(
         StatementsAnalyzer $statements_analyzer,
@@ -2797,9 +2815,8 @@ final class LoopAnalyzer
         if (!$is_usable
             || $statements_analyzer->analysis_stopped
             || $continue_context->has_returned
-            || $continue_context->references_in_scope !== []
-            || $continue_context->references_to_external_scope !== []
-            || $continue_context->list_key_bound_lists !== []
+            || $continue_context->references_in_scope !== $pre_loop_context->references_in_scope
+            || $continue_context->references_to_external_scope !== $pre_loop_context->references_to_external_scope
         ) {
             return null;
         }
@@ -2833,7 +2850,14 @@ final class LoopAnalyzer
             }
         }
 
-        return [$types_left, array_fill_keys(array_keys($var_ids_forgotten), true), $var_ids_changed];
+        return [
+            $types_left,
+            array_fill_keys(array_keys($var_ids_forgotten), true),
+            $var_ids_changed,
+            $continue_context->list_key_bound_lists,
+            $pre_loop_context->references_in_scope,
+            $pre_loop_context->references_to_external_scope,
+        ];
     }
 
     /**
