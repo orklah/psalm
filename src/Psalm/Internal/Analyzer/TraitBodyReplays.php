@@ -147,6 +147,7 @@ final class TraitBodyReplays
         'Psalm\\LaravelPlugin\\Handlers\\Magic\\MethodForwardingHandler' => [],
         'Psalm\\LaravelPlugin\\Handlers\\Process\\ProcessArgvTaintHandler' => [],
         'Psalm\\LaravelPlugin\\Handlers\\Producers\\ProducerReturnTypeHandler' => [],
+        'Psalm\\LaravelPlugin\\Handlers\\References\\IndirectMethodReferenceHandler' => [],
         'Psalm\\LaravelPlugin\\Handlers\\Rules\\ModelMakeHandler' => [],
         'Psalm\\LaravelPlugin\\Handlers\\Rules\\NoEnvOutsideConfigHandler' => [],
         'Psalm\\LaravelPlugin\\Handlers\\Rules\\UndefinedBuilderMethodHandler' => [],
@@ -427,6 +428,11 @@ final class TraitBodyReplays
 
         // the hooks of plugins look at the ancestors directly
         $fields = [$storage->parent_classes, $storage->class_implements, $storage->used_traits];
+
+        if ($codebase->find_unused_code !== null) {
+            // that of the Laravel plugin looks for the constructor of what the container makes
+            $fields[] = isset($storage->methods['__construct']);
+        }
 
         foreach (self::FIELDS as $field) {
             /** @var mixed */
