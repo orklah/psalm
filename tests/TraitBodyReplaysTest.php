@@ -85,6 +85,11 @@ final class TraitBodyReplaysTest extends TestCase
         $this->analyzeClasses($library, $classes, true, [$hook::class]);
 
         self::assertSame(0, TraitBodyReplays::$replay_count);
+
+        $this->setUp();
+        $this->analyzeClasses('', ['Code' => self::provideInheritedBodies()['otherBodies'][0]], true, [$hook::class]);
+
+        self::assertSame(0, TraitBodyReplays::$replay_count);
     }
 
     /**
@@ -341,9 +346,24 @@ final class TraitBodyReplaysTest extends TestCase
             'untypedParameterOfTheClass' => ['$this->guess($v); $this->guess($this);', 24],
             'closure' => ['$f = function (string $w): void { $this->text = $w; }; $f($v);', 24],
         ];
+        // the declaration of T, its members and what follows it
+        $declarations = [
+            'interface' => ['if ($this instanceof Shown) { echo $v; }', 12, ' implements Shown', ''],
+            'redeclaredProperty' => [
+                'if ($this->peer instanceof Alpha) { $this->peer->put($v); }',
+                13,
+                '',
+                'protected T $peer;',
+            ],
+            'specializedInstances' => ['$this->text = $v;', 12, '', '', '/** @psalm-taint-specialize */'],
+            'subclass' => ['$this->store($v);', 16, '', '', '', 'class Child extends T {
+                public function store(string $v): void { echo $v; }
+            }'],
+        ];
         $cases = [];
 
-        foreach ($bodies as $name => [$body, $replay_count]) {
+        foreach ($bodies + $declarations as $name => $case) {
+            [$body, $replay_count] = $case;
             $code = '';
 
             foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $named) {
@@ -360,20 +380,24 @@ final class TraitBodyReplaysTest extends TestCase
                         public function put(string $v): void {}
                         public function guess($v): void { $this->own = is_string($v) ? $v : ""; }
                     }
+                    interface Shown {}
                     function make(): T { return new T; }
                     function other(): Base { return rand() ? new Alpha : new Gamma; }
                     function take(T $o, string $v): void { $o->put($v); }
                 ';
 
                 foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $class) {
-                    $code .= "class $class extends Base {
+                    $is_named = $class === $named;
+                    $code .= ($is_named ? $case[4] ?? '' : '') . " class $class extends Base"
+                        . ($is_named ? $case[2] ?? '' : '') . " {
+                        " . ($is_named ? $case[3] ?? '' : '') . "
                         public static string \$last = '';
                         public static function keep(string \$v): void { " . ($class === $named ? 'echo $v;' : '') . '}
                         ' . ($class === $named ? 'public function put(string $v): void { echo $v; }' : '') . "
                     }
                     (new $class)->run((string) \$_GET['$class']);
                     echo (new $class)->get();
-                    ";
+                    " . ($is_named ? $case[5] ?? '' : '');
                 }
 
                 $code = (string) preg_replace('/\bT\b/', $named, str_replace('InT', "In$named", $code)) . '}';
