@@ -889,10 +889,13 @@ final class ConstFetchAnalyzer
             return null;
         }
 
-        ReadRecorder::allFiles();
-        ReadRecorder::allGlobalConstants();
-        $const_names = $codebase->global_constant_names ??= self::getGlobalConstNames($codebase);
+        $const_names = self::getGlobalConstNames($codebase);
         $const_name = $type->imported_constant ?? $type->value;
+        ReadRecorder::constantName($const_name);
+
+        if ($type->text !== null) {
+            ReadRecorder::constantName($type->text);
+        }
 
         if (!isset($const_names[$const_name])) {
             // an unqualified name of a namespace falls back to the global constant, as in PHP
@@ -934,8 +937,15 @@ final class ConstFetchAnalyzer
     /**
      * @return array<string, true>
      */
-    private static function getGlobalConstNames(Codebase $codebase): array
+    public static function getGlobalConstNames(Codebase $codebase): array
     {
+        if ($codebase->global_constant_names !== null) {
+            return $codebase->global_constant_names;
+        }
+
+        // the callers record the names they look for
+        $is_recording = ReadRecorder::$enabled;
+        ReadRecorder::$enabled = false;
         $const_names = array_fill_keys(array_keys($codebase->getAllStubbedConstants()), true)
             + array_fill_keys(array_keys($codebase->config->getPredefinedConstants()), true);
 
@@ -945,7 +955,9 @@ final class ConstFetchAnalyzer
             }
         }
 
-        return $const_names;
+        ReadRecorder::$enabled = $is_recording;
+
+        return $codebase->global_constant_names = $const_names;
     }
 
     /**

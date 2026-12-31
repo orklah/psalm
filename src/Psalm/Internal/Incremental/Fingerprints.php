@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Internal\Incremental;
 
 use Psalm\Codebase;
+use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\PhpVisitor\Reflector\StringStartScanner;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
@@ -39,6 +40,7 @@ final class Fingerprints
     public const GLOBAL_FUNCTION = 'u';
     public const GLOBAL_CONSTANT = 'g';
     public const ALL_GLOBAL_CONSTANTS = 'G';
+    public const CONSTANT_NAME = 'N';
     public const TEMPLATE_LOWER_BOUND = 't';
     public const ALL_FILES = 'F';
     public const ALL_CLASSLIKES = 'C';
@@ -146,6 +148,9 @@ final class Fingerprints
                 [$defining_id, $template_name] = explode(' ', $name, 2);
 
                 return $this->hasher->hash($codebase->type_template_lower_bounds->get($defining_id, $template_name));
+
+            case self::CONSTANT_NAME:
+                return isset(ConstFetchAnalyzer::getGlobalConstNames($codebase)[$name]) ? '1' : '';
 
             case self::ALL_FILES:
                 return $this->hashDeclarations();

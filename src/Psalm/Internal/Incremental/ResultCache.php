@@ -27,10 +27,13 @@ use Psalm\Progress\Progress;
 use function array_diff_key;
 use function array_fill_keys;
 use function array_keys;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function count;
 use function file_exists;
+use function hash_file;
+use function is_file;
 use function ksort;
 use function preg_match_all;
 use function preg_quote;
@@ -270,7 +273,7 @@ final class ResultCache
     private function save(): void
     {
         // nothing says when to analyse the files again
-        if ($this->config->getPluginFileReads()->getPluginsWithUnknownReads() !== []) {
+        if ($this->config->getUndeclaredPluginReads() === null) {
             return;
         }
 
@@ -330,6 +333,10 @@ final class ResultCache
             $codebase->collect_locations,
             array_diff_key($this->options, array_fill_keys(self::DISPLAY_OPTIONS, true)),
             $this->config,
+            array_map(
+                static fn(string $path): string => is_file($path) ? (string) hash_file('xxh128', $path) : '',
+                $this->config->getUndeclaredPluginReads() ?? [],
+            ),
         ]);
     }
 

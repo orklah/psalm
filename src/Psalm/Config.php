@@ -260,7 +260,8 @@ final class Config
 
     /**
      * The files of the project that the plugins loadLibraryPlugins enables read when they have no configuration, for
-     * those that don't declare it themselves. The one of Laravel boots the application: what it reads isn't known.
+     * those that don't declare it themselves (see getUndeclaredPluginReads()). The one of Laravel boots the application:
+     * what it reads isn't known.
      */
     private const LIBRARY_PLUGIN_READS = [
         'psalm\phpunitplugin\plugin' => ['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'],
@@ -2698,6 +2699,47 @@ final class Config
     }
 
     /**
+     * The files of the project that the plugins which don't declare what they read do read, null if it isn't known
+     *
+     * @internal
+     * @return list<string>|null
+     * @throws ConfigException if a plugin cannot be loaded or fails to answer
+     */
+    public function getUndeclaredPluginReads(): ?array
+    {
+        $unknown = $this->getPluginFileReads()->getPluginsWithUnknownReads();
+
+        if ($unknown === []) {
+            return [];
+        }
+
+        if ($this->plugin_paths !== []) {
+            return null;
+        }
+
+        $names = $this->getPluginNamesByKey();
+        $files = [];
+
+        foreach ($this->plugin_classes as ['class' => $class, 'config' => $plugin_config]) {
+            $class_lc = strtolower(ltrim($class, '\\'));
+
+            if (!in_array($names['class:' . $class_lc], $unknown, true)) {
+                continue;
+            }
+
+            if ($plugin_config !== null || !isset(self::LIBRARY_PLUGIN_READS[$class_lc])) {
+                return null;
+            }
+
+            foreach (self::LIBRARY_PLUGIN_READS[$class_lc] as $file) {
+                $files[] = $this->base_dir . DIRECTORY_SEPARATOR . $file;
+            }
+        }
+
+        return $files;
+    }
+
+    /**
      * @return list<array{string, ?PluginFileReads}>
      * @throws ConfigException if a plugin cannot be loaded or fails to answer
      */
@@ -2719,12 +2761,7 @@ final class Config
                 }
             }
 
-            $class_lc = strtolower(ltrim($class, '\\'));
-            if ($reads === null && $plugin_config === null && isset(self::LIBRARY_PLUGIN_READS[$class_lc])) {
-                $reads = PluginFileReads::only(self::LIBRARY_PLUGIN_READS[$class_lc]);
-            }
-
-            $declarations[] = [$names['class:' . $class_lc], $reads];
+            $declarations[] = [$names['class:' . strtolower(ltrim($class, '\\'))], $reads];
         }
 
         foreach ($this->plugin_paths as $path) {

@@ -165,6 +165,16 @@ final class ReadRecorder
     }
 
     /**
+     * Whether any file declares a global constant of this name
+     *
+     * @psalm-capabilities read-globals|write-globals
+     */
+    public static function constantName(string $name): void
+    {
+        self::note(Fingerprints::CONSTANT_NAME . $name);
+    }
+
+    /**
      * What the code scanned gives the constructor of the class
      *
      * @psalm-capabilities read-globals|write-globals
