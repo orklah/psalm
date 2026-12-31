@@ -94,6 +94,15 @@ final class CodeUseGraph
     public const EDGE_IMPLICIT_CALL = 'implicit-call';
 
     /**
+     * From the body of an ancestor to a member it uses of the class it runs for: only followed once that class is
+     * used, because naming it there doesn't use it.
+     */
+    public const EDGE_INHERITED_USE = 'inherited-use';
+
+    /** The same, where the use is an escape */
+    public const EDGE_INHERITED_ESCAPE = 'inherited-escape';
+
+    /**
      * Edge types derived from the class storages rather than from the analysed
      * code: recomputed on every run instead of being cached.
      */
@@ -241,7 +250,7 @@ final class CodeUseGraph
 
     /**
      * The class whose constructor is followed for the properties it sets, and whether it inherits that constructor.
-     * The bodies of its ancestors then run for it alone, which doesn't make it used by them.
+     * The bodies of its ancestors then run for it alone: they don't make it used, and use its members only if it is.
      *
      * @var array{lowercase-string, bool}|null
      */
@@ -584,11 +593,20 @@ final class CodeUseGraph
         if ($this->initialized_class !== null) {
             [$class, $inherits_constructor] = $this->initialized_class;
 
-            if ($source_node === self::functionLikeNode($class . '::__construct')
-                ? $inherits_constructor
-                : self::getOwnerClass($target_node) === $class && self::getOwnerClass($source_node) !== $class
+            if (self::getOwnerClass($target_node) === $class
+                && ($source_node === self::functionLikeNode($class . '::__construct')
+                    ? $inherits_constructor
+                    : self::getOwnerClass($source_node) !== $class)
             ) {
-                return;
+                if ($target_node === self::classNode($class)) {
+                    return;
+                }
+
+                $type = match ($type) {
+                    self::EDGE_USE => self::EDGE_INHERITED_USE,
+                    self::EDGE_ESCAPE => self::EDGE_INHERITED_ESCAPE,
+                    default => $type,
+                };
             }
         }
 
@@ -599,6 +617,9 @@ final class CodeUseGraph
             if ($existing_type === $type
                 || $type === self::EDGE_WRITE
                 || ($type === self::EDGE_USE && $existing_type === self::EDGE_ESCAPE)
+                || (($type === self::EDGE_INHERITED_USE || $type === self::EDGE_INHERITED_ESCAPE)
+                    && $existing_type !== self::EDGE_WRITE
+                    && !($type === self::EDGE_INHERITED_ESCAPE && $existing_type === self::EDGE_INHERITED_USE))
             ) {
                 return;
             }
@@ -991,7 +1012,10 @@ final class CodeUseGraph
                     continue;
                 }
 
-                if ($type === self::EDGE_OVERRIDE) {
+                if ($type === self::EDGE_OVERRIDE
+                    || $type === self::EDGE_INHERITED_USE
+                    || $type === self::EDGE_INHERITED_ESCAPE
+                ) {
                     $owner_class = self::getOwnerClass($target_node);
 
                     // An override edge is normally only followed once the
@@ -1003,7 +1027,9 @@ final class CodeUseGraph
                     // Psalm cannot see — so the override (e.g. a plugin entry
                     // point implementing a vendor interface) must be treated as
                     // reachable regardless of any in-project instantiation.
-                    if ($owner_class !== null && !$is_external($node_id)) {
+                    if ($owner_class !== null
+                        && ($type !== self::EDGE_OVERRIDE || !$is_external($node_id))
+                    ) {
                         $owner_node = self::classNode($owner_class);
 
                         if (!isset($known[$owner_node]) && !isset($reached[$owner_node])) {
@@ -1134,7 +1160,7 @@ final class CodeUseGraph
         // a closure may be called anywhere
         foreach ($this->forward_edges as $targets) {
             foreach ($targets as $target_node => $type) {
-                if ($type === self::EDGE_ESCAPE) {
+                if ($type === self::EDGE_ESCAPE || $type === self::EDGE_INHERITED_ESCAPE) {
                     $outside[$target_node] = true;
                 }
             }
@@ -1190,7 +1216,7 @@ final class CodeUseGraph
 
     /**
      * Returns the nodes referencing $node_id, optionally only through edges
-     * of the given type (an escape is a use too).
+     * of the given type (an escape is a use too, and so is what the body of an ancestor uses).
      *
      * @return array<string, true>
      * @psalm-mutation-free
@@ -1202,7 +1228,10 @@ final class CodeUseGraph
         foreach ($this->backward_edges[$node_id] ?? [] as $source_node => $edge_type) {
             if ($type === null
                 || $edge_type === $type
-                || ($type === self::EDGE_USE && $edge_type === self::EDGE_ESCAPE)
+                || ($type === self::EDGE_USE
+                    && ($edge_type === self::EDGE_ESCAPE
+                        || $edge_type === self::EDGE_INHERITED_USE
+                        || $edge_type === self::EDGE_INHERITED_ESCAPE))
             ) {
                 $references[$source_node] = true;
             }
