@@ -42,7 +42,9 @@ jobs:
             COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=$v --no-dev --no-scripts --no-interaction --no-progress -q
           done
           mkdir -p p out
-          echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="false" findUnusedVariables="true"><projectFiles><file name="a.php"/></projectFiles></psalm>' > p/psalm.xml
+          # the even shards with neither taints nor unused variables, as by default
+          on=true; [ $((${{ matrix.shard }} % 2)) = 1 ] || on=false
+          echo "<?xml version=\"1.0\"?><psalm errorLevel=\"1\" runTaintAnalysis=\"$on\" findUnusedCode=\"false\" findUnusedVariables=\"$on\"><projectFiles><file name=\"a.php\"/></projectFiles></psalm>" > p/psalm.xml; cat p/psalm.xml
           for i in $(seq 1 8); do
             seed=$((${{ steps.p.outputs.from }} + ${{ matrix.shard }} * 100 + i))
             args=(); [ $((i % 3)) = 0 ] || args=(items)
