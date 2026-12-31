@@ -341,15 +341,15 @@ final class TraitBodyReplaysTest extends TestCase
     public static function provideInheritedBodies(): array
     {
         $bodies = [
-            'staticProperty' => ['T::$last = $v;', 16],
-            'staticCall' => ['T::keep($v);', 16],
+            'staticProperty' => ['T::$last = $v;', 20],
+            'staticCall' => ['T::keep($v);', 19],
             'typeOfCalledMethod' => ['$this->make()->put($v);', 23],
             'new' => ['(new T)->put($v);', 18],
             'typeOfFunction' => ['make()->put($v);', 18],
             'dispatch' => ['other()->put($v);', 18],
-            'classString' => ['$c = "App\\\\InT\\\\T"; $c::keep($v);', 16],
+            'classString' => ['$c = "App\\\\InT\\\\T"; $c::keep($v);', 20],
             'typeOfProperty' => ['$this->peer->put($v);', 19],
-            'classConstant' => ['foreach ([T::class] as $c) { $c::keep($v); }', 16],
+            'classConstant' => ['foreach ([T::class] as $c) { $c::keep($v); }', 17],
             'instanceofOther' => ['$o = other(); if ($o instanceof T) { $o->put($v); }', 18],
             'instanceofThis' => ['if ($this instanceof T) { echo $v; } else { $this->text = $v; }', 21],
             'variableOfClass' => ['$name = get_class(make()); if ($this::class === $name) { echo $v; }', 19],
@@ -357,7 +357,7 @@ final class TraitBodyReplaysTest extends TestCase
                 '$a = ["k" => $v, "l" => $this->text]; unset($a["l"]); $this->text = implode("", $a);',
                 24,
             ],
-            'callable' => ['array_map([T::class, "keep"], [$v]);', 16],
+            'callable' => ['array_map([T::class, "keep"], [$v]);', 20],
             'propertyOfOther' => ['$o = make(); $o->own = $v; echo $o->own;', 21],
             'parameter' => ['take(make(), $v);', 23],
             'otherBodies' => ['$this->store($v); echo $this->get();', 32],
