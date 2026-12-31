@@ -89,6 +89,17 @@ final class StatementMemo
     /** @var list<StatementExit> the exits of the statements being recorded */
     private array $exits = [];
 
+    public static string $why = '';
+    public static array $stats = [];
+    /** @var list<float> */
+    private static array $nested = [];
+    public static function stat(string $k, float $t): void {
+        if (self::$stats === []) { register_shutdown_function(static function (): void {
+            $o = ''; arsort(self::$stats); uasort(self::$stats, static fn($a, $b) => $b[1] <=> $a[1]);
+            foreach (self::$stats as $k => [$n, $t]) { $o .= sprintf("%-90s %8d %9.0f ms\n", $k, $n, $t); }
+            file_put_contents(getenv('LOOPPROBE_OUT') ?: 'php://stderr', $o, FILE_APPEND); }); }
+        self::$stats[$k] ??= [0, 0.0]; self::$stats[$k][0]++; self::$stats[$k][1] += $t; }
+
     /** How many statements are being recorded */
     private int $depth = 0;
 
@@ -117,21 +128,29 @@ final class StatementMemo
         $footprint = $this->footprints[$id] ?? $this->getFootprint($stmt);
 
         if (!$this->isAllowed($footprint, $context)) {
-            $this->records[$id] = new StatementRecord($footprint);
-
-            return $this->statements_analyzer->analyzeStatement($stmt, $context, $global_context);
+            $old = $this->records[$id] ?? null; $this->records[$id] = new StatementRecord($footprint);
+            self::$nested[] = 0.0; $t = hrtime(true) / 1e6;
+            try { return $this->statements_analyzer->analyzeStatement($stmt, $context, $global_context); }
+            finally { $t = hrtime(true) / 1e6 - $t; $own = $t - array_pop(self::$nested); if (self::$nested) { self::$nested[count(self::$nested) - 1] += $t; } if ($old) {
+              self::stat('own not allowed: ' . ($footprint->is_dynamic ? 'dynamic ' : '') . ($footprint->jumps_through_blocks ? 'jumps ' : '') . ($context->try_scope || $context->finally_scope ? 'try ' : '') . ($context->references_in_scope ? 'refs ' : '') . (!$this->statements_analyzer->canRepeatStatements() ? 'cannot ' : ''), $own); } }
         }
 
         $state = $context->getState();
         $record = $this->records[$id] ?? null;
 
         if ($record !== null && $record->is_replayable && $this->startsTheSame($record, $context, $state)) {
-            $this->replay($record, $context);
+            $t = hrtime(true) / 1e6; $this->replay($record, $context); self::stat('REPLAY COST', hrtime(true) / 1e6 - $t); self::stat('HIT ' . $stmt::class, $record->time);
 
             return null;
         }
 
-        return $this->record($footprint, $context, $state, $global_context);
+        $why = $record === null ? null : ($record->is_replayable ? self::$why : 'not replayable ' . $record->why);
+        self::$nested[] = 0.0; $t = hrtime(true) / 1e6;
+        $r = $this->record($footprint, $context, $state, $global_context);
+        $t = hrtime(true) / 1e6 - $t; $own = $t - array_pop(self::$nested); if (self::$nested) { self::$nested[count(self::$nested) - 1] += $t; }
+        if (isset($this->records[$id])) { $this->records[$id]->time = $t; }
+        if ($why !== null) { self::stat('own miss ' . ($footprint->nested ? 'C ' : 'L ') . $why, $own); } else { self::stat('own first', $own); }
+        return $r;
     }
 
     /**
@@ -309,6 +328,7 @@ final class StatementMemo
             || $type_variable_version !== $statements_analyzer->type_variable_tracker->version
             || !$statements_analyzer->canRepeatStatements()
         ) {
+            $record->why = $context->references_in_scope !== [] ? 'refs' : ($type_variable_version !== $statements_analyzer->type_variable_tracker->version ? 'tv' : 'stopped');
             return $result;
         }
 
@@ -318,6 +338,7 @@ final class StatementMemo
             }
 
             if ($exit->state === null) {
+                $record->why = 'exit';
                 return $result;
             }
 
@@ -328,6 +349,7 @@ final class StatementMemo
         if ($footprint->jumps === []
             && $other_loop_state !== self::getOtherLoopState(get_object_vars($loop_scope))
         ) {
+            $record->why = 'loop state';
             return $result;
         }
 
@@ -438,6 +460,7 @@ final class StatementMemo
     private function startsTheSame(StatementRecord $record, Context $context, array $state): bool
     {
         $loop_scope = $context->loop_scope;
+        self::$why = $record->type_variable_version !== $this->statements_analyzer->type_variable_tracker->version ? 'tv version' : 'other';
 
         if ($loop_scope === null
             || $record->type_variable_version !== $this->statements_analyzer->type_variable_tracker->version
@@ -462,9 +485,11 @@ final class StatementMemo
 
             if (isset(self::KEYED_BY_VAR[$name]) && is_array($value) && is_array($old_value)) {
                 if (!self::isSameForVars($record, $name, $old_value, $value)) {
+                    self::$why = $name . self::$why;
                     return false;
                 }
             } elseif (!self::isSame($old_value, $value)) {
+                self::$why = $name;
                 return false;
             }
         }
@@ -652,12 +677,15 @@ final class StatementMemo
             if ((isset($changed_keys[$key]) || self::isRelevant($record, (string) $key))
                 && (!$is_known || !self::isSame($old_value[$key], $item))
             ) {
+                $p = str_contains((string) $key, '->') || str_contains((string) $key, '::') || str_contains((string) $key, '(') ? '.prop' : '';
+                self::$why = $p . ($is_known ? '.changed' : '.new') . ($is_known && $item instanceof Union && $old_value[$key] instanceof Union && $item->getId() === $old_value[$key]->getId() ? '.sameid' . (array_keys($item->parent_nodes) === array_keys($old_value[$key]->parent_nodes) ? '.sameparents' : '') : '') . (isset($changed_keys[$key]) ? '.promoted' : '');
                 return false;
             }
         }
 
         foreach (array_diff_key($old_value, $value) as $key => $_) {
             if (isset($changed_keys[$key]) || self::isRelevant($record, (string) $key)) {
+                self::$why = '.gone' . (str_contains((string) $key, '->') || str_contains((string) $key, '(') ? '.prop' : '');
                 return false;
             }
         }
