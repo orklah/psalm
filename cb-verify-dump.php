@@ -20,7 +20,9 @@
         gzwrite($h, $s);
         gzclose($h);
     }
-    $q = \Psalm\Internal\Analyzer\TraitBodyReplays::class;
+    $q = property_exists(\Psalm\Internal\Analyzer\TraitBodyReplays::class, "replay_count")
+        ? \Psalm\Internal\Analyzer\TraitBodyReplays::class
+        : "Psalm\\Internal\\Analyzer\\InheritedBodySummaries";
     $l = 'replays ' . $q::$replay_count . "\n";
     $why = $GLOBALS['cb_why'] ?? [];
     uasort($why, static fn(array $a, array $b): int => $b[1] <=> $a[1]);

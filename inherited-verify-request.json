@@ -1,1 +1,1 @@
-{"sha": "6192ca2570c1f229b16186bd0496c06f42a5fb94", "projects": ["pixelfed","laravel","part-db"], "no_replays_expected": ["laravel","part-db"], "note": "library traits only, clean branch"}
+{"sha": "77da21e05a752333e62b56d1aa5f2b56f0bc9bca", "patch": "probe", "projects": ["drupal","symfony"], "no_replays_expected": ["drupal","symfony"], "note": "own members with the signature of the parent, and confirmations"}

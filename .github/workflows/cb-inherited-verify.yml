@@ -63,7 +63,7 @@ jobs:
         env:
           PSALM_ALLOW_XDEBUG: "1"
         run: |
-          php harness/cb-verify-patch.php psalm
+          php "harness/cb-$(jq -r '.patch // "verify"' harness/inherited-verify-request.json)-patch.php" psalm
           mapfile -t flags < php-flags.txt
           o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"
           for v in without with; do
