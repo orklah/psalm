@@ -28,6 +28,8 @@ use function count;
 use function get_object_vars;
 use function is_array;
 use function is_object;
+use function ksort;
+use function preg_match;
 use function spl_object_id;
 use function str_contains;
 use function strcspn;
@@ -95,8 +97,15 @@ final class StatementMemo
     /** How many statements are being recorded */
     private int $depth = 0;
 
+    /** Whether the file may have a `switch (true)` */
+    private readonly bool $has_switch_true;
+
     public function __construct(private readonly StatementsAnalyzer $statements_analyzer)
     {
+        $this->has_switch_true = preg_match(
+            '/\bswitch\b[^{:]*\btrue\b/i',
+            $statements_analyzer->codebase->getFileContents($statements_analyzer->getFilePath()),
+        ) !== 0;
     }
 
     /**
@@ -195,9 +204,7 @@ final class StatementMemo
      */
     private function getExitState(Context $context): ?array
     {
-        return $context->finally_scope !== null || $context->references_in_scope !== []
-            ? null
-            : $context->getState();
+        return $context->finally_scope !== null ? null : $context->getState();
     }
 
     private function getFootprint(Stmt $stmt): StatementFootprint
@@ -221,7 +228,6 @@ final class StatementMemo
             && $context->loop_scope !== null
             && $context->try_scope === null
             && $context->finally_scope === null
-            && $context->references_in_scope === []
             && $context->captured_by_ref === []
             && $context->getUnsealed() === null
             && $this->statements_analyzer->canRepeatStatements();
@@ -242,6 +248,7 @@ final class StatementMemo
         $file_path = $statements_analyzer->getFilePath();
         $loop_scope = $context->loop_scope;
         $case_scope = $context->case_scope;
+        $references_in_scope = $context->references_in_scope;
 
         if ($loop_scope === null) {
             return $statements_analyzer->analyzeStatement($footprint->stmt, $context, $global_context);
@@ -252,6 +259,7 @@ final class StatementMemo
             ? $old_record->node_data !== null
             : !$statements_analyzer->node_data->hasTypeOfAny($footprint->exprs);
         $record->before = $state;
+        $record->shared_slots = $context->getSharedSlots();
         $record->vars_with_type_read = Context::getVarsWithTypeReadCount();
         $record->assigned_root_var_ids = $loop_scope->assigned_root_var_ids;
         $record->written_root_var_ids = $loop_scope->written_root_var_ids;
@@ -316,7 +324,9 @@ final class StatementMemo
         if ($result === false
             || $statements_analyzer->analysis_stopped
             || $context->loop_scope !== $loop_scope
-            || $context->references_in_scope !== []
+            // binding a reference shares the slot of a variable, which replaying doesn't
+            || $context->references_in_scope !== $references_in_scope
+            || $context->getSharedSlots() !== $record->shared_slots
             || $type_variable_version !== $statements_analyzer->type_variable_tracker->version
             || !$statements_analyzer->canRepeatStatements()
         ) {
@@ -328,7 +338,7 @@ final class StatementMemo
                 continue;
             }
 
-            if ($exit->state === null) {
+            if ($exit->state === null || $exit->state['references_in_scope'] !== $references_in_scope) {
                 return $result;
             }
 
@@ -456,6 +466,7 @@ final class StatementMemo
             || $record->assigned_root_var_ids !== $loop_scope->assigned_root_var_ids
             || $record->written_root_var_ids !== $loop_scope->written_root_var_ids
             || ($record->footprint->has_try && $record->final_actions_before !== $loop_scope->final_actions)
+            || $record->shared_slots !== $context->getSharedSlots()
         ) {
             return false;
         }
@@ -471,7 +482,17 @@ final class StatementMemo
                 continue;
             }
 
+            // the other conditions only look at what they reference themselves
+            if ($name === 'cond_referenced_var_ids' && !$this->has_switch_true) {
+                continue;
+            }
+
             if (isset(self::KEYED_BY_VAR[$name]) && is_array($value) && is_array($old_value)) {
+                if ($name === 'arrays_before_item_writes') {
+                    $old_value = self::getWritesWithChanges($old_value, $record->before['parent_remove_vars']);
+                    $value = self::getWritesWithChanges($value, $state['parent_remove_vars']);
+                }
+
                 if (!self::isSameForVars($record, $name, $old_value, $value)) {
                     return false;
                 }
@@ -523,6 +544,15 @@ final class StatementMemo
             foreach ($vars as $var_id => $_) {
                 $record->var_ids[self::getRoot($var_id)] = true;
             }
+        }
+
+        // a write to a variable changes the ones bound to it
+        /** @var array<string, string> $references */
+        $references = $before['references_in_scope'];
+
+        foreach ($references + $record->shared_slots as $var_id => $referenced_var_id) {
+            $record->var_ids[self::getRoot($var_id)] = true;
+            $record->var_ids[self::getRoot($referenced_var_id)] = true;
         }
 
         // a clause on a variable of the statement tells something of the other ones it is about
@@ -648,6 +678,33 @@ final class StatementMemo
             || str_contains($var_id, '(');
     }
 
+    /**
+     * The stamps of $arrays_before_item_writes only tell which variables changed since
+     *
+     * @param array<string, array{Union, string, string, array<string, int>, bool}> $writes
+     * @param array<string, int> $parent_remove_vars
+     * @return array<string, array{Union, string, string, array<string, true>, bool}>
+     * @psalm-pure
+     */
+    private static function getWritesWithChanges(array $writes, array $parent_remove_vars): array
+    {
+        foreach ($writes as $item_var_id => $write) {
+            $changed = [];
+
+            foreach ($parent_remove_vars as $var_id => $stamp) {
+                if ($stamp !== ($write[3][$var_id] ?? null)) {
+                    $changed[$var_id] = true;
+                }
+            }
+
+            ksort($changed);
+            $write[3] = $changed;
+            $writes[$item_var_id] = $write;
+        }
+
+        return $writes;
+    }
+
     private static function isSameForVars(StatementRecord $record, string $name, array $old_value, array $value): bool
     {
         $changed_keys = $record->changed_keys[$name] ?? [];
@@ -762,6 +819,8 @@ final class StatementMemo
             return;
         }
 
+        $old_stamps = $record->before['parent_remove_vars'];
+        $stamps = $context->parent_remove_vars;
         $this->attach($record);
 
         foreach ($record->removed_issues as $removed_issue) {
@@ -779,7 +838,7 @@ final class StatementMemo
 
             foreach ($record->exits as $exit) {
                 $exit_context = clone $context;
-                self::applyChanges($exit_context, $exit->changes, $record->stamps[0], $stamp);
+                self::applyChanges($exit_context, $exit->changes, $record->stamps[0], $stamp, $old_stamps, $stamps);
 
                 if ($exit->jump === null) {
                     ReturnAnalyzer::recordReturn($statements_analyzer, $exit_context);
@@ -840,7 +899,7 @@ final class StatementMemo
             $statements_analyzer->addOuterMixedAssignments($record->outer_mixed_assignments);
         }
 
-        self::applyChanges($context, $record->changes, $record->stamps[0], $stamp);
+        self::applyChanges($context, $record->changes, $record->stamps[0], $stamp, $old_stamps, $stamps);
         Context::advanceRemovalStamp($stamp + $record->stamps[1] - $record->stamps[0]);
     }
 
@@ -848,9 +907,17 @@ final class StatementMemo
      * @param array{array<string, mixed>, array<string, array{array<string, mixed>, list<string>}>} $changes
      * @param int $old_stamp the stamp the recorded analysis started with
      * @param int $stamp the one it would start with now
+     * @param array<string, int> $old_stamps what $parent_remove_vars held before the recorded analysis
+     * @param array<string, int> $stamps what it holds now
      */
-    private static function applyChanges(Context $context, array $changes, int $old_stamp, int $stamp): void
-    {
+    private static function applyChanges(
+        Context $context,
+        array $changes,
+        int $old_stamp,
+        int $stamp,
+        array $old_stamps,
+        array $stamps,
+    ): void {
         /** @var mixed $value */
         foreach ($changes[0] as $name => $value) {
             $context->{$name} = $value;
@@ -869,12 +936,17 @@ final class StatementMemo
             } elseif ($name === 'arrays_before_item_writes') {
                 /** @var array{Union, string, string, array<string, int>, bool} $value */
                 foreach ($set as $key => $value) {
+                    $write_stamps = $stamps;
+
                     foreach ($value[3] as $var_id => $changed_at) {
                         if ($changed_at > $old_stamp) {
-                            $value[3][$var_id] = $changed_at - $old_stamp + $stamp;
+                            $write_stamps[$var_id] = $changed_at - $old_stamp + $stamp;
+                        } elseif ($changed_at !== ($old_stamps[$var_id] ?? null)) {
+                            $write_stamps[$var_id] = $changed_at;
                         }
                     }
 
+                    $value[3] = $write_stamps;
                     $context->arrays_before_item_writes[$key] = $value;
                 }
             } else {

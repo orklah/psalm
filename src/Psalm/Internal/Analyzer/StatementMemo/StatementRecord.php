@@ -91,6 +91,9 @@ final class StatementRecord
 
     public bool $is_prepared = false;
 
+    /** @var array<string, string> see Context::getSharedSlots() */
+    public array $shared_slots = [];
+
     /** Whether it may depend on any variable */
     public bool $needs_all_vars = false;
 

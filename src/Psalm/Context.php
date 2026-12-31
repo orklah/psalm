@@ -1918,7 +1918,43 @@ final class Context
      */
     public function getState(): array
     {
-        return get_object_vars($this);
+        $state = get_object_vars($this);
+
+        if ($this->references_in_scope !== []) {
+            $state['vars_in_scope'] = self::copyVarsWithoutReferences($this->vars_in_scope);
+        }
+
+        return $state;
+    }
+
+    /**
+     * The variables that share their slot in $vars_in_scope with another one before them, and that one
+     *
+     * @internal
+     * @return array<string, string>
+     */
+    public function getSharedSlots(): array
+    {
+        if ($this->references_in_scope === []) {
+            return [];
+        }
+
+        $slots = [];
+        $shared_slots = [];
+
+        foreach ($this->vars_in_scope as $var_id => $_) {
+            $reference = ReflectionReference::fromArrayElement($this->vars_in_scope, $var_id);
+
+            if ($reference !== null) {
+                $slot_var_id = $slots[$reference->getId()] ??= $var_id;
+
+                if ($slot_var_id !== $var_id) {
+                    $shared_slots[$var_id] = $slot_var_id;
+                }
+            }
+        }
+
+        return $shared_slots;
     }
 
     /**
