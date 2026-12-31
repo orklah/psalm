@@ -346,7 +346,7 @@ final class TraitBodyReplaysTest extends TestCase
             'untypedParameterOfTheClass' => ['$this->guess($v); $this->guess($this);', 24],
             'closure' => ['$f = function (string $w): void { $this->text = $w; }; $f($v);', 24],
         ];
-        // the declaration of T, its members and what follows it
+        // the declaration of T, its members, what is before and after it, and the members of the others
         $declarations = [
             'interface' => ['if ($this instanceof Shown) { echo $v; }', 12, ' implements Shown', ''],
             'redeclaredProperty' => [
@@ -354,6 +354,15 @@ final class TraitBodyReplaysTest extends TestCase
                 13,
                 '',
                 'protected T $peer;',
+            ],
+            'promotedProperty' => [
+                '$this->own = $v;',
+                16,
+                '',
+                'public function __construct(public string $own = "") { parent::__construct($own); }',
+                '',
+                '',
+                'public function __construct(string $own = "", public string $other = "") { parent::__construct($own); }',
             ],
             'specializedInstances' => ['$this->text = $v;', 12, '', '', '/** @psalm-taint-specialize */'],
             'subclass' => ['$this->store($v);', 16, '', '', '', 'class Child extends T {
@@ -370,9 +379,8 @@ final class TraitBodyReplaysTest extends TestCase
                 $code .= 'namespace App\InT {
                     class Base {
                         protected string $text = "";
-                        public string $own = "";
                         protected T $peer;
-                        public function __construct() { $this->peer = make(); }
+                        public function __construct(public string $own = "") {}
                         protected function make(): T { return make(); }
                         public function run(string $v): void { ' . $body . ' }
                         public function get(): string { return $this->text; }
@@ -390,7 +398,7 @@ final class TraitBodyReplaysTest extends TestCase
                     $is_named = $class === $named;
                     $code .= ($is_named ? $case[4] ?? '' : '') . " class $class extends Base"
                         . ($is_named ? $case[2] ?? '' : '') . " {
-                        " . ($is_named ? $case[3] ?? '' : '') . "
+                        " . ($is_named ? $case[3] ?? '' : $case[6] ?? '') . "
                         public static string \$last = '';
                         public static function keep(string \$v): void { " . ($class === $named ? 'echo $v;' : '') . '}
                         ' . ($class === $named ? 'public function put(string $v): void { echo $v; }' : '') . "

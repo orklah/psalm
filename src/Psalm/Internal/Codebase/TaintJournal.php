@@ -110,6 +110,7 @@ final class TaintJournal
     {
         if (self::$current !== null
             && !self::$current->is_inherited
+            && !Config::getInstance()->mustBeIgnored($file_path)
             && Config::getInstance()->mayReportIssuesOfFile($file_path)
         ) {
             self::$current->is_incomplete = true;

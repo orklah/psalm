@@ -12,6 +12,12 @@ use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\IssueBuffer;
+use Psalm\Plugin\EventHandler\AfterAnalysisInterface;
+use Psalm\Plugin\EventHandler\AfterClassLikeAnalysisInterface;
+use Psalm\Plugin\EventHandler\AfterClassLikeVisitInterface;
+use Psalm\Plugin\EventHandler\AfterCodebasePopulatedInterface;
+use Psalm\Plugin\EventHandler\AfterFileAnalysisInterface;
+use Psalm\Plugin\EventHandler\BeforeFileAnalysisInterface;
 use Psalm\Storage\AttributeStorage;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
@@ -26,6 +32,7 @@ use function array_fill_keys;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_map;
+use function class_implements;
 use function get_object_vars;
 use function hash;
 use function in_array;
@@ -95,6 +102,29 @@ final class TraitBodyReplays
         'Psalm\\Plugin\\Shepherd',
     ];
 
+    /** Other such hooks, with the methods and properties whose use they make depend on the class or on earlier code */
+    private const HOOKS_ON_MEMBERS = [
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\AiTemplateVariablesHandler' => [],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\ConsoleHandler' => ['addargument', 'addoption', 'getargument', 'getoption'],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\ContainerDependencyHandler' => [],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\ContainerHandler' => ['get', 'getparameter'],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\FrameworkCallsHandler' => [],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\HeaderBagHandler' => [],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\InsecureCookieHandler' => [],
+        'Psalm\\SymfonyPsalmPlugin\\Handler\\ServiceLocatorHandler' => ['container', 'get', 'has'],
+        'Psalm\\SymfonyPsalmPlugin\\Provider\\FormGetErrorsReturnTypeProvider' => [],
+    ];
+
+    /** The events that aren't about the code of a body: what their hooks tell of a class is in its storage */
+    private const EVENTS_OUT_OF_BODIES = [
+        AfterAnalysisInterface::class => true,
+        AfterClassLikeAnalysisInterface::class => true,
+        AfterClassLikeVisitInterface::class => true,
+        AfterCodebasePopulatedInterface::class => true,
+        AfterFileAnalysisInterface::class => true,
+        BeforeFileAnalysisInterface::class => true,
+    ];
+
     /**
      * What isn't compared between two classes: where they are, and what follows from the rest
      */
@@ -105,6 +135,7 @@ final class TraitBodyReplays
         'namespace_name_location' => true,
         'aliases' => true,
         'description' => true,
+        'docblock_issues' => true,
         // the members, compared by name
         'constants' => true,
         'string_starts' => true,
@@ -417,7 +448,6 @@ final class TraitBodyReplays
         if ($location === null
             || $method_storage->cased_name === '__construct'
             || $codebase->config->isInProjectDirs($location->file_path)
-            || $codebase->config->mayReportIssuesOfFile($location->file_path)
             || IssueBuffer::isRecording()
             || DataFlowNode::$body_suffix !== null
             || DataFlowNode::$method_suffixes !== []
@@ -460,17 +490,40 @@ final class TraitBodyReplays
     }
 
     /**
+     * Whether the hooks give the same result for the classes that look the same
+     *
      * @psalm-mutation-free
      */
     private static function arePluginsClassIndependent(Codebase $codebase): bool
     {
         return array_all(
             $codebase->plugin_hooks,
-            static fn(string $hook): bool => array_any(
-                self::CLASS_INDEPENDENT_HOOKS,
-                static fn(string $start): bool => str_starts_with($hook, $start),
-            ),
+            static fn(string $hook): bool => isset(self::HOOKS_ON_MEMBERS[$hook])
+                || array_any(
+                    self::CLASS_INDEPENDENT_HOOKS,
+                    static fn(string $start): bool => str_starts_with($hook, $start),
+                )
+                || array_diff_key(class_implements($hook) ?: [$hook => true], self::EVENTS_OUT_OF_BODIES) === [],
         );
+    }
+
+    /**
+     * Whether a hook may look at the class for a member the body names
+     *
+     * @param Names $names
+     * @psalm-mutation-free
+     */
+    private static function isSeenByHook(Codebase $codebase, array $names): bool
+    {
+        foreach ($codebase->plugin_hooks as $hook) {
+            foreach (self::HOOKS_ON_MEMBERS[$hook] ?? [] as $name) {
+                if (isset($names['method'][$name]) || isset($names['property'][$name])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -676,7 +729,7 @@ final class TraitBodyReplays
             $pending = $new_methods;
         }
 
-        return $names;
+        return self::isSeenByHook($codebase, $names) ? null : $names;
     }
 
     /**
@@ -713,8 +766,16 @@ final class TraitBodyReplays
                 $is_called,
             );
 
-            foreach ($names === null ? [] : $aliases->uses as $class) {
-                $names['import'][strtolower($class)] = true;
+            if ($names !== null) {
+                foreach ($aliases->uses as $class) {
+                    $names['import'][strtolower($class)] = true;
+                }
+
+                foreach ($storage->params as $param) {
+                    if ($param->promoted_property) {
+                        $names['property'][$param->name] = true;
+                    }
+                }
             }
 
             self::$names_of_methods[$id] = $names;
