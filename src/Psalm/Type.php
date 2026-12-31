@@ -417,8 +417,14 @@ abstract class Type
      */
     public static function getMixed(bool $from_loop_isset = false, bool $from_docblock = false): Union
     {
-        return self::$shared[$from_docblock][$from_loop_isset ? 'LoopIssetMixed' : 'Mixed'] ??= new Union([
-            new TMixed($from_loop_isset, $from_docblock),
+        if ($from_docblock) {
+            // combining two of them as type arguments gives one that is no longer from a docblock, unless they are the
+            // same object
+            return new Union([new TMixed($from_loop_isset, true)]);
+        }
+
+        return self::$shared[false][$from_loop_isset ? 'LoopIssetMixed' : 'Mixed'] ??= new Union([
+            new TMixed($from_loop_isset, false),
         ]);
     }
 
