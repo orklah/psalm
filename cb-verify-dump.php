@@ -33,6 +33,9 @@
     foreach ($GLOBALS['cb_why'] ?? [] as $k => $n) {
         $l .= "why $n $k\n";
     }
+    foreach ($GLOBALS['cb_seconds'] ?? [] as $k => $n) {
+        $l .= sprintf("seconds %.2f %s\n", $n / 1e9, $k);
+    }
     $l .= 'hooks ' . implode(' ', $codebase->plugin_hooks) . "\n";
     file_put_contents("$o/stats.txt", $l);
 })($codebase);

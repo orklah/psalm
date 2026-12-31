@@ -52,9 +52,22 @@ if (str_contains($s, 'function run(')) {
 }
 $f = 'Analyzer/InheritedBodySummaries.php';
 if (is_file($d . $f)) {
-    $why = static fn(string $r): string => "@++\$GLOBALS['cb_why']['inherited: ' . $r];";
+    $why = static fn(string $r): string => "@++\$GLOBALS['cb_why'][\$GLOBALS['cb_reason'] = 'inherited: ' . $r];";
     $sub($f, "        if (\$names === null || \$class_key === null) {\n", "        if (\$names === null || \$class_key === null) {\n            " . $why("(\$names === null ? 'names unknown' : (TraitBodyReplays::isSeenByHook(\$codebase, \$names) ? 'hook' : (TraitBodyReplays::isNamedIn(\$class_storage, \$names) ? 'named' : (\$class_storage->has_children ? 'has children' : 'special'))))") . "\n");
     $sub($f, "            || TraitBodyReplays::hasOneOf(\$class_storage, \$names)\n        ) {\n", "            || TraitBodyReplays::hasOneOf(\$class_storage, \$names)\n        ) {\n            " . $why("(count(self::\$summaries[\$key] ?? []) >= self::MAX_SUMMARIES ? 'too many summaries' : 'own member named')") . "\n");
     $sub($f, "        if (\$answers === null) {\n", "        " . $why("(\$journal->is_incomplete ? 'incomplete' : (\$answers === null ? 'own member seen' : (\$same_answers !== null ? 'confirming' : (self::isNamedElsewhere(\$class_storage) ? 'summary to confirm' : 'summary'))))") . "\n        if (\$answers === null) {\n");
     $sub($f, "                    ++self::\$replay_count;\n", "                    ++self::\$replay_count;\n                    " . $why("'replayed'") . "\n");
+    // the time of each body without that of the bodies in it, by reason
+    $sub($f, "            self::run(\$statements_analyzer, \$method_id, \$class_storage, \$analyze);\n", "            \$cb_start = hrtime(true);
+            \$cb_outer = \$GLOBALS['cb_inner'] ?? 0;
+            \$GLOBALS['cb_inner'] = 0;
+            \$GLOBALS['cb_reason'] = 'inherited: other';
+            self::run(\$statements_analyzer, \$method_id, \$class_storage, static function () use (\$analyze): void {
+                \$reason = \$GLOBALS['cb_reason'];
+                \$analyze();
+                \$GLOBALS['cb_reason'] = \$reason;
+            });
+            \$cb_time = hrtime(true) - \$cb_start;
+            @\$GLOBALS['cb_seconds'][\$GLOBALS['cb_reason']] += \$cb_time - \$GLOBALS['cb_inner'];
+            \$GLOBALS['cb_inner'] = \$cb_outer + \$cb_time;\n");
 }
