@@ -1,1 +1,1 @@
-{"sha": "1306ee86b2c36d39cde199197cf55a3657107d06", "projects": ["drupal","symfony"], "note": "taint: steps 1 to 4"}
+{"sha": "ac29a1fb5f0d296585ec7f61f6224abd4e713988", "projects": ["drupal","symfony","wordpress"], "note": "taint: probe: contraction of the graph"}
