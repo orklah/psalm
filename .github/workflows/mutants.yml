@@ -1,0 +1,62 @@
+name: Lines of the change that matter
+on:
+  push:
+    branches: [condition-operands-ci]
+    paths: [cond/mutate.php]
+permissions:
+  contents: read
+env:
+  BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
+  HEAD_SHA: 080dcb19af96fbeceb23843533fecde73b41bc2a
+  PSALM_ALLOW_XDEBUG: "1"
+defaults:
+  run:
+    shell: bash
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mutant: [negations, slice, body, body-after]
+        shard: [21, 22, 23, 24]
+    steps:
+      - &harness
+        uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - &base
+        uses: actions/checkout@v4
+        with: {ref: "${{ env.HEAD_SHA }}", path: psalm-base, persist-credentials: false}
+      - &head
+        uses: actions/checkout@v4
+        with: {ref: "${{ env.HEAD_SHA }}", path: psalm-head, persist-credentials: false}
+      - &php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - &deps
+        name: Dependencies
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -R psalm-base/vendor psalm-head/vendor
+          php harness/cond/mutate.php psalm-head ${{ matrix.mutant }}
+      - name: Fuzz
+        run: |
+          mkdir out
+          for i in $(seq 1 8); do
+            seed=$((${{ matrix.shard }} * 1000 + i)); mkdir -p p$seed
+            echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="true"><projectFiles><file name="a.php"/></projectFiles></psalm>' > p$seed/psalm.xml
+            php harness/cond/fuzz.php $seed 60 p$seed/a.php; cp p$seed/a.php out/$seed.php
+            for v in base head; do
+              (cd p$seed && timeout 240 php -d memory_limit=6G -d opcache.enable_cli=1 ../psalm-$v/psalm -c psalm.xml --no-cache --no-progress --threads=1 --show-info=true --report=$v.json > $v.log 2>&1) &
+            done; wait
+            echo "== $seed"; php harness/cond/cmp.php p$seed/a.php p$seed/base.json p$seed/head.json | tee out/$seed.txt | tail -n 15
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.mutant }}-${{ matrix.shard }}", path: out, retention-days: 14}

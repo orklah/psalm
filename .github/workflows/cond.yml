@@ -2,6 +2,7 @@ name: Operands of a condition analysed once, same results
 on:
   push:
     branches: [condition-operands-ci]
+    paths: [.github/workflows/cond.yml, cond/fuzz.php]
 permissions:
   contents: read
 env:
