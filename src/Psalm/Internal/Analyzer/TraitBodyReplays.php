@@ -455,7 +455,7 @@ final class TraitBodyReplays
 
         if (!self::$is_enabled
             || $graph === null
-            || $codebase->code_use_graph->record_edges
+            || ($codebase->code_use_graph->record_edges && $codebase->find_unused_code === null)
             || $codebase->collect_locations
             || $codebase->store_node_types
             || $codebase->alter_code

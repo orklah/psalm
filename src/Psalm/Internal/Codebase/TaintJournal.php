@@ -29,9 +29,9 @@ use function strtolower;
 use const PREG_SET_ORDER;
 
 /**
- * What the analysis of the body of a trait for a class changes in the taint graph and in the levels of mutation of the
- * function-likes: enough to give another class, for which the body does the same, its own nodes without analyzing it
- * again (see TraitBodyReplays)
+ * What the analysis of the body of a trait for a class changes in the taint graph, in the levels of mutation of the
+ * function-likes and in the uses of the code: enough to give another class, for which the body does the same, its own
+ * nodes without analyzing it again (see TraitBodyReplays)
  *
  * @internal
  */
@@ -50,9 +50,9 @@ final class TaintJournal
     public bool $is_incomplete = false;
 
     /**
-     * The graph, its method and the arguments given to it
+     * What was changed, its method and the arguments given to it
      *
-     * @var list<array{TaintFlowGraph|CodeUseGraph, string, array<array-key, mixed>}>
+     * @var list<array{TaintFlowGraph|CodeUseGraph|Analyzer, string, array<array-key, mixed>}>
      */
     private array $changes = [];
 
@@ -169,9 +169,9 @@ final class TaintJournal
      * @param array<array-key, mixed> $arguments
      * @psalm-external-mutation-free
      */
-    public function add(TaintFlowGraph|CodeUseGraph $graph, string $method, array $arguments): void
+    public function add(TaintFlowGraph|CodeUseGraph|Analyzer $changed, string $method, array $arguments): void
     {
-        $this->changes[] = [$graph, $method, $arguments];
+        $this->changes[] = [$changed, $method, $arguments];
     }
 
     /**

@@ -1285,10 +1285,21 @@ final class Analyzer
     }
 
     /**
+     * Makes again a change of the journal of a body, for another class
+     *
+     * @param array<array-key, mixed> $arguments
+     */
+    public function replay(string $method, array $arguments): void
+    {
+        $this->$method(...$arguments);
+    }
+
+    /**
      * @psalm-external-mutation-free
      */
     public function addMixedMemberName(string $member_id, string $reference): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, [$member_id, $reference]);
         $this->mixed_member_names[$member_id][$reference] = true;
     }
 
