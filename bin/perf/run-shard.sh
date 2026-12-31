@@ -260,9 +260,14 @@ run_once() {
         }' > "$prefix.json"
 }
 
-# run_round <n>: base and head run <n> side by side, so both see the same runner load. Each is single-threaded.
+# run_round <n>: base and head run <n>, side by side, or one after the other with PERF_SEQUENTIAL=1: with several
+# threads each, side by side they compete for the cores, and the one that is ahead ends on a loaded machine.
 run_round() {
     local base_pid head_pid rc=0
+    if [ "${PERF_SEQUENTIAL:-1}" = 1 ]; then
+        if [ $(($1 % 2)) = 1 ]; then run_once base "$1"; run_once head "$1"; else run_once head "$1"; run_once base "$1"; fi
+        return 0
+    fi
     run_once base "$1" &
     base_pid=$!
     run_once head "$1" &
