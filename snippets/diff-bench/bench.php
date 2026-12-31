@@ -13,6 +13,7 @@ declare(strict_types=1);
 require __DIR__ . '/mutate.php';
 
 [, $corpus_path, $name, $mode, $psalm, $work, $out, $commit_count, $mutation_count, $seed] = $argv;
+$threads = (string) max(1, (int) ($argv[10] ?? 1));
 $commit_count = (int) $commit_count;
 $mutation_count = (int) $mutation_count;
 
@@ -95,7 +96,7 @@ foreach ($corpus['php_ini'] as $k => $v) {
 }
 
 /** @return array{wall: float, issues: list<string>|null, stats: mixed, log: string} */
-$run = static function (string $label, string $options) use ($dir, $psalm, $php_flags, $out): array {
+$run = static function (string $label, string $options) use ($dir, $psalm, $php_flags, $threads): array {
     $report = "$dir-$label.json";
     $stats = "$dir-$label-stats.json";
     @unlink($report);
@@ -103,7 +104,7 @@ $run = static function (string $label, string $options) use ($dir, $psalm, $php_
     $start = microtime(true);
     $log = sh("cd " . escapeshellarg($dir) . " && PSALM_ALLOW_XDEBUG=1 PSALM_DIFF_STATS=" . escapeshellarg($stats)
         . " timeout -k 20 1500 php $php_flags " . escapeshellarg("$psalm/psalm") . ' --root=' . escapeshellarg($dir)
-        . " -c psalm-perf.xml --no-progress --ignore-baseline --threads=1 --output-format=console --show-info=true"
+        . " -c psalm-perf.xml --no-progress --ignore-baseline --threads=" . $threads . " --output-format=console --show-info=true"
         . ' --report=' . escapeshellarg($report) . " $options", null, false);
     $wall = microtime(true) - $start;
     $issues = null;

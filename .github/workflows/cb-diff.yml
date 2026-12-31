@@ -1,6 +1,6 @@
 name: Carte blanche --diff bench
 
-# diff-request.json: {"sha", "projects": [...], "modes": ["plain", "taint", "unused", "all"], "commits": 20, "mutations": 0, "seed": 1, "note"}
+# diff-request.json: {"sha", "projects": [...], "modes": ["plain", "taint", "unused", "all"], "commits": 20, "mutations": 0, "seed": 1, "threads": 1, "note"}
 # Replays the commits of each project (snippets/diff-bench/bench.php) and compares --diff with a full run at each one.
 on:
   push:
@@ -57,7 +57,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/work"
           php -d memory_limit=-1 harness/snippets/diff-bench/bench.php "$RUNNER_TEMP/corpus.json" "${{ matrix.project }}" "${{ matrix.mode }}" \
             "$GITHUB_WORKSPACE/psalm" "$RUNNER_TEMP/work" "$RUNNER_TEMP/out" \
-            "$(jq -r .commits harness/diff-request.json)" "$(jq -r .mutations harness/diff-request.json)" "$(jq -r .seed harness/diff-request.json)"
+            "$(jq -r .commits harness/diff-request.json)" "$(jq -r .mutations harness/diff-request.json)" "$(jq -r .seed harness/diff-request.json)" "$(jq -r '.threads // 1' harness/diff-request.json)"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
