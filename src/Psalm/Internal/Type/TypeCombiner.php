@@ -254,7 +254,7 @@ final class TypeCombiner
             return new Union([$types[0]]);
         }
 
-        if ($count > self::MAX_REMEMBERED_TYPES || $literal_limit !== self::LITERAL_LIMIT) {
+        if (true || $count > self::MAX_REMEMBERED_TYPES || $literal_limit !== self::LITERAL_LIMIT) {
             return self::combineAnew(
                 $types,
                 $codebase,

@@ -575,6 +575,7 @@ final class TypeExpander
         $context_key = $this->getContextKey();
         $id = spl_object_id($return_type);
 
+        return $this->expandAnew($return_type);
         if (isset(self::$expanded[$id][$context_key])) {
             return self::$expanded[$id][$context_key][1];
         }
