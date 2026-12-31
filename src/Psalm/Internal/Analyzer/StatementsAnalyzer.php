@@ -443,7 +443,15 @@ final class StatementsAnalyzer extends SourceAnalyzer
         $event_dispatcher = $this->codebase->config->eventDispatcher;
 
         if (!$this->taint_flow_graph
-            || (!$expr instanceof PhpParser\Node\Expr\FuncCall && !$event_dispatcher->plugins_change_taints)
+            || (!$event_dispatcher->plugins_change_taints
+                && (!$expr instanceof PhpParser\Node\Expr\FuncCall
+                    || !$expr->name instanceof PhpParser\Node\Name
+                    // the functions the handlers of Psalm know
+                    || $this->codebase->functions->getCalledFunctionAmong(
+                        $expr->name,
+                        $this,
+                        ['htmlentities', 'htmlspecialchars', 'json_encode'],
+                    ) === null))
         ) {
             return [0, 0];
         }

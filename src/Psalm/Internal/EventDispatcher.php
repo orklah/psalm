@@ -192,7 +192,7 @@ final class EventDispatcher
      *
      * @var list<class-string<AfterFunctionLikeAnalysisInterface>>
      */
-    private array $after_functionlike_checks = [];
+    public array $after_functionlike_checks = [];
 
     /**
      * Static methods to be called to see if taints should be added
@@ -213,6 +213,11 @@ final class EventDispatcher
      * change the taints of function calls
      */
     public bool $plugins_change_taints = false;
+
+    /**
+     * Whether $add_call_taints_checks or $remove_call_taints_checks has a handler
+     */
+    public bool $plugins_change_call_taints = false;
 
     /**
      * Static methods to be called to see what taints the values going into and coming out of a call take
@@ -317,10 +322,12 @@ final class EventDispatcher
 
         if (is_subclass_of($class, AddCallTaintsInterface::class)) {
             $this->add_call_taints_checks[] = $class;
+            $this->plugins_change_call_taints = true;
         }
 
         if (is_subclass_of($class, RemoveCallTaintsInterface::class)) {
             $this->remove_call_taints_checks[] = $class;
+            $this->plugins_change_call_taints = true;
         }
 
         if (is_subclass_of($class, ClassFilePathProviderInterface::class)) {

@@ -77,9 +77,15 @@ final class TaintedCall
             $param = $storage->params[$param_offset];
             $argument_type = $argument_types[$offset] ?? null;
 
-            [$added_taints, $removed_taints] = $event_dispatcher->dispatchAddRemoveCallTaints(
-                new AddRemoveCallTaintsEvent($codebase, $cased_function_id, $offset, $argument_type, $call_location),
-            );
+            [$added_taints, $removed_taints] = $event_dispatcher->plugins_change_call_taints
+                ? $event_dispatcher->dispatchAddRemoveCallTaints(new AddRemoveCallTaintsEvent(
+                    $codebase,
+                    $cased_function_id,
+                    $offset,
+                    $argument_type,
+                    $call_location,
+                ))
+                : [0, 0];
             // a type that can't hold user input doesn't take its taints
             $removed_taints |= $argument_type?->getTaintsToRemove($input_taints) ?? 0;
 
@@ -174,9 +180,11 @@ final class TaintedCall
 
         FunctionCallReturnTypeFetcher::taintUsingStorage($storage, $graph, $return_node, $input_taints);
 
-        [$added_taints, $removed_taints] = $event_dispatcher->dispatchAddRemoveCallTaints(
-            new AddRemoveCallTaintsEvent($codebase, $cased_function_id, null, null, $call_location),
-        );
+        [$added_taints, $removed_taints] = $event_dispatcher->plugins_change_call_taints
+            ? $event_dispatcher->dispatchAddRemoveCallTaints(
+                new AddRemoveCallTaintsEvent($codebase, $cased_function_id, null, null, $call_location),
+            )
+            : [0, 0];
 
         // a node of this call's own: what it removes depends on its arguments, and $return_node may be shared with
         // the other calls, the last call deciding for all

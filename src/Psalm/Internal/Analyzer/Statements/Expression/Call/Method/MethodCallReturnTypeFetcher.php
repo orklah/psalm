@@ -624,16 +624,18 @@ final class MethodCallReturnTypeFetcher
             [$result_added_taints, $result_removed_taints] = $statements_analyzer->getHandlerTaints($stmt, $context);
 
             $codebase = $statements_analyzer->codebase;
-            [$call_added_taints, $call_removed_taints] = $codebase->config->eventDispatcher
-                ->dispatchAddRemoveCallTaints(new AddRemoveCallTaintsEvent(
-                    $codebase,
-                    $cased_method_id,
-                    null,
-                    null,
-                    new CodeLocation($statements_analyzer, $stmt),
-                ));
-            $result_added_taints |= $call_added_taints;
-            $result_removed_taints |= $call_removed_taints;
+            if ($codebase->config->eventDispatcher->plugins_change_call_taints) {
+                [$call_added_taints, $call_removed_taints] = $codebase->config->eventDispatcher
+                    ->dispatchAddRemoveCallTaints(new AddRemoveCallTaintsEvent(
+                        $codebase,
+                        $cased_method_id,
+                        null,
+                        null,
+                        new CodeLocation($statements_analyzer, $stmt),
+                    ));
+                $result_added_taints |= $call_added_taints;
+                $result_removed_taints |= $call_removed_taints;
+            }
         }
 
         self::taintMethodCallResult(
