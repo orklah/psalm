@@ -72,6 +72,7 @@ jobs:
           run() { (cd project && DUMP_STORAGES="$GITHUB_WORKSPACE/$1.txt" DUMP_ONLY="${2:-}" php -d memory_limit=-1 "${flags[@]}" ../$1/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G > $GITHUB_WORKSPACE/$1.log 2>&1 < /dev/null) || tail -5 $1.log; }
           # Psalm keeps its own directory in some paths
           for s in base head; do mv $s here && ln -s here $s; run $s; rm $s; mv here $s; done
+          for s in base head; do echo "MEM $s $(cat $s.txt.mem)"; done
           wc -l base.txt head.txt
           sed -i "s#$GITHUB_WORKSPACE/\(base\|head\)/#PSALM/#" base.txt head.txt
           diff base.txt head.txt > diff.txt && echo "IDENTICAL" || { echo "DIFFERENT $(grep -c '^>' diff.txt)"; head -c 3000 diff.txt; exit 1; }

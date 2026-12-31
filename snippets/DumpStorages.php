@@ -51,9 +51,12 @@ final class DumpStorages implements BeforeFileAnalysisInterface
         if (!isset(self::$digests[$id])) {
             self::$objects[] = $value;
             self::$digests[$id] = 'cycle';
-            $held = self::digest(
-                method_exists($value, '__serialize') ? $value->__serialize() : (array) $value,
-            );
+            $properties = method_exists($value, '__serialize') ? $value->__serialize() : (array) $value;
+            if ($value instanceof Psalm\Type\Union) {
+                // the ids are computed the first time they are read: an instance that is shared may have them already
+                unset($properties["\0Psalm\\Type\\Union\0id"], $properties["\0Psalm\\Type\\Union\0exact_id"]);
+            }
+            $held = self::digest($properties);
             self::$digests[$id] = $value::class . '#' . md5($held);
             if (self::$spells) {
                 self::$details[$id] = '{' . $held . '}';
@@ -70,6 +73,13 @@ final class DumpStorages implements BeforeFileAnalysisInterface
 
     public static function beforeAnalyzeFile(BeforeFileAnalysisEvent $event): void
     {
+        // what the statements kept by the scan weigh
+        $status = (string) @file_get_contents('/proc/self/status');
+        preg_match_all('/^Vm(?:RSS|HWM):.*/m', $status, $matches);
+        file_put_contents(
+            getenv('DUMP_STORAGES') . '.mem',
+            sprintf("used %d MB, peak %d MB, %s\n", memory_get_usage() >> 20, memory_get_peak_usage() >> 20, implode(' ', $matches[0])),
+        );
         $out = fopen((string) getenv('DUMP_STORAGES'), 'w');
         $full = (string) getenv('DUMP_ONLY');
         foreach (['class' => ClassLikeStorageProvider::getAll(), 'file' => FileStorageProvider::getAll()] as $kind => $all) {
