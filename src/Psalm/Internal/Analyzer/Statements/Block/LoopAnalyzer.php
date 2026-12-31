@@ -2823,6 +2823,10 @@ final class LoopAnalyzer
 
         $types_left = [];
         $is_assigned_before = array_flip($always_assigned_before_loop_body_vars);
+        // another analysis of what is before the loop gives other type variables to the objects it creates
+        $contains_type_variable = $statements_analyzer->type_variable_tracker->hasVariables()
+            ? new ContainsTypeVariableVisitor()
+            : null;
 
         foreach ($continue_context->vars_in_scope as $var_id => $type) {
             $type_before = $pre_loop_context->vars_in_scope[$var_id] ?? null;
@@ -2832,6 +2836,10 @@ final class LoopAnalyzer
                 && ($type_before !== null || self::isLoopVar($var_id))
                 && ($type_before === null || !self::startTheSame($type, $type_before))
             ) {
+                if ($contains_type_variable?->isIn($type) === true) {
+                    return null;
+                }
+
                 $types_left[$var_id] = $type;
             }
         }
