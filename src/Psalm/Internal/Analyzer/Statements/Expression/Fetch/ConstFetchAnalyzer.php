@@ -24,6 +24,7 @@ use Psalm\Internal\Codebase\CodeUseGraph;
 use Psalm\Internal\Codebase\ConstantTypeResolver;
 use Psalm\Internal\Codebase\PhpDeprecations;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\Incremental\ReadRecorder;
 use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scanner\ExtensionStubSymbols;
@@ -884,6 +885,8 @@ final class ConstFetchAnalyzer
             return null;
         }
 
+        ReadRecorder::allFiles();
+        ReadRecorder::allGlobalConstants();
         $const_names = $codebase->global_constant_names ??= self::getGlobalConstNames($codebase);
         $const_name = $type->imported_constant ?? $type->value;
 
@@ -948,6 +951,11 @@ final class ConstFetchAnalyzer
      */
     public static function getGlobalConstTypesByWildcard(Codebase $codebase, string $pattern): array
     {
+        if (ReadRecorder::$enabled) {
+            // the next file has to read the classes these constants name too
+            return self::findGlobalConstTypesByWildcard($codebase, $pattern);
+        }
+
         return $codebase->global_constant_types_by_wildcard[$pattern]
             ??= self::findGlobalConstTypesByWildcard($codebase, $pattern);
     }

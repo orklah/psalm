@@ -1926,6 +1926,20 @@ final class IssueBuffer
     }
 
     /**
+     * Forgets all that the analysis of a file adds
+     *
+     * @internal
+     * @psalm-external-mutation-free
+     */
+    public static function clearResults(): void
+    {
+        self::clear();
+        self::$added_fixable_issue_counts = [];
+        self::$unused_suppressions = [];
+        self::$used_suppressions = [];
+    }
+
+    /**
      * Ends the recordings and collections that an analysis which crashed left open
      *
      * @internal

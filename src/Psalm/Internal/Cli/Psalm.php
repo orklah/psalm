@@ -19,10 +19,12 @@ use Psalm\Internal\CacheMode;
 use Psalm\Internal\CliUtils;
 use Psalm\Internal\Codebase\InternalCallMapHandler;
 use Psalm\Internal\Codebase\ReferenceMapGenerator;
+use Psalm\Internal\Composer;
 use Psalm\Internal\Deadline;
 use Psalm\Internal\ErrorHandler;
 use Psalm\Internal\Fork\ThreadCount;
 use Psalm\Internal\IncludeCollector;
+use Psalm\Internal\Incremental\ResultCache;
 use Psalm\Internal\Mcp\ProcessGroup;
 use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\FileProvider;
@@ -446,8 +448,6 @@ final class Psalm
 
         $show_info = self::initShowInfo($options);
 
-        $is_diff = false; // self::initIsDiff($options);
-
         $find_references_to = isset($options['find-references-to']) && is_string($options['find-references-to'])
             ? $options['find-references-to']
             : null;
@@ -611,10 +611,6 @@ final class Psalm
             );
         }
 
-        if ($config->run_taint_analysis || $run_taint_analysis) {
-            $is_diff = false;
-        }
-
         $taint_flow_graph = $project_analyzer->getCodebase()->taint_flow_graph;
         if ($taint_flow_graph !== null && isset($options['dump-taint-graph'])) {
             $taint_flow_graph->keep_edges = true;
@@ -633,7 +629,17 @@ final class Psalm
         }
 
         if ($paths_to_check === null || $files_to_test !== null) {
-            $project_analyzer->check($current_dir, $is_diff, $files_to_test);
+            if (self::keepsResults($options, $config) && $files_to_test === null && $find_references_to === null) {
+                $codebase = $project_analyzer->getCodebase();
+                $codebase->analyzer->result_cache = new ResultCache(
+                    $codebase,
+                    $config,
+                    Composer::getLockFile($current_dir),
+                    $options,
+                );
+            }
+
+            $project_analyzer->check($current_dir, false, $files_to_test);
         } else {
             $project_analyzer->checkPaths($paths_to_check);
         }
@@ -1026,12 +1032,18 @@ final class Psalm
             && in_array($options['show-info'], [false, 'true', '1'], true);
     }
 
-    /*private static function initIsDiff(array $options): bool
+    /**
+     * Whether the run gives again the results of the files that nothing changed for, and keeps those of the others
+     */
+    private static function keepsResults(array $options, Config $config): bool
     {
-        return !isset($options['no-diff'])
-            && !isset($options['set-baseline'])
-            && !isset($options['update-baseline']);
-    }*/
+        return isset($options['diff'])
+            && !isset($options['no-diff'])
+            && !isset($options['no-cache'])
+            && !isset($options['no-reference-cache'])
+            && !isset($options['i'])
+            && $config->cache_directory !== null;
+    }
 
     /**
      * Whether an option that takes no value was given one, once or among others
