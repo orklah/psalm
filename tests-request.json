@@ -1,1 +1,1 @@
-{"sha": "164243c972430222c2cbe220db326484178ccab9", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "v5: do-while with a break, fuzz with and without taints"}
+{"sha": "3cd0ef156932fde98771c8e3e2f3166aee4b0c95", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "loopfix2 mixed fix: original tests"}
