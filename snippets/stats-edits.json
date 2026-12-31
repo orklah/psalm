@@ -18,5 +18,25 @@
         "src/Psalm/Internal/Type/TypeCombiner.php",
         "        if (count(self::$combinations) >= self::MAX_COMBINATIONS) {",
         "        \\Psalm\\MemoStats::hit('combine stored'); if (count(self::$combinations) >= self::MAX_COMBINATIONS) { \\Psalm\\MemoStats::hit('combine reset');"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeExpander.php",
+        "            return self::$expanded[$id][$context_key][1];",
+        "            \\Psalm\\MemoStats::hit('expand hit'); return self::$expanded[$id][$context_key][1];"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeExpander.php",
+        "        $expanded = $this->expandAnew($return_type);",
+        "        \\Psalm\\MemoStats::hit('expand miss'); $expanded = $this->expandAnew($return_type);"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeExpander.php",
+        "            return $this->expandAnew($return_type);",
+        "            \\Psalm\\MemoStats::hit('expand skipped'); return $this->expandAnew($return_type);"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeExpander.php",
+        "            if (count(self::$expanded) >= self::MAX_EXPANDED) {",
+        "            \\Psalm\\MemoStats::hit('expand stored'); if (count(self::$expanded) >= self::MAX_EXPANDED) { \\Psalm\\MemoStats::hit('expand reset');"
     ]
 ]
