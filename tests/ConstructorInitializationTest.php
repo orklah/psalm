@@ -324,7 +324,7 @@ final class ConstructorInitializationTest extends TestCase
                     /** @var int|bool */
                     protected $code = 0;
                 }',
-            ['PropertyNotSetInConstructor:8', 'PropertyNotSetInConstructor:9', 'PossiblyInvalidArgument:6'],
+            ['PropertyNotSetInConstructor:8', 'PropertyNotSetInConstructor:9', 'InvalidScalarArgument:6'],
         ];
         yield 'uninitializedPropertyReadInTheConstructorOfAParent' => [
             '<?php
