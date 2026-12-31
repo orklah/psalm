@@ -92,6 +92,7 @@ jobs:
           harness/bin/perf/run-shard.sh --job "${{ matrix.job }}" \
             --base "$GITHUB_WORKSPACE/psalm-base" --head "$GITHUB_WORKSPACE/psalm-head" \
             --base-sha "${{ needs.plan.outputs.base_sha }}" --head-sha "${{ needs.plan.outputs.head_sha }}" --out "$RUNNER_TEMP/out"
+          if [ -f /tmp/taint-probe.log ]; then cp /tmp/taint-probe.log "$RUNNER_TEMP/out/"; fi
           for s in base head; do for f in "$RUNNER_TEMP"/out/$s/*.json; do case "$f" in *.issues.json|*.profile.json) ;; *) jq -c '[.project,.rev,.status,.reason,.wall,.cpu,.psalm_mb,.issue_count,.runs]' "$f";; esac; done; done
       - if: always()
         uses: actions/upload-artifact@v4
