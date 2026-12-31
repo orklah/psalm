@@ -31,6 +31,36 @@ use Psalm\Type\Atomic\TTrue;
 use function str_starts_with;
 
 /**
+ * The flags can still be read and written by the names they had as properties:
+ *
+ * @property bool $from_docblock
+ * @property bool $kind_from_docblock
+ * @property bool $from_calculation
+ * @property bool $from_array_key
+ * @property bool $from_property
+ * @property bool $from_static_property
+ * @property bool $from_global_state
+ * @property bool $possibly_filled_by_include
+ * @property bool $possibly_missing_offset
+ * @property bool $offset_asserted_set
+ * @property bool $initialized
+ * @property bool $checked
+ * @property bool $failed_reconciliation
+ * @property bool $ignore_nullable_issues
+ * @property bool $ignore_falsable_issues
+ * @property bool $ignore_isset
+ * @property bool $possibly_undefined
+ * @property bool $possibly_undefined_from_try
+ * @property bool $explicit_never
+ * @property bool $had_template
+ * @property bool $from_template_default
+ * @property bool $by_ref
+ * @property bool $reference_free
+ * @property bool $closure_state
+ * @property bool $allow_mutations
+ * @property bool $has_mutations
+ * @property bool $propagate_parent_nodes
+ * @property bool $different
  * @api
  */
 final class MutableUnion implements TypeNode

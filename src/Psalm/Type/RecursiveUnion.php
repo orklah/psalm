@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Psalm\Type;
 
-use LogicException;
 use Override;
 use Psalm\Internal\SerializedProperties;
 use Psalm\Internal\Type\TypeExpander;
@@ -18,8 +17,8 @@ use function array_keys;
  * The types of a union inside a recursive type alias, where the aliases are not unfolded. Reading the atomic types
  * unfolds them one level.
  *
- * It is a class of its own so that the other unions, which are many, have neither its property nor its __get(), which
- * takes room in each object.
+ * It is a class of its own so that the other unions, which are many, don't have its property, which takes room in each
+ * object.
  *
  * @internal
  * @psalm-immutable
@@ -88,10 +87,11 @@ final class RecursiveUnion extends Union
      * @psalm-api PHP calls it when Union reads one of them
      * @psalm-mutation-free
      */
+    #[Override]
     public function __get(string $name): mixed
     {
         if (!isset(self::UNFOLDED_PROPERTIES[$name])) {
-            throw new LogicException('Undefined property ' . self::class . '::$' . $name);
+            return parent::__get($name);
         }
 
         /** @psalm-suppress ImpureMethodCall Cache */
@@ -99,11 +99,26 @@ final class RecursiveUnion extends Union
     }
 
     /**
+     * @psalm-external-mutation-free
+     */
+    #[Override]
+    public function __set(string $name, mixed $value): void
+    {
+        if (isset(self::UNFOLDED_PROPERTIES[$name])) {
+            // PHP doesn't call __set() again from here
+            $this->{$name} = $value;
+        } else {
+            parent::__set($name, $value);
+        }
+    }
+
+    /**
      * @psalm-pure
      */
+    #[Override]
     public function __isset(string $name): bool
     {
-        return isset(self::UNFOLDED_PROPERTIES[$name]);
+        return isset(self::UNFOLDED_PROPERTIES[$name]) || parent::__isset($name);
     }
 
     /**
