@@ -2494,12 +2494,15 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 );
             }
 
+            $probe_record_edges = $codebase->code_use_graph->record_edges;
+            $codebase->code_use_graph->record_edges = false;
             $constructor_analyzer->analyze(
                 $method_context,
                 new NodeDataProvider(),
                 $global_context,
                 true,
             );
+            $codebase->code_use_graph->record_edges = $probe_record_edges;
 
             // what the statements that weren't analysed assign isn't known
             if ($method_context->constructor_exits->analysis_stopped) {
