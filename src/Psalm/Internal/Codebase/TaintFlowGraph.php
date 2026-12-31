@@ -179,7 +179,8 @@ final class TaintFlowGraph extends DataFlowGraph
     private const GENERATOR_SEND_STACKS = 16;
 
     /**
-     * The nodes, sources and sinks are kept as rows of $table (see NodeTable)
+     * The nodes, sources and sinks of the analysis are kept as they are, those of the graph of another worker as rows
+     * of $table (see NodeTable)
      *
      * @var array<string, string|DataFlowNode>
      */
@@ -239,6 +240,13 @@ final class TaintFlowGraph extends DataFlowGraph
     private array $non_object_returns = [];
 
     private NodeTable $table;
+
+    /**
+     * Path type => the path of that type without taints (see getPath())
+     *
+     * @var array<string, Path>
+     */
+    private array $plain_paths = [];
 
     /**
      * Whether the graph keeps its edges once resolved, for --dump-taint-graph to print them
@@ -820,7 +828,7 @@ final class TaintFlowGraph extends DataFlowGraph
     #[Override]
     public function addNode(DataFlowNode $node): void
     {
-        $this->nodes[$node->id] = $this->table->encode($node);
+        $this->nodes[$node->id] = $node;
 
         if ($node->unspecialized_id !== null) {
             /** @var string $node->specialization_key */
@@ -870,14 +878,17 @@ final class TaintFlowGraph extends DataFlowGraph
                 foreach (explode('+', $steps) as $step) {
                     $next_node = DataFlowNode::getForPathVariant($step_node->id, $step_node, $step);
                     $this->addNode($next_node);
-                    parent::addPath($step_node, $next_node, $step);
+
+                    if ($step_node->id !== $next_node->id) {
+                        $this->forward_edges[$step_node->id][$next_node->id] = $this->getPath($step, 0);
+                    }
+
                     $step_node = $next_node;
                 }
 
-                $this->keepEarlierPath($step_node->id, $to->id);
-                parent::addPath(
-                    $step_node,
-                    $to,
+                $this->setPath(
+                    $step_node->id,
+                    $to->id,
                     '=',
                     $added_taints,
                     $removed_taints,
@@ -889,16 +900,50 @@ final class TaintFlowGraph extends DataFlowGraph
             return;
         }
 
-        $this->keepEarlierPath($from->id, $to->id);
-        parent::addPath(
-            $from,
-            $to,
+        $this->setPath(
+            $from->id,
+            $to->id,
             $path_type,
             $added_taints,
             $removed_taints,
             $position_removed_taints,
             $restored_taints,
         );
+    }
+
+    /**
+     * The paths of this graph have no length: only that of the uses of variables counts them (see getEdgeStats())
+     *
+     * @psalm-external-mutation-free
+     */
+    private function setPath(
+        string $from_id,
+        string $to_id,
+        string $path_type,
+        int $added_taints,
+        int $removed_taints,
+        int $position_removed_taints,
+        int $restored_taints,
+    ): void {
+        if ($this->earlier_paths !== null) {
+            $this->keepEarlierPath($from_id, $to_id);
+        }
+
+        if ($from_id === $to_id) {
+            return;
+        }
+
+        $this->forward_edges[$from_id][$to_id] =
+            ($added_taints | $removed_taints | $position_removed_taints | $restored_taints) === 0
+                ? $this->plain_paths[$path_type] ??= $this->getPath($path_type, 0)
+                : $this->getPath(
+                    $path_type,
+                    0,
+                    $added_taints === 0 ? 0 : $added_taints | TaintShadows::of($added_taints),
+                    ($removed_taints === 0 ? 0 : $removed_taints | TaintShadows::of($removed_taints))
+                        | $position_removed_taints,
+                    $restored_taints,
+                );
     }
 
     /**
@@ -1039,7 +1084,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addGeneratorSend(DataFlowNode $sent_node, array $generator_nodes): void
     {
-        $this->nodes[$sent_node->id] = $this->table->encode($sent_node);
+        $this->nodes[$sent_node->id] = $sent_node;
 
         foreach ($generator_nodes as $generator_node) {
             $this->generator_sends[$sent_node->id][$generator_node->id] = true;
@@ -1082,7 +1127,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $node = $node->setTaints($taints);
         }
 
-        $this->sources[$node->id] = $this->table->encode($node);
+        $this->sources[$node->id] = $node;
     }
 
     /**
@@ -1128,10 +1173,9 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     private function setSink(DataFlowNode $node): void
     {
-        $row = $this->table->encode($node);
-        $this->sinks[$node->id] = $row;
+        $this->sinks[$node->id] = $node;
         // in the rare case the sink is the _next_ node, this is necessary
-        $this->nodes[$node->id] = $row;
+        $this->nodes[$node->id] = $node;
     }
 
     /**
@@ -2419,6 +2463,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $data['variadic_overrides'],
             $data['memory_streams'],
             $data['keep_edges'],
+            $data['plain_paths'],
             $data['object_parameters'],
             $data['output_streams'],
             $data['string_starts'],
@@ -2438,7 +2483,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
         foreach ($this->nodes as $id => $row) {
             $ids[] = $id;
-            $node_rows[] = $row;
+            $node_rows[] = is_string($row) ? $row : $this->table->encode($row);
         }
 
         /** @var array<string, int> $indexes */
@@ -2527,7 +2572,9 @@ final class TaintFlowGraph extends DataFlowGraph
 
         foreach ($rows as $id => $row) {
             $id_indexes[] = $indexes[$id] ??= self::addId($ids, $id);
-            $list[] = ($this->nodes[$id] ?? null) === $row ? null : $row;
+            $list[] = ($this->nodes[$id] ?? null) === $row
+                ? null
+                : (is_string($row) ? $row : $this->table->encode($row));
         }
 
         return [pack('V*', ...$id_indexes), $list];
@@ -4419,7 +4466,9 @@ final class TaintFlowGraph extends DataFlowGraph
                 continue;
             }
 
-            $unspecialized_id = $this->table->getUnspecializedId($id, $row);
+            $unspecialized_id = is_string($row)
+                ? $this->table->getUnspecializedId($id, $row)
+                : $row->unspecialized_id;
 
             if ($unspecialized_id !== null) {
                 self::addOrigin($reverse, $id, $unspecialized_id);

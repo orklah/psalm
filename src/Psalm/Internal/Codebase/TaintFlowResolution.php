@@ -1561,16 +1561,18 @@ final class TaintFlowResolution
         // well (see linkSpecialization()). Sinks are registered in $nodes too, but sources are not. A row the
         // table encodes is specialized only with the id of its specialization (see NodeTable::encode()).
         foreach ($nodes as $id => $row) {
-            if (!is_string($row)
-                || (str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR) && !isset($links[$id]))
+            if (is_string($row)
+                ? str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR) && !isset($links[$id])
+                : $row->unspecialized_id !== null && !isset($links[$id][$row->unspecialized_id])
             ) {
                 self::linkSpecializationByField($links, $id, $row, $table);
             }
         }
 
         foreach ($sources as $id => $row) {
-            if (!is_string($row)
-                || (str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR) && !isset($links[$id]))
+            if (is_string($row)
+                ? str_contains($id, TaintFlowGraph::SPECIALIZATION_SEPARATOR) && !isset($links[$id])
+                : $row->unspecialized_id !== null && !isset($links[$id][$row->unspecialized_id])
             ) {
                 self::linkSpecializationByField($links, $id, $row, $table);
             }

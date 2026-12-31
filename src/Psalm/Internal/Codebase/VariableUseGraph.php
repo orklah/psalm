@@ -61,7 +61,9 @@ final class VariableUseGraph extends DataFlowGraph
     #[Override]
     public function addNode(DataFlowNode $node): void
     {
-        $node = $this->taint_flow_graph?->withoutSpeculativeSpecialization($node) ?? $node;
+        if ($node->specialization_key !== null) {
+            $node = $this->taint_flow_graph?->withoutSpeculativeSpecialization($node) ?? $node;
+        }
 
         $this->nodes[$node->id] = $node;
     }
@@ -94,8 +96,13 @@ final class VariableUseGraph extends DataFlowGraph
         int $restored_taints = 0,
     ): void {
         if ($this->taint_flow_graph) {
-            $from = $this->taint_flow_graph->withoutSpeculativeSpecialization($from);
-            $to = $this->taint_flow_graph->withoutSpeculativeSpecialization($to);
+            if ($from->specialization_key !== null) {
+                $from = $this->taint_flow_graph->withoutSpeculativeSpecialization($from);
+            }
+
+            if ($to->specialization_key !== null) {
+                $to = $this->taint_flow_graph->withoutSpeculativeSpecialization($to);
+            }
         }
 
         $from_id = $from->id;

@@ -1017,9 +1017,11 @@ final class DataFlowNode implements Stringable
         // location that is not derived from a FunctionLikeStorage.
         $id = $var_id . ' from ' . strtolower($assignment_location->file_name)
             . ':' . $assignment_location->raw_file_start . '-' . $assignment_location->raw_file_end
-            . self::getAssignmentSuffix($var_id);
+            . (str_starts_with($var_id, '$this ') ? self::getAssignmentSuffix($var_id) : self::$location_suffix);
 
-        return self::make($id, $label ?? $var_id, $assignment_location, $specialization_key);
+        return $specialization_key === null
+            ? new self($id, null, null, $label ?? $var_id, $assignment_location)
+            : self::make($id, $label ?? $var_id, $assignment_location, $specialization_key);
     }
 
     /**
