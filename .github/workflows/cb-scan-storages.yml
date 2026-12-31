@@ -1,0 +1,77 @@
+name: Carte blanche scan storages
+
+# The storages of base and head after the scan, byte for byte (scan-storages-request.json).
+on:
+  push:
+    branches: ['carte-blanche-ci-scan']
+    paths: [scan-storages-request.json, .github/workflows/cb-scan-storages.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.p.outputs.base }}
+      head: ${{ steps.p.outputs.head }}
+      projects: ${{ steps.p.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "base=$(jq -r .base scan-storages-request.json)"; echo "head=$(jq -r .head scan-storages-request.json)"; echo "projects=$(jq -c .projects scan-storages-request.json)"; } >> "$GITHUB_OUTPUT"
+  storages:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.base }}", path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ needs.plan.outputs.head }}", path: head, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          for s in base head; do COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=$s --no-dev --no-scripts --no-interaction --no-progress; done
+          yq -o=json harness/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          grep -q '<plugins>' project/psalm-perf.xml \
+            && sed -i "s#<plugins>#<plugins><plugin filename=\"$GITHUB_WORKSPACE/harness/snippets/DumpStorages.php\"/>#" project/psalm-perf.xml \
+            || sed -i "s#</psalm>#<plugins><plugin filename=\"$GITHUB_WORKSPACE/harness/snippets/DumpStorages.php\"/></plugins></psalm>#" project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Compare
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          run() { (cd project && DUMP_STORAGES="$GITHUB_WORKSPACE/$1.txt" DUMP_ONLY="${2:-}" php -d memory_limit=-1 "${flags[@]}" ../$1/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --memory-limit=12G > $GITHUB_WORKSPACE/$1.log 2>&1 < /dev/null) || tail -5 $1.log; }
+          # Psalm keeps its own directory in some paths
+          for s in base head; do mv $s here && ln -s here $s; run $s; rm $s; mv here $s; done
+          wc -l base.txt head.txt
+          sed -i "s#$GITHUB_WORKSPACE/\(base\|head\)/#PSALM/#" base.txt head.txt
+          diff base.txt head.txt > diff.txt && echo "IDENTICAL" || { echo "DIFFERENT $(grep -c '^>' diff.txt)"; head -c 3000 diff.txt; exit 1; }
