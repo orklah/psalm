@@ -1,0 +1,29 @@
+<?php
+// included in Codebase\Analyzer before the resolution of the taint graph
+(static function ($codebase): void {
+    $o = getenv('CB_OUT');
+    @mkdir($o, 0777, true);
+    $sections = (array) $codebase->taint_flow_graph->__serialize();
+    $sections['mutation_info'] = array_map(
+        static fn(array $i): array => [...$i, 'location' => $i['location']->file_path . $i['location']->raw_file_start],
+        $codebase->code_use_graph->getMutationInfo(),
+    );
+    $sections['mixed'] = $codebase->analyzer->getMixedCounts();
+    foreach ($sections as $name => $v) {
+        $s = serialize($v);
+        file_put_contents("$o/hashes.txt", md5($s) . ' ' . strlen($s) . " $name\n", FILE_APPEND);
+        $h = gzopen("$o/$name.gz", 'wb1');
+        gzwrite($h, $s);
+        gzclose($h);
+    }
+    $r = \Psalm\Internal\Analyzer\TraitBodyReplays::class;
+    $j = (new ReflectionProperty($r, 'journals'))->getValue();
+    $l = "replays " . $r::$replay_count . "\n";
+    foreach ($j as $k => [$journal, $count, $confirmed]) {
+        $l .= "journal $count " . (int) $confirmed . ' ' . (int) $journal->is_incomplete . " $k\n";
+    }
+    foreach ($GLOBALS['cb_no_key'] ?? [] as $k => $n) {
+        $l .= "nokey $n $k\n";
+    }
+    file_put_contents("$o/stats.txt", $l);
+})($codebase);
