@@ -1,1 +1,1 @@
-{"base":"61d33c1735cbc47433828314c32f1d0aa708624d","head":"fea7a8c59498bef2b277c67e9a829eed46f99439","rounds":2,"jobs":[],"note":"core2: stable types, inline storage, filter memo 20:26:16"}
+{"base":"fea7a8c59498bef2b277c67e9a829eed46f99439","head":"61d33c1735cbc47433828314c32f1d0aa708624d","rounds":2,"jobs":["symfony","laravel","wordpress"],"note":"core2 swapped: base is the branch, to tell a side bias 20:42:37"}
