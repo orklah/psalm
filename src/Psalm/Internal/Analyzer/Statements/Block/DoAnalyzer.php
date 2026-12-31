@@ -302,7 +302,7 @@ final class DoAnalyzer
                 || isset($loop_scope->possibly_defined_loop_parent_vars[$var_id])
                 || $type->equals($context->vars_in_scope[$var_id], true, false)
                 // an item or a property missing at one of them is unknown there, not unset
-                || ($type->possibly_undefined !== $type_at_breaks->possibly_undefined
+                || ((($type->flags ^ $type_at_breaks->flags) & Union::POSSIBLY_UNDEFINED) !== 0
                     && (str_contains($var_id, '->') || str_contains($var_id, '[') || str_contains($var_id, '::')))
             ) {
                 continue;

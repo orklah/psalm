@@ -2892,7 +2892,9 @@ final class LoopAnalyzer
             $type = Type::combineUnionTypes($type, $vars_after_condition[$var_id] ?? null);
 
             if (!isset($vars_before_loop[$var_id])) {
-                $type = $type->setPossiblyUndefined($vars_at_start[$var_id]->possibly_undefined);
+                $type = $type->setPossiblyUndefined(
+                    ($vars_at_start[$var_id]->flags & Union::POSSIBLY_UNDEFINED) !== 0,
+                );
             }
 
             if (self::differ($type, $vars_at_start[$var_id])) {
