@@ -118,7 +118,7 @@ final class ExpressionIdentifier
      */
     public static function getLiteralPropertyNames(Union $name_type): array
     {
-        if (count($name_type->getAtomicTypes()) > self::MAX_LITERAL_PROPERTY_NAMES) {
+        if (count($name_type->types) > self::MAX_LITERAL_PROPERTY_NAMES) {
             Perf\Collector::cap('property_names.literals');
 
             return [];
@@ -126,7 +126,7 @@ final class ExpressionIdentifier
 
         $names = [];
 
-        foreach ($name_type->getAtomicTypes() as $atomic_type) {
+        foreach ($name_type->types as $atomic_type) {
             if (!$atomic_type instanceof TLiteralString) {
                 return [];
             }
@@ -375,7 +375,7 @@ final class ExpressionIdentifier
         ?string $this_class_name,
         StatementsAnalyzer $source,
     ): ?string {
-        $needle_type = $source->node_data->getType($needle);
+        $needle_type = $source->node_data->node_types[$needle] ?? null;
 
         // an object may be cast to another string each time
         if ($needle_type === null
@@ -469,7 +469,7 @@ final class ExpressionIdentifier
             }
 
             $stmt_name_type = $source instanceof StatementsAnalyzer
-                ? $source->node_data->getType($stmt->name)
+                ? ($source->node_data->node_types[$stmt->name] ?? null)
                 : null;
 
             if ($stmt_name_type === null) {
@@ -575,7 +575,7 @@ final class ExpressionIdentifier
         $dim_type = null;
 
         if ($source instanceof StatementsAnalyzer && !$is_class_name) {
-            $dim_type = $source->node_data->getType($dim);
+            $dim_type = $source->node_data->node_types[$dim] ?? null;
 
             // the same id before and after the offset is analysed
             if ($dim_type === null && $dim instanceof PhpParser\Node\Expr\ConstFetch) {
@@ -631,7 +631,7 @@ final class ExpressionIdentifier
     ): ?string {
         if ($source instanceof StatementsAnalyzer) {
             for ($item = $offset; $item instanceof PhpParser\Node\Expr\ArrayDimFetch; $item = $item->var) {
-                if ($source->node_data->getType($item->var)?->hasObjectType()) {
+                if (($source->node_data->node_types[$item->var] ?? null)?->hasObjectType()) {
                     return null;
                 }
             }
@@ -703,7 +703,7 @@ final class ExpressionIdentifier
      */
     public static function isFunctionCallId(string $key): bool
     {
-        return preg_match('/^[\w\\\\]+\\(.*\\)$/s', $key) === 1;
+        return str_contains($key, '(') && preg_match('/^[\w\\\\]+\\(.*\\)$/s', $key) === 1;
     }
 
     /**
@@ -783,13 +783,13 @@ final class ExpressionIdentifier
                 return null;
             }
 
-            $operand_type = $source->node_data->getType($expr->expr);
+            $operand_type = $source->node_data->node_types[$expr->expr] ?? null;
 
             if ($operand_type === null) {
                 return null;
             }
 
-            foreach ($operand_type->getAtomicTypes() as $atomic_type) {
+            foreach ($operand_type->types as $atomic_type) {
                 if (!$atomic_type instanceof TInt
                     && !$atomic_type instanceof TBool
                     && !$atomic_type instanceof TNull

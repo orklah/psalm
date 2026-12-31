@@ -44,7 +44,7 @@ final class LiteralValueGeneralizer extends MutableTypeVisitor
         $atomic_types = [];
         $has_literal = false;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $generalized_type = match (true) {
                 $atomic_type instanceof TLiteralInt => new TInt(),
                 $atomic_type instanceof TLiteralFloat => new TFloat(),
@@ -59,7 +59,7 @@ final class LiteralValueGeneralizer extends MutableTypeVisitor
 
         if ($has_literal) {
             $type = TypeCombiner::combine($atomic_types, $this->codebase)
-                ->setProperties(['possibly_undefined' => $type->possibly_undefined]);
+                ->setProperties(['possibly_undefined' => ($type->flags & Union::POSSIBLY_UNDEFINED) !== 0]);
         }
 
         return null;

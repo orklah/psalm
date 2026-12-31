@@ -76,7 +76,7 @@ final class TypeHintResolver
 
         $keys = [];
 
-        foreach ($resolved_type->getAtomicTypes() as $key => $_) {
+        foreach ($resolved_type->types as $key => $_) {
             // the key of a builtin type can carry more than its name (`callable[impure]`)
             $keys[$key] = $hint instanceof Identifier ? strtolower($hint->name) : $key;
         }
@@ -180,7 +180,7 @@ final class TypeHintResolver
                     $is_closure,
                 );
 
-                foreach ($resolved_type->getAtomicTypes() as $atomic_type) {
+                foreach ($resolved_type->types as $atomic_type) {
                     if (!$atomic_type instanceof TNamedObject) {
                         $file_storage->scan_issues[] = new ParseError(
                             $resolved_type->hasScalarType()
@@ -300,10 +300,10 @@ final class TypeHintResolver
      */
     public static function markNativeParts(Union $signature_type, Union $docblock_type): Union
     {
-        $signature_atomic_types = $signature_type->getAtomicTypes();
+        $signature_atomic_types = $signature_type->types;
         $all_typehint_types_match = true;
 
-        foreach ($docblock_type->getAtomicTypes() as $key => $type) {
+        foreach ($docblock_type->types as $key => $type) {
             if (isset($signature_atomic_types[$key])) {
                 /** @psalm-suppress InaccessibleProperty We just created this type */
                 $type->from_docblock = false;
@@ -314,12 +314,12 @@ final class TypeHintResolver
 
         if ($all_typehint_types_match) {
             /** @psalm-suppress InaccessibleProperty We just created this type */
-            $docblock_type->from_docblock = false;
+            $docblock_type->flags &= ~Union::FROM_DOCBLOCK;
         }
 
         // what a shape or list adds to a native `array` is the docblock's (see Reconciler)
         if (($signature_atomic_types['array'] ?? null) instanceof TArray
-            && ($docblock_array = $docblock_type->getAtomicTypes()['array'] ?? null) instanceof TKeyedArray
+            && ($docblock_array = $docblock_type->types['array'] ?? null) instanceof TKeyedArray
         ) {
             return $docblock_type->getBuilder()
                 ->addType($docblock_array->setRefinesNativeArray(true))

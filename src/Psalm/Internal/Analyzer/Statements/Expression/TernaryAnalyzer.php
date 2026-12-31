@@ -282,8 +282,8 @@ final class TernaryAnalyzer
         );
 
         // a branch that never finishes (throw, exit) leaves the other one as the only way past the ternary
-        $if_type = $stmt->if ? $statements_analyzer->node_data->getType($stmt->if) : null;
-        $else_type = $statements_analyzer->node_data->getType($stmt->else);
+        $if_type = $stmt->if ? ($statements_analyzer->node_data->node_types[$stmt->if] ?? null) : null;
+        $else_type = $statements_analyzer->node_data->node_types[$stmt->else] ?? null;
         $if_exits = ScopeAnalyzer::neverReturns($if_type);
         $else_exits = ScopeAnalyzer::neverReturns($else_type);
 
@@ -587,9 +587,9 @@ final class TernaryAnalyzer
         Context $context,
     ): void {
         $lhs_type = null;
-        $stmt_cond_type = $statements_analyzer->node_data->getType($stmt->cond);
+        $stmt_cond_type = $statements_analyzer->node_data->node_types[$stmt->cond] ?? null;
         if ($stmt->if) {
-            $lhs_type = $statements_analyzer->node_data->getType($stmt->if);
+            $lhs_type = $statements_analyzer->node_data->node_types[$stmt->if] ?? null;
         } elseif ($stmt_cond_type) {
             $if_return_type_reconciled = AssertionReconciler::reconcile(
                 new Truthy(),
@@ -605,7 +605,7 @@ final class TernaryAnalyzer
             $lhs_type = $if_return_type_reconciled;
         }
 
-        if ($lhs_type && ($stmt_else_type = $statements_analyzer->node_data->getType($stmt->else))) {
+        if ($lhs_type && ($stmt_else_type = ($statements_analyzer->node_data->node_types[$stmt->else] ?? null))) {
             $stmt_type = match (true) {
                 $stmt_cond_type?->isAlwaysFalsy() => $stmt_else_type,
                 $stmt_cond_type?->isAlwaysTruthy() => $lhs_type,

@@ -176,7 +176,7 @@ final class NodeTable
                 $this->internFile($code_location->file_path, $code_location->file_name),
                 $code_location->raw_file_start,
                 $code_location->raw_file_end,
-                $code_location->raw_line_number,
+                $code_location->getRawLineNumber(),
             );
 
             if ($state !== []) {

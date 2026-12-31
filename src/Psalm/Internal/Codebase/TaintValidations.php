@@ -56,7 +56,7 @@ final class TaintValidations
 
         // a value cast to a string has the taints of what is cast
         if ($value instanceof Expr\Cast\String_) {
-            foreach ($statements_analyzer->node_data->getType($value->expr)?->getAtomicTypes() ?? [] as $atomic) {
+            foreach (($statements_analyzer->node_data->node_types[$value->expr] ?? null)?->types ?? [] as $atomic) {
                 if (!$atomic instanceof Scalar && !$atomic instanceof TNull) {
                     return;
                 }
@@ -70,13 +70,13 @@ final class TaintValidations
             $statements_analyzer->getFQCLN(),
             $statements_analyzer,
         );
-        $value_type = $statements_analyzer->node_data->getType($value);
+        $value_type = $statements_analyzer->node_data->node_types[$value] ?? null;
 
         // a property, an element or a reference can be changed without the variable being assigned
         if ($var_id === null
             || !preg_match('/^\$[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $var_id)
             || $value_type === null
-            || $value_type->by_ref
+            || ($value_type->flags & Union::BY_REF) !== 0
             || $value_type->parent_nodes === []
         ) {
             return;
@@ -131,7 +131,7 @@ final class TaintValidations
         }
 
         [$result, $kind, $passed] = $check;
-        $result_type = $statements_analyzer->node_data->getType($result);
+        $result_type = $statements_analyzer->node_data->node_types[$result] ?? null;
 
         if ($result_type === null) {
             return [];

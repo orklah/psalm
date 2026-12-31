@@ -198,7 +198,7 @@ final class TypeChecker extends TypeVisitor
             return null;
         }
 
-        if ($type->checked
+        if (($type instanceof Atomic ? $type->checked : ($type->flags & Union::CHECKED) !== 0)
             && (!array_key_exists($id = spl_object_id($type), $this->checked_types)
                 || $this->checked_types[$id] === [$type, $this->position, $this->bound_position])
         ) {
@@ -210,7 +210,7 @@ final class TypeChecker extends TypeVisitor
         }
 
         if (!$type instanceof Atomic) {
-            foreach ($type->getAtomicTypes() as $atomic_type) {
+            foreach ($type->types as $atomic_type) {
                 if ($atomic_type instanceof TNamedObject
                     && (ConstFetchAnalyzer::getDocblockConstant($this->source->getCodebase(), $atomic_type) !== null
                         || TypeExpander::getScalarOfDocblockName($this->source->getCodebase(), $atomic_type) !== null)
@@ -406,7 +406,11 @@ final class TypeChecker extends TypeVisitor
 
         foreach ($this->checked_types as [$checked_type]) {
             /** @psalm-suppress InaccessibleProperty, ImpurePropertyAssignment `checked` only memoises the check */
-            $checked_type->checked = false;
+            if ($checked_type instanceof Atomic) {
+                $checked_type->checked = false;
+            } else {
+                $checked_type->flags &= ~Union::CHECKED;
+            }
         }
 
         return !$this->has_errors;
@@ -421,7 +425,11 @@ final class TypeChecker extends TypeVisitor
         }
 
         /** @psalm-suppress InaccessibleProperty Doesn't affect anything else */
-        $type->checked = true;
+        if ($type instanceof Atomic) {
+            $type->checked = true;
+        } else {
+            $type->flags |= Union::CHECKED;
+        }
         $this->checked_types[spl_object_id($type)] = [$type, $this->position, $this->bound_position];
     }
 
@@ -1099,7 +1107,7 @@ final class TypeChecker extends TypeVisitor
         ?Context $context = null,
     ): void {
         $collector = new DeferredIntersectionCollector();
-        $collector->traverseArray($type->getAtomicTypes());
+        $collector->traverseArray($type->types);
 
         foreach ($collector->getIntersections() as $intersection) {
             (new self($source, $code_location, $suppressed_issues, [], false, false, null, $context))
@@ -1129,7 +1137,7 @@ final class TypeChecker extends TypeVisitor
                 $this->source->getParentFQCLN(),
             );
 
-            if (array_any($type->getAtomicTypes(), TypeParser::hasUnresolvedReference(...))) {
+            if (array_any($type->types, TypeParser::hasUnresolvedReference(...))) {
                 // an undefined class constant or type alias, reported on its own
                 return;
             }
@@ -1139,7 +1147,7 @@ final class TypeChecker extends TypeVisitor
 
         try {
             $atomic_types = TypeParser::intersectTypes(
-                array_map(static fn(Union $type): array => array_values($type->getAtomicTypes()), $types),
+                array_map(static fn(Union $type): array => array_values($type->types), $types),
                 $codebase,
                 $atomic->from_docblock,
             );

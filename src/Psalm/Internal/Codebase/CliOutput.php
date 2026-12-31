@@ -326,7 +326,7 @@ final class CliOutput
             return false;
         }
 
-        foreach ($sapi_type->getAtomicTypes() as $atomic) {
+        foreach ($sapi_type->types as $atomic) {
             if (!$atomic instanceof TLiteralString || !in_array($atomic->value, self::CLI_SAPIS, true)) {
                 return false;
             }
@@ -471,7 +471,7 @@ final class CliOutput
             foreach ($args as $offset => $arg) {
                 if ($offset === $return_offset && !$arg->unpack) {
                     // what it returns may go anywhere: only a literal false makes it print
-                    $return_type = $statements_analyzer->node_data->getType($arg->value);
+                    $return_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
                     $printed = $return_type !== null && $return_type->isFalse();
                 } elseif ($offset <= $return_offset && $arg->unpack) {
                     // the unpacked array may hold the argument making it return what it prints

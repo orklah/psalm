@@ -142,7 +142,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
             ? $context->vars_in_scope[$lhs_var_id]
             : null;
 
-        $class_type = $statements_analyzer->node_data->getType($stmt->var) ?? $scope_type;
+        $class_type = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null) ?? $scope_type;
 
         if ($class_type === null) {
             $class_type = Type::getMixed();
@@ -384,7 +384,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
 
         $context->inside_call = true;
 
-        $existing_stmt_var_type = $may_have_type ? $statements_analyzer->node_data->getType($stmt->var) : null;
+        $existing_stmt_var_type = $may_have_type ? ($statements_analyzer->node_data->node_types[$stmt->var] ?? null) : null;
 
         if ($existing_stmt_var_type) {
             // the call uses its receiver, which may have been analysed only as the target of an assignment
@@ -446,14 +446,14 @@ final class MethodCallAnalyzer extends CallAnalyzer
         ) {
             $receiver_state->afterLink($stmt_type)->markOn($stmt);
 
-            if ($stmt_type && (!$stmt_type->isNullable() || $stmt_type->ignore_nullable_issues)) {
+            if ($stmt_type && (!$stmt_type->isNullable() || ($stmt_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0)) {
                 $stmt_type = Type::combineUnionTypes($stmt_type, Type::getNull());
             }
         }
 
         if ($result->returns_by_ref && !$result->returns_by_value) {
             $stmt_type = ($stmt_type ?? Type::getMixed())->setByRef(true);
-        } elseif ($stmt_type?->by_ref) {
+        } elseif ((($stmt_type?->flags ?? 0) & Union::BY_REF) !== 0) {
             // a method of another receiver returns a value, whatever the return type of the first one says
             $stmt_type = $stmt_type->setByRef(false);
         }
@@ -472,14 +472,14 @@ final class MethodCallAnalyzer extends CallAnalyzer
         Union $class_type,
         ?array $called_method_names,
     ): array {
-        $lhs_types = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $class_type)->getAtomicTypes();
+        $lhs_types = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $class_type)->types;
 
         foreach ($lhs_types as $k => $lhs_type_part) {
             if ($lhs_type_part instanceof TConditional) {
                 $lhs_types = array_merge(
                     $lhs_types,
-                    $lhs_type_part->if_type->getAtomicTypes(),
-                    $lhs_type_part->else_type->getAtomicTypes(),
+                    $lhs_type_part->if_type->types,
+                    $lhs_type_part->else_type->types,
                 );
                 unset($lhs_types[$k]);
             } elseif ($lhs_type_part instanceof TNamedObject) {
@@ -521,7 +521,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
                 // the arguments may have been narrowed since: the call returns what both types allow, and its data
                 // flows from the arguments as they are now
                 $known_type = (Type::intersectUnionTypes($known_type, $result->return_type, $codebase) ?? $known_type)
-                    ->setProperties(['has_mutations' => $known_type->has_mutations])
+                    ->setProperties(['has_mutations' => ($known_type->flags & Union::HAS_MUTATIONS) !== 0])
                     ->setParentNodes($result->return_type->parent_nodes);
             } elseif ($known_type->parent_nodes === []) {
                 // an assertion on the call (`@psalm-assert-if-true T $this->first()`) gives its type, not its flows
@@ -562,7 +562,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
             && !$result->invalid_method_call_types
             && ($class_type->isNullable()
                 || $class_type->isFalsable()
-                || ($class_type->from_docblock && !$keep_docblock_types))
+                || (($class_type->flags & Union::FROM_DOCBLOCK) !== 0 && !$keep_docblock_types))
             // what an argument writes into the receiver's variable (`$h->foo($h = null)`) is not the object the method
             // was called on
             && !FormulaGenerator::argumentsMayReassign(
@@ -633,7 +633,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
         ?array $called_method_names,
     ): void {
         if ($receiver_type->isNullable()
-            && !$receiver_type->ignore_nullable_issues
+            && ($receiver_type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0
             && !($context->inside_isset && in_array('offsetGet', $called_method_names ?? [], true))
             && !$receiver_state->isNullOnlyByShortCircuit()
         ) {
@@ -646,7 +646,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
             );
         }
 
-        if ($receiver_type->isFalsable() && !$receiver_type->ignore_falsable_issues) {
+        if ($receiver_type->isFalsable() && ($receiver_type->flags & Union::IGNORE_FALSABLE_ISSUES) === 0) {
             IssueBuffer::maybeAdd(
                 new PossiblyFalseReference(
                     self::getEmptyReceiverMessage($called_method_names, 'possibly false'),
@@ -773,10 +773,10 @@ final class MethodCallAnalyzer extends CallAnalyzer
 
         $class_type = $class_type->getBuilder()->setTypes(array_map(
             static fn(Atomic $type): Atomic => $type->setFromDocblock(false),
-            $class_type->getAtomicTypes(),
+            $class_type->types,
         ));
-        $class_type->from_docblock = false;
-        $class_type->kind_from_docblock = false;
+        $class_type->flags &= ~Union::FROM_DOCBLOCK;
+        $class_type->flags &= ~Union::KIND_FROM_DOCBLOCK;
 
         return $class_type->freeze();
     }
@@ -788,7 +788,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
     {
         $types = [];
 
-        foreach ($type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TNull || $atomic_type instanceof TFalse || $atomic_type instanceof TVoid) {
                 continue;
             }
@@ -798,7 +798,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
                 : $atomic_type;
         }
 
-        return $types && $types !== $type->getAtomicTypes() ? $type->setTypes($types) : $type;
+        return $types && $types !== $type->types ? $type->setTypes($types) : $type;
     }
 
     /**

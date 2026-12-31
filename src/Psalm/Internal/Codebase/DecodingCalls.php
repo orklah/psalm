@@ -238,7 +238,7 @@ final class DecodingCalls
                 : ArgumentsAnalyzer::getArgForParam($args, $params, $analysed_name);
 
             if ($arg !== null) {
-                $types[$name] = $statements_analyzer->node_data->getType($arg->value);
+                $types[$name] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
             }
         }
 
@@ -396,7 +396,7 @@ final class DecodingCalls
     {
         $texts = [[]];
 
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if ($atomic instanceof TLiteralString) {
                 $texts[0][] = $atomic->value;
             } elseif ($atomic instanceof TKeyedArray) {
@@ -422,7 +422,7 @@ final class DecodingCalls
     {
         $path_type = null;
 
-        foreach ($from?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($from?->types ?? [] as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 foreach ($atomic->properties as $searched => $replacement) {
                     foreach ($replacement->getLiteralStrings() as $literal) {

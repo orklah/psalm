@@ -112,7 +112,7 @@ final class FuncGetArgsTaints
                 continue;
             }
 
-            $parent_nodes = $statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [];
+            $parent_nodes = ($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [];
 
             if ($parent_nodes === []) {
                 continue;
@@ -340,7 +340,7 @@ final class FuncGetArgsTaints
         PhpParser\Node\Expr\FuncCall $stmt,
     ): ?int {
         $arg = $stmt->getArgs()[0] ?? null;
-        $type = $arg && !$arg->unpack ? $statements_analyzer->node_data->getType($arg->value) : null;
+        $type = $arg && !$arg->unpack ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
 
         return $type && $type->isSingleIntLiteral() ? $type->getSingleIntLiteral()->value : null;
     }

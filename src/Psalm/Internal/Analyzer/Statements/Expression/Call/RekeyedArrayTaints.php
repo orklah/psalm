@@ -324,7 +324,7 @@ final class RekeyedArrayTaints
         return self::getNodeOfPaths(
             $graph,
             'array_map element of an unpacked array',
-            $statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [],
+            ($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [],
             $path_types,
             new CodeLocation($statements_analyzer, $arg),
         );
@@ -351,7 +351,7 @@ final class RekeyedArrayTaints
             }
 
             if ($arg->name === null ? $i === $offset : $arg->name->name === $name) {
-                $type = $statements_analyzer->node_data->getType($arg->value);
+                $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 return $type !== null && $type->isTrue();
             }
@@ -398,7 +398,7 @@ final class RekeyedArrayTaints
                     continue;
                 }
 
-                $arg_nodes = $statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [];
+                $arg_nodes = ($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [];
 
                 if ($arg->unpack) {
                     $unpacked_parent_nodes += $arg_nodes;
@@ -507,7 +507,7 @@ final class RekeyedArrayTaints
     {
         $value_keys = isset($args[1]) ? self::getKnownKeys($statements_analyzer, $args[1]) : null;
         $keys_type = isset($args[0]) && self::getKnownKeys($statements_analyzer, $args[0]) !== null
-            ? $statements_analyzer->node_data->getType($args[0]->value)
+            ? ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null)
             : null;
 
         if ($value_keys === null || $keys_type === null) {
@@ -549,7 +549,7 @@ final class RekeyedArrayTaints
      */
     private static function getKnownKeys(StatementsAnalyzer $statements_analyzer, PhpParser\Node\Arg $arg): ?array
     {
-        $type = $statements_analyzer->node_data->getType($arg->value);
+        $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         if ($type === null
             || $arg->unpack
@@ -563,7 +563,7 @@ final class RekeyedArrayTaints
                         static fn(PhpParser\Node\ArrayItem $item): bool => $item->unpack,
                     )))
             || $array->fallback_params !== null
-            || array_any($array->properties, static fn(Union $property): bool => $property->possibly_undefined)
+            || array_any($array->properties, static fn(Union $property): bool => ($property->flags & Union::POSSIBLY_UNDEFINED) !== 0)
         ) {
             return null;
         }
@@ -600,7 +600,7 @@ final class RekeyedArrayTaints
             $nodes += self::getNodeOfPaths(
                 $graph,
                 $function_id . ' \'' . $key . '\'',
-                $statements_analyzer->node_data->getType($args[$arg_offset]->value)->parent_nodes ?? [],
+                ($statements_analyzer->node_data->node_types[$args[$arg_offset]->value] ?? null)->parent_nodes ?? [],
                 [self::VALUES . '-\'' . $arg_key . '\'', self::AS_VALUES . '-\'' . $key . '\''],
                 $location,
             );

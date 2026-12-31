@@ -57,6 +57,7 @@ use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TMixed;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Reconciler;
+use Psalm\Type\Union;
 
 use function array_all;
 use function array_any;
@@ -668,7 +669,7 @@ final class SwitchCaseAnalyzer
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if (!AtomicKind::isSingleValue($atomic)) {
                 return false;
             }
@@ -1062,7 +1063,7 @@ final class SwitchCaseAnalyzer
     {
         $type_statements = [];
 
-        foreach ($switch_var_type->getAtomicTypes() as $type) {
+        foreach ($switch_var_type->types as $type) {
             if ($type instanceof TDependentGetClass) {
                 $function_name = 'get_class';
             } elseif ($type instanceof TDependentGetType) {
@@ -1138,7 +1139,7 @@ final class SwitchCaseAnalyzer
             // the offset of an object the condition assigns is only in scope once a case narrowed its declared type
             $switch_condition_type = isset($context->vars_in_scope[$switch_var_id])
                 ? $case_context->vars_in_scope[$switch_var_id] ?? null
-                : $statements_analyzer->node_data->getType($stmt->cond);
+                : ($statements_analyzer->node_data->node_types[$stmt->cond] ?? null);
 
             $statements_analyzer->node_data->setType($switch_condition, $switch_condition_type ?? Type::getMixed());
         }
@@ -1165,8 +1166,8 @@ final class SwitchCaseAnalyzer
         PhpParser\Node\Expr $switch_condition,
         PhpParser\Node\Expr $case_cond,
     ): VirtualIdentical|VirtualEqual {
-        $switch_condition_type = $statements_analyzer->node_data->getType($switch_condition);
-        $case_cond_type = $statements_analyzer->node_data->getType($case_cond);
+        $switch_condition_type = $statements_analyzer->node_data->node_types[$switch_condition] ?? null;
+        $case_cond_type = $statements_analyzer->node_data->node_types[$case_cond] ?? null;
 
         $is_identical = $switch_condition_type
             && $case_cond_type
@@ -1307,7 +1308,7 @@ final class SwitchCaseAnalyzer
             if (!isset($vars[$var_id])) {
                 unset($switch_scope->new_vars_in_scope[$var_id]);
             } elseif (str_ends_with($var_id, ']')
-                && $type->possibly_undefined !== $vars[$var_id]->possibly_undefined
+                && (($type->flags & Union::POSSIBLY_UNDEFINED) !== 0) !== (($vars[$var_id]->flags & Union::POSSIBLY_UNDEFINED) !== 0)
             ) {
                 unset($switch_scope->new_vars_in_scope[$var_id]);
                 $switch_scope->unknown_offsets[$var_id] = true;
@@ -1349,7 +1350,7 @@ final class SwitchCaseAnalyzer
 
             $break_type = $case_scope->break_vars[$var_id] ?? null;
             $changed_at_breaks = $case_scope->break_vars !== null
-                && ($break_type === null || ($break_type->possibly_undefined && !$type->possibly_undefined));
+                && ($break_type === null || (($break_type->flags & Union::POSSIBLY_UNDEFINED) !== 0 && ($type->flags & Union::POSSIBLY_UNDEFINED) === 0));
 
             // what a way out of the case drops counts only when it changed something the variable depends on: a
             // variable of which the case only narrowed the object is kept, as after an if
@@ -1536,7 +1537,7 @@ final class SwitchCaseAnalyzer
         PhpParser\Node\Expr $label,
         SwitchScope $switch_scope,
     ): array {
-        $label_type = $statements_analyzer->node_data->getType($label);
+        $label_type = $statements_analyzer->node_data->node_types[$label] ?? null;
         $label_atomic_type = $label_type && $label_type->isSingleAtomic() ? $label_type->getSingleAtomic() : null;
         $label_key = $label_atomic_type ? self::getLiteralKey($label_atomic_type) : null;
 
@@ -1677,7 +1678,7 @@ final class SwitchCaseAnalyzer
         // comparing `$a ?? D` reports a group that `$a` can't match
         if ($last_label_expr === null
             || $var_type === null
-            || $var_type->possibly_undefined
+            || ($var_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
             || $var_type->isNullable()
             || $var_type->isNever()
             || self::getLabelsOtherThanDefault(
@@ -1764,7 +1765,7 @@ final class SwitchCaseAnalyzer
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr $expr,
     ): ?string {
-        $type = self::isLiteralOrConstant($expr) ? $statements_analyzer->node_data->getType($expr) : null;
+        $type = self::isLiteralOrConstant($expr) ? ($statements_analyzer->node_data->node_types[$expr] ?? null) : null;
         $atomic_type = $type && $type->isSingleAtomic() ? $type->getSingleAtomic() : null;
 
         return $atomic_type instanceof TLiteralString || $atomic_type instanceof TLiteralInt
@@ -1787,7 +1788,7 @@ final class SwitchCaseAnalyzer
             return false;
         }
 
-        $var_type = $statements_analyzer->node_data->getType($value->left);
+        $var_type = $statements_analyzer->node_data->node_types[$value->left] ?? null;
         $labels = self::getLabelsOtherThanDefault(
             $statements_analyzer,
             $value,
@@ -1797,7 +1798,7 @@ final class SwitchCaseAnalyzer
         return $var_type !== null
             && $labels !== null
             && array_any(
-                $var_type->getAtomicTypes(),
+                $var_type->types,
                 static fn(Type\Atomic $atomic_type): bool => $atomic_type instanceof TMixed
                     || $atomic_type::class === TString::class
                     || $atomic_type::class === TInt::class
@@ -1974,7 +1975,7 @@ final class SwitchCaseAnalyzer
         $possible_values = [];
         $possible_types = [];
 
-        foreach ($var_type->getAtomicTypes() as $atomic_type) {
+        foreach ($var_type->types as $atomic_type) {
             $literal_key = self::getLiteralKey($atomic_type);
 
             if ($literal_key !== null) {
@@ -2008,7 +2009,7 @@ final class SwitchCaseAnalyzer
                 return;
             }
 
-            $label_type = $statements_analyzer->node_data->getType($term->right);
+            $label_type = $statements_analyzer->node_data->node_types[$term->right] ?? null;
             $label_atomic_type = $label_type && $label_type->isSingleAtomic() ? $label_type->getSingleAtomic() : null;
             $literal_key = $label_atomic_type ? self::getLiteralKey($label_atomic_type) : null;
 
@@ -2462,7 +2463,7 @@ final class SwitchCaseAnalyzer
      */
     private static function getTypeOnceChanged(Type\Union $type, array $changed_var_ids): Type\Union
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof DependentType && isset($changed_var_ids['#type ' . $atomic_type->getVarId()])) {
                 $type = Context::getTypeIndependentOf($type, $atomic_type->getVarId());
             }

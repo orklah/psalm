@@ -76,7 +76,7 @@ final class ReplacedCharacters
             return 0;
         }
 
-        $may_keep_parts = self::mayKeepParts($statements_analyzer->node_data->getType($subject_arg->value));
+        $may_keep_parts = self::mayKeepParts(($statements_analyzer->node_data->node_types[$subject_arg->value] ?? null));
 
         if (!$is_pattern) {
             return $may_keep_parts
@@ -90,7 +90,7 @@ final class ReplacedCharacters
         if (!is_string($searched)
             || !is_string($replacements)
             || ($limit_arg !== null
-                && $statements_analyzer->node_data->getType($limit_arg->value)?->getId() !== '-1')
+                && ($statements_analyzer->node_data->node_types[$limit_arg->value] ?? null)?->getId() !== '-1')
         ) {
             return 0;
         }
@@ -126,7 +126,7 @@ final class ReplacedCharacters
     private static function mayKeepParts(?Union $type): bool
     {
         return $type === null || array_any(
-            $type->getAtomicTypes(),
+            $type->types,
             static fn(Atomic $atomic): bool => match (true) {
                 $atomic instanceof TKeyedArray => ($atomic->fallback_params !== null
                         && !$atomic->fallback_params[0]->isInt())
@@ -146,7 +146,7 @@ final class ReplacedCharacters
     private static function mayBeArray(?Union $type): bool
     {
         return $type === null || array_any(
-            $type->getAtomicTypes(),
+            $type->types,
             static fn(Atomic $atomic): bool => $atomic instanceof TTemplateParam
                 ? self::mayBeArray($atomic->as)
                 : !$atomic instanceof Scalar && !$atomic instanceof TNull,
@@ -181,7 +181,7 @@ final class ReplacedCharacters
      */
     private static function getLiterals(StatementsAnalyzer $statements_analyzer, ?Arg $arg): string|array|null
     {
-        $type = $arg !== null ? $statements_analyzer->node_data->getType($arg->value) : null;
+        $type = $arg !== null ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
 
         if ($type === null || !$type->isSingleAtomic()) {
             return null;
@@ -200,7 +200,7 @@ final class ReplacedCharacters
         $literals = [];
 
         foreach ($atomic->properties as $property) {
-            $literal = $property->possibly_undefined ? null : self::getLiteral($property);
+            $literal = ($property->flags & Union::POSSIBLY_UNDEFINED) !== 0 ? null : self::getLiteral($property);
 
             if ($literal === null) {
                 return null;

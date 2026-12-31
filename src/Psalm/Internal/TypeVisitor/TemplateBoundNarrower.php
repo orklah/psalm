@@ -50,7 +50,7 @@ final class TemplateBoundNarrower extends MutableTypeVisitor
         if ($this->in_else_branch) {
             $remaining_bound = [];
 
-            foreach ($type->as->getAtomicTypes() as $key => $bound_type) {
+            foreach ($type->as->types as $key => $bound_type) {
                 if (!UnionTypeComparator::isOfConditionalType(
                     $this->codebase,
                     $bound_type,
@@ -60,7 +60,7 @@ final class TemplateBoundNarrower extends MutableTypeVisitor
                 }
             }
 
-            if ($remaining_bound && count($remaining_bound) < count($type->as->getAtomicTypes())) {
+            if ($remaining_bound && count($remaining_bound) < count($type->as->types)) {
                 $type = $type->replaceAs(new Union($remaining_bound));
             }
 

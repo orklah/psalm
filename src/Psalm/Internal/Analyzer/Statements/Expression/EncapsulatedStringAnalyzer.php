@@ -101,7 +101,7 @@ final class EncapsulatedStringAnalyzer
                     return false;
                 }
 
-                $part_type = $statements_analyzer->node_data->getType($part);
+                $part_type = $statements_analyzer->node_data->node_types[$part] ?? null;
 
                 if ($part_type) {
                     self::reportMixedPart($statements_analyzer, $context, $part, $part_type);
@@ -121,7 +121,7 @@ final class EncapsulatedStringAnalyzer
 
                     // a part PHP guarantees to have no value outweighs one only a docblock says has none
                     if ($casted_part_type->isNever()
-                        && ($never_part_type === null || !$casted_part_type->kind_from_docblock)
+                        && ($never_part_type === null || ($casted_part_type->flags & Union::KIND_FROM_DOCBLOCK) === 0)
                     ) {
                         $never_part_type = $casted_part_type;
                     }
@@ -334,7 +334,7 @@ final class EncapsulatedStringAnalyzer
                 continue;
             }
 
-            $part_type = $statements_analyzer->node_data->getType($part);
+            $part_type = $statements_analyzer->node_data->node_types[$part] ?? null;
 
             if ($part_type === null) {
                 continue;

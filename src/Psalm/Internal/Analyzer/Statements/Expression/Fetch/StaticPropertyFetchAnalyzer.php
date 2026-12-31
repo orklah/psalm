@@ -636,7 +636,7 @@ final class StaticPropertyFetchAnalyzer
         $context->inside_general_use = $was_inside_general_use;
         $context->inside_unset = $was_inside_unset;
 
-        $stmt_class_type = $statements_analyzer->node_data->getType($stmt_class) ?? Type::getMixed();
+        $stmt_class_type = ($statements_analyzer->node_data->node_types[$stmt_class] ?? null) ?? Type::getMixed();
 
         $stmt_type = null;
         $other_atomic_types = [];
@@ -726,7 +726,7 @@ final class StaticPropertyFetchAnalyzer
 
                     $fake_stmt_type = Type::combineUnionTypes(
                         $fake_stmt_type,
-                        $statements_analyzer->node_data->getType($fake_static_property) ?? Type::getMixed(),
+                        ($statements_analyzer->node_data->node_types[$fake_static_property] ?? null) ?? Type::getMixed(),
                         $codebase,
                     );
                 }
@@ -766,7 +766,7 @@ final class StaticPropertyFetchAnalyzer
             );
 
             $context->vars_in_scope['$' . $fake_var_name] = new Union($other_atomic_types, [
-                'kind_from_docblock' => $stmt_class_type->kind_from_docblock,
+                'kind_from_docblock' => ($stmt_class_type->flags & Union::KIND_FROM_DOCBLOCK) !== 0,
             ]);
 
             $fake_instance_property = new VirtualPropertyFetch(
@@ -785,7 +785,7 @@ final class StaticPropertyFetchAnalyzer
                 $class_name_for_message,
             );
 
-            $fake_stmt_type = $statements_analyzer->node_data->getType($fake_instance_property) ?? Type::getMixed();
+            $fake_stmt_type = ($statements_analyzer->node_data->node_types[$fake_instance_property] ?? null) ?? Type::getMixed();
 
             $context->remove('$' . $fake_var_name);
 
@@ -825,7 +825,7 @@ final class StaticPropertyFetchAnalyzer
                 ),
                 $statements_analyzer->getSuppressedIssues(),
             );
-        } elseif ($stmt_class_type->isNullable() && !$stmt_class_type->ignore_nullable_issues) {
+        } elseif ($stmt_class_type->isNullable() && ($stmt_class_type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0) {
             IssueBuffer::maybeAdd(
                 new PossiblyNullPropertyFetch(
                     'Cannot get property on possibly null variable ' . $class_name_for_message
@@ -848,7 +848,7 @@ final class StaticPropertyFetchAnalyzer
     {
         $receiver_types = [];
 
-        foreach ($class_type->getAtomicTypes() as $atomic_type) {
+        foreach ($class_type->types as $atomic_type) {
             $object_types = [];
 
             if ($atomic_type instanceof TTemplateParam) {
@@ -939,7 +939,7 @@ final class StaticPropertyFetchAnalyzer
         if ($class_type instanceof TDependentGetClass) {
             $fq_class_names = [];
 
-            foreach ($class_type->as_type->getAtomicTypes() as $object_type) {
+            foreach ($class_type->as_type->types as $object_type) {
                 if (!$object_type instanceof TNamedObject) {
                     return null;
                 }

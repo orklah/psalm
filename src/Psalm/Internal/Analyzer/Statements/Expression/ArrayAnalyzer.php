@@ -202,7 +202,7 @@ final class ArrayAnalyzer
      */
     public static function getTypePerDisjointShape(Union $type): array
     {
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
         $array_type = $atomic_types['array'] ?? null;
 
         if (!$array_type instanceof TKeyedArray || !$array_type->hasDisjointMembers()) {
@@ -309,7 +309,7 @@ final class ArrayAnalyzer
         Codebase $codebase,
     ): void {
         foreach ($array_creation_info->written_item_key_types as $written_key_type) {
-            foreach ($written_key_type->getAtomicTypes() as $atomic_key_type) {
+            foreach ($written_key_type->types as $atomic_key_type) {
                 if ($atomic_key_type instanceof TMixed
                     || $atomic_key_type instanceof TTypeVariable
                     || self::isArrayKey($atomic_key_type, $codebase)
@@ -326,7 +326,7 @@ final class ArrayAnalyzer
                 $location = new CodeLocation($statements_analyzer, $stmt);
 
                 IssueBuffer::maybeAdd(
-                    !ArrayFetchAnalyzer::canBeAnArrayKey($written_key_type->getAtomicTypes(), $codebase)
+                    !ArrayFetchAnalyzer::canBeAnArrayKey($written_key_type->types, $codebase)
                         ? new InvalidArrayOffset($message, $location)
                         : ($atomic_key_type instanceof TNull
                             ? new PossiblyNullArrayOffset($message, $location)
@@ -358,7 +358,7 @@ final class ArrayAnalyzer
         $has_bad_types = false;
         $good_types = [];
 
-        foreach ($item_key_type->getAtomicTypes() as $atomic_key_type) {
+        foreach ($item_key_type->types as $atomic_key_type) {
             if ($atomic_key_type instanceof TMixed) {
                 IssueBuffer::maybeAdd(
                     new MixedArrayOffset(
@@ -428,7 +428,7 @@ final class ArrayAnalyzer
     public static function castArrayKeyType(Union $key_type): Union
     {
         $may_change = false;
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam
                 || $atomic_type instanceof TNumericString
                 || self::isIntArrayKeyString($atomic_type)
@@ -445,7 +445,7 @@ final class ArrayAnalyzer
         $input_types = [];
         $changed = false;
 
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 // each value of `T of decimal-int-string` is cast too, so such keys are ints rather than T, and
                 // those of `T of numeric-string` are T|int
@@ -503,7 +503,7 @@ final class ArrayAnalyzer
      */
     public static function getReadKeyType(Union $key_type): Union
     {
-        return !$key_type->from_array_key && self::mayHideIntKey($key_type)
+        return ($key_type->flags & Union::FROM_ARRAY_KEY) === 0 && self::mayHideIntKey($key_type)
             ? $key_type->setProperties(['from_array_key' => true])
             : $key_type;
     }
@@ -515,7 +515,7 @@ final class ArrayAnalyzer
      */
     public static function addHiddenIntKey(Union $type): Union
     {
-        return $type->from_array_key && !$type->hasInt()
+        return ($type->flags & Union::FROM_ARRAY_KEY) !== 0 && !$type->hasInt()
             ? $type->getBuilder()->addType(new TInt())->freeze()->setProperties(['from_array_key' => false])
             : $type;
     }
@@ -539,7 +539,7 @@ final class ArrayAnalyzer
     {
         $may_hide_int = false;
 
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TInt
                 || $atomic_type instanceof TArrayKey
                 || $atomic_type instanceof TScalar
@@ -589,7 +589,7 @@ final class ArrayAnalyzer
         $cast_types = [];
         $kept_types = [];
 
-        foreach ($template->as->getAtomicTypes() as $atomic_type) {
+        foreach ($template->as->types as $atomic_type) {
             if ($atomic_type instanceof TDecimalIntString || self::isIntArrayKeyString($atomic_type)) {
                 $cast_types[] = $atomic_type;
             } elseif ($atomic_type instanceof TNumericString) {
@@ -630,7 +630,7 @@ final class ArrayAnalyzer
             return $shape_creation_infos;
         }
 
-        $unpacked_array_type = $statements_analyzer->node_data->getType($item->value);
+        $unpacked_array_type = $statements_analyzer->node_data->node_types[$item->value] ?? null;
 
         if (!$unpacked_array_type) {
             return $shape_creation_infos;
@@ -689,7 +689,7 @@ final class ArrayAnalyzer
             $context->vars_in_scope[$var_id] = isset($context->vars_possibly_in_scope[$var_id])
                 ? Type::getMixed()
                 : Type::getNull();
-        } elseif ($type->possibly_undefined || $type->possibly_undefined_from_try) {
+        } elseif (($type->flags & Union::POSSIBLY_UNDEFINED) !== 0 || ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0) {
             $context->vars_in_scope[$var_id] = $context->check_variables
                 ? Type::combineUnionTypes($type->setPossiblyUndefined(false, false), Type::getNull())
                 // extract() or the including scope may have defined it
@@ -740,7 +740,7 @@ final class ArrayAnalyzer
         }
 
         if ($graph = $statements_analyzer->getDataFlowGraphWithSuppressed()) {
-            if ($item_value_type = $statements_analyzer->node_data->getType($item->value)) {
+            if ($item_value_type = ($statements_analyzer->node_data->node_types[$item->value] ?? null)) {
                 if ($item_value_type->parent_nodes) {
                     $key_path_suffix = $item_key_value !== null && $item_key_type?->isFromTypeVariable() !== true
                         ? '-\'' . $item_key_value . '\''
@@ -823,7 +823,7 @@ final class ArrayAnalyzer
             }
         }
 
-        $item_value_type = $statements_analyzer->node_data->getType($item->value) ?? Type::getMixed();
+        $item_value_type = ($statements_analyzer->node_data->node_types[$item->value] ?? null) ?? Type::getMixed();
 
         self::addItemValue(
             $statements_analyzer,
@@ -923,7 +923,7 @@ final class ArrayAnalyzer
             }
             $context->inside_general_use = $was_inside_general_use;
 
-            if ($item_key_type = $statements_analyzer->node_data->getType($item->key)) {
+            if ($item_key_type = ($statements_analyzer->node_data->node_types[$item->key] ?? null)) {
                 $key_type = $item_key_type;
 
                 if ($item_key_type->isFromTypeVariable()) {
@@ -931,7 +931,7 @@ final class ArrayAnalyzer
                 }
 
                 // null is what a nullable type that is asked to be ignored (e.g. a return type) doesn't have
-                if ($key_type->ignore_nullable_issues && $key_type->isNullable() && !$key_type->isNull()) {
+                if (($key_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0 && $key_type->isNullable() && !$key_type->isNull()) {
                     $key_type_without_null = $key_type->getBuilder();
                     $key_type_without_null->removeType('null');
                     $key_type = $key_type_without_null->freeze();
@@ -976,7 +976,7 @@ final class ArrayAnalyzer
         }
 
         $unpacked_types = [];
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
@@ -988,7 +988,7 @@ final class ArrayAnalyzer
 
         return $unpacked_types === []
             ? $type
-            : $type->setTypes(TypeCombiner::combine($unpacked_types, $codebase)->getAtomicTypes());
+            : $type->setTypes(TypeCombiner::combine($unpacked_types, $codebase)->types);
     }
 
     /**
@@ -1311,7 +1311,7 @@ final class ArrayAnalyzer
         $has_items_at_unknown_keys = false;
 
         // a callable is unpacked as the array it may be: its string and its object are the invalid parts
-        $unpacked_atomic_types = AtomicParts::splitCallables(array_values($unpacked_array_type->getAtomicTypes()));
+        $unpacked_atomic_types = AtomicParts::splitCallables(array_values($unpacked_array_type->types));
         $iterable_part_count = count(array_filter(
             $unpacked_atomic_types,
             static fn(Atomic $atomic): bool => $atomic->isIterable($codebase),
@@ -1353,7 +1353,7 @@ final class ArrayAnalyzer
                             $array_creation_info->class_strings[$key] = true;
                         }
 
-                        if ($property_value->possibly_undefined) {
+                        if (($property_value->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                             // a string key keeps its place: it is either what the unpacked array holds under it, or
                             // what the array had before (a list renumbers its keys, so their places are unknown);
                             // not in array_keys, as a later item setting the key is no duplicate of a maybe missing one
@@ -1378,7 +1378,7 @@ final class ArrayAnalyzer
                                     $previous_value,
                                     $property_value->setPossiblyUndefined(false),
                                     $codebase,
-                                )->setPossiblyUndefined($previous_value->possibly_undefined);
+                                )->setPossiblyUndefined(($previous_value->flags & Union::POSSIBLY_UNDEFINED) !== 0);
 
                             continue;
                         }
@@ -1397,7 +1397,7 @@ final class ArrayAnalyzer
                         }
                         if (!$array_creation_info->int_offset_known
                             || $shape_int_offsets_unknown
-                            || $property_value->possibly_undefined
+                            || ($property_value->flags & Union::POSSIBLY_UNDEFINED) !== 0
                         ) {
                             // renumbered after an unpacked array of unknown length, from a non-list shape whose
                             // int keys have an unknown order and count, or from an optional int key, so at an
@@ -1494,7 +1494,7 @@ final class ArrayAnalyzer
 
                     // a key of another type throws: a spread that completes gives the keys PHP accepts only
                     $array_key_types = [];
-                    foreach ($key_type->getAtomicTypes() as $key_atomic_type) {
+                    foreach ($key_type->types as $key_atomic_type) {
                         if ($key_atomic_type instanceof TInt
                             || $key_atomic_type instanceof TString
                             || $key_atomic_type instanceof TArrayKey
@@ -1531,7 +1531,7 @@ final class ArrayAnalyzer
 
                     // before PHP 8.1 a string key throws: a spread that completes gives integer keys only
                     $int_key_types = [];
-                    foreach ($key_type->getAtomicTypes() as $key_atomic_type) {
+                    foreach ($key_type->types as $key_atomic_type) {
                         if ($key_atomic_type instanceof TArrayKey) {
                             $int_key_types[] = new TInt();
                         } elseif ($key_atomic_type instanceof TInt) {
@@ -1620,7 +1620,7 @@ final class ArrayAnalyzer
                 continue;
             }
 
-            if ($property_value->possibly_undefined) {
+            if (($property_value->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                 return [true, null];
             }
 
@@ -1670,7 +1670,7 @@ final class ArrayAnalyzer
         $atomic_types = [];
         $renumbered = false;
 
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TInt && $atomic_type::class !== TInt::class) {
                 $atomic_type = $appended_key_type;
                 $renumbered = true;
@@ -1689,7 +1689,7 @@ final class ArrayAnalyzer
      */
     public static function canHoldAnInt(Union $key_type): bool
     {
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if (!$atomic_type instanceof TString && !$atomic_type instanceof TNever) {
                 return true;
             }

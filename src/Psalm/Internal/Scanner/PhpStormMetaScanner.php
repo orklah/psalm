@@ -217,7 +217,7 @@ final class PhpStormMetaScanner
     ): ?Union {
         if (!$source instanceof StatementsAnalyzer
             || !isset($call_args[$offset])
-            || !($call_arg_type = $source->node_data->getType($call_args[$offset]->value))
+            || !($call_arg_type = ($source->node_data->node_types[$call_args[$offset]->value] ?? null))
         ) {
             return null;
         }

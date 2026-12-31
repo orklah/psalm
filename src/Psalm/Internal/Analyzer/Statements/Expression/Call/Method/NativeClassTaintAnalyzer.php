@@ -86,7 +86,7 @@ final class NativeClassTaintAnalyzer
         $arg_types = [];
 
         foreach ($args as $offset => $arg) {
-            if ($arg_type = $statements_analyzer->node_data->getType($arg->value)) {
+            if ($arg_type = ($statements_analyzer->node_data->node_types[$arg->value] ?? null)) {
                 $arg_types[$offset] = $arg_type;
             }
         }
@@ -104,7 +104,7 @@ final class NativeClassTaintAnalyzer
             );
         }
 
-        $object_type = $statements_analyzer->node_data->getType($stmt->var);
+        $object_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if (!isset($flow['out']) || !$object_type || !$object_type->parent_nodes) {
             return $return_type;
@@ -154,7 +154,7 @@ final class NativeClassTaintAnalyzer
         Union $type,
     ): Union {
         $graph = $statements_analyzer->getTaintFlowGraphWithSuppressed();
-        $object_nodes = $statements_analyzer->node_data->getType($stmt->var)->parent_nodes ?? [];
+        $object_nodes = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null)->parent_nodes ?? [];
 
         if ($graph === null || $object_nodes === [] || !self::hasProperties($class_storage)) {
             return $type;
@@ -433,7 +433,7 @@ final class NativeClassTaintAnalyzer
 
         $object_type = $object_id !== null && isset($context->vars_in_scope[$object_id])
             ? $context->vars_in_scope[$object_id]
-            : $statements_analyzer->node_data->getType($stmt->var);
+            : ($statements_analyzer->node_data->node_types[$stmt->var] ?? null);
 
         $taint_flow_graph = $statements_analyzer->getTaintFlowGraphWithSuppressed();
 
@@ -467,7 +467,7 @@ final class NativeClassTaintAnalyzer
         }
 
         // no taint goes through: it tells the variable use graph that the call uses the variable
-        foreach ($statements_analyzer->node_data->getType($object_expr)->parent_nodes ?? [] as $parent_node) {
+        foreach (($statements_analyzer->node_data->node_types[$object_expr] ?? null)->parent_nodes ?? [] as $parent_node) {
             $graph->addPath($parent_node, $object_node, '=', 0, TaintKind::ALL);
         }
 
@@ -536,9 +536,9 @@ final class NativeClassTaintAnalyzer
         $class_names = [];
 
         if ($object_expr instanceof PhpParser\Node\Expr\PropertyFetch) {
-            $object_type = $statements_analyzer->node_data->getType($object_expr->var);
+            $object_type = $statements_analyzer->node_data->node_types[$object_expr->var] ?? null;
 
-            foreach ($object_type ? $object_type->getAtomicTypes() : [] as $atomic_type) {
+            foreach ($object_type ? $object_type->types : [] as $atomic_type) {
                 if ($atomic_type instanceof TNamedObject) {
                     $class_names[] = $atomic_type->value;
                 }

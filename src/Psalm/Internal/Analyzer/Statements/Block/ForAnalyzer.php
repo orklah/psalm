@@ -39,7 +39,7 @@ final class ForAnalyzer
             if ($init instanceof PhpParser\Node\Expr\Assign
                 && $init->var instanceof PhpParser\Node\Expr\Variable
                 && is_string($init->var->name)
-                && ($init_var_type = $statements_analyzer->node_data->getType($init->expr))
+                && ($init_var_type = ($statements_analyzer->node_data->node_types[$init->expr] ?? null))
             ) {
                 $init_var_types[$init->var->name] = $init_var_type;
             }

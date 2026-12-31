@@ -435,7 +435,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $var_ids = [];
         $scope_id = null;
 
-        foreach ($statements_analyzer->node_data->getType($callable)?->getAtomicTypes() ?? [] as $closure) {
+        foreach (($statements_analyzer->node_data->node_types[$callable] ?? null)?->types ?? [] as $closure) {
             if (!$closure instanceof TClosure || !$closure->byref_uses) {
                 continue;
             }
@@ -481,7 +481,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $codebase = $statements_analyzer->codebase;
         $types_at_call = $context->vars_in_scope;
 
-        foreach ($statements_analyzer->node_data->getType($callable)?->getAtomicTypes() ?? [] as $closure) {
+        foreach (($statements_analyzer->node_data->node_types[$callable] ?? null)?->types ?? [] as $closure) {
             if (!$closure instanceof TClosure) {
                 continue;
             }
@@ -495,7 +495,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
                     // from these very types, with their literals, the closure leaves what it left where it was created
                     if ($holds_creation_types) {
                         $written_type = $closure->byref_use_creation_types[$use_name]
-                            ->setByRef($written_type->by_ref)
+                            ->setByRef(($written_type->flags & Union::BY_REF) !== 0)
                             ->setParentNodes($written_type->parent_nodes);
                     }
 
@@ -699,7 +699,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         $widened = [];
         $changed = false;
 
-        foreach ($type->getAtomicTypes() as $original) {
+        foreach ($type->types as $original) {
             $atomic = $original;
 
             if ($atomic instanceof TLiteralClassString) {
@@ -883,7 +883,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
      */
     private static function getBoundUseType(Union $type): Union
     {
-        if (!$type->possibly_undefined && !$type->possibly_undefined_from_try) {
+        if (($type->flags & Union::POSSIBLY_UNDEFINED) === 0 && ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) === 0) {
             return $type;
         }
 
@@ -893,7 +893,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             return $type;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TNonEmptyMixed) {
                 return $type->getBuilder()
                     ->addType(new TMixed($atomic->from_loop_isset, $atomic->from_docblock))
@@ -1147,7 +1147,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
 
             // the variable is shared with the closure, but is still this scope's own unless it
             // was a reference already
-            $context->vars_in_scope[$key] = $value->setByRef($context->vars_in_scope[$key]->by_ref ?? false);
+            $context->vars_in_scope[$key] = $value->setByRef((($context->vars_in_scope[$key]->flags ?? 0) & Union::BY_REF) !== 0);
 
             // the closure may change it whenever it is called, if it writes it
             if (isset($closure_analyzer->captured_by_ref_writes[$key])) {
@@ -1167,7 +1167,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             $closure_analyzer->getMutationNodeId(),
         );
 
-        $closure_type = $statements_analyzer->node_data->getType($stmt) ?? Type::getClosure();
+        $closure_type = ($statements_analyzer->node_data->node_types[$stmt] ?? null) ?? Type::getClosure();
 
         // the names of type variables only mean something in the analysis that made them
         if ($analysed_closures !== null
@@ -1467,7 +1467,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
     private static function forgetVarsNotCaptured(Context $use_context): void
     {
         foreach ($use_context->vars_in_scope as $var_id => $type) {
-            foreach ($type->getAtomicTypes() as $atomic_type) {
+            foreach ($type->types as $atomic_type) {
                 if ($atomic_type instanceof DependentType
                     && (!isset($use_context->vars_in_scope[$atomic_type->getVarId()])
                         || isset($use_context->captured_by_ref[$atomic_type->getVarId()]))
@@ -1585,7 +1585,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject) {
                 return false;
             }
@@ -1748,9 +1748,9 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
         string $use_var_id,
         Union $use_type,
     ): void {
-        if ($use_type->possibly_undefined_from_try) {
+        if (($use_type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0) {
             $origin = ' defined in try block';
-        } elseif ($use_type->possibly_undefined) {
+        } elseif (($use_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
             // extract() defines variables without a first appearance
             $first_appearance = $statements_analyzer->getFirstAppearance($use_var_id);
             $origin = $first_appearance ? ', first seen on line ' . $first_appearance->getLineNumber() : '';

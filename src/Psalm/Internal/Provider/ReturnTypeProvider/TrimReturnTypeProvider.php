@@ -58,7 +58,7 @@ final class TrimReturnTypeProvider implements FunctionReturnTypeProviderInterfac
             }
         }
 
-        $string_type = $statements_source->node_data->getType($call_args[0]->value);
+        $string_type = $statements_source->node_data->node_types[$call_args[0]->value] ?? null;
         if (!$string_type || !$string_type->isSingleStringLiteral()) {
             return null;
         }
@@ -66,7 +66,7 @@ final class TrimReturnTypeProvider implements FunctionReturnTypeProviderInterfac
         // the same characters the stubs have as the default
         $characters = " \t\n\r\0\x0B";
         if (isset($call_args[1])) {
-            $characters_type = $statements_source->node_data->getType($call_args[1]->value);
+            $characters_type = $statements_source->node_data->node_types[$call_args[1]->value] ?? null;
             if (!$characters_type || !$characters_type->isSingleStringLiteral()) {
                 return null;
             }

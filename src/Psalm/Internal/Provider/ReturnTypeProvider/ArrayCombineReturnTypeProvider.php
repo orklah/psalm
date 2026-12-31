@@ -52,7 +52,7 @@ final class ArrayCombineReturnTypeProvider implements FunctionReturnTypeProvider
             return Type::getNever();
         }
 
-        if (!$keys_type = $statements_source->node_data->getType($call_args[0]->value)) {
+        if (!$keys_type = ($statements_source->node_data->node_types[$call_args[0]->value] ?? null)) {
             return null;
         }
         if (!$keys_type->isArray()) {
@@ -69,7 +69,7 @@ final class ArrayCombineReturnTypeProvider implements FunctionReturnTypeProvider
             $keys = $keys->properties;
         }
 
-        if (!$values_type = $statements_source->node_data->getType($call_args[1]->value)) {
+        if (!$values_type = ($statements_source->node_data->node_types[$call_args[1]->value] ?? null)) {
             return null;
         }
         if (!$values_type->isArray()) {
@@ -91,7 +91,7 @@ final class ArrayCombineReturnTypeProvider implements FunctionReturnTypeProvider
         $is_list = true;
         $prev_key = -1;
         foreach ($keys as $key) {
-            if ($key->possibly_undefined) {
+            if (($key->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                 return null;
             }
             if ($key->isSingleIntLiteral()) {
@@ -110,7 +110,7 @@ final class ArrayCombineReturnTypeProvider implements FunctionReturnTypeProvider
         }
 
         foreach ($values as $value) {
-            if ($value->possibly_undefined) {
+            if (($value->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                 return null;
             }
         }

@@ -42,7 +42,7 @@ final class StrtotimeReturnTypeProvider implements FunctionReturnTypeProviderInt
             return null;
         }
 
-        $type = $source->node_data->getType($call_args[0]->value);
+        $type = $source->node_data->node_types[$call_args[0]->value] ?? null;
         if ($type !== null
             && $type->isSingleStringLiteral()
             && strtotime($type->getSingleStringLiteral()->value) !== false

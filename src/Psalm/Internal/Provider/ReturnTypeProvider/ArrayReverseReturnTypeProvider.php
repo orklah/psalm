@@ -56,7 +56,7 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
         $first_arg_type = null;
 
         $first_arg_array = $first_arg
-            && ($first_arg_type = $statements_source->node_data->getType($first_arg))
+            && ($first_arg_type = ($statements_source->node_data->node_types[$first_arg] ?? null))
             && (($array_atomic_type = ArrayType::getOnlyArray($first_arg_type)) instanceof TArray
                 || $array_atomic_type instanceof TKeyedArray)
         ? $array_atomic_type
@@ -73,7 +73,7 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
 
         $second_arg = $call_args[1]->value ?? null;
         $second_arg_type = $second_arg
-            ? $statements_source->node_data->getType($second_arg)
+            ? ($statements_source->node_data->node_types[$second_arg] ?? null)
             : null;
 
         $preserve_keys_false = !$second_arg || ($second_arg_type && $second_arg_type->isAlwaysFalsy());
@@ -97,8 +97,8 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
         $with_preserved_keys = self::reverseWithPreservingKeys($first_arg_array, $first_arg_type);
 
         $combined = TypeCombiner::combine([
-            ...array_values($without_preserved_keys->getAtomicTypes()),
-            ...array_values($with_preserved_keys->getAtomicTypes()),
+            ...array_values($without_preserved_keys->types),
+            ...array_values($with_preserved_keys->types),
         ]);
 
         $count = $first_arg_array instanceof TNonEmptyArray ? $first_arg_array->count : null;
@@ -109,7 +109,7 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
 
         // TypeCombiner drops the exact count, but the array holds as many items either way
         $atomics = [];
-        foreach ($combined->getAtomicTypes() as $atomic) {
+        foreach ($combined->types as $atomic) {
             $atomics[] = $atomic instanceof TNonEmptyArray ? $atomic->setCount($count) : $atomic;
         }
 
@@ -137,11 +137,11 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
                 $j = $i - $num_undefined;
                 for (; $j < $i; ++$j) {
                     $reversed_array_items[$j] = TypeCombiner::combine([
-                        ...array_values($reversed_array_items[$j]->getAtomicTypes()),
-                        ...array_values($array_item_type->getAtomicTypes()),
+                        ...array_values($reversed_array_items[$j]->types),
+                        ...array_values($array_item_type->types),
                     ]);
                 }
-                if ($array_item_type->possibly_undefined) {
+                if (($array_item_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                     ++$num_undefined;
                 }
                 ++$i;
@@ -181,7 +181,7 @@ final class ArrayReverseReturnTypeProvider implements FunctionReturnTypeProvider
 
         $new_key_atomics = [new TIntRange(0, null)];
         $has_int = false;
-        foreach ($key_type->getAtomicTypes() as $atomic_key) {
+        foreach ($key_type->types as $atomic_key) {
             if ($atomic_key instanceof TInt
                 || ($atomic_key instanceof TTemplateParam && $atomic_key->as->isInt(true))
             ) {

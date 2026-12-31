@@ -154,7 +154,7 @@ final class OutputStreamTaintAnalyzer
         }
 
         $format_arg = FunctionCallReturnTypeFetcher::getSprintfFormatArg($format_args);
-        $format_type = $format_arg ? $statements_analyzer->node_data->getType($format_arg->value) : null;
+        $format_type = $format_arg ? ($statements_analyzer->node_data->node_types[$format_arg->value] ?? null) : null;
 
         if (!$format_type || !$format_type->allStringLiterals() || $format_type->isFromTypeVariable()) {
             return [];
@@ -194,7 +194,7 @@ final class OutputStreamTaintAnalyzer
             return;
         }
 
-        $object_type = $statements_analyzer->node_data->getType($stmt->var);
+        $object_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if (!$object_type || !$graph->isOutputStream($object_type)) {
             return;
@@ -233,7 +233,7 @@ final class OutputStreamTaintAnalyzer
     ): ?Union {
         $arg = ArgumentsAnalyzer::getArgByPositionOrName($args, $offset, $name, stop_at_unpack: false);
 
-        return $arg ? $statements_analyzer->node_data->getType($arg->value) : null;
+        return $arg ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
     }
 
     private static function addSink(
@@ -243,7 +243,7 @@ final class OutputStreamTaintAnalyzer
         PhpParser\Node\Arg $arg,
         int $removed_taints = 0,
     ): void {
-        $arg_type = $statements_analyzer->node_data->getType($arg->value);
+        $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         if (!$arg_type) {
             return;

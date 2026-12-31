@@ -12,6 +12,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Issue\CodeIssue;
 use Psalm\Storage\Capabilities;
+use Psalm\Type\Union;
 
 use function is_string;
 
@@ -87,9 +88,9 @@ final class GlobalStateAnalyzer
             || $stmt instanceof Expr\MethodCall
             || $stmt instanceof Expr\NullsafeMethodCall
         ) {
-            $source_type = $statements_analyzer->node_data->getType($stmt->var);
+            $source_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
-            if ($source_type !== null && $source_type->from_global_state) {
+            if ($source_type !== null && ($source_type->flags & Union::FROM_GLOBAL_STATE) !== 0) {
                 self::mark($statements_analyzer, $stmt, $context);
 
                 return;
@@ -103,9 +104,9 @@ final class GlobalStateAnalyzer
 
     private static function mark(StatementsAnalyzer $statements_analyzer, Expr $stmt, Context $context): void
     {
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
-        if ($type !== null && !$type->from_global_state) {
+        if ($type !== null && ($type->flags & Union::FROM_GLOBAL_STATE) === 0) {
             $statements_analyzer->node_data->setType($stmt, $type->setProperties(['from_global_state' => true]));
         }
 
@@ -118,7 +119,7 @@ final class GlobalStateAnalyzer
 
         if ($var_id !== null
             && isset($context->vars_in_scope[$var_id])
-            && !$context->vars_in_scope[$var_id]->from_global_state
+            && ($context->vars_in_scope[$var_id]->flags & Union::FROM_GLOBAL_STATE) === 0
         ) {
             $context->vars_in_scope[$var_id] = $context->vars_in_scope[$var_id]
                 ->setProperties(['from_global_state' => true]);
@@ -153,9 +154,9 @@ final class GlobalStateAnalyzer
                 continue;
             }
 
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
-            if ($arg_type !== null && $arg_type->from_global_state) {
+            if ($arg_type !== null && ($arg_type->flags & Union::FROM_GLOBAL_STATE) !== 0) {
                 $statements_analyzer->signalMutation(
                     Capabilities::WRITE_GLOBALS,
                     $context,

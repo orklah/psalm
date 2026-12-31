@@ -53,7 +53,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
             }
         }
 
-        $array_type = $array_arg ? $statements_source->node_data->getType($array_arg->value) : null;
+        $array_type = $array_arg ? ($statements_source->node_data->node_types[$array_arg->value] ?? null) : null;
 
         if (!$array_type) {
             return null;
@@ -62,7 +62,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
         $is_key = $event->getFunctionId() === 'array_find_key';
         $found_type = Type::getNever();
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             $array = ArrayType::infer($atomic_type);
 
             if (!$array) {
@@ -72,7 +72,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
             $found_type = Type::combineUnionTypes($found_type, $is_key ? $array->key : $array->value);
         }
 
-        $from_docblock = $found_type->from_docblock;
+        $from_docblock = ($found_type->flags & Union::FROM_DOCBLOCK) !== 0;
 
         if ($callback_arg) {
             // the callback takes the value, then the key
@@ -88,7 +88,7 @@ final class ArrayFindReturnTypeProvider implements FunctionReturnTypeProviderInt
 
         // the null of an element is still reported
         $ignore_null = $statements_source->getCodebase()->config->ignore_internal_nullable_issues
-            && ($found_type->ignore_nullable_issues || !$found_type->isNullable());
+            && (($found_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0 || !$found_type->isNullable());
 
         // no element may satisfy the callback
         $found_type = $found_type->isNever()

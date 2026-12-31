@@ -85,7 +85,7 @@ final class PdoStatementReturnTypeProvider implements MethodReturnTypeProviderIn
             return $row_type;
         }
 
-        return new Union([...$row_type->getAtomicTypes(), new TFalse()]);
+        return new Union([...$row_type->types, new TFalse()]);
     }
 
     private static function handleFetchAll(MethodReturnTypeProviderEvent $event): ?Union

@@ -288,7 +288,7 @@ final class DatabaseTaints
             return $return_type;
         }
 
-        $receiver_type = $receiver === null ? null : $statements_analyzer->node_data->getType($receiver);
+        $receiver_type = $receiver === null ? null : ($statements_analyzer->node_data->node_types[$receiver] ?? null);
 
         foreach ($specs as $spec) {
             // pg_query($query) and pg_query($connection, $query)
@@ -416,7 +416,7 @@ final class DatabaseTaints
         $sql_arg = isset($spec['sql']) ? ($args[$spec['sql']][0] ?? null) : null;
 
         // `new mysqli_stmt($connection, null)` prepares nothing
-        if ($sql_arg === null || $statements_analyzer->node_data->getType($sql_arg->value)?->isNull()) {
+        if ($sql_arg === null || ($statements_analyzer->node_data->node_types[$sql_arg->value] ?? null)?->isNull()) {
             return $return_type;
         }
 
@@ -647,7 +647,7 @@ final class DatabaseTaints
             );
         } else {
             $key_arg = $args[$spec['key'] ?? -1][0] ?? null;
-            $key_type = $key_arg === null ? null : $statements_analyzer->node_data->getType($key_arg->value);
+            $key_type = $key_arg === null ? null : ($statements_analyzer->node_data->node_types[$key_arg->value] ?? null);
             $key = null;
 
             if ($key_type !== null && $key_type->isSingleIntLiteral()) {
@@ -715,7 +715,7 @@ final class DatabaseTaints
                 continue;
             }
 
-            $data_type = $statements_analyzer->node_data->getType($data_arg->value);
+            $data_type = $statements_analyzer->node_data->node_types[$data_arg->value] ?? null;
             if ($data_arg->unpack) {
                 $atomic = $data_type !== null && $data_type->isSingleAtomic() ? $data_type->getSingleAtomic() : null;
                 $data_type = match (true) {
@@ -1055,7 +1055,7 @@ final class DatabaseTaints
         $has_parents = false;
 
         foreach ($value['holes'] as $hole) {
-            $hole_type = isset($holes[$hole]) ? $statements_analyzer->node_data->getType($holes[$hole]) : null;
+            $hole_type = isset($holes[$hole]) ? ($statements_analyzer->node_data->node_types[$holes[$hole]] ?? null) : null;
             foreach ($hole_type->parent_nodes ?? [] as $parent) {
                 $graph->addPath($parent, $node, '=');
                 $has_parents = true;
@@ -1240,7 +1240,7 @@ final class DatabaseTaints
         DataFlowNode $node,
         string $path_type,
     ): bool {
-        $parents = $statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [];
+        $parents = ($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [];
 
         foreach ($parents as $parent) {
             $graph->addPath($parent, $node, $path_type);
@@ -1262,16 +1262,16 @@ final class DatabaseTaints
      */
     private static function parseEachLiteral(StatementsAnalyzer $statements_analyzer, Expr $expr): ?array
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
-        if ($type === null || count($type->getAtomicTypes()) > self::MAX_SQL_LITERALS) {
+        if ($type === null || count($type->types) > self::MAX_SQL_LITERALS) {
             return null;
         }
 
         $writes = [];
         $reads = null;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TLiteralString) {
                 return null;
             }
@@ -1302,7 +1302,7 @@ final class DatabaseTaints
      */
     private static function getText(StatementsAnalyzer $statements_analyzer, Expr $expr, array &$holes): string
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         if ($type !== null && $type->isSingleStringLiteral()) {
             return $type->getSingleStringLiteral()->value;
@@ -1368,7 +1368,7 @@ final class DatabaseTaints
             }
         }
 
-        $format_type = isset($args[0]) ? $statements_analyzer->node_data->getType($args[0]->value) : null;
+        $format_type = isset($args[0]) ? ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null) : null;
         if ($format_type === null || !$format_type->isSingleStringLiteral()) {
             return null;
         }
@@ -1407,7 +1407,7 @@ final class DatabaseTaints
                 return null;
             }
 
-            $argument_type = $statements_analyzer->node_data->getType($argument->value);
+            $argument_type = $statements_analyzer->node_data->node_types[$argument->value] ?? null;
             $literal = $argument_type !== null && $argument_type->isSingleLiteral()
                 ? self::getSprintfValue($type, $argument_type->getSingleLiteral()->value)
                 : null;
@@ -1452,12 +1452,12 @@ final class DatabaseTaints
     {
         $number_holes = [];
         foreach ($holes as $offset => $hole) {
-            $type = $statements_analyzer->node_data->getType($hole);
+            $type = $statements_analyzer->node_data->node_types[$hole] ?? null;
             if ($type === null) {
                 continue;
             }
 
-            foreach ($type->getAtomicTypes() as $atomic) {
+            foreach ($type->types as $atomic) {
                 if (!$atomic instanceof TInt && !$atomic instanceof TFloat && !$atomic instanceof TBool
                     && !$atomic instanceof TNull
                 ) {
@@ -1530,7 +1530,7 @@ final class DatabaseTaints
      */
     private static function getArgType(StatementsAnalyzer $statements_analyzer, ?Arg $arg): ?Union
     {
-        return $arg === null ? null : $statements_analyzer->node_data->getType($arg->value);
+        return $arg === null ? null : ($statements_analyzer->node_data->node_types[$arg->value] ?? null);
     }
 
     /**

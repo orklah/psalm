@@ -60,7 +60,7 @@ final class GetObjectVarsReturnTypeProvider implements FunctionReturnTypeProvide
         self::$fallback ??= new TArray([Type::getString(), Type::getMixed()]);
 
         if ($first_arg_type->isSingleAtomic()) {
-            $atomics = $first_arg_type->getAtomicTypes();
+            $atomics = $first_arg_type->types;
             $object_type = reset($atomics);
 
             if ($object_type instanceof TEnumCase) {
@@ -220,7 +220,7 @@ final class GetObjectVarsReturnTypeProvider implements FunctionReturnTypeProvide
             return Type::getMixed();
         }
 
-        if (($first_arg_type = $statements_source->node_data->getType($call_args[0]->value))
+        if (($first_arg_type = ($statements_source->node_data->node_types[$call_args[0]->value] ?? null))
              && $first_arg_type->isObjectType()
         ) {
             return new Union([self::getGetObjectVarsReturnType(

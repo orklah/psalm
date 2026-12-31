@@ -56,7 +56,7 @@ final class BitwiseNotAnalyzer
             return false;
         }
 
-        if (!($stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr))) {
+        if (!($stmt_expr_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null))) {
             $statements_analyzer->node_data->setType($stmt, new Union([new TInt(), new TString()]));
         } elseif ($stmt_expr_type->isMixed()) {
             $statements_analyzer->node_data->setType($stmt, Type::getMixed());
@@ -120,7 +120,7 @@ final class BitwiseNotAnalyzer
         }
 
         // the value may be a string, whatever type the analysis knows
-        $result_type = $statements_analyzer->node_data->getType($stmt);
+        $result_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         if ($result_type && $stmt_expr_type?->isFromTypeVariable()) {
             $statements_analyzer->node_data->setType($stmt, $result_type->setFromTypeVariable(true));
         }
@@ -159,12 +159,12 @@ final class BitwiseNotAnalyzer
     private static function getOperandParts(Union $operand_type): array
     {
         $operand_parts = [];
-        $type_parts = array_values($operand_type->getAtomicTypes());
+        $type_parts = array_values($operand_type->types);
 
         for ($i = 0; isset($type_parts[$i]); $i++) {
             $type_part = $type_parts[$i];
             $inner_parts = $type_part instanceof TTemplateParam
-                ? $type_part->as->getAtomicTypes()
+                ? $type_part->as->types
                 : AtomicParts::getKindParts($type_part);
 
             if ($inner_parts) {
@@ -234,11 +234,11 @@ final class BitwiseNotAnalyzer
         PhpParser\Node\Expr $stmt,
         PhpParser\Node\Expr $value,
     ): void {
-        $result_type = $statements_analyzer->node_data->getType($stmt);
+        $result_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         if (($graph = $statements_analyzer->data_flow_graph) && $result_type) {
             $var_location = new CodeLocation($statements_analyzer, $stmt);
 
-            $stmt_value_type = $statements_analyzer->node_data->getType($value);
+            $stmt_value_type = $statements_analyzer->node_data->node_types[$value] ?? null;
 
             $new_parent_node = DataFlowNode::getForAssignment('bitwisenot', $var_location);
             $graph->addNode($new_parent_node);

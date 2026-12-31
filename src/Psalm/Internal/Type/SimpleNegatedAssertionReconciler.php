@@ -159,7 +159,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         if ($assertion instanceof DoesNotHaveExactCount) {
             // a list has as many items as it has required ones or more: one more than that if it isn't that many
             if (array_all(
-                $existing_var_type->getAtomicTypes(),
+                $existing_var_type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TKeyedArray
                     && $atomic->is_list
                     && $atomic->getMinCount() === $assertion->count
@@ -181,7 +181,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
 
             // a list that can't have more items has fewer
             if (array_all(
-                $existing_var_type->getAtomicTypes(),
+                $existing_var_type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TKeyedArray
                     && $atomic->is_list
                     && $atomic->getMinCount() < $assertion->count
@@ -271,7 +271,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
                 || $assertion_type instanceof TTrue
                 || $assertion_type instanceof TFalse)
             && !self::isComparedWithOneValue($assertion)
-            && isset($existing_var_type->getAtomicTypes()[$assertion_type->getKey()])
+            && isset($existing_var_type->types[$assertion_type->getKey()])
         ) {
             $builder = $existing_var_type->getBuilder();
             $builder->removeType($assertion_type->getKey());
@@ -300,7 +300,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         ?CodeLocation $code_location,
         array $suppressed_issues,
     ): Union {
-        if ($existing_var_type->possibly_undefined) {
+        if (($existing_var_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
             // a variable that is not set reads as null (and may still be undefined), an offset or a property
             // that is not set has no value unless it can hold an explicit null
             return ($key !== null && str_starts_with($key, '$') && strpbrk($key, '[-:') === false)
@@ -310,14 +310,14 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         }
 
         if (!$existing_var_type->isNullable()
-            && $existing_var_type->initialized
-            && !$existing_var_type->ignore_isset
+            && ($existing_var_type->flags & Union::INITIALIZED) !== 0
+            && ($existing_var_type->flags & Union::IGNORE_ISSET) === 0
             && $key
             && !str_contains($key, '[')
             && (!$existing_var_type->hasMixed() || $existing_var_type->isAlwaysTruthy())
         ) {
             if ($code_location) {
-                if ($existing_var_type->from_static_property) {
+                if (($existing_var_type->flags & Union::FROM_STATIC_PROPERTY) !== 0) {
                     IssueBuffer::maybeAdd(
                         new RedundantPropertyInitializationCheck(
                             'Static property ' . $key . ' with type '
@@ -327,7 +327,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
                         ),
                         $suppressed_issues,
                     );
-                } elseif ($existing_var_type->from_property) {
+                } elseif (($existing_var_type->flags & Union::FROM_PROPERTY) !== 0) {
                     IssueBuffer::maybeAdd(
                         new RedundantPropertyInitializationCheck(
                             'Property ' . $key . ' with type '
@@ -336,7 +336,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
                         ),
                         $suppressed_issues,
                     );
-                } elseif ($existing_var_type->from_docblock) {
+                } elseif (($existing_var_type->flags & Union::FROM_DOCBLOCK) !== 0) {
                     IssueBuffer::maybeAdd(
                         new DocblockTypeContradiction(
                             'Cannot resolve types for '
@@ -369,15 +369,15 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
 
         // a typed property that nothing initializes (see InstancePropertyFetchAnalyzer) has no value when it is
         // not set: reading it throws
-        if ($existing_var_type->ignore_isset
-            && !$existing_var_type->initialized
+        if (($existing_var_type->flags & Union::IGNORE_ISSET) !== 0
+            && ($existing_var_type->flags & Union::INITIALIZED) === 0
             && !$existing_var_type->isNullable()
         ) {
             return Type::getNever();
         }
 
         // a property that is not set stays uninitialized
-        return Type::getNull()->setProperties(['initialized' => $existing_var_type->initialized]);
+        return Type::getNull()->setProperties(['initialized' => ($existing_var_type->flags & Union::INITIALIZED) !== 0]);
     }
 
     private static function reconcileCallable(
@@ -387,7 +387,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         ?string $file_path,
     ): Union {
         $existing_var_type = $existing_var_type->getBuilder();
-        foreach ($existing_var_type->getAtomicTypes() as $atomic_key => $type) {
+        foreach ($existing_var_type->types as $atomic_key => $type) {
             if ($type instanceof TTemplateParam && !$type->as->isMixed()) {
                 $as = self::reconcileCallable($type->as, $codebase, $assertion_type, $file_path);
                 $existing_var_type->removeType($atomic_key);
@@ -536,11 +536,11 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
     ): Union {
         $compared_with_one_value = self::isComparedWithOneValue($assertion);
         // an integer calculation may have overflowed to a float
-        $may_have_overflowed = !$is_equality && $existing_var_type->from_calculation;
+        $may_have_overflowed = !$is_equality && ($existing_var_type->flags & Union::FROM_CALCULATION) !== 0;
         $remaining_types = [];
         $redundant = !($may_have_overflowed && $kind instanceof TFloat && $existing_var_type->hasInt());
 
-        foreach ($existing_var_type->getAtomicTypes() as $type) {
+        foreach ($existing_var_type->types as $type) {
             if ($type instanceof TTemplateParam) {
                 $type = self::reconcileTemplateBound(
                     $type,
@@ -606,9 +606,9 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         return self::finishReconciliation(
             $remaining_types !== []
                 ? TypeCombiner::combine($remaining_types)->setProperties([
-                    'ignore_falsable_issues' => $existing_var_type->ignore_falsable_issues,
-                    'ignore_nullable_issues' => $existing_var_type->ignore_nullable_issues,
-                    'from_docblock' => $existing_var_type->from_docblock,
+                    'ignore_falsable_issues' => ($existing_var_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0,
+                    'ignore_nullable_issues' => ($existing_var_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0,
+                    'from_docblock' => ($existing_var_type->flags & Union::FROM_DOCBLOCK) !== 0,
                 ])
                 : null,
             $redundant,
@@ -643,7 +643,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         array $suppressed_issues,
         int $count,
     ): Union {
-        $types = $existing_var_type->getAtomicTypes();
+        $types = $existing_var_type->types;
         $array_type = $types['array'] ?? null;
 
         if (!$array_type instanceof TArray && !$array_type instanceof TKeyedArray) {
@@ -731,7 +731,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         int &$failed_reconciliation,
         bool $is_equality,
     ): Union {
-        $types = $existing_var_type->getAtomicTypes();
+        $types = $existing_var_type->types;
         $redundant = true;
 
         if (isset($types['null'])) {
@@ -797,7 +797,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         int &$failed_reconciliation,
         bool $is_equality,
     ): Union {
-        $types = $existing_var_type->getAtomicTypes();
+        $types = $existing_var_type->types;
         $redundant = true;
 
         if (isset($types['scalar'])) {
@@ -921,11 +921,11 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         bool $report = true,
     ): Union {
         // a value that may be undefined is empty without being falsy
-        $possibly_undefined = $existing_var_type->possibly_undefined || $existing_var_type->possibly_undefined_from_try;
+        $possibly_undefined = ($existing_var_type->flags & Union::POSSIBLY_UNDEFINED) !== 0 || ($existing_var_type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0;
         $redundant = !$possibly_undefined;
         $types = [];
 
-        foreach ($existing_var_type->getAtomicTypes() as $type) {
+        foreach ($existing_var_type->types as $type) {
             //if any atomic in the union is always truthy, we remove it. If not always falsy, we mark the check
             //as not redundant.
             if (!$possibly_undefined && $type->isTruthy()) {
@@ -996,7 +996,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
 
         return $existing_var_type
             ->setTypes($falsy_types)
-            ->setProperties(['from_docblock' => $existing_var_type->from_docblock]);
+            ->setProperties(['from_docblock' => ($existing_var_type->flags & Union::FROM_DOCBLOCK) !== 0]);
     }
 
     /**
@@ -1089,7 +1089,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
         $remaining_types = [];
         $found_class_with_method = false;
 
-        foreach ($existing_var_type->getAtomicTypes() as $type) {
+        foreach ($existing_var_type->types as $type) {
             if ($type instanceof TNamedObject
                 && $codebase->classOrInterfaceOrEnumExists($type->value)
                 && self::isMethodAlwaysDeclared($codebase, $type->value, $assertion->method)

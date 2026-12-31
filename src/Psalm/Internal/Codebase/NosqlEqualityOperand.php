@@ -88,7 +88,7 @@ final class NosqlEqualityOperand
             return 0;
         }
 
-        $field_type = $statements_analyzer->node_data->getType($field);
+        $field_type = $statements_analyzer->node_data->node_types[$field] ?? null;
 
         return $field_type !== null
             && $field_type->isSingleStringLiteral()

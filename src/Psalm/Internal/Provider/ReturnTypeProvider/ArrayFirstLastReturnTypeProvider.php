@@ -63,7 +63,7 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
             return null;
         }
 
-        $array_type = $statements_source->node_data->getType($array_arg->value);
+        $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
 
         if (!$array_type) {
             return null;
@@ -107,14 +107,14 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
         bool $ordered = true,
         bool $is_pointer_function = false,
     ): ?Union {
-        $atomic_types = $array_type->getAtomicTypes();
+        $atomic_types = $array_type->types;
         $value_type = null;
         $possibly_empty = false;
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
                 // bound atomics share keys such as "array", so append them as a list
-                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->getAtomicTypes())];
+                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->types)];
                 continue;
             }
 
@@ -167,12 +167,16 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
 
         if ($false) {
             // the false of an item is still reported
-            $value_type->ignore_falsable_issues = $codebase->config->ignore_internal_falsable_issues
-                && ($value_type->ignore_falsable_issues || !$value_type->isFalsable());
+            $value_type->flags = $codebase->config->ignore_internal_falsable_issues
+                && (($value_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0 || !$value_type->isFalsable())
+                    ? $value_type->flags | Union::IGNORE_FALSABLE_ISSUES
+                    : $value_type->flags & ~Union::IGNORE_FALSABLE_ISSUES;
             $value_type->addType(new TFalse());
         } else {
-            $value_type->ignore_nullable_issues = $codebase->config->ignore_internal_nullable_issues
-                && ($value_type->ignore_nullable_issues || !$value_type->isNullable());
+            $value_type->flags = $codebase->config->ignore_internal_nullable_issues
+                && (($value_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0 || !$value_type->isNullable())
+                    ? $value_type->flags | Union::IGNORE_NULLABLE_ISSUES
+                    : $value_type->flags & ~Union::IGNORE_NULLABLE_ISSUES;
             $value_type->addType(new TNull());
         }
 
@@ -190,7 +194,7 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
         foreach (array_reverse($list->properties) as $element_type) {
             $last_type = Type::combineUnionTypes($element_type->setPossiblyUndefined(false), $last_type);
 
-            if (!$element_type->possibly_undefined) {
+            if (($element_type->flags & Union::POSSIBLY_UNDEFINED) === 0) {
                 break;
             }
         }

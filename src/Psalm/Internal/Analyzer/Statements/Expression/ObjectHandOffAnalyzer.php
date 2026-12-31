@@ -98,7 +98,7 @@ final class ObjectHandOffAnalyzer
                 $statements_analyzer,
                 $context,
                 $arg->value,
-                $statements_analyzer->node_data->getType($arg->value),
+                ($statements_analyzer->node_data->node_types[$arg->value] ?? null),
             );
         }
 
@@ -107,7 +107,7 @@ final class ObjectHandOffAnalyzer
                 $statements_analyzer,
                 $context,
                 $receiver,
-                $statements_analyzer->node_data->getType($receiver),
+                ($statements_analyzer->node_data->node_types[$receiver] ?? null),
             );
         }
     }
@@ -343,7 +343,7 @@ final class ObjectHandOffAnalyzer
         array &$var_ids,
     ): void {
         if ($node instanceof Expr) {
-            $type = $statements_analyzer->node_data->getType($node);
+            $type = $statements_analyzer->node_data->node_types[$node] ?? null;
 
             if ($type !== null && $type->holdsNoObject()) {
                 return;
@@ -492,7 +492,7 @@ final class ObjectHandOffAnalyzer
      */
     private static function givesNoObject(StatementsAnalyzer $statements_analyzer, Expr $expr): bool
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         return $type === null || $type->holdsNoObject();
     }

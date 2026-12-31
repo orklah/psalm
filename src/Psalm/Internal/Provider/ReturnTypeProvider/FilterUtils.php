@@ -254,7 +254,7 @@ final class FilterUtils
         StatementsAnalyzer $statements_analyzer,
         Codebase $codebase,
     ): int|Union|null {
-        $filter_arg_type = $statements_analyzer->node_data->getType($filter_arg->value);
+        $filter_arg_type = $statements_analyzer->node_data->node_types[$filter_arg->value] ?? null;
         if (!$filter_arg_type) {
             return null;
         }
@@ -296,7 +296,7 @@ final class FilterUtils
         string $function_id,
         int $filter_int_used,
     ): array|Union|null {
-        $options_arg_type = $statements_analyzer->node_data->getType($options_arg->value);
+        $options_arg_type = $statements_analyzer->node_data->node_types[$options_arg->value] ?? null;
         if (!$options_arg_type) {
             return null;
         }
@@ -332,7 +332,7 @@ final class FilterUtils
                         $return_null = true;
                     } elseif ($filter_int_used === FILTER_CALLBACK) {
                         $only_callables = true;
-                        foreach ($options_type->getAtomicTypes() as $option_atomic) {
+                        foreach ($options_type->types as $option_atomic) {
                             if ($option_atomic->isCallableType()) {
                                 continue;
                             }
@@ -349,7 +349,7 @@ final class FilterUtils
 
                             $only_callables = false;
                         }
-                        if ($options_type->possibly_undefined) {
+                        if (($options_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                             $only_callables = false;
                         }
 
@@ -372,7 +372,7 @@ final class FilterUtils
                             $return_type,
                             $function_id,
                         );
-                    } elseif ($options_type->possibly_undefined && $options_type->isArray()) {
+                    } elseif (($options_type->flags & Union::POSSIBLY_UNDEFINED) !== 0 && $options_type->isArray()) {
                         // the key may be absent, cannot infer a 100% correct specific return type
                         $return_null = true;
                     } elseif (! $options_type->isArray()) {
@@ -397,7 +397,7 @@ final class FilterUtils
 
                 if (isset($atomic_type->properties['flags'])) {
                     if ($atomic_type->properties['flags']->hasMixed()
-                        || ($atomic_type->properties['flags']->possibly_undefined
+                        || (($atomic_type->properties['flags']->flags & Union::POSSIBLY_UNDEFINED) !== 0
                             && $atomic_type->properties['flags']->isInt())
                     ) {
                         // the key may be absent or valid, cannot infer a 100% correct specific return type
@@ -451,7 +451,7 @@ final class FilterUtils
             return null;
         }
 
-        foreach ($options_arg_type->getAtomicTypes() as $atomic_type) {
+        foreach ($options_arg_type->types as $atomic_type) {
             if ($atomic_type instanceof TArray
                 || $atomic_type instanceof TKeyedArray
                 || $atomic_type instanceof TMixed
@@ -716,7 +716,7 @@ final class FilterUtils
 
         $valid_options = self::getFilters($codebase)[$filter_int_used]['options'];
         foreach ($options->properties as $option => $option_value) {
-            $option_possibly_undefined = $option_value->possibly_undefined;
+            $option_possibly_undefined = ($option_value->flags & Union::POSSIBLY_UNDEFINED) !== 0;
             $option_value = $option_value->setPossiblyUndefined(false);
 
             if (!isset($valid_options[$option])) {
@@ -862,7 +862,7 @@ final class FilterUtils
         $atomic_types = [];
         $changed = false;
 
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             if ($atomic_type instanceof TArrayKey) {
                 $atomic_types[] = new TInt($atomic_type->from_docblock);
                 $atomic_types[] = new TString($atomic_type->from_docblock);
@@ -875,7 +875,7 @@ final class FilterUtils
                     }
                 }
 
-                foreach (self::getFilteredInputType($atomic_type->as, $codebase)->getAtomicTypes() as $bound_type) {
+                foreach (self::getFilteredInputType($atomic_type->as, $codebase)->types as $bound_type) {
                     $atomic_types[] = $bound_type;
                 }
             } elseif ($atomic_type instanceof TNamedObject || $atomic_type instanceof TObject) {
@@ -900,7 +900,7 @@ final class FilterUtils
         }
 
         return $changed
-            ? $input_type->setTypes(TypeCombiner::combine($atomic_types, $codebase)->getAtomicTypes())
+            ? $input_type->setTypes(TypeCombiner::combine($atomic_types, $codebase)->types)
             : $input_type;
     }
 
@@ -1055,7 +1055,7 @@ final class FilterUtils
 
         $return_types = [];
         $not_arrays = [];
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             $is_array = $atomic_type instanceof TKeyedArray || $atomic_type instanceof TArray;
 
             if (!$is_array) {
@@ -1104,7 +1104,7 @@ final class FilterUtils
             );
 
             $filtered_type = $filter_types === [] ? $fails_type : TypeCombiner::combine($filter_types, $codebase);
-            if ($can_fail || (!$in_array_recursion && !$not_set_type && $input_type->possibly_undefined)) {
+            if ($can_fail || (!$in_array_recursion && !$not_set_type && ($input_type->flags & Union::POSSIBLY_UNDEFINED) !== 0)) {
                 $filtered_type = Type::combineUnionTypes($fails_type, $filtered_type, $codebase);
             }
 
@@ -1133,9 +1133,9 @@ final class FilterUtils
             $return_type = Type::combineUnionTypes($return_type, $other_return_type, $codebase);
         }
 
-        if ($in_array_recursion && $input_type->possibly_undefined) {
+        if ($in_array_recursion && ($input_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
             $return_type = $return_type->setPossiblyUndefined(true);
-        } elseif (!$in_array_recursion && $not_set_type && $input_type->possibly_undefined) {
+        } elseif (!$in_array_recursion && $not_set_type && ($input_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
             // in case of PHP CLI it will always fail for all filter_input even when they're set
             // to fix this we would have to add support for environments in Context
             // e.g. if php_sapi_name() === 'cli'
@@ -1184,7 +1184,7 @@ final class FilterUtils
         foreach ($array->properties as $key => $property) {
             $properties[$key] = $filter_element($property);
 
-            if ($properties[$key]->isNever() && !$property->isNever() && !$property->possibly_undefined) {
+            if ($properties[$key]->isNever() && !$property->isNever() && ($property->flags & Union::POSSIBLY_UNDEFINED) === 0) {
                 return null;
             }
         }
@@ -1736,7 +1736,7 @@ final class FilterUtils
         // PHP takes the false of "off" for a failure, and gives the "default" option instead
         $false_types = null;
         if ($options->default && !self::hasFlag($flags_int_used, FILTER_NULL_ON_FAILURE)) {
-            $false_types = array_values($options->default->getAtomicTypes());
+            $false_types = array_values($options->default->types);
             if ($options->default_possibly_undefined) {
                 $false_types[] = new TFalse();
             }
@@ -1829,7 +1829,7 @@ final class FilterUtils
         $can_be_wrong = false;
         $always_wrong = true;
 
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             $is_array = $atomic_type instanceof TArray || $atomic_type instanceof TKeyedArray;
 
             if ($atomic_type instanceof TMixed || $array_required !== $is_array) {

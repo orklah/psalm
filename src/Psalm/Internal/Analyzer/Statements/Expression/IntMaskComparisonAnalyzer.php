@@ -47,8 +47,8 @@ final class IntMaskComparisonAnalyzer
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr\BinaryOp $stmt,
     ): void {
-        $left_type = $statements_analyzer->node_data->getType($stmt->left);
-        $right_type = $statements_analyzer->node_data->getType($stmt->right);
+        $left_type = $statements_analyzer->node_data->node_types[$stmt->left] ?? null;
+        $right_type = $statements_analyzer->node_data->node_types[$stmt->right] ?? null;
 
         if (!$left_type
             || !$right_type
@@ -111,14 +111,14 @@ final class IntMaskComparisonAnalyzer
         $needle = ArgumentsAnalyzer::getArgByPositionOrName($args, $needle_position, $needle_name)?->value;
         $haystack = ArgumentsAnalyzer::getArgByPositionOrName($args, $haystack_position, $haystack_name)?->value;
 
-        $needle_type = $needle ? $statements_analyzer->node_data->getType($needle) : null;
-        $haystack_type = $haystack ? $statements_analyzer->node_data->getType($haystack) : null;
+        $needle_type = $needle ? ($statements_analyzer->node_data->node_types[$needle] ?? null) : null;
+        $haystack_type = $haystack ? ($statements_analyzer->node_data->node_types[$haystack] ?? null) : null;
 
         if (!$needle_type || !$haystack_type) {
             return;
         }
 
-        foreach ($haystack_type->getAtomicTypes() as $atomic) {
+        foreach ($haystack_type->types as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 $value_type = $atomic->getGenericValueType();
             } elseif ($atomic instanceof TArray) {
@@ -154,7 +154,7 @@ final class IntMaskComparisonAnalyzer
             return false;
         }
 
-        foreach ($other_type->getAtomicTypes() as $atomic) {
+        foreach ($other_type->types as $atomic) {
             if ($atomic instanceof TLiteralInt) {
                 if ($atomic->value !== 0 && (!$allow_full || $atomic->value !== $mask_type->int_mask_bits)) {
                     return true;

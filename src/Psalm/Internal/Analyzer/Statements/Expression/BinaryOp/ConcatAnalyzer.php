@@ -145,7 +145,7 @@ final class ConcatAnalyzer
             return false;
         }
 
-        $opening_type = $statements_analyzer->node_data->getType($left->left);
+        $opening_type = $statements_analyzer->node_data->node_types[$left->left] ?? null;
 
         return $opening_type
             && $opening_type->allStringLiterals()
@@ -178,7 +178,7 @@ final class ConcatAnalyzer
             return false;
         }
 
-        $value_type = $statements_analyzer->node_data->getType($value);
+        $value_type = $statements_analyzer->node_data->node_types[$value] ?? null;
 
         if (!$value_type || $value_type->allStringLiterals()) {
             return false;
@@ -265,7 +265,7 @@ final class ConcatAnalyzer
         $atomics = [];
         $expanded = false;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TIntRange
                 && $atomic->min_bound !== null
                 && $atomic->max_bound !== null
@@ -360,7 +360,7 @@ final class ConcatAnalyzer
      */
     public static function getLiteralPrefixes(StatementsAnalyzer $statements_analyzer, PhpParser\Node\Expr $expr): array
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         if ($type && $type->allStringLiterals()) {
             return $type->isFromTypeVariable() ? [] : self::getLiteralValues($type);
@@ -381,7 +381,7 @@ final class ConcatAnalyzer
         PhpParser\Node\Expr $left,
         PhpParser\Node\Expr $right,
     ): array {
-        $left_type = $statements_analyzer->node_data->getType($left);
+        $left_type = $statements_analyzer->node_data->node_types[$left] ?? null;
 
         if (!$left_type || !$left_type->allStringLiterals() || $left_type->isFromTypeVariable()) {
             return self::getLiteralPrefixes($statements_analyzer, $left);
@@ -446,8 +446,8 @@ final class ConcatAnalyzer
         Context $context,
     ): ?Union {
         $codebase = $statements_analyzer->codebase;
-        $left_type = $statements_analyzer->node_data->getType($left);
-        $right_type = $statements_analyzer->node_data->getType($right);
+        $left_type = $statements_analyzer->node_data->node_types[$left] ?? null;
+        $right_type = $statements_analyzer->node_data->node_types[$right] ?? null;
 
         if ($left_type && $right_type) {
             $left_type = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $left_type);
@@ -505,8 +505,8 @@ final class ConcatAnalyzer
             return null;
         }
 
-        $left_parts = $left_type->getAtomicTypes();
-        $right_parts = $right_type->getAtomicTypes();
+        $left_parts = $left_type->types;
+        $right_parts = $right_type->types;
 
         if (count($left_parts) * count($right_parts) >= self::MAX_LITERALS) {
             Perf\Collector::cap('concat.literal_combinations');
@@ -546,7 +546,7 @@ final class ConcatAnalyzer
         }
 
         $type = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $type);
-        $atomic_types = self::getAtomicTypesOfTemplatesWithABound(array_values($type->getAtomicTypes()));
+        $atomic_types = self::getAtomicTypesOfTemplatesWithABound(array_values($type->types));
 
         // an array-key may be any string, but is contained by a union of int and any kind of string
         if (array_any($atomic_types, static fn(Atomic $atomic): bool => $atomic instanceof TArrayKey)) {
@@ -610,13 +610,13 @@ final class ConcatAnalyzer
      */
     private static function getScalarRefinements(Union $type): ?int
     {
-        if ($type->possibly_undefined || $type->possibly_undefined_from_try) {
+        if (($type->flags & Union::POSSIBLY_UNDEFINED) !== 0 || ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0) {
             return null;
         }
 
         $shared_refinements = null;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $refinements = match (true) {
                 $atomic_type instanceof TLiteralString,
                 $atomic_type instanceof TLiteralInt => self::getLiteralRefinements((string) $atomic_type->value),
@@ -717,7 +717,7 @@ final class ConcatAnalyzer
     public static function hasNonStringTemplateParam(Union $type): bool
     {
         return array_any(
-            self::getAtomicTypesOfTemplatesWithABound(array_values($type->getAtomicTypes())),
+            self::getAtomicTypesOfTemplatesWithABound(array_values($type->types)),
             static fn(Atomic $atomic_type): bool => $atomic_type instanceof TTemplateParam
                 && !$atomic_type->as->isString(),
         );
@@ -854,7 +854,7 @@ final class ConcatAnalyzer
             return;
         }
 
-        if ($operand_type->isNullable() && !$operand_type->ignore_nullable_issues) {
+        if ($operand_type->isNullable() && ($operand_type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0) {
             IssueBuffer::maybeAdd(
                 new PossiblyNullOperand(
                     'Cannot concatenate with a possibly null ' . $operand_type,
@@ -864,7 +864,7 @@ final class ConcatAnalyzer
             );
         }
 
-        if ($operand_type->isFalsable() && !$operand_type->ignore_falsable_issues) {
+        if ($operand_type->isFalsable() && ($operand_type->flags & Union::IGNORE_FALSABLE_ISSUES) === 0) {
             IssueBuffer::maybeAdd(
                 new PossiblyFalseOperand(
                     'Cannot concatenate with a possibly false ' . $operand_type,
@@ -879,7 +879,7 @@ final class ConcatAnalyzer
 
         // a callable is concatenated as the string it may be, not as the array or the object
         $operand_atomic_types = AtomicParts::splitCallables(self::getAtomicTypesOfTemplatesWithABound(
-            array_values($operand_type->getAtomicTypes()),
+            array_values($operand_type->types),
         ));
 
         foreach ($operand_atomic_types as $operand_type_part) {

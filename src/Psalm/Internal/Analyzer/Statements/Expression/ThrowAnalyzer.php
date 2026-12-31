@@ -43,7 +43,7 @@ final class ThrowAnalyzer
             ? $context->vars_in_scope['$' . $stmt->expr->name] ?? null
             : null;
         $is_null_undefined = $variable_type !== null
-            && $variable_type->possibly_undefined
+            && ($variable_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
             && !$variable_type->isNullable();
         // another part of the expression the throw is in may have stopped it
         $analysis_was_stopped = $statements_analyzer->analysis_stopped;
@@ -60,7 +60,7 @@ final class ThrowAnalyzer
         $context->inside_throw = false;
         $context->has_returned = true;
 
-        $thrown_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $thrown_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         // an exception a catch of a closure may not take ends the call like a return (see ReturnAnalyzer)
         if (!self::addThrowToTries($statements_analyzer->codebase, $context, $thrown_type)) {
@@ -70,7 +70,7 @@ final class ThrowAnalyzer
         $context->finally_scope?->addVarsAtExit($context->vars_in_scope, $statements_analyzer->codebase);
 
         if ($context->check_classes
-            && ($throw_type = $statements_analyzer->node_data->getType($stmt->expr))
+            && ($throw_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null))
             && !$throw_type->hasMixed()
         ) {
             if ($is_null_undefined) {
@@ -84,7 +84,7 @@ final class ThrowAnalyzer
             $file_analyzer = $statements_analyzer->getFileAnalyzer();
             $codebase = $statements_analyzer->codebase;
 
-            foreach ($throw_type->getAtomicTypes() as $throw_type_part) {
+            foreach ($throw_type->types as $throw_type_part) {
                 // a class that does not exist is reported where it is named, and may well be a Throwable
                 if ($throw_type_part instanceof TNamedObject
                     && !$codebase->classlikes->classOrInterfaceOrEnumExists($throw_type_part->value, null, $context)
@@ -130,7 +130,7 @@ final class ThrowAnalyzer
                         if ($throw_atomic_type instanceof TTemplateParam) {
                             $templates[] = [$throw_atomic_type->param_name, $throw_atomic_type->defining_class];
 
-                            foreach ($throw_atomic_type->as->getAtomicTypes() as $bound_atomic_type) {
+                            foreach ($throw_atomic_type->as->types as $bound_atomic_type) {
                                 $throw_atomic_types[] = [$bound_atomic_type, $templates];
                             }
                         } elseif ($throw_atomic_type instanceof TNamedObject) {
@@ -228,7 +228,7 @@ final class ThrowAnalyzer
             return false;
         }
 
-        foreach ($thrown_type->getAtomicTypes() as $atomic_type) {
+        foreach ($thrown_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject || !$codebase->classOrInterfaceExists($atomic_type->value)) {
                 return false;
             }
@@ -254,7 +254,7 @@ final class ThrowAnalyzer
             return true;
         }
 
-        foreach ($thrown_type->getAtomicTypes() as $atomic_type) {
+        foreach ($thrown_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject
                 || !$codebase->classOrInterfaceExists($atomic_type->value)
                 || TypeExpander::isOrExtends($codebase, $atomic_type->value, $catch_class)

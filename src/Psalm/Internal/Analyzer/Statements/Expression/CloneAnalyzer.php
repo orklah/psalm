@@ -218,7 +218,7 @@ final class CloneAnalyzer
                     $statements_analyzer,
                     $context,
                     new VirtualPropertyFetch($object_arg->value, $item->key ?? $with_properties_arg->value),
-                    $item !== null ? $statements_analyzer->node_data->getType($item->value) : null,
+                    $item !== null ? ($statements_analyzer->node_data->node_types[$item->value] ?? null) : null,
                 );
             }
         }
@@ -255,7 +255,7 @@ final class CloneAnalyzer
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr $expr,
     ): ?Union {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         return $type === null
             ? null
@@ -274,7 +274,7 @@ final class CloneAnalyzer
         CodeLocation $location,
         Union $type,
     ): bool {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && ClassLikeAnalyzer::isOfAMissingClass(
                     $statements_analyzer,
@@ -310,7 +310,7 @@ final class CloneAnalyzer
         $mixed_clone = false;
 
         $possibly_valid = false;
-        $atomic_types = $clone_type->getAtomicTypes();
+        $atomic_types = $clone_type->types;
 
         while ($atomic_types) {
             $clone_type_part = array_pop($atomic_types);
@@ -388,19 +388,19 @@ final class CloneAnalyzer
                     }
                 }
             } elseif ($clone_type_part instanceof TTemplateParam) {
-                $atomic_types = array_merge($atomic_types, $clone_type_part->as->getAtomicTypes());
+                $atomic_types = array_merge($atomic_types, $clone_type_part->as->types);
             } elseif ($clone_type_part instanceof TCallable) {
                 // only the object a callable may be is cloned, not the string or the array
                 $atomic_types = array_merge($atomic_types, AtomicParts::splitCallable($clone_type_part));
             } else {
                 if ($clone_type_part instanceof TFalse
-                    && $clone_type->ignore_falsable_issues
+                    && ($clone_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0
                 ) {
                     continue;
                 }
 
                 if ($clone_type_part instanceof TNull
-                    && $clone_type->ignore_nullable_issues
+                    && ($clone_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0
                 ) {
                     continue;
                 }
@@ -453,7 +453,7 @@ final class CloneAnalyzer
      */
     private static function withOwnTypeVariables(StatementsAnalyzer $statements_analyzer, Union $clone_type): Union
     {
-        $atomic_types = $clone_type->getAtomicTypes();
+        $atomic_types = $clone_type->types;
 
         foreach ($atomic_types as $key => $atomic_type) {
             if (!$atomic_type instanceof TGenericObject) {
@@ -497,7 +497,7 @@ final class CloneAnalyzer
         CodeLocation $location,
         PhpParser\Node\Arg $with_properties_arg,
     ): bool {
-        $with_properties_type = $statements_analyzer->node_data->getType($with_properties_arg->value);
+        $with_properties_type = $statements_analyzer->node_data->node_types[$with_properties_arg->value] ?? null;
 
         if ($with_properties_type === null
             || $with_properties_type->hasArray()
@@ -547,7 +547,7 @@ final class CloneAnalyzer
             return $copy_type;
         }
 
-        foreach ($copy_type->getAtomicTypes() as $atomic_type) {
+        foreach ($copy_type->types as $atomic_type) {
             // members beyond those of the first class are not known to the assignment
             if ($atomic_type instanceof TNamedObject && $atomic_type->extra_types) {
                 return $copy_type;
@@ -583,7 +583,7 @@ final class CloneAnalyzer
                 $property,
                 $prop_name,
                 $item->value,
-                $statements_analyzer->node_data->getType($item->value) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$item->value] ?? null) ?? Type::getMixed(),
                 $context,
                 object_analyzed: true,
             );
@@ -606,7 +606,7 @@ final class CloneAnalyzer
             return $key->value;
         }
 
-        $key_type = $statements_analyzer->node_data->getType($key);
+        $key_type = $statements_analyzer->node_data->node_types[$key] ?? null;
 
         if ($key_type !== null && $key_type->isSingleStringLiteral()) {
             return $key_type->getSingleStringLiteral()->value;

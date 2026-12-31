@@ -326,7 +326,7 @@ final class IfAnalyzer
                         && !$if_type->hasMixed()
                         && !$else_type->hasMixed()
                         && !$else_type->isNever()
-                        && !$else_type->failed_reconciliation
+                        && ($else_type->flags & Union::FAILED_RECONCILIATION) === 0
                         && UnionTypeComparator::canExpressionTypesBeIdentical($codebase, $if_type, $else_type);
                 },
             );
@@ -754,7 +754,7 @@ final class IfAnalyzer
                     // the type from before is kept, without the freshness
                     if ($outer_type !== null
                         && $if_scope->redefined_vars[$redefined_var]
-                            ->setProperties(['reference_free' => $outer_type->reference_free])
+                            ->setProperties(['reference_free' => ($outer_type->flags & Union::REFERENCE_FREE) !== 0])
                             ->equals($outer_type)
                     ) {
                         unset($if_scope->redefined_vars[$redefined_var]);
@@ -852,7 +852,7 @@ final class IfAnalyzer
                 if (!isset($if_context->vars_in_scope[$new_var])) {
                     unset($if_scope->new_vars[$new_var]);
                 } elseif (str_ends_with($new_var, ']')
-                    && $type->possibly_undefined !== $if_context->vars_in_scope[$new_var]->possibly_undefined
+                    && (($type->flags & Union::POSSIBLY_UNDEFINED) !== 0) !== (($if_context->vars_in_scope[$new_var]->flags & Union::POSSIBLY_UNDEFINED) !== 0)
                 ) {
                     unset($if_scope->new_vars[$new_var]);
                     $if_scope->unknown_offsets[$new_var] = true;
@@ -875,7 +875,7 @@ final class IfAnalyzer
     public static function isNarrowedMixed(Codebase $codebase, Union $branch_type, Union $outer_type): bool
     {
         return $outer_type->hasMixed()
-            && (!$branch_type->possibly_undefined || $outer_type->possibly_undefined)
+            && (($branch_type->flags & Union::POSSIBLY_UNDEFINED) === 0 || ($outer_type->flags & Union::POSSIBLY_UNDEFINED) !== 0)
             && UnionTypeComparator::isContainedBy($codebase, $branch_type, $outer_type);
     }
 
@@ -891,8 +891,8 @@ final class IfAnalyzer
         string $var_id,
         BranchWrites $stmt_writes,
     ): Union {
-        $outer_atomics = $outer_type->getAtomicTypes();
-        $types = $branch_type->getAtomicTypes();
+        $outer_atomics = $outer_type->types;
+        $types = $branch_type->types;
 
         foreach ($types as $type_key => $atomic) {
             $outer_atomic = $outer_atomics[$type_key] ?? null;
@@ -945,7 +945,7 @@ final class IfAnalyzer
             }
         }
 
-        return $types === $branch_type->getAtomicTypes() ? $branch_type : $branch_type->setTypes($types);
+        return $types === $branch_type->types ? $branch_type : $branch_type->setTypes($types);
     }
 
     /**
@@ -975,8 +975,8 @@ final class IfAnalyzer
             return null;
         }
 
-        $atomic_types = $type->getAtomicTypes();
-        $atomic_types_before = $type_before->getAtomicTypes();
+        $atomic_types = $type->types;
+        $atomic_types_before = $type_before->types;
         $types = array_intersect_key($atomic_types, $atomic_types_before);
 
         if (!isset($types['mixed'], $atomic_types_before['mixed'])) {

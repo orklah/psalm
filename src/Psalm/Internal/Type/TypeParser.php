@@ -751,7 +751,7 @@ final class TypeParser
             $bounds = [];
             $has_object = false;
 
-            foreach ($as->getAtomicTypes() as $t) {
+            foreach ($as->types as $t) {
                 if ($t instanceof TObject) {
                     $has_object = true;
 
@@ -1108,12 +1108,12 @@ final class TypeParser
             if ($this->type_aliases !== [] && $generic_params[0]->hasTypeAlias()) {
                 $key_types = [];
 
-                foreach ($generic_params[0]->getAtomicTypes() as $atomic_type) {
+                foreach ($generic_params[0]->types as $atomic_type) {
                     $key_type = $atomic_type instanceof TTypeAlias
                         ? self::resolveTypeAlias($this->codebase, $atomic_type)
                         : $atomic_type;
                     $atomic_key_types = $key_type instanceof Union
-                        ? array_values($key_type->getAtomicTypes())
+                        ? array_values($key_type->types)
                         : [$key_type];
 
                     // an alias of e.g. a class constant is expanded once the class is known
@@ -1125,7 +1125,7 @@ final class TypeParser
                 $generic_params[0] = $generic_params[0]->setTypes($key_types);
             }
 
-            foreach ($generic_params[0]->getAtomicTypes() as $key => $atomic_type) {
+            foreach ($generic_params[0]->types as $key => $atomic_type) {
                 if ($atomic_type instanceof TLiteralString
                     && ($string_to_int = ArrayAnalyzer::getLiteralArrayKeyInt($atomic_type->value)) !== false
                 ) {
@@ -1176,7 +1176,7 @@ final class TypeParser
                     $builder = $generic_params[0]->getBuilder();
                     $builder->removeType($key);
 
-                    if (count($generic_params[0]->getAtomicTypes()) <= 1) {
+                    if (count($generic_params[0]->types) <= 1) {
                         $builder = $builder->addType(new TArrayKey($this->from_docblock));
                     }
 
@@ -1260,7 +1260,7 @@ final class TypeParser
             }
 
             $types = [];
-            foreach ($generic_params[0]->getAtomicTypes() as $type) {
+            foreach ($generic_params[0]->types as $type) {
                 if ($type instanceof TNamedObject) {
                     $types[] = new TClassString(
                         $type->value,
@@ -1303,7 +1303,7 @@ final class TypeParser
                 throw new TypeParseTreeException('class-string-map cannot take a * value');
             }
 
-            $template_marker_parts = array_values($generic_params[0]->getAtomicTypes());
+            $template_marker_parts = array_values($generic_params[0]->types);
 
             $template_marker = $template_marker_parts[0];
 
@@ -1363,7 +1363,7 @@ final class TypeParser
                 );
             }
 
-            $param_union_types = array_values($generic_params[0]->getAtomicTypes());
+            $param_union_types = array_values($generic_params[0]->types);
 
             if (count($param_union_types) > 1) {
                 throw new TypeParseTreeException('Union types are not allowed in ' . $generic_type_value . ' param');
@@ -1462,7 +1462,7 @@ final class TypeParser
         }
 
         if ($generic_type_value === 'int-mask-of') {
-            $param_union_types = array_values($generic_params[0]->getAtomicTypes());
+            $param_union_types = array_values($generic_params[0]->types);
 
             if (count($param_union_types) > 1) {
                 $union_tree = $parse_tree->children[0] ?? null;
@@ -1526,7 +1526,7 @@ final class TypeParser
                 string $bound_name,
             ): ?int {
                 if (!$parse_tree instanceof Value
-                    || count($generic_param->getAtomicTypes()) > 1
+                    || count($generic_param->types) > 1
                     || (!$generic_param->getSingleAtomic() instanceof TLiteralInt
                         && $parse_tree->value !== $bound_name
                         && $parse_tree->text !== $bound_name
@@ -1785,7 +1785,7 @@ final class TypeParser
             $atomic_type = $this->parseTree($child_tree);
 
             if ($atomic_type instanceof Union) {
-                foreach ($atomic_type->getAtomicTypes() as $type) {
+                foreach ($atomic_type->types as $type) {
                     $atomic_types[] = $type;
                 }
 
@@ -1836,7 +1836,7 @@ final class TypeParser
             if ($type instanceof Union) {
                 // e.g. `(A|B)&C`, or an `int-mask<…>`
                 $only_object_types = false;
-                $members[$name] = array_values($type->getAtomicTypes());
+                $members[$name] = array_values($type->types);
                 $member_types[] = $type;
                 continue;
             }
@@ -2065,7 +2065,7 @@ final class TypeParser
 
             if ($template === null && $atomic_type instanceof TTemplateParam) {
                 $template = $atomic_type;
-                $members[] = array_values($atomic_type->as->getAtomicTypes());
+                $members[] = array_values($atomic_type->as->types);
                 continue;
             }
 
@@ -2129,7 +2129,7 @@ final class TypeParser
 
         try {
             $atomic_types = self::intersectTypes(
-                array_map(static fn(Union $type): array => array_values($type->getAtomicTypes()), $intersection->types),
+                array_map(static fn(Union $type): array => array_values($type->types), $intersection->types),
                 $codebase,
                 $intersection->from_docblock,
             );
@@ -2150,8 +2150,8 @@ final class TypeParser
     public static function hasUnresolvedReference(Atomic $type): bool
     {
         if ($type instanceof TConditional) {
-            return array_any($type->if_type->getAtomicTypes(), self::hasUnresolvedReference(...))
-                || array_any($type->else_type->getAtomicTypes(), self::hasUnresolvedReference(...));
+            return array_any($type->if_type->types, self::hasUnresolvedReference(...))
+                || array_any($type->else_type->types, self::hasUnresolvedReference(...));
         }
 
         return $type instanceof TClassConstant
@@ -2174,7 +2174,7 @@ final class TypeParser
      */
     public static function hasIndexedAccess(Union $type): bool
     {
-        return array_any($type->getAtomicTypes(), static fn(Atomic $atomic): bool => $atomic instanceof TIndexedAccess);
+        return array_any($type->types, static fn(Atomic $atomic): bool => $atomic instanceof TIndexedAccess);
     }
 
     /**
@@ -2204,7 +2204,7 @@ final class TypeParser
                         null,
                         self::getUnionOrNever(
                             self::intersectAtomicTypeLists(
-                                array_values($type->if_type->getAtomicTypes()),
+                                array_values($type->if_type->types),
                                 $other_types,
                                 $codebase,
                                 $from_docblock,
@@ -2213,7 +2213,7 @@ final class TypeParser
                         ),
                         self::getUnionOrNever(
                             self::intersectAtomicTypeLists(
-                                array_values($type->else_type->getAtomicTypes()),
+                                array_values($type->else_type->types),
                                 $other_types,
                                 $codebase,
                                 $from_docblock,
@@ -2424,7 +2424,7 @@ final class TypeParser
     ): array {
         try {
             if (self::intersectAtomicTypeLists(
-                array_values($template->as->getAtomicTypes()),
+                array_values($template->as->types),
                 [$array],
                 $codebase,
                 $from_docblock,
@@ -2493,7 +2493,7 @@ final class TypeParser
             }
 
             if (!UnionTypeComparator::isContainedBy($codebase, new Union([$key_atomic]), $key_type)) {
-                if ($property_type->possibly_undefined) {
+                if (($property_type->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                     continue;
                 }
 
@@ -2502,9 +2502,9 @@ final class TypeParser
             }
 
             $intersected_type = self::intersectUnions($property_type, $value_type, $codebase, $from_docblock)
-                ->setPossiblyUndefined($property_type->possibly_undefined);
+                ->setPossiblyUndefined(($property_type->flags & Union::POSSIBLY_UNDEFINED) !== 0);
 
-            if ($intersected_type->isNever() && !$property_type->possibly_undefined) {
+            if ($intersected_type->isNever() && ($property_type->flags & Union::POSSIBLY_UNDEFINED) === 0) {
                 return [];
             }
 
@@ -2583,8 +2583,8 @@ final class TypeParser
     ): Union {
         return self::getUnionOrNever(
             self::intersectAtomicTypeLists(
-                array_values($type_1->getAtomicTypes()),
-                array_values($type_2->getAtomicTypes()),
+                array_values($type_1->types),
+                array_values($type_2->types),
                 $codebase,
                 $from_docblock,
             ),
@@ -3276,7 +3276,7 @@ final class TypeParser
             }
 
             if ($property_maybe_undefined) {
-                $property_type->possibly_undefined = true;
+                $property_type->flags |= Union::POSSIBLY_UNDEFINED;
                 $had_optional = true;
             }
 
@@ -3436,9 +3436,10 @@ final class TypeParser
             $declared = self::mergeProperties($first_declared, $second_declared, $codebase);
 
             foreach ($narrowed_from as $name => $_) {
-                $from_docblock = ($first_declared[$name] ?? null)?->from_docblock
-                    || ($second_declared[$name] ?? null)?->from_docblock;
-                $narrowed_from[$name] = $declared[$name]->setFromDocblock($from_docblock);
+                $declared_flags = (($first_declared[$name] ?? null)?->flags ?? 0)
+                    | (($second_declared[$name] ?? null)?->flags ?? 0);
+                $narrowed_from[$name] = $declared[$name]
+                    ->setFromDocblock(($declared_flags & Union::FROM_DOCBLOCK) !== 0);
             }
         }
 

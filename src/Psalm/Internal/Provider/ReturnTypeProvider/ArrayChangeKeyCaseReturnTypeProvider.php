@@ -71,7 +71,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
         $array_arg = ArgumentsAnalyzer::getArgByPositionOrName($call_args, 0, 'array');
         $case_arg = ArgumentsAnalyzer::getArgByPositionOrName($call_args, 1, 'case');
 
-        $array_type = $array_arg ? $statements_source->node_data->getType($array_arg->value) : null;
+        $array_type = $array_arg ? ($statements_source->node_data->node_types[$array_arg->value] ?? null) : null;
         if (!$array_type) {
             return null;
         }
@@ -86,7 +86,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
         $cases = [true, false];
         if ($case_arg === null) {
             $cases = [true];
-        } elseif (($case_type = $statements_source->node_data->getType($case_arg->value))
+        } elseif (($case_type = ($statements_source->node_data->node_types[$case_arg->value] ?? null))
             && $case_type->isSingleIntLiteral()
         ) {
             $cases = [$case_type->getSingleIntLiteral()->value === CASE_LOWER];
@@ -139,7 +139,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
     private static function getArray(Union $type, Codebase $codebase): TArray|TKeyedArray|null
     {
         $arrays = [];
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
         while ($atomic_types) {
             $atomic_type = array_shift($atomic_types);
 
@@ -184,13 +184,13 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
                 && self::mayBeKeyInOtherCase($fallback_params[0], $key, $new_key, $lower_case)
             ) {
                 $type = Type::combineUnionTypes($type, $fallback_params[1])
-                    ->setPossiblyUndefined($type->possibly_undefined);
+                    ->setPossiblyUndefined(($type->flags & Union::POSSIBLY_UNDEFINED) !== 0);
             }
 
             if (isset($properties[$new_key])) {
                 // the order of the keys isn't known, so any of them can be the last one
                 $type = Type::combineUnionTypes($properties[$new_key], $type)
-                    ->setPossiblyUndefined($properties[$new_key]->possibly_undefined && $type->possibly_undefined);
+                    ->setPossiblyUndefined(($properties[$new_key]->flags & Union::POSSIBLY_UNDEFINED) !== 0 && ($type->flags & Union::POSSIBLY_UNDEFINED) !== 0);
             }
             $properties[$new_key] = $type;
         }
@@ -210,7 +210,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
      */
     private static function mayBeKeyInOtherCase(Union $key_type, string $key, string $new_key, bool $lower_case): bool
     {
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TLiteralString) {
                 if ($atomic_type->value !== $key && self::changeCase($atomic_type->value, $lower_case) === $new_key) {
                     return true;
@@ -236,7 +236,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
         bool $lower_case,
     ): ?array {
         $key_types = [];
-        foreach (self::changeCaseOfKeyType($fallback_params[0], [$lower_case])->getAtomicTypes() as $atomic_type) {
+        foreach (self::changeCaseOfKeyType($fallback_params[0], [$lower_case])->types as $atomic_type) {
             if (!$atomic_type instanceof TLiteralString || !isset($properties[$atomic_type->value])) {
                 $key_types[] = $atomic_type;
             }
@@ -259,7 +259,7 @@ final class ArrayChangeKeyCaseReturnTypeProvider implements FunctionReturnTypePr
     private static function changeCaseOfKeyType(Union $key_type, array $lower_cases): Union
     {
         $key_types = [];
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             // a lowercase string key has another case when the keys are not lowercased
             $refinements = $atomic_type instanceof TString && !$atomic_type instanceof TLiteralString
                 ? StringRefinement::get($atomic_type)

@@ -49,7 +49,7 @@ final class LdapSearchReturnTypeProvider implements FunctionReturnTypeProviderIn
         $one = false;
         $several = false;
 
-        foreach ($ldap_type?->getAtomicTypes() ?? [] as $atomic_type) {
+        foreach ($ldap_type?->types ?? [] as $atomic_type) {
             if ($atomic_type instanceof TArray || $atomic_type instanceof TKeyedArray) {
                 $several = true;
             } elseif ($atomic_type instanceof TNamedObject || $atomic_type instanceof TResource) {

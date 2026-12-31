@@ -23,6 +23,7 @@ use Psalm\Node\VirtualName;
 use Psalm\Type;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Reconciler;
+use Psalm\Type\Union;
 
 use function explode;
 use function is_string;
@@ -82,7 +83,7 @@ final class CoalesceAnalyzer
 
         $array_type = $array_id !== null ? $context->vars_in_scope[$array_id] ?? null : null;
 
-        foreach ($array_type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($array_type?->types ?? [] as $atomic) {
             if ($atomic instanceof TKeyedArray && isset($atomic->properties[$item->dim->value])) {
                 return true;
             }
@@ -306,7 +307,7 @@ final class CoalesceAnalyzer
         $context->inside_isset = $was_inside_isset;
         $context->inside_general_use = $was_inside_general_use;
 
-        $type = $statements_analyzer->node_data->getType($operand) ?? Type::getMixed();
+        $type = ($statements_analyzer->node_data->node_types[$operand] ?? null) ?? Type::getMixed();
 
         $context->vars_in_scope[$var_id] = match (true) {
             // A synthetic isset on a known-null temporary would report a redundant condition. `??=` keeps the null,
@@ -355,9 +356,9 @@ final class CoalesceAnalyzer
         $type = $var_id !== null ? $context->vars_in_scope[$var_id] ?? null : null;
 
         return $type !== null
-            && !$type->possibly_undefined
-            && !$type->possibly_undefined_from_try
-            && !$type->possibly_missing_offset
+            && ($type->flags & Union::POSSIBLY_UNDEFINED) === 0
+            && ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) === 0
+            && ($type->flags & Union::POSSIBLY_MISSING_OFFSET) === 0
             && !Reconciler::mayHoldNull($type);
     }
 
@@ -427,11 +428,11 @@ final class CoalesceAnalyzer
 
         $context->inside_isset = $was_inside_isset;
 
-        $right_type = $statements_analyzer->node_data->getType($stmt->right);
+        $right_type = $statements_analyzer->node_data->node_types[$stmt->right] ?? null;
         // a fetch that isset() finds null (a missing key of a sealed shape) is never set: the right side is the result
         $is_null_fetch = self::getFetchRoot($stmt->left) !== $stmt->left
-            && ($statements_analyzer->node_data->getType($stmt->left)?->isNull() ?? false);
-        $left_type = $statements_analyzer->node_data->getType($if_expr);
+            && (($statements_analyzer->node_data->node_types[$stmt->left] ?? null)?->isNull() ?? false);
+        $left_type = $statements_analyzer->node_data->node_types[$if_expr] ?? null;
 
         if ($is_null_fetch && $right_type) {
             $type = $right_type;
@@ -444,7 +445,7 @@ final class CoalesceAnalyzer
             $left_not_null->removeType('null');
             $type = Type::combineUnionTypes($left_not_null->freeze(), $right_type);
         } else {
-            $type = $statements_analyzer->node_data->getType($ternary) ?? Type::getMixed();
+            $type = ($statements_analyzer->node_data->node_types[$ternary] ?? null) ?? Type::getMixed();
         }
 
         // AssertionFinder reads the type the ternary narrowed the operand to from the operand itself

@@ -182,7 +182,7 @@ final class LooseEqualityAnalyzer
             default => null,
         };
 
-        return $kinds !== $cast_kind && $type !== null && ($type->from_docblock || $type->kind_from_docblock);
+        return $kinds !== $cast_kind && $type !== null && ($type->flags & (Union::FROM_DOCBLOCK | Union::KIND_FROM_DOCBLOCK)) !== 0;
     }
 
     /**
@@ -215,8 +215,8 @@ final class LooseEqualityAnalyzer
 
         $kinds = self::getKinds($statements_analyzer->codebase, $type);
 
-        if ($type->possibly_undefined
-            || $type->possibly_undefined_from_try
+        if (($type->flags & Union::POSSIBLY_UNDEFINED) !== 0
+            || ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0
             || self::mayReadMissingOffset($statements_analyzer, $operand)
         ) {
             $kinds |= self::NULL;
@@ -232,7 +232,7 @@ final class LooseEqualityAnalyzer
     {
         $kinds = 0;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $kinds |= match (true) {
                 $atomic_type instanceof TInt => self::INT,
                 $atomic_type instanceof TBool => self::BOOL,
@@ -316,8 +316,8 @@ final class LooseEqualityAnalyzer
             return false;
         }
 
-        $array_type = $statements_analyzer->node_data->getType($operand->var);
-        $offset_type = $operand->dim ? $statements_analyzer->node_data->getType($operand->dim) : null;
+        $array_type = $statements_analyzer->node_data->node_types[$operand->var] ?? null;
+        $offset_type = $operand->dim ? ($statements_analyzer->node_data->node_types[$operand->dim] ?? null) : null;
 
         if ($array_type === null || $offset_type === null) {
             return true;
@@ -331,10 +331,10 @@ final class LooseEqualityAnalyzer
             return true;
         }
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if (!$atomic_type instanceof TKeyedArray
                 || !isset($atomic_type->properties[$offset])
-                || $atomic_type->properties[$offset]->possibly_undefined
+                || ($atomic_type->properties[$offset]->flags & Union::POSSIBLY_UNDEFINED) !== 0
             ) {
                 return true;
             }

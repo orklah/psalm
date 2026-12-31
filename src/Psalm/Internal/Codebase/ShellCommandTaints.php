@@ -66,7 +66,7 @@ final class ShellCommandTaints
         }
 
         $paths = $unpacked ? ['arg' => TaintKind::INPUT_SHELL] : [];
-        foreach ($unpacked ? [] : $input_type->getAtomicTypes() as $atomic) {
+        foreach ($unpacked ? [] : $input_type->types as $atomic) {
             foreach (self::getPaths($atomic) as $path => $taints) {
                 $paths[$path] = ($paths[$path] ?? 0) | $taints;
             }
@@ -121,7 +121,7 @@ final class ShellCommandTaints
                 }
 
                 // what the flows don't tell apart, the type may: a program pushed first isn't under a known key
-                if ($program === null || $program->possibly_undefined || !$program->allStringLiterals()) {
+                if ($program === null || ($program->flags & Union::POSSIBLY_UNDEFINED) !== 0 || !$program->allStringLiterals()) {
                     $paths["arrayvalue-fetch-'0'"] = TaintKind::INPUT_SHELL;
                 }
 

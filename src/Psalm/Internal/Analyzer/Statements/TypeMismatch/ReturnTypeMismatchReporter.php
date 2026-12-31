@@ -155,7 +155,7 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
     #[Override]
     protected function isStrict(): bool
     {
-        return $this->context->strict_types && !$this->expected_type->from_docblock;
+        return $this->context->strict_types && ($this->expected_type->flags & Union::FROM_DOCBLOCK) === 0;
     }
 
     #[Override]
@@ -170,7 +170,7 @@ final class ReturnTypeMismatchReporter extends TypeMismatchReporter
      */
     private function hasAMixedPartAndAPartThatFits(): bool
     {
-        $atomic_types = $this->value_type->getAtomicTypes();
+        $atomic_types = $this->value_type->types;
 
         if (!isset($atomic_types['mixed'])) {
             return false;

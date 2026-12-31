@@ -76,7 +76,7 @@ final class StrtolowerReturnTypeProvider implements FunctionReturnTypeProviderIn
     {
         $literals = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type::class !== TLiteralString::class) {
                 return null;
             }
@@ -84,6 +84,6 @@ final class StrtolowerReturnTypeProvider implements FunctionReturnTypeProviderIn
             $literals[] = Type::getAtomicStringFromLiteral($map($atomic_type->value));
         }
 
-        return new Union($literals, ['from_docblock' => $type->from_docblock]);
+        return new Union($literals, ['from_docblock' => ($type->flags & Union::FROM_DOCBLOCK) !== 0]);
     }
 }

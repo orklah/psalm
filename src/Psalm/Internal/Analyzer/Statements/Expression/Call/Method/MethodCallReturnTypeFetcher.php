@@ -357,7 +357,7 @@ final class MethodCallReturnTypeFetcher
 
         $types = [];
 
-        foreach ($return_type->getAtomicTypes() as $atomic) {
+        foreach ($return_type->types as $atomic) {
             $types[] = $atomic instanceof TKeyedArray && $atomic->is_list ? $atomic->setNonEmpty() : $atomic;
         }
 
@@ -675,9 +675,9 @@ final class MethodCallReturnTypeFetcher
         if ($taint_flow_graph
             && isset($args[0])
             && strtolower((string) $declaring_method_id) === 'generator::send'
-            && ($var_type = $statements_analyzer->node_data->getType($stmt->var))
+            && ($var_type = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null))
             && $var_type->parent_nodes
-            && ($sent_type = $statements_analyzer->node_data->getType($args[0]->value))
+            && ($sent_type = ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null))
         ) {
             $sent_node = DataFlowNode::getForAssignment(
                 'sent to the generator',
@@ -917,7 +917,7 @@ final class MethodCallReturnTypeFetcher
 
         return (($var_id !== null && isset($context->vars_in_scope[$var_id])
             ? $context->vars_in_scope[$var_id]
-            : $statements_analyzer->node_data->getType($var_expr))->parent_nodes ?? []);
+            : ($statements_analyzer->node_data->node_types[$var_expr] ?? null))->parent_nodes ?? []);
     }
 
     /**
@@ -1233,7 +1233,7 @@ final class MethodCallReturnTypeFetcher
         // a receiver without a variable, like `(new A())->m()`, enters the body through its own type
         $receiver_type = $var_id !== null
             ? $context->vars_in_scope[$var_id] ?? null
-            : $statements_analyzer->node_data->getType($var_expr);
+            : ($statements_analyzer->node_data->node_types[$var_expr] ?? null);
 
         if ($receiver_type === null) {
             return;

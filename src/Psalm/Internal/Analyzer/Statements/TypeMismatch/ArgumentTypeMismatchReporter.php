@@ -64,7 +64,7 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
     {
         return $this->strict_types
             && !$this->value_type->hasArray()
-            && !$this->expected_type->from_docblock
+            && ($this->expected_type->flags & Union::FROM_DOCBLOCK) === 0
             && !$this->casts_to_string
             && $this->cased_method_id !== 'sprintf';
     }
@@ -128,7 +128,7 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
         $possibly = !$result->scalar_type_match_found && $this->canFit();
         $before = $this->argument() . ' expects ' . $this->expected_type->getId()
             . ($possibly ? ', but possibly different type ' : ', but ')
-            . ($this->value_type->possibly_undefined ? 'possibly undefined ' : '');
+            . (($this->value_type->flags & Union::POSSIBLY_UNDEFINED) !== 0 ? 'possibly undefined ' : '');
         $explanation = $this->explain();
         $message = $before . $this->getValueTypeId() . ' provided' . $explanation->lines;
 
@@ -149,7 +149,7 @@ final class ArgumentTypeMismatchReporter extends TypeMismatchReporter
     #[Override]
     protected function ignoresFalse(): bool
     {
-        return !isset($this->expected_type->getAtomicTypes()['true']);
+        return !isset($this->expected_type->types['true']);
     }
 
     /**

@@ -428,7 +428,7 @@ final class ReceiverPropertyTaints
         }
 
         $storage = $source->getFunctionLikeStorage($statements_analyzer);
-        $key_type = $statements_analyzer->node_data->getType($assignment->dim);
+        $key_type = $statements_analyzer->node_data->node_types[$assignment->dim] ?? null;
 
         if (!$storage->taint_property_writes_into_return
             || $key_type === null
@@ -1084,7 +1084,7 @@ final class ReceiverPropertyTaints
         }
 
         $removed_taints = $input_taints;
-        foreach ($property_storage->type->getAtomicTypes() as $atomic) {
+        foreach ($property_storage->type->types as $atomic) {
             $element_type = match (true) {
                 $atomic instanceof TKeyedArray => $atomic->properties[$key] ?? $atomic->fallback_params[1] ?? null,
                 $atomic instanceof TArray => $atomic->type_params[1],
@@ -1226,7 +1226,7 @@ final class ReceiverPropertyTaints
         [$key_var_id, $key_node_ids, $value_node_ids, $array_nodes] =
             $context->foreach_element_copies['$' . $value->name];
 
-        $value_type = $statements_analyzer->node_data->getType($value);
+        $value_type = $statements_analyzer->node_data->node_types[$value] ?? null;
 
         // what the fetch of the element holds that the array doesn't (see ArrayAssignmentAnalyzer)
         foreach ($value_type->parent_nodes ?? [] as $value_node) {
@@ -1235,7 +1235,7 @@ final class ReceiverPropertyTaints
             }
         }
 
-        $name_type = $statements_analyzer->node_data->getType($name);
+        $name_type = $statements_analyzer->node_data->node_types[$name] ?? null;
 
         return $key_var_id === '$' . $name->name
             && ArrayAssignmentAnalyzer::getValueNodeIds($name_type) === $key_node_ids
@@ -1406,7 +1406,7 @@ final class ReceiverPropertyTaints
 
         $has_value = false;
         foreach ($value_args as $arg) {
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
             foreach ($arg_type->parent_nodes ?? [] as $parent_node) {
                 self::addPaths($graph, $parent_node, $write_node, $path_types, $call_location);
                 $has_value = true;
@@ -1760,7 +1760,7 @@ final class ReceiverPropertyTaints
         $codebase = $statements_analyzer->codebase;
         $read_node = null;
 
-        foreach ($object_type->getAtomicTypes() as $atomic) {
+        foreach ($object_type->types as $atomic) {
             if (!$atomic instanceof TNamedObject || !$codebase->classlike_storage_provider->has($atomic->value)) {
                 continue;
             }

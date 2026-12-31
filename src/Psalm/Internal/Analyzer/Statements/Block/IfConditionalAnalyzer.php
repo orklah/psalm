@@ -750,7 +750,7 @@ final class IfConditionalAnalyzer
 
         foreach ($if_context->vars_in_scope as $var_id => $type) {
             if ($type->isMixed() && isset($context->vars_in_scope[$var_id])) {
-                $mixed_vars[$var_id] = $type->possibly_undefined || $type->possibly_undefined_from_try;
+                $mixed_vars[$var_id] = ($type->flags & Union::POSSIBLY_UNDEFINED) !== 0 || ($type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0;
             }
         }
 
@@ -1080,7 +1080,7 @@ final class IfConditionalAnalyzer
             return;
         }
 
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         if ($type === null) {
             return;
@@ -1106,14 +1106,14 @@ final class IfConditionalAnalyzer
 
         // the negation of a variable is reported as Reconciler reports it, which makes it the same issue
         if ($stmt instanceof PhpParser\Node\Expr\BooleanNot
-            && ($operand_type = $statements_analyzer->node_data->getType($compared_stmt)) !== null
+            && ($operand_type = ($statements_analyzer->node_data->node_types[$compared_stmt] ?? null)) !== null
             && ($operand_id = ExpressionIdentifier::getExtendedVarId(
                 $compared_stmt,
                 $statements_analyzer->getFQCLN(),
                 $statements_analyzer,
             )) !== null
         ) {
-            $message = ($type->from_docblock ? 'Docblock-defined type ' : 'Type ') . $operand_type->getId()
+            $message = (($type->flags & Union::FROM_DOCBLOCK) !== 0 ? 'Docblock-defined type ' : 'Type ') . $operand_type->getId()
                 . ' for '
                 . CoalesceAnalyzer::getDisplayName(
                     $operand_id,
@@ -1130,7 +1130,7 @@ final class IfConditionalAnalyzer
         $location = new CodeLocation($statements_analyzer, $reported_stmt);
 
         IssueBuffer::maybeAdd(
-            ConditionIssueFactory::create(!$is_always_falsy, $type->from_docblock, $message, $location, $dupe_key),
+            ConditionIssueFactory::create(!$is_always_falsy, ($type->flags & Union::FROM_DOCBLOCK) !== 0, $message, $location, $dupe_key),
             $statements_analyzer->getSuppressedIssues(),
         );
     }
@@ -1148,7 +1148,7 @@ final class IfConditionalAnalyzer
 
         foreach ($assignments as $assign) {
             $var_id = ExpressionIdentifier::getExtendedVarId($assign->var, $self, $statements_analyzer);
-            $type = $statements_analyzer->node_data->getType($assign);
+            $type = $statements_analyzer->node_data->node_types[$assign] ?? null;
 
             if ($var_id !== null && $type !== null) {
                 $assigns_by_var_id[$var_id][spl_object_id($assign)] = $type;

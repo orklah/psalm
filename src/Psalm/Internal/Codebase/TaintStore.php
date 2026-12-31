@@ -206,7 +206,7 @@ final class TaintStore
             $has_value = false;
             foreach ($write['params'] as $offset) {
                 foreach ($args[$offset] ?? [] as $arg) {
-                    $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                    $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
                     if ($arg_type === null || $arg_type->parent_nodes === []) {
                         continue;
                     }
@@ -395,7 +395,7 @@ final class TaintStore
             return [[false, '']];
         }
 
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
         $names = $type === null ? null : self::getExactNames($statements_analyzer->codebase, $type);
 
         return $names ?? [[false, self::getKnownStart($statements_analyzer, $expr) ?? '']];
@@ -411,7 +411,7 @@ final class TaintStore
         DataFlowNode $var_node,
     ): void {
         // for an array, the start of its items (of the keys a list of keys names)
-        $type = $statements_analyzer->node_data->getType($assigned);
+        $type = $statements_analyzer->node_data->node_types[$assigned] ?? null;
         if ($type === null || (!$type->hasString() && !$type->hasArray()) || $type->isSingleStringLiteral()) {
             return;
         }
@@ -494,7 +494,7 @@ final class TaintStore
      */
     public static function getKnownStart(StatementsAnalyzer $statements_analyzer, Expr $expr): ?string
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
         if ($type !== null && $type->isSingleStringLiteral()) {
             return $type->getSingleStringLiteral()->value;
         }
@@ -654,7 +654,7 @@ final class TaintStore
         foreach ($args[$key] as $arg) {
             // each argument of a variadic parameter is a key, or a list of keys
             $is_key_list = $is_list && (!$param->is_variadic
-                || $statements_analyzer->node_data->getType($arg->value)?->hasArray() === true);
+                || ($statements_analyzer->node_data->node_types[$arg->value] ?? null)?->hasArray() === true);
 
             $arg_names = match (true) {
                 // a list of lists
@@ -693,9 +693,9 @@ final class TaintStore
             return $names;
         }
 
-        $type = $statements_analyzer->node_data->getType($list);
+        $type = $statements_analyzer->node_data->node_types[$list] ?? null;
         $names = [];
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if ($atomic instanceof TNull) {
                 continue;
             }
@@ -722,7 +722,7 @@ final class TaintStore
      */
     private static function isSingleLiteral(StatementsAnalyzer $statements_analyzer, Expr $expr): bool
     {
-        return $statements_analyzer->node_data->getType($expr)?->isSingleStringLiteral() ?? false;
+        return ($statements_analyzer->node_data->node_types[$expr] ?? null)?->isSingleStringLiteral() ?? false;
     }
 
     /**
@@ -973,7 +973,7 @@ final class TaintStore
     private static function getExactNames(Codebase $codebase, Union $type): ?array
     {
         $names = [];
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TLiteralClassString) {
                 $atomic_names = self::getClassAndDescendants($codebase, $atomic->value, $atomic->definite_class);
             } elseif ($atomic instanceof TTemplateParamClass

@@ -92,7 +92,7 @@ final class PropertyBagTaints
             $property_fetch = $property_fetch->var;
         }
 
-        $name_type = $property_fetch->dim ? $statements_analyzer->node_data->getType($property_fetch->dim) : null;
+        $name_type = $property_fetch->dim ? ($statements_analyzer->node_data->node_types[$property_fetch->dim] ?? null) : null;
         if (!$name_type
             || !$name_type->isSingleStringLiteral()
             || !self::isPropertyBagOfThis($statements_analyzer->codebase, $property_fetch->var, $context)
@@ -105,7 +105,7 @@ final class PropertyBagTaints
 
         $value_nodes = $value_type->parent_nodes;
         foreach ($inner_dims as $offset => $dim) {
-            $dim_type = $dim !== null ? $statements_analyzer->node_data->getType($dim) : null;
+            $dim_type = $dim !== null ? ($statements_analyzer->node_data->node_types[$dim] ?? null) : null;
             $key = null;
             if ($dim_type !== null && $dim_type->isSingleStringLiteral()) {
                 $key = $dim_type->getSingleStringLiteral()->value;

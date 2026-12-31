@@ -255,13 +255,13 @@ final class AssignmentAnalyzer
             return Capabilities::WRITE_THIS_PROPS | $context->captured_by_ref[$var_id];
         }
 
-        if (isset($context->vars_in_scope[$var_id]) && $context->vars_in_scope[$var_id]->by_ref) {
+        if (isset($context->vars_in_scope[$var_id]) && ($context->vars_in_scope[$var_id]->flags & Union::BY_REF) !== 0) {
             return Capabilities::WRITE_REFS;
         }
 
         if ($context->references_to_external_scope[$var_id] ?? false) {
             // `global $x`, or a reference into another scope
-            return isset($context->vars_in_scope[$var_id]) && $context->vars_in_scope[$var_id]->from_global_state
+            return isset($context->vars_in_scope[$var_id]) && ($context->vars_in_scope[$var_id]->flags & Union::FROM_GLOBAL_STATE) !== 0
                 ? Capabilities::WRITE_GLOBALS
                 : Capabilities::WRITE_REFS;
         }
@@ -455,7 +455,7 @@ final class AssignmentAnalyzer
         Context $context,
     ): bool {
         while (true) {
-            $container_type = $statements_analyzer->node_data->getType($container);
+            $container_type = $statements_analyzer->node_data->node_types[$container] ?? null;
 
             if ($container_type === null || $container_type->hasMixed() || $container_type->hasObjectType()) {
                 return true;
@@ -501,7 +501,7 @@ final class AssignmentAnalyzer
         $root_type = $context->vars_in_scope[$root_var_name] ?? null;
         // assigning a by-reference parameter is charged by analyze()
         $is_external_reference = ($context->references_to_external_scope[$root_var_name] ?? false)
-            && !$root_type?->by_ref;
+            && (($root_type?->flags ?? 0) & Union::BY_REF) === 0;
 
         if (VariableFetchAnalyzer::isSuperGlobal($root_var_name)) {
             $statements_analyzer->signalMutation(
@@ -533,7 +533,7 @@ final class AssignmentAnalyzer
                 $closure->signalling_by_ref_capture = false;
             }
         } elseif (isset($context->referenced_globals[$root_var_name])
-            || ($is_external_reference && $root_type?->from_global_state)
+            || ($is_external_reference && (($root_type?->flags ?? 0) & Union::FROM_GLOBAL_STATE) !== 0)
         ) {
             $statements_analyzer->signalMutation(
                 Capabilities::WRITE_GLOBALS,
@@ -551,7 +551,7 @@ final class AssignmentAnalyzer
                 ImpureByReferenceAssignment::class,
                 $root_expr,
             );
-        } elseif ($is_element && $root_type?->by_ref) {
+        } elseif ($is_element && (($root_type?->flags ?? 0) & Union::BY_REF) !== 0) {
             // an element of a by-reference parameter
             $statements_analyzer->signalMutation(
                 Capabilities::WRITE_REFS,
@@ -881,7 +881,7 @@ final class AssignmentAnalyzer
 
             $context->inside_general_use = $was_inside_general_use;
 
-            $assign_value_type = $statements_analyzer->node_data->getType($base_assign_value)
+            $assign_value_type = ($statements_analyzer->node_data->node_types[$base_assign_value] ?? null)
                 ?->setProperties(self::NOT_FROM_A_PROPERTY) ?? $assign_value_type;
 
             // PHP evaluates them once: the assignments they are nested in don't analyse them again
@@ -989,7 +989,7 @@ final class AssignmentAnalyzer
 
             // the value of an assignment to a property is what the property holds, which the targets before it get
             if (self::chainStoresAConvertedValue($assign_value)
-                && ($converted_value_type = $statements_analyzer->node_data->getType($assign_value)) !== null
+                && ($converted_value_type = ($statements_analyzer->node_data->node_types[$assign_value] ?? null)) !== null
             ) {
                 $assign_value_type = $converted_value_type->setProperties(self::NOT_FROM_A_PROPERTY);
             }
@@ -1015,7 +1015,7 @@ final class AssignmentAnalyzer
 
         if ($comment_type && $comment_type_location) {
             $temp_assign_value_type = $assign_value_type
-                ?? ($assign_value ? $statements_analyzer->node_data->getType($assign_value) : null);
+                ?? ($assign_value ? ($statements_analyzer->node_data->node_types[$assign_value] ?? null) : null);
 
             if ($codebase->reportsUselessCode()
                 && $temp_assign_value_type
@@ -1044,9 +1044,9 @@ final class AssignmentAnalyzer
             // whether the value is a fresh object, state of the closure or was reached from global
             // state is a property of the value, not of its declared type
             $assign_value_type = $comment_type->setParentNodes($parent_nodes)->setProperties([
-                'reference_free' => $temp_assign_value_type->reference_free ?? false,
-                'closure_state' => $temp_assign_value_type->closure_state ?? false,
-                'from_global_state' => $temp_assign_value_type->from_global_state ?? false,
+                'reference_free' => (($temp_assign_value_type->flags ?? 0) & Union::REFERENCE_FREE) !== 0,
+                'closure_state' => (($temp_assign_value_type->flags ?? 0) & Union::CLOSURE_STATE) !== 0,
+                'from_global_state' => (($temp_assign_value_type->flags ?? 0) & Union::FROM_GLOBAL_STATE) !== 0,
             ]);
 
             if ($destructuring_adds_null) {
@@ -1054,7 +1054,7 @@ final class AssignmentAnalyzer
             }
         } elseif (!$assign_value_type) {
             if ($assign_value) {
-                $assign_value_type = $statements_analyzer->node_data->getType($assign_value);
+                $assign_value_type = $statements_analyzer->node_data->node_types[$assign_value] ?? null;
             }
 
             if ($assign_value_type) {
@@ -1078,7 +1078,7 @@ final class AssignmentAnalyzer
 
         // copying a reference into a variable gives a value, not a reference: only a variable that is a
         // reference itself stays one (below)
-        if ($assign_var instanceof PhpParser\Node\Expr\Variable && $assign_value_type->by_ref) {
+        if ($assign_var instanceof PhpParser\Node\Expr\Variable && ($assign_value_type->flags & Union::BY_REF) !== 0) {
             $assign_value_type = $assign_value_type->setByRef(false);
         }
 
@@ -1121,7 +1121,7 @@ final class AssignmentAnalyzer
         }
 
         if ($extended_var_id && isset($context->vars_in_scope[$extended_var_id])) {
-            if ($context->vars_in_scope[$extended_var_id]->by_ref
+            if (($context->vars_in_scope[$extended_var_id]->flags & Union::BY_REF) !== 0
                 && !isset($context->captured_by_ref[$extended_var_id])
             ) {
                 $statements_analyzer->signalMutation(
@@ -1216,8 +1216,8 @@ final class AssignmentAnalyzer
                     $codebase,
                     $assign_value_type,
                     $outer_constraint_type,
-                    $assign_value_type->ignore_nullable_issues,
-                    $assign_value_type->ignore_falsable_issues,
+                    ($assign_value_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0,
+                    ($assign_value_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0,
                     $constraint_comparison_result,
                 )
                 ) {
@@ -1313,7 +1313,7 @@ final class AssignmentAnalyzer
             // in a pass a loop analyses again, the value stays never
             $stays_never = $context->vars_in_scope[$var_id]->isNever()
                 && (IssueBuffer::acceptsOrRecords(
-                    $context->vars_in_scope[$var_id]->kind_from_docblock
+                    ($context->vars_in_scope[$var_id]->flags & Union::KIND_FROM_DOCBLOCK) !== 0
                         ? new NoValueGivenDocblockType(
                             'The docblock types leave no possible value for this assignment',
                             new CodeLocation($statements_analyzer, $assign_var),
@@ -1328,7 +1328,7 @@ final class AssignmentAnalyzer
             if (!$stays_never && $context->vars_in_scope[$var_id]->isNever()) {
                 // if the error is suppressed, do not treat it as never anymore
                 // (where only a docblock rules the value out, the code is reachable while it is never)
-                if (!$context->vars_in_scope[$var_id]->kind_from_docblock) {
+                if (($context->vars_in_scope[$var_id]->flags & Union::KIND_FROM_DOCBLOCK) === 0) {
                     $new_mutable = $context->vars_in_scope[$var_id]->getBuilder()->addType(new TMixed);
                     $new_mutable->removeType('never');
                     $context->vars_in_scope[$var_id] = $new_mutable->freeze();
@@ -1538,7 +1538,7 @@ final class AssignmentAnalyzer
                 $comment_type_location,
                 $not_ignored_docblock_var_ids,
                 $var_id === $var_comment->var_id
-                    && $assign_value_type && $comment_type && $assign_value_type->by_ref,
+                    && $assign_value_type && $comment_type && ($assign_value_type->flags & Union::BY_REF) !== 0,
             );
         }
 
@@ -1731,7 +1731,7 @@ final class AssignmentAnalyzer
             && !$var_comment->from_phpstan
             && $existing_var_type !== null
             // a possibly undefined variable is defined by the annotation
-            && !$existing_var_type->possibly_undefined
+            && ($existing_var_type->flags & Union::POSSIBLY_UNDEFINED) === 0
             && $existing_var_type->getId() === $var_comment_type->getId()
             && !$var_comment_type->isMixed(true)
         ) {
@@ -2099,7 +2099,7 @@ final class AssignmentAnalyzer
 
         $statements_analyzer->node_data->setType(
             $stmt,
-            $statements_analyzer->node_data->getType($operation) ?? Type::getMixed(),
+            ($statements_analyzer->node_data->node_types[$operation] ?? null) ?? Type::getMixed(),
         );
 
         return true;
@@ -2297,8 +2297,8 @@ final class AssignmentAnalyzer
         $rhs_was_set = $pre_rhs_var_id !== null && isset($context->vars_in_scope[$pre_rhs_var_id]);
         // the fetch takes the item as set: what was known of it before is lost
         $rhs_was_possibly_undefined = $rhs_was_set
-            && ($context->vars_in_scope[$pre_rhs_var_id]->possibly_undefined
-                || $context->vars_in_scope[$pre_rhs_var_id]->possibly_undefined_from_try);
+            && (($context->vars_in_scope[$pre_rhs_var_id]->flags & Union::POSSIBLY_UNDEFINED) !== 0
+                || ($context->vars_in_scope[$pre_rhs_var_id]->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0);
 
         $was_inside_by_ref_offset = $context->inside_by_ref_offset;
         $context->inside_by_ref_offset = $stmt->expr instanceof ArrayDimFetch;
@@ -2321,7 +2321,7 @@ final class AssignmentAnalyzer
             // the binding creates the item: the array has it, whatever an assertion on a nested offset left of it
             if ($rhs_var_id !== null
                 && isset($context->vars_in_scope[$rhs_var_id])
-                && $context->vars_in_scope[$rhs_var_id]->possibly_missing_offset
+                && ($context->vars_in_scope[$rhs_var_id]->flags & Union::POSSIBLY_MISSING_OFFSET) !== 0
             ) {
                 $context->vars_in_scope[$rhs_var_id] = $context->vars_in_scope[$rhs_var_id]->setProperties([
                     'possibly_missing_offset' => false,
@@ -2373,8 +2373,8 @@ final class AssignmentAnalyzer
                 || $stmt->expr instanceof PhpParser\Node\Expr\MethodCall
                 || $stmt->expr instanceof PhpParser\Node\Expr\StaticCall
             )
-            && ($return_type = $statements_analyzer->node_data->getType($stmt->expr))
-            && $return_type->by_ref
+            && ($return_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null))
+            && ($return_type->flags & Union::BY_REF) !== 0
         ) {
             // The call returns a reference whose target is outside the local variable map.
             // A normal assignment still handles its type, annotations, diagnostics and data flow.
@@ -2415,7 +2415,7 @@ final class AssignmentAnalyzer
         }
 
         // Sometimes the $rhs_var_id isn't set in $vars_in_scope, for example if it's an unknown array offset.
-        $context->vars_in_scope[$rhs_var_id] ??= $statements_analyzer->node_data->getType($stmt->expr)
+        $context->vars_in_scope[$rhs_var_id] ??= ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)
             ?? Type::getMixed();
 
         $rhs_offset_is_set = $stmt->expr instanceof ArrayDimFetch
@@ -2423,7 +2423,7 @@ final class AssignmentAnalyzer
             : null;
 
         $rhs_type = $context->vars_in_scope[$rhs_var_id];
-        $rhs_possibly_undefined = $rhs_type->possibly_undefined || $rhs_type->possibly_undefined_from_try
+        $rhs_possibly_undefined = ($rhs_type->flags & Union::POSSIBLY_UNDEFINED) !== 0 || ($rhs_type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0
             || $rhs_was_possibly_undefined
             // an offset of unknown key is taken as set, as a read of it is, but not by a binding in a condition,
             // like `null === $x = &$cache[$k]`, which checks whether the binding created it
@@ -2441,7 +2441,7 @@ final class AssignmentAnalyzer
             && !$rhs_type->isNullable()
             && !$rhs_type->hasMixed()
             && $rhs_offset_is_set !== true
-            && $statements_analyzer->node_data->getType($stmt->expr->var)?->isArray() === true
+            && ($statements_analyzer->node_data->node_types[$stmt->expr->var] ?? null)?->isArray() === true
         ) {
             // an offset of unknown key outside a condition is taken as set, as a read of it is, but the binding
             // creates it as null when it is not: a check against null is no contradiction
@@ -2517,7 +2517,7 @@ final class AssignmentAnalyzer
             // still a reference to the variable it was bound to, which keeps the new type
             $context->vars_in_scope[$lhs_var_id] = $old_type->setParentNodes(
                 $old_parent_nodes,
-                $old_type->propagate_parent_nodes,
+                ($old_type->flags & Union::PROPAGATE_PARENT_NODES) !== 0,
             );
         }
         // When assigning an existing reference as a reference it removes the
@@ -2631,7 +2631,7 @@ final class AssignmentAnalyzer
                 return null;
             }
 
-            $key_type = $expr->dim ? $statements_analyzer->node_data->getType($expr->dim) : null;
+            $key_type = $expr->dim ? ($statements_analyzer->node_data->node_types[$expr->dim] ?? null) : null;
             $key = null;
 
             if ($key_type?->isSingleIntLiteral()) {
@@ -2642,7 +2642,7 @@ final class AssignmentAnalyzer
 
             $item_types = [];
 
-            foreach ($array_type->getAtomicTypes() as $atomic_type) {
+            foreach ($array_type->types as $atomic_type) {
                 if ($atomic_type instanceof TMixed) {
                     return Type::getMixed();
                 }
@@ -2667,7 +2667,7 @@ final class AssignmentAnalyzer
         }
 
         if ($expr instanceof PropertyFetch) {
-            $object_type = $statements_analyzer->node_data->getType($expr->var);
+            $object_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
 
             if (!$expr->name instanceof PhpParser\Node\Identifier || $object_type === null) {
                 return null;
@@ -2676,7 +2676,7 @@ final class AssignmentAnalyzer
             $property_name = $expr->name->name;
             $property_type = null;
 
-            foreach ($object_type->getAtomicTypes() as $atomic_type) {
+            foreach ($object_type->types as $atomic_type) {
                 if (!$atomic_type instanceof TNamedObject
                     || !$codebase->classlike_storage_provider->has($atomic_type->value)
                 ) {
@@ -2886,8 +2886,8 @@ final class AssignmentAnalyzer
      */
     private static function getOffsetSetState(StatementsAnalyzer $statements_analyzer, ArrayDimFetch $expr): ?bool
     {
-        $array_type = $statements_analyzer->node_data->getType($expr->var);
-        $key_type = $expr->dim ? $statements_analyzer->node_data->getType($expr->dim) : null;
+        $array_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
+        $key_type = $expr->dim ? ($statements_analyzer->node_data->node_types[$expr->dim] ?? null) : null;
 
         if ($array_type === null || $key_type === null) {
             return null;
@@ -2895,7 +2895,7 @@ final class AssignmentAnalyzer
 
         $keys = [];
 
-        foreach ($key_type->getAtomicTypes() as $key_atomic_type) {
+        foreach ($key_type->types as $key_atomic_type) {
             if (!$key_atomic_type instanceof TLiteralInt && !$key_atomic_type instanceof TLiteralString) {
                 return null;
             }
@@ -2905,7 +2905,7 @@ final class AssignmentAnalyzer
 
         $is_set = true;
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             // the binding makes a null array one that holds the offset ({@see self::makeReferencedArrayNonNull()})
             if (($atomic_type instanceof TArray && $atomic_type->isEmptyArray()) || $atomic_type instanceof TNull) {
                 $is_set = false;
@@ -2924,7 +2924,7 @@ final class AssignmentAnalyzer
                     }
 
                     $is_set = false;
-                } elseif ($atomic_type->properties[$key]->possibly_undefined) {
+                } elseif (($atomic_type->properties[$key]->flags & Union::POSSIBLY_UNDEFINED) !== 0) {
                     // a list keeps its shape, its optional items are those of its type
                     if ($atomic_type->fallback_params !== null && $atomic_type->is_list) {
                         return null;
@@ -2967,7 +2967,7 @@ final class AssignmentAnalyzer
 
             // the binding creates the array where the variable is not defined, unless extract() may have defined it
             if ($context->check_variables
-                && ($root_type?->possibly_undefined || $root_type?->possibly_undefined_from_try)
+                && ((($root_type?->flags ?? 0) & Union::POSSIBLY_UNDEFINED) !== 0 || (($root_type?->flags ?? 0) & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0)
             ) {
                 $root_type = $root_type->setPossiblyUndefined(false, false);
 
@@ -2996,7 +2996,7 @@ final class AssignmentAnalyzer
                 return;
             }
 
-            $root_type = $context->vars_in_scope[$root_id] ?? $statements_analyzer->node_data->getType($root);
+            $root_type = $context->vars_in_scope[$root_id] ?? ($statements_analyzer->node_data->node_types[$root] ?? null);
         } else {
             return;
         }
@@ -3015,7 +3015,7 @@ final class AssignmentAnalyzer
                 || $holder_type === null
                 || !$holder_type->isNullable()
                 || !array_all(
-                    $holder_type->getAtomicTypes(),
+                    $holder_type->types,
                     static fn(Atomic $atomic): bool => $atomic instanceof TArray
                         || $atomic instanceof TKeyedArray
                         || $atomic instanceof TNull,
@@ -3041,7 +3041,7 @@ final class AssignmentAnalyzer
             return;
         }
 
-        foreach ($root_type->getAtomicTypes() as $atomic_type) {
+        foreach ($root_type->types as $atomic_type) {
             if (!$atomic_type instanceof TArray
                 && !$atomic_type instanceof TKeyedArray
                 && !$atomic_type instanceof TNull
@@ -3177,7 +3177,7 @@ final class AssignmentAnalyzer
 
         if ($stmt instanceof PhpParser\Node\Expr\PropertyFetch
             && !$stmt->name instanceof PhpParser\Node\Identifier
-            && ($object_type = $statements_analyzer->node_data->getType($stmt->var)) !== null
+            && ($object_type = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null)) !== null
         ) {
             PropertyWrites::record($statements_analyzer, $context, $stmt);
             InstancePropertyAssignmentAnalyzer::markPossiblyInitialized($statements_analyzer, $stmt, $context);
@@ -3383,7 +3383,7 @@ final class AssignmentAnalyzer
                 );
             }
 
-            $stmt_type = $statements_analyzer->node_data->getType($stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
             if (!$stmt_type || $stmt_type->isNever()) {
                 $statements_analyzer->node_data->setType($stmt, $by_ref_type);
@@ -3450,7 +3450,7 @@ final class AssignmentAnalyzer
         if ($item->key instanceof PhpParser\Node\Scalar\String_) {
             $key_value = $item->key->value;
         } else {
-            $key_type = $statements_analyzer->node_data->getType($item->key);
+            $key_type = $statements_analyzer->node_data->node_types[$item->key] ?? null;
 
             if ($key_type === null) {
                 return null;
@@ -3566,7 +3566,7 @@ final class AssignmentAnalyzer
         $codebase = $statements_analyzer->codebase;
 
         $key_type = $item->key && !self::isChangedByLoop($item->key)
-            ? $statements_analyzer->node_data->getType($item->key)
+            ? ($statements_analyzer->node_data->node_types[$item->key] ?? null)
             : null;
         $key_type ??= Type::getArrayKey();
 
@@ -3587,7 +3587,7 @@ final class AssignmentAnalyzer
 
         // the array casts the keys it is read with
         $other_key_types = array_filter(
-            ArrayAnalyzer::castArrayKeyType($key_type)->getAtomicTypes(),
+            ArrayAnalyzer::castArrayKeyType($key_type)->types,
             static fn(Atomic $atomic): bool => !($atomic instanceof TLiteralInt || $atomic instanceof TLiteralString)
                 || !isset($array->properties[$atomic->value]),
         );
@@ -3667,7 +3667,7 @@ final class AssignmentAnalyzer
         if ($offset_value !== null && isset($array->properties[$offset_value])) {
             $item_type = $array->properties[$offset_value];
 
-            if (!$item_type->possibly_undefined) {
+            if (($item_type->flags & Union::POSSIBLY_UNDEFINED) === 0) {
                 $can_be_empty = false;
 
                 return $item_type;
@@ -3712,13 +3712,13 @@ final class AssignmentAnalyzer
         // a template as its bound does
         $may_be_string = $fallback_key_type === null && is_string($offset_value);
         $may_be_int = $fallback_key_type === null && !is_string($offset_value);
-        $fallback_keys = $fallback_key_type ? array_values($fallback_key_type->getAtomicTypes()) : [];
+        $fallback_keys = $fallback_key_type ? array_values($fallback_key_type->types) : [];
 
         while ($fallback_keys) {
             $fallback_key = array_shift($fallback_keys);
 
             if ($fallback_key instanceof TTemplateParam) {
-                array_push($fallback_keys, ...array_values($fallback_key->as->getAtomicTypes()));
+                array_push($fallback_keys, ...array_values($fallback_key->as->types));
 
                 continue;
             }
@@ -3778,7 +3778,7 @@ final class AssignmentAnalyzer
 
             if ($is_possibly_array
                 && $assign_value_atomic_type instanceof TFalse
-                && $assign_value_type->ignore_falsable_issues
+                && ($assign_value_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0
             ) {
                 return false;
             }
@@ -3920,7 +3920,7 @@ final class AssignmentAnalyzer
         $has_type_without_key = false;
         $has_other_type = false;
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if (($atomic_type instanceof TKeyedArray
                     && !isset($atomic_type->properties[$offset_value])
                     && ($atomic_type->fallback_params === null
@@ -4153,7 +4153,7 @@ final class AssignmentAnalyzer
         // and the object
         if ($assign_value_type->hasIterable() || $assign_value_type->getCallableTypes()) {
             $assign_value_type = $assign_value_type->setTypes(
-                AtomicParts::splitIterablesAndCallables($assign_value_type->getAtomicTypes(), $codebase),
+                AtomicParts::splitIterablesAndCallables($assign_value_type->types, $codebase),
             );
         }
 
@@ -4199,16 +4199,16 @@ final class AssignmentAnalyzer
             $has_shape_with_key = false;
             $may_miss_key = false;
 
-            foreach ($assign_value_type->getAtomicTypes() as $assign_value_atomic_type) {
+            foreach ($assign_value_type->types as $assign_value_atomic_type) {
                 if ($assign_value_atomic_type instanceof TKeyedArray
                     && $offset_value !== null
                     && ($shape_item_type = $assign_value_atomic_type->properties[$offset_value] ?? null)
                 ) {
-                    $may_miss_key = $may_miss_key || $shape_item_type->possibly_undefined;
+                    $may_miss_key = $may_miss_key || ($shape_item_type->flags & Union::POSSIBLY_UNDEFINED) !== 0;
                     // a null value is no issue when a shape has the position, or has the key for sure
                     $has_shape_with_key = $has_shape_with_key
                         || !$assign_var_item->key
-                        || !$shape_item_type->possibly_undefined;
+                        || ($shape_item_type->flags & Union::POSSIBLY_UNDEFINED) === 0;
                 }
 
                 if (self::checkDestructuredArrayAccess(
@@ -4376,7 +4376,7 @@ final class AssignmentAnalyzer
             }
 
             if (!$assign_var->name instanceof PhpParser\Node\Identifier
-                && ($assign_var_type = $statements_analyzer->node_data->getType($assign_var->var))
+                && ($assign_var_type = ($statements_analyzer->node_data->node_types[$assign_var->var] ?? null))
             ) {
                 DynamicPropertyTaints::taintAssignment(
                     $statements_analyzer,
@@ -4389,10 +4389,10 @@ final class AssignmentAnalyzer
                 );
             }
 
-            if (($assign_var_type = $statements_analyzer->node_data->getType($assign_var->var))
+            if (($assign_var_type = ($statements_analyzer->node_data->node_types[$assign_var->var] ?? null))
                 && !$context->ignore_variable_property
             ) {
-                foreach ($assign_var_type->getAtomicTypes() as $type) {
+                foreach ($assign_var_type->types as $type) {
                     if ($type instanceof TNamedObject) {
                         $codebase->analyzer->addMixedMemberName(
                             strtolower($type->value) . '::$',
@@ -4415,15 +4415,15 @@ final class AssignmentAnalyzer
 
         $isThis = ReturnsThisAnalyzer::isReceiverThis($assign_var->var);
 
-        $var_type = $statements_analyzer->node_data->getType($assign_var->var);
+        $var_type = $statements_analyzer->node_data->node_types[$assign_var->var] ?? null;
 
         // an object a closure captured from the scope that created it is the closure's own state
-        $mutations = $isThis || ($var_type !== null && $var_type->closure_state)
+        $mutations = $isThis || ($var_type !== null && ($var_type->flags & Union::CLOSURE_STATE) !== 0)
             ? Capabilities::WRITE_THIS_PROPS
             : Capabilities::WRITE_PROPS;
 
         // a fresh object, that nothing else holds, is not state of the function-like either
-        $isFresh = !$isThis && $var_type !== null && $var_type->reference_free && $var_type->allow_mutations;
+        $isFresh = !$isThis && $var_type !== null && ($var_type->flags & Union::REFERENCE_FREE) !== 0 && ($var_type->flags & Union::ALLOW_MUTATIONS) !== 0;
 
         // prevents writing to any properties in a mutation-free context
         $statements_analyzer->signalMutation(
@@ -4681,8 +4681,8 @@ final class AssignmentAnalyzer
 
             foreach ($context->vars_in_scope as $context_var_id => $context_type) {
                 if ($context_type->isMixed()) {
-                    $mixed_vars[$context_var_id] = $context_type->possibly_undefined
-                        || $context_type->possibly_undefined_from_try;
+                    $mixed_vars[$context_var_id] = ($context_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
+                        || ($context_type->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0;
                 }
             }
 
@@ -4889,7 +4889,7 @@ final class AssignmentAnalyzer
 
             // the start of a string assigned, for the keys of the keyed stores it is used as
             if ($assign_value && $taint_flow_graph) {
-                $assigned_type = $statements_analyzer->node_data->getType($assign_value);
+                $assigned_type = $statements_analyzer->node_data->node_types[$assign_value] ?? null;
                 foreach ($context->vars_in_scope[$var_id]->parent_nodes as $var_node) {
                     TaintStore::recordAssignment($statements_analyzer, $taint_flow_graph, $assign_value, $var_node);
                     UrlHosts::recordAssignment($statements_analyzer, $taint_flow_graph, $assign_value, $var_node);

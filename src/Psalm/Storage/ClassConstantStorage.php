@@ -116,7 +116,7 @@ final class ClassConstantStorage implements HasAttributesInterface
         if ($unresolved_node !== null) {
             $unresolved_node = ExpressionResolver::replaceSelf($unresolved_node, $class_name);
             $inferred_type = $inferred_type?->replaceClassLike($trait_name, $class_name);
-            $type = $type?->from_docblock ? $type : $inferred_type;
+            $type = (($type?->flags ?? 0) & Union::FROM_DOCBLOCK) !== 0 ? $type : $inferred_type;
         }
 
         return new self(
@@ -150,7 +150,7 @@ final class ClassConstantStorage implements HasAttributesInterface
 
         $value = '';
         if ($this->type) {
-            $types = $this->type->getAtomicTypes();
+            $types = $this->type->types;
             $type = array_values($types)[0];
             if ($type instanceof TLiteralInt || $type instanceof TLiteralFloat || $type instanceof TLiteralString) {
                 $value = " = {$type->value};";

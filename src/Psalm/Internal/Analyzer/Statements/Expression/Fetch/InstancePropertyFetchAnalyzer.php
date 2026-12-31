@@ -74,7 +74,7 @@ final class InstancePropertyFetchAnalyzer
             return $stmt->name->name;
         }
 
-        $name_type = $statements_analyzer->node_data->getType($stmt->name);
+        $name_type = $statements_analyzer->node_data->node_types[$stmt->name] ?? null;
 
         return $name_type && $name_type->isSingleStringLiteral()
             ? $name_type->getSingleStringLiteral()->value
@@ -90,7 +90,7 @@ final class InstancePropertyFetchAnalyzer
         PhpParser\Node\Expr\PropertyFetch $stmt,
     ): array {
         if ($stmt->name instanceof PhpParser\Node\Identifier
-            || !($name_type = $statements_analyzer->node_data->getType($stmt->name))
+            || !($name_type = ($statements_analyzer->node_data->node_types[$stmt->name] ?? null))
         ) {
             return [];
         }
@@ -187,7 +187,7 @@ final class InstancePropertyFetchAnalyzer
         if ($stmt_var_id && $context->hasVariable($stmt_var_id)) {
             $stmt_var_type = $context->vars_in_scope[$stmt_var_id];
         } else {
-            $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
+            $stmt_var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
         }
 
         if (!$stmt_var_type) {
@@ -262,7 +262,7 @@ final class InstancePropertyFetchAnalyzer
 
         $statements_analyzer->countMixed($context, false);
 
-        $may_be_null = $stmt_var_type->isNullable() && !$stmt_var_type->ignore_nullable_issues;
+        $may_be_null = $stmt_var_type->isNullable() && ($stmt_var_type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0;
 
         // we can only be sure that the variable is possibly null if we know the var_id
         if ($may_be_null
@@ -286,7 +286,7 @@ final class InstancePropertyFetchAnalyzer
 
         if ($prop_names === [] || $prop_names === ['']) {
             if ($stmt_var_type->hasObjectType() && !$context->ignore_variable_property) {
-                foreach ($stmt_var_type->getAtomicTypes() as $type) {
+                foreach ($stmt_var_type->types as $type) {
                     if ($type instanceof TNamedObject) {
                         $codebase->analyzer->addMixedMemberName(
                             strtolower($type->value) . '::$',
@@ -322,11 +322,11 @@ final class InstancePropertyFetchAnalyzer
 
         // a name that is one of several literals reads the property of each of them
         foreach ($prop_names as $prop_name) {
-            $var_atomic_types = $stmt_var_type->getAtomicTypes();
+            $var_atomic_types = $stmt_var_type->types;
 
             while ($lhs_type_part = array_shift($var_atomic_types)) {
                 if ($lhs_type_part instanceof TTemplateParam) {
-                    $var_atomic_types = array_merge($var_atomic_types, $lhs_type_part->as->getAtomicTypes());
+                    $var_atomic_types = array_merge($var_atomic_types, $lhs_type_part->as->types);
                     continue;
                 }
 
@@ -369,7 +369,7 @@ final class InstancePropertyFetchAnalyzer
             }
         }
 
-        $stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         // one missing class is enough for what the property holds to be unknown
         if ($has_missing_class && !$in_assignment && !$context->inside_isset && !$context->inside_unset) {
@@ -411,7 +411,7 @@ final class InstancePropertyFetchAnalyzer
         // a typed property of a class that has no constructor starts uninitialized, so isset() on it asks something
         if ($context->inside_isset
             && $stmt_type
-            && !$stmt_type->ignore_isset
+            && ($stmt_type->flags & Union::IGNORE_ISSET) === 0
             && array_any(
                 self::getObjects($stmt_var_type),
                 static fn(TNamedObject $object_type): bool => array_any(
@@ -488,7 +488,7 @@ final class InstancePropertyFetchAnalyzer
     public static function getObjects(Union $type): array
     {
         $objects = [];
-        $atomic_types = array_values($type->getAtomicTypes());
+        $atomic_types = array_values($type->types);
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
@@ -563,7 +563,7 @@ final class InstancePropertyFetchAnalyzer
         Union $object_type,
         string $property_name,
     ): bool {
-        foreach ($object_type->getAtomicTypes() as $atomic_type) {
+        foreach ($object_type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && self::isUndeclaredInterfacePropertyOf($codebase, $atomic_type, $property_name)
             ) {
@@ -627,7 +627,7 @@ final class InstancePropertyFetchAnalyzer
         $array_types = [];
         $changed = false;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TArray || $atomic instanceof TKeyedArray || $atomic instanceof TClassStringMap) {
                 $array_types[] = $atomic;
             } elseif ($atomic instanceof TIterable) {
@@ -663,15 +663,15 @@ final class InstancePropertyFetchAnalyzer
         if ($stmt_var_id === '$this'
             && $in_assignment
             && $statements_analyzer->getSource() instanceof MethodAnalyzer
-            && !$stmt_type->initialized
-            && $stmt_type->from_property
+            && ($stmt_type->flags & Union::INITIALIZED) === 0
+            && ($stmt_type->flags & Union::FROM_PROPERTY) !== 0
             && ($array_type = self::getArrayParts($stmt_type)) !== null
         ) {
             $stmt_type = $array_type;
             $context->vars_in_scope[$var_id] = $stmt_type;
         }
 
-        $was_initialized = $stmt_type->initialized;
+        $was_initialized = ($stmt_type->flags & Union::INITIALIZED) !== 0;
 
         // we don't need to check anything
         $statements_analyzer->node_data->setType($stmt, $stmt_type);
@@ -681,12 +681,12 @@ final class InstancePropertyFetchAnalyzer
         self::addNodeType($statements_analyzer, $stmt, $context, $stmt_type);
 
         $prop_name = self::getPropertyName($statements_analyzer, $stmt);
-        $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
+        $stmt_var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if ($prop_name !== null && $stmt_var_type !== null) {
             $object_types = self::getObjects($stmt_var_type);
 
-            if ($stmt_var_id === '$this' && !$stmt_type->initialized && $context->collect_initializations) {
+            if ($stmt_var_id === '$this' && ($stmt_type->flags & Union::INITIALIZED) === 0 && $context->collect_initializations) {
                 $stmt_type = self::checkInitialized(
                     $statements_analyzer,
                     $stmt,
@@ -1034,7 +1034,7 @@ final class InstancePropertyFetchAnalyzer
                         $property_storage,
                         $declaring_class_storage,
                         $context,
-                        $stmt_var_type->reference_free && $stmt_var_type->allow_mutations,
+                        ($stmt_var_type->flags & Union::REFERENCE_FREE) !== 0 && ($stmt_var_type->flags & Union::ALLOW_MUTATIONS) !== 0,
                         $stmt->getAttribute(UnsetAnalyzer::TARGET_ATTRIBUTE) !== true,
                     );
                 }
@@ -1067,13 +1067,13 @@ final class InstancePropertyFetchAnalyzer
         bool $is_static_access,
     ): ?Union {
         $receiver_state = NullsafeChainState::of($stmt->var);
-        $may_be_null = $stmt_var_type->isNullable() && !$stmt_var_type->ignore_nullable_issues;
+        $may_be_null = $stmt_var_type->isNullable() && ($stmt_var_type->flags & Union::IGNORE_NULLABLE_ISSUES) === 0;
 
         // a member of the union (or a name) that has no such property gives null to isset(), whatever the others give,
         // and so does an object that may be null or not set; a property none of them declares stays unknown
         if (($may_be_missing
                 || ($context->inside_isset
-                    && ($stmt_var_type->possibly_undefined
+                    && (($stmt_var_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
                         || ($may_be_null && $receiver_state === NullsafeChainState::None))))
             && $stmt_type
             && !$stmt_type->isNullable()
@@ -1097,8 +1097,8 @@ final class InstancePropertyFetchAnalyzer
             && $stmt_type
         ) {
             // an ignored null of the receiver does not hide the null of the property itself
-            $ignore_null = $stmt_var_type->ignore_nullable_issues
-                && ($stmt_type->ignore_nullable_issues || !$stmt_type->isNullable());
+            $ignore_null = ($stmt_var_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0
+                && (($stmt_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0 || !$stmt_type->isNullable());
 
             $stmt_type = $stmt_type->getBuilder()->addType(new TNull)->freeze()
                 ->setProperties(['ignore_nullable_issues' => $ignore_null]);

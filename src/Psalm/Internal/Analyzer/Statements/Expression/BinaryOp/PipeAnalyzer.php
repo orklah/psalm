@@ -66,7 +66,7 @@ final class PipeAnalyzer
         }
 
         $value = new VirtualPipeValue(
-            $statements_analyzer->node_data->getType($left) ?? Type::getMixed(),
+            ($statements_analyzer->node_data->node_types[$left] ?? null) ?? Type::getMixed(),
             $left->getAttributes(),
         );
 
@@ -85,7 +85,7 @@ final class PipeAnalyzer
 
         $statements_analyzer->node_data->setType(
             $stmt,
-            $statements_analyzer->node_data->getType($call) ?? Type::getMixed(),
+            ($statements_analyzer->node_data->node_types[$call] ?? null) ?? Type::getMixed(),
         );
 
         return true;

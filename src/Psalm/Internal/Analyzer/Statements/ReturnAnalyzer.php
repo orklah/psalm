@@ -117,7 +117,7 @@ final class ReturnAnalyzer
         if ($source instanceof MethodAnalyzer
             && strtolower((string) $source->getMethodName()) === '__debuginfo'
             && $stmt->expr !== null
-            && $statements_analyzer->node_data->getType($stmt->expr)?->isNull() === true
+            && ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)?->isNull() === true
         ) {
             IssueBuffer::maybeAdd(
                 new DeprecatedSyntax(
@@ -213,7 +213,7 @@ final class ReturnAnalyzer
         PhpParser\Node\Expr $expr,
         ?Union $var_comment_type,
     ): Union {
-        $expr_type = $statements_analyzer->node_data->getType($expr);
+        $expr_type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         if ($var_comment_type) {
             return $expr_type !== null && $expr_type->parent_nodes !== []
@@ -254,7 +254,7 @@ final class ReturnAnalyzer
 
         $storage = $source->getFunctionLikeStorage($statements_analyzer);
 
-        if ($storage->signature_return_type?->by_ref && $stmt->expr !== null) {
+        if ((($storage->signature_return_type?->flags ?? 0) & Union::BY_REF) !== 0 && $stmt->expr !== null) {
             self::checkReferenceReturned($statements_analyzer, $stmt->expr);
         }
 
@@ -467,8 +467,8 @@ final class ReturnAnalyzer
             $codebase,
             $inferred_type,
             $property_type,
-            $inferred_type->ignore_nullable_issues,
-            $inferred_type->ignore_falsable_issues,
+            ($inferred_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0,
+            ($inferred_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0,
             $comparison_result,
         )
             // like a return type, a value that only mismatches because of a nested `mixed` is not reported
@@ -656,7 +656,7 @@ final class ReturnAnalyzer
             $param = null;
             $other_types = [];
 
-            foreach ($context->vars_in_scope[$var_id]->getAtomicTypes() as $atomic) {
+            foreach ($context->vars_in_scope[$var_id]->types as $atomic) {
                 if ($atomic instanceof TTemplateParam
                     && $atomic->param_name === 'TGeneratedFromParam' . $offset
                     && $atomic->extra_types === []
@@ -673,7 +673,7 @@ final class ReturnAnalyzer
                 $narrowed_params[$param->param_name][$param->defining_class] = $other_types === []
                     ? $param->as
                     : TypeCombiner::combine(
-                        [...array_values($param->as->getAtomicTypes()), ...$other_types],
+                        [...array_values($param->as->types), ...$other_types],
                         $codebase,
                     );
             }
@@ -687,7 +687,7 @@ final class ReturnAnalyzer
         $types = [];
         $decided = false;
 
-        $atomics = array_values($return_type->getAtomicTypes());
+        $atomics = array_values($return_type->types);
 
         // the branch taken may be a conditional on another parameter in turn
         while (($atomic = array_pop($atomics)) !== null) {
@@ -698,7 +698,7 @@ final class ReturnAnalyzer
             if ($branch === null) {
                 $types[] = $atomic;
             } else {
-                $atomics = [...$atomics, ...array_values($branch->getAtomicTypes())];
+                $atomics = [...$atomics, ...array_values($branch->types)];
                 $decided = true;
             }
         }
@@ -868,7 +868,7 @@ final class ReturnAnalyzer
                 && ClassAnalyzer::hasOwnTemplates($class_storage, $atomic)
                 ? $atomic->setTypeParams($self_out_object->type_params)
                 : $atomic,
-            $type->getAtomicTypes(),
+            $type->types,
         ));
     }
 
@@ -890,7 +890,7 @@ final class ReturnAnalyzer
 
         return ReturnsThisAnalyzer::isReceiverThis($expr)
             || $expr instanceof PhpParser\Node\Expr\Throw_
-            || $statements_analyzer->node_data->getType($expr)?->hasObjectType() === false;
+            || ($statements_analyzer->node_data->node_types[$expr] ?? null)?->hasObjectType() === false;
     }
 
     /**
@@ -947,7 +947,7 @@ final class ReturnAnalyzer
         PhpParser\Node\Expr $expr,
         Context $context,
     ): bool {
-        foreach ($local_return_type->getAtomicTypes() as $local_type_part) {
+        foreach ($local_return_type->types as $local_type_part) {
             if ($local_type_part instanceof TClassString
                 && $expr instanceof PhpParser\Node\Scalar\String_
             ) {
@@ -967,7 +967,7 @@ final class ReturnAnalyzer
             ) {
                 $value_param = $local_type_part->type_params[1];
 
-                foreach ($value_param->getAtomicTypes() as $local_array_type_part) {
+                foreach ($value_param->types as $local_array_type_part) {
                     if ($local_array_type_part instanceof TClassString) {
                         foreach ($expr->items as $item) {
                             if ($item->value instanceof PhpParser\Node\Scalar\String_) {
@@ -1012,9 +1012,9 @@ final class ReturnAnalyzer
         }
 
         // the type of the expression, not that of a `@var` above the statement
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
-        if ($type === null || $type->reference_free || $type->holdsNoObject()) {
+        if ($type === null || ($type->flags & Union::REFERENCE_FREE) !== 0 || $type->holdsNoObject()) {
             return;
         }
 
@@ -1176,7 +1176,7 @@ final class ReturnAnalyzer
     ): bool {
         $has_generator = false;
 
-        foreach ($declared_type->getAtomicTypes() as $atomic) {
+        foreach ($declared_type->types as $atomic) {
             $parts = [$atomic];
 
             if ($atomic instanceof TNamedObject
@@ -1201,7 +1201,7 @@ final class ReturnAnalyzer
                 } elseif ($part instanceof TNamedObject && strtolower($part->value) === 'generator') {
                     $generator_return_type = $part instanceof TGenericObject ? ($part->type_params[3] ?? null) : null;
 
-                    foreach ($generator_return_type?->getAtomicTypes() ?? [new TMixed()] as $return_atomic) {
+                    foreach ($generator_return_type?->types ?? [new TMixed()] as $return_atomic) {
                         $generator_types[] = $return_atomic;
                     }
                 } elseif ($part instanceof TMixed
@@ -1424,7 +1424,7 @@ final class ReturnAnalyzer
     /** @psalm-pure */
     public static function hasThisBranch(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TConditional
                 ? self::hasThisBranch($atomic->if_type) || self::hasThisBranch($atomic->else_type)
                 : $atomic instanceof TTemplateParam
@@ -1445,7 +1445,7 @@ final class ReturnAnalyzer
     {
         $types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TConditional) {
                 $types = [
                     ...$types,
@@ -1481,7 +1481,7 @@ final class ReturnAnalyzer
             );
         }
 
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
         $class = $statements_analyzer->getFQCLN();
         $returns_this_member = $expr->getAttribute(ReturnsThisAnalyzer::RETURNS_THIS_MEMBER) === true;
 
@@ -1493,7 +1493,7 @@ final class ReturnAnalyzer
                 null,
                 null,
                 expand_templates: true,
-            )->getAtomicTypes(),
+            )->types,
             static fn(Atomic $atomic): bool => ($atomic instanceof TNamedObject || $atomic instanceof TObject)
                 // what a call giving back its receiver returns of its class is the receiver
                 && !($returns_this_member
@@ -1641,7 +1641,7 @@ final class ReturnAnalyzer
         );
 
         $callables = array_values(array_filter(
-            $expected_type->getAtomicTypes(),
+            $expected_type->types,
             static fn(Atomic $atomic): bool => $atomic instanceof TCallable || $atomic instanceof TClosure,
         ));
 
@@ -1757,7 +1757,7 @@ final class ReturnAnalyzer
             || $expr instanceof PhpParser\Node\Expr\MethodCall
             || $expr instanceof PhpParser\Node\Expr\StaticCall
         ) {
-            return (bool) $statements_analyzer->node_data->getType($expr)?->by_ref;
+            return (bool) (((($statements_analyzer->node_data->node_types[$expr] ?? null)?->flags ?? 0) & Union::BY_REF) !== 0);
         }
 
         if (!$expr instanceof PhpParser\Node\Expr\ArrayDimFetch) {
@@ -1773,7 +1773,7 @@ final class ReturnAnalyzer
 
         $codebase = $statements_analyzer->codebase;
 
-        foreach ($statements_analyzer->node_data->getType($expr->var)?->getAtomicTypes() ?? [] as $atomic_type) {
+        foreach (($statements_analyzer->node_data->node_types[$expr->var] ?? null)?->types ?? [] as $atomic_type) {
             // no reference points to a character of a string
             if ($atomic_type instanceof TString) {
                 return false;

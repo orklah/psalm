@@ -135,7 +135,7 @@ final class NewAnalyzer extends CallAnalyzer
 
         foreach ($template_extended_params ?? [] as $extended_class_name => $type_map) {
             foreach ($type_map as $extended_template_name => $extended_type) {
-                foreach ($extended_type->getAtomicTypes() as $atomic_type) {
+                foreach ($extended_type->types as $atomic_type) {
                     if ($atomic_type instanceof TTemplateParam
                         && $atomic_type->param_name === $template_name
                         && $atomic_type->defining_class === $fq_class_name
@@ -258,7 +258,7 @@ final class NewAnalyzer extends CallAnalyzer
         $read_result = new TemplateResult($storage->template_types, []);
 
         foreach ($stmt->getArgs() as $argument_offset => $arg) {
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if (!$arg_type) {
                 continue;
@@ -523,7 +523,7 @@ final class NewAnalyzer extends CallAnalyzer
             } else {
                 //if the class is a Name, it can't represent a child
                 $definite_class = $stmt->class instanceof PhpParser\Node\Name;
-                $class_type = $definite_class ? null : $statements_analyzer->node_data->getType($stmt->class);
+                $class_type = $definite_class ? null : ($statements_analyzer->node_data->node_types[$stmt->class] ?? null);
                 $class_string = $class_type?->isSingleAtomic() ? $class_type->getSingleAtomic() : null;
                 $result_atomic_type = $class_string instanceof TTemplateParamClass
                     ? $class_string->getTemplateParam()
@@ -670,7 +670,7 @@ final class NewAnalyzer extends CallAnalyzer
 
             foreach ($args as $offset => $arg) {
                 $param = ArgumentsAnalyzer::getParamOfArg($params, $arg, $offset);
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 if ($arg->name
                     || $arg->unpack
@@ -1086,7 +1086,7 @@ final class NewAnalyzer extends CallAnalyzer
         // keep a reference to it. That of a child class may run instead when the class may be extended
         // (`new static`, `new $class_string`).
         if ($is_external_mutation_free || ($keeps_no_reference && !$can_extend)) {
-            $stmt_type = $statements_analyzer->node_data->getType($stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
             if ($stmt_type) {
                 $stmt_type = $stmt_type->setProperties([
@@ -1196,7 +1196,7 @@ final class NewAnalyzer extends CallAnalyzer
         ClassLikeStorage $storage,
         Context $context,
     ): void {
-        $stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         if (!$statements_analyzer->taint_flow_graph
             || $statements_analyzer->codebase->config->suppressesIssueType(
@@ -1407,7 +1407,7 @@ final class NewAnalyzer extends CallAnalyzer
 
             foreach ($arg_indices as $arg_index) {
                 $arg = $args[$arg_index];
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 // how many parameters an argument unpacked before it fills isn't known
                 if ($arg_type && $arg_index === $first_unpacked_index) {
@@ -1702,7 +1702,7 @@ final class NewAnalyzer extends CallAnalyzer
         ExpressionAnalyzer::analyze($statements_analyzer, $stmt_class, $context);
         $context->inside_general_use = $was_inside_general_use;
 
-        $stmt_class_type = $statements_analyzer->node_data->getType($stmt_class);
+        $stmt_class_type = $statements_analyzer->node_data->node_types[$stmt_class] ?? null;
 
         if ($stmt_class_type?->isSingleStringLiteral()) {
             $class_string = $stmt_class_type->getSingleStringLiteral();
@@ -1938,7 +1938,7 @@ final class NewAnalyzer extends CallAnalyzer
 
         $stmt_class_type = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $stmt_class_type);
 
-        foreach ($stmt_class_type->getAtomicTypes() as $class_type) {
+        foreach ($stmt_class_type->types as $class_type) {
             $class_type = self::getStringPart($class_type);
 
             if ($class_type instanceof TObjectWithProperties) {
@@ -1964,8 +1964,8 @@ final class NewAnalyzer extends CallAnalyzer
             if ($constructed_type === null) {
                 if ($class_type instanceof TNever) {
                     ExpressionAnalyzer::reportNoValue($statements_analyzer, $stmt_class_type, $stmt, 'class name');
-                } elseif (!($class_type instanceof TFalse && $stmt_class_type->ignore_falsable_issues)
-                    && !($class_type instanceof TNull && $stmt_class_type->ignore_nullable_issues)
+                } elseif (!($class_type instanceof TFalse && ($stmt_class_type->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0)
+                    && !($class_type instanceof TNull && ($stmt_class_type->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0)
                 ) {
                     IssueBuffer::maybeAdd(
                         new UndefinedClass(
@@ -2080,7 +2080,7 @@ final class NewAnalyzer extends CallAnalyzer
                 continue;
             }
 
-            foreach ($param->type->getAtomicTypes() as $param_atomic_type) {
+            foreach ($param->type->types as $param_atomic_type) {
                 if ($param_atomic_type instanceof TTemplateParamClass
                     && in_array([$param_atomic_type->defining_class, $param_atomic_type->param_name], $templates, true)
                 ) {
@@ -2111,7 +2111,7 @@ final class NewAnalyzer extends CallAnalyzer
         foreach ($args as $offset => $arg) {
             if ($arg->value instanceof PhpParser\Node\Expr\CallLike
                 || !array_any(
-                    $statements_analyzer->node_data->getType($arg->value)?->getAtomicTypes() ?? [],
+                    ($statements_analyzer->node_data->node_types[$arg->value] ?? null)?->types ?? [],
                     static fn(Atomic $type): bool => $type instanceof TGenericObject
                         && in_array(TypeArgumentProjection::Inferred, $type->getProjections(), true),
                 )
@@ -2121,7 +2121,7 @@ final class NewAnalyzer extends CallAnalyzer
 
             $param_type = ArgumentsAnalyzer::getParamOfArg($params, $arg, $offset)?->type;
 
-            foreach ($param_type?->getAtomicTypes() ?? [] as $param_atomic_type) {
+            foreach ($param_type?->types ?? [] as $param_atomic_type) {
                 if ($param_atomic_type instanceof TGenericObject
                     && self::isNamedInInvariantArgument(
                         $statements_analyzer->codebase,
@@ -2266,7 +2266,7 @@ final class NewAnalyzer extends CallAnalyzer
     {
         $atomics = [];
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             $atomics = $atomic instanceof TConditional
                 ? [
                     ...$atomics,

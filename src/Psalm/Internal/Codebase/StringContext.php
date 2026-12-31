@@ -154,7 +154,7 @@ final readonly class StringContext
      */
     public static function getForExpression(StatementsAnalyzer $statements_analyzer, Expr $expr): self
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         if ($type && $type->allStringLiterals()) {
             return self::getForLiterals(ConcatAnalyzer::getLiteralValues($type));
@@ -225,7 +225,7 @@ final readonly class StringContext
      */
     public function afterExpression(StatementsAnalyzer $statements_analyzer, Expr $expr): self
     {
-        $type = $statements_analyzer->node_data->getType($expr);
+        $type = $statements_analyzer->node_data->node_types[$expr] ?? null;
 
         if ($type && $type->allStringLiterals()) {
             return $this->afterLiterals(ConcatAnalyzer::getLiteralValues($type));

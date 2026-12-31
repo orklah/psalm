@@ -49,7 +49,7 @@ final class CountReturnTypeProvider implements FunctionReturnTypeProviderInterfa
             return null;
         }
 
-        $atomic_types = $first_arg_type->getAtomicTypes();
+        $atomic_types = $first_arg_type->types;
         if (count($atomic_types) !== 1 || !isset($atomic_types['array'])) {
             return null;
         }

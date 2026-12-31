@@ -60,7 +60,7 @@ final class ArrayFlipReturnTypeProvider implements FunctionReturnTypeProviderInt
             return null;
         }
 
-        $array_type = $statements_source->node_data->getType($call_args[0]->value);
+        $array_type = $statements_source->node_data->node_types[$call_args[0]->value] ?? null;
         if (!$array_type || !$array_type->isArray()) {
             return null;
         }
@@ -108,10 +108,10 @@ final class ArrayFlipReturnTypeProvider implements FunctionReturnTypeProviderInt
                             ? new TLiteralClassString($key)
                             : Type::getAtomicStringFromLiteral($key))]);
                     $flipped_value = $flipped_value->setPossiblyUndefined(
-                        $value_type->possibly_undefined,
+                        ($value_type->flags & Union::POSSIBLY_UNDEFINED) !== 0,
                     );
                     if (isset($properties[$literal])) {
-                        if (!$value_type->possibly_undefined && $array->is_list) {
+                        if (($value_type->flags & Union::POSSIBLY_UNDEFINED) === 0 && $array->is_list) {
                             // a list's property order is the runtime order, so
                             // a later entry that is always present wins there;
                             // other shapes don't encode the order their entries
@@ -126,7 +126,7 @@ final class ArrayFlipReturnTypeProvider implements FunctionReturnTypeProviderInt
                                 $flipped_value->setPossiblyUndefined(false),
                             );
                             $properties[$literal] = $combined->setPossiblyUndefined(
-                                $properties[$literal]->possibly_undefined && $value_type->possibly_undefined,
+                                ($properties[$literal]->flags & Union::POSSIBLY_UNDEFINED) !== 0 && ($value_type->flags & Union::POSSIBLY_UNDEFINED) !== 0,
                             );
                         }
                     } else {
@@ -188,7 +188,7 @@ final class ArrayFlipReturnTypeProvider implements FunctionReturnTypeProviderInt
     {
         $ordinary = [];
         $flippable = null;
-        foreach ($value_type->getAtomicTypes() as $atomic) {
+        foreach ($value_type->types as $atomic) {
             if ($atomic instanceof TTemplateParam) {
                 if (self::allValuesFlippable($atomic->as)) {
                     // every value of the template can flip, so the result keys
@@ -246,7 +246,7 @@ final class ArrayFlipReturnTypeProvider implements FunctionReturnTypeProviderInt
      */
     private static function allValuesFlippable(Union $value_type): bool
     {
-        foreach ($value_type->getAtomicTypes() as $atomic) {
+        foreach ($value_type->types as $atomic) {
             if ($atomic instanceof TInt || $atomic instanceof TString || $atomic instanceof TArrayKey) {
                 continue;
             }

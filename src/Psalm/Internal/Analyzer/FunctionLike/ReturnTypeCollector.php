@@ -91,7 +91,7 @@ final class ReturnTypeCollector
 
                 // a call that may not return (`void|never`) makes the caller one too
                 if ($never_returns
-                    || ($expr_type?->explicit_never && $stmt->expr instanceof PhpParser\Node\Expr\CallLike)
+                    || ((($expr_type?->flags ?? 0) & Union::EXPLICIT_NEVER) !== 0 && $stmt->expr instanceof PhpParser\Node\Expr\CallLike)
                 ) {
                     $return_types[] = Type::getNever();
                 }
@@ -139,7 +139,7 @@ final class ReturnTypeCollector
         $key_type = null;
         $value_type = null;
 
-        foreach ($yield_types ? Type::combineUnionTypeArray($yield_types, null)->getAtomicTypes() : [] as $type) {
+        foreach ($yield_types ? Type::combineUnionTypeArray($yield_types, null)->types : [] as $type) {
             if ($type instanceof TKeyedArray) {
                 $type = $type->getGenericArrayType();
             }

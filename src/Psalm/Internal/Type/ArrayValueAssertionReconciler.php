@@ -46,7 +46,7 @@ final class ArrayValueAssertionReconciler
         $value_assertion = self::getValueAssertion($assertion);
         $kept_types = [];
 
-        foreach ($existing_var_type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($existing_var_type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 $bound = self::reconcileValue($assertion, $atomic_type->as, $statements_analyzer, $inside_loop);
                 $narrowed_type = $bound === null ? null : $atomic_type->replaceAs($bound);
@@ -211,13 +211,13 @@ final class ArrayValueAssertionReconciler
                 $properties[$key] = $kept_value_type->getId() === $value_type->getId()
                     ? $property
                     : $kept_value_type->setPossiblyUndefined(
-                        $property->possibly_undefined,
-                        $property->possibly_undefined_from_try,
+                        ($property->flags & Union::POSSIBLY_UNDEFINED) !== 0,
+                        ($property->flags & Union::POSSIBLY_UNDEFINED_FROM_TRY) !== 0,
                     );
                 continue;
             }
 
-            if (!$property->possibly_undefined) {
+            if (($property->flags & Union::POSSIBLY_UNDEFINED) === 0) {
                 return null;
             }
 

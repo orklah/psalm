@@ -559,7 +559,7 @@ final class SimpleTypeInferer
 
             $new_types = [];
             $may_overflow = false;
-            foreach ($type_to_invert->getAtomicTypes() as $type_part) {
+            foreach ($type_to_invert->types as $type_part) {
                 UnaryPlusMinusAnalyzer::addResultTypes(
                     $type_part,
                     $stmt instanceof PhpParser\Node\Expr\UnaryMinus,
@@ -571,7 +571,7 @@ final class SimpleTypeInferer
             // as in UnaryPlusMinusAnalyzer, an operand that may be a float from an overflow stays one
             return new Union(
                 $new_types,
-                ['from_calculation' => $type_to_invert->from_calculation || $may_overflow],
+                ['from_calculation' => ($type_to_invert->flags & Union::FROM_CALCULATION) !== 0 || $may_overflow],
             );
         }
 
@@ -608,7 +608,7 @@ final class SimpleTypeInferer
                         return null;
                     }
 
-                    foreach ($array_type->getAtomicTypes() as $array_atomic_type) {
+                    foreach ($array_type->types as $array_atomic_type) {
                         if ($array_atomic_type instanceof TKeyedArray) {
                             return $array_atomic_type->properties[$dim_value] ?? null;
                         }
@@ -714,7 +714,7 @@ final class SimpleTypeInferer
     {
         $parts = [];
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic->isFalsy() || $atomic instanceof TNull) {
                 continue;
             }

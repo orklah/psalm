@@ -50,7 +50,7 @@ final class ArrayKeyFirstLastReturnTypeProvider implements FunctionReturnTypePro
             $statements_source->getFQCLN(),
             $statements_source,
         );
-        $array_type = $statements_source->node_data->getType($array_arg->value);
+        $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
 
         if ($list_var_id === null
             || $array_type === null

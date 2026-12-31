@@ -256,8 +256,8 @@ final class CallableTypeComparator
                     $codebase,
                     $input_return,
                     $container_type_part->return_type,
-                    $input_return->ignore_nullable_issues,
-                    $input_return->ignore_falsable_issues,
+                    ($input_return->flags & Union::IGNORE_NULLABLE_ISSUES) !== 0,
+                    ($input_return->flags & Union::IGNORE_FALSABLE_ISSUES) !== 0,
                     $atomic_comparison_result,
                 )
             ) {
@@ -1232,7 +1232,7 @@ final class CallableTypeComparator
 
         foreach ($types as $type) {
             if ($type instanceof TTemplateParam) {
-                $class_names = [...$class_names, ...self::getIntersectionClassNames($type->as->getAtomicTypes())];
+                $class_names = [...$class_names, ...self::getIntersectionClassNames($type->as->types)];
             } elseif ($type instanceof TNamedObject) {
                 $class_names[] = $type->value;
             } else {
@@ -1343,7 +1343,7 @@ final class CallableTypeComparator
         [$lhs, $rhs] = $input_type_part->properties;
 
         // the first item is an object or the name of a class
-        if (array_all($lhs->getAtomicTypes(), self::isNeitherAnObjectNorAString(...))) {
+        if (array_all($lhs->types, self::isNeitherAnObjectNorAString(...))) {
             return 'not-callable';
         }
 
@@ -1355,7 +1355,7 @@ final class CallableTypeComparator
             }
 
             if ($calling_method_id || $file_name) {
-                foreach ($lhs->getAtomicTypes() as $lhs_atomic_type) {
+                foreach ($lhs->types as $lhs_atomic_type) {
                     if ($lhs_atomic_type instanceof TNamedObject) {
                         $codebase->analyzer->addMixedMemberName(
                             strtolower($lhs_atomic_type->value) . '::',
@@ -1459,19 +1459,19 @@ final class CallableTypeComparator
         $codebase = $statements_analyzer->codebase;
         $non_callable_container_types = [];
 
-        foreach ($container_type->getAtomicTypes() as $container_atomic) {
+        foreach ($container_type->types as $container_atomic) {
             if (!$container_atomic instanceof TCallable && !$container_atomic instanceof TCallableString) {
                 $non_callable_container_types[] = $container_atomic;
             }
         }
 
-        if (count($non_callable_container_types) === count($container_type->getAtomicTypes())) {
+        if (count($non_callable_container_types) === count($container_type->types)) {
             return [];
         }
 
         $not_callable = [];
 
-        foreach ($input_type->getAtomicTypes() as $input_atomic) {
+        foreach ($input_type->types as $input_atomic) {
             if (self::isNonStaticMethodNotCallableInScope(
                 $codebase,
                 $input_atomic,

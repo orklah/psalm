@@ -1160,7 +1160,7 @@ abstract class Atomic implements TypeNode, Stringable
         }
 
         if ($this instanceof TTemplateParam) {
-            foreach ($this->as->getAtomicTypes() as $bound_type) {
+            foreach ($this->as->types as $bound_type) {
                 if ($bound_type->isObjectThatMayBeFalsy()) {
                     return true;
                 }

@@ -189,7 +189,7 @@ abstract class CallAnalyzer
             $declaring_method_id = $codebase->methods->getDeclaringMethodId($method_id);
             $source_appearing_method_id = $codebase->methods->getAppearingMethodId($method_id);
 
-            foreach (($context->vars_in_scope['$this'] ?? null)?->getAtomicTypes() ?? [] as $atomic_type) {
+            foreach (($context->vars_in_scope['$this'] ?? null)?->types ?? [] as $atomic_type) {
                 if (!$atomic_type instanceof TNamedObject) {
                     continue;
                 }
@@ -270,7 +270,7 @@ abstract class CallAnalyzer
 
                 foreach ($context->vars_in_scope as $var_id => $type) {
                     if (str_starts_with($var_id, '$this->')) {
-                        if ($type->initialized) {
+                        if (($type->flags & Union::INITIALIZED) !== 0) {
                             // removing a property may have removed those it is an alias of
                             $local_vars_in_scope[$var_id] = $type;
 
@@ -318,7 +318,7 @@ abstract class CallAnalyzer
                 // the properties the method initialized are assigned by the call (a finally block hands them to the
                 // returns of the constructor it runs for)
                 foreach ($context->vars_in_scope as $var => $type) {
-                    if (str_starts_with($var, '$this->') && $type->initialized && !isset($local_vars_in_scope[$var])) {
+                    if (str_starts_with($var, '$this->') && ($type->flags & Union::INITIALIZED) !== 0 && !isset($local_vars_in_scope[$var])) {
                         $context->assigned_var_ids[$var] ??= 0;
                     }
                 }
@@ -523,7 +523,7 @@ abstract class CallAnalyzer
         Context $context,
         PhpParser\Node\Expr $callable,
     ): void {
-        foreach ($statements_analyzer->node_data->getType($callable)?->getAtomicTypes() ?? [] as $closure) {
+        foreach (($statements_analyzer->node_data->node_types[$callable] ?? null)?->types ?? [] as $closure) {
             if ($closure instanceof TKeyedArray
                 || ($closure instanceof TClosure && !str_ends_with($closure->callable_id ?? '', ':-:closure'))
             ) {
@@ -769,7 +769,7 @@ abstract class CallAnalyzer
                 if (isset($context->vars_in_scope[$property_id])) {
                     $held_type = $context->vars_in_scope[$property_id];
 
-                    foreach ($held_type->getAtomicTypes() as $atomic) {
+                    foreach ($held_type->types as $atomic) {
                         if ($atomic instanceof TObjectWithProperties) {
                             foreach ($atomic->properties as $held_name => $_) {
                                 $held_type = self::replacePropertyInCreationShape(
@@ -818,7 +818,7 @@ abstract class CallAnalyzer
         $atomic_types = [];
         $changed = false;
 
-        foreach ($object_type->getAtomicTypes() as $atomic) {
+        foreach ($object_type->types as $atomic) {
             if ($atomic instanceof TObjectWithProperties && isset($atomic->properties[$name])) {
                 if (self::mayBeUnset($atomic->properties[$name], $written_type)
                     || array_any(
@@ -864,7 +864,7 @@ abstract class CallAnalyzer
      */
     private static function mayBeUnset(Union $property_type, ?Union $written_type): bool
     {
-        return $property_type->isNever() || ($written_type !== null && $property_type->possibly_undefined);
+        return $property_type->isNever() || ($written_type !== null && ($property_type->flags & Union::POSSIBLY_UNDEFINED) !== 0);
     }
 
     /**
@@ -1123,7 +1123,7 @@ abstract class CallAnalyzer
     {
         $classes = [];
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TTemplateParam) {
                 $bound = self::getThrownClasses(
                     $atomic->as,
@@ -1201,7 +1201,7 @@ abstract class CallAnalyzer
         foreach ($param_offsets as $argument_offset => $i) {
             $arg = $args[$argument_offset];
             $param = $method_params[$i];
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if ($argument_counts[$i] > 1
                 || $param->type === null
@@ -1241,7 +1241,7 @@ abstract class CallAnalyzer
                     : Type::getMixed();
             }
 
-            foreach ($arg_type->getAtomicTypes() as $arg_atomic_type) {
+            foreach ($arg_type->types as $arg_atomic_type) {
                 $arg_part_type = new Union([$arg_atomic_type]);
 
                 if (!array_any(
@@ -1314,7 +1314,7 @@ abstract class CallAnalyzer
                 foreach ($extended_params as $template_name => $type) {
                     $output_type = null;
 
-                    foreach ($type->getAtomicTypes() as $atomic_type) {
+                    foreach ($type->types as $atomic_type) {
                         if ($atomic_type instanceof TTemplateParam) {
                             $output_type_candidate = self::getGenericParamForOffset(
                                 $atomic_type->defining_class,
@@ -1408,7 +1408,7 @@ abstract class CallAnalyzer
 
         foreach ($template_extended_params as $extended_class_name => $type_map) {
             foreach ($type_map as $extended_template_name => $extended_type) {
-                foreach ($extended_type->getAtomicTypes() as $extended_atomic_type) {
+                foreach ($extended_type->types as $extended_atomic_type) {
                     if ($extended_atomic_type instanceof TTemplateParam
                         && $extended_atomic_type->param_name === $template_name
                         && $extended_atomic_type->defining_class === $fq_class_name
@@ -1503,7 +1503,7 @@ abstract class CallAnalyzer
         }
 
         $class_arg_type = $file_source instanceof StatementsAnalyzer
-            ? $file_source->node_data->getType($class_arg)
+            ? ($file_source->node_data->node_types[$class_arg] ?? null)
             : null;
 
         if (!$class_arg_type
@@ -1566,7 +1566,7 @@ abstract class CallAnalyzer
     {
         $function_ids = [];
 
-        foreach ($callable_type->getAtomicTypes() as $atomic_type) {
+        foreach ($callable_type->types as $atomic_type) {
             $atomic_ids = match (true) {
                 $atomic_type instanceof TLiteralString => self::getFunctionIdsFromString($atomic_type->value),
                 $atomic_type instanceof TKeyedArray => self::getMethodIdsFromPair($atomic_type),
@@ -1596,8 +1596,8 @@ abstract class CallAnalyzer
             || $method_name_type === null
             || count($pair->properties) !== 2
             || $pair->fallback_params !== null
-            || $class_type->possibly_undefined
-            || $method_name_type->possibly_undefined
+            || ($class_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
+            || ($method_name_type->flags & Union::POSSIBLY_UNDEFINED) !== 0
             || !$method_name_type->allStringLiterals()
             // `[$a, 'x']|[$b, 'y']` is one pair, which doesn't tell the method of each object
             || (!$class_type->isSingleAtomic() && !$method_name_type->isSingleAtomic())
@@ -1612,7 +1612,7 @@ abstract class CallAnalyzer
                 return [];
             }
 
-            foreach ($class_type->getAtomicTypes() as $class_atomic_type) {
+            foreach ($class_type->types as $class_atomic_type) {
                 // a pair without an object is no callable
                 if ($class_atomic_type instanceof TNull) {
                     continue;
@@ -1699,7 +1699,7 @@ abstract class CallAnalyzer
 
         if ($callable instanceof PhpParser\Node\Expr\MethodCall
             && $callable->name instanceof Identifier
-            && ($object_type = $statements_analyzer->node_data->getType($callable->var))
+            && ($object_type = ($statements_analyzer->node_data->node_types[$callable->var] ?? null))
         ) {
             return self::getMethodIdsFromObjectType($object_type, $callable->name->name);
         }
@@ -1715,7 +1715,7 @@ abstract class CallAnalyzer
     {
         $method_ids = [];
 
-        foreach ($object_type->getAtomicTypes() as $type_part) {
+        foreach ($object_type->types as $type_part) {
             if ($type_part instanceof TNamedObject) {
                 // the method method_exists() asserts on an object is none the class declares
                 foreach ($type_part->extra_types as $extra_type) {
@@ -2010,9 +2010,9 @@ abstract class CallAnalyzer
             return false;
         }
 
-        foreach ($param->type->getAtomicTypes() as $atomic_type) {
+        foreach ($param->type->types as $atomic_type) {
             // a template is as scalar as its bound
-            $bound_types = $atomic_type instanceof TTemplateParam ? $atomic_type->as->getAtomicTypes() : [$atomic_type];
+            $bound_types = $atomic_type instanceof TTemplateParam ? $atomic_type->as->types : [$atomic_type];
 
             foreach ($bound_types as $bound_type) {
                 if (!$bound_type instanceof Scalar) {
@@ -2231,7 +2231,7 @@ abstract class CallAnalyzer
 
         return array_values(array_map(
             static fn(Atomic $type): IsIdentical => new IsIdentical($type),
-            $intersection->getAtomicTypes(),
+            $intersection->types,
         ));
     }
 
@@ -2322,7 +2322,7 @@ abstract class CallAnalyzer
 
             $union = (new Union([$atomic_type]))->replaceClassLike('self', $self_class);
 
-            foreach ($union->getAtomicTypes() as $resolved_atomic_type) {
+            foreach ($union->types as $resolved_atomic_type) {
                 $rules[] = $rule->setAtomicType($resolved_atomic_type);
             }
         }
@@ -2742,7 +2742,7 @@ abstract class CallAnalyzer
         bool $with_contravariant = true,
     ): array {
         $collector = new TemplateTypeCollector(true);
-        $collector->traverseArray($type->getAtomicTypes());
+        $collector->traverseArray($type->types);
         $templates = [];
 
         foreach ($collector->getTemplateTypes() as $template) {
@@ -2773,7 +2773,7 @@ abstract class CallAnalyzer
             }
 
             $collector = new TemplateTypeCollector(true);
-            $collector->traverseArray($extended_type->getAtomicTypes());
+            $collector->traverseArray($extended_type->types);
             $templates = [...$templates, ...$collector->getTemplateTypes()];
         }
 
@@ -3080,7 +3080,7 @@ abstract class CallAnalyzer
             } elseif ($rule instanceof IsType) {
                 // being of a union is being of one of its types, as for a union written out
                 // in the docblock, whether or not the variable is in scope yet
-                foreach ($assertion_type->getAtomicTypes() as $atomic_type) {
+                foreach ($assertion_type->types as $atomic_type) {
                     $rules_at_call[] = new IsType($atomic_type);
                 }
             } elseif ($rule instanceof IsIdentical && $asserted_type !== null) {
@@ -3093,7 +3093,7 @@ abstract class CallAnalyzer
                     return [];
                 }
 
-                foreach ($intersection->getAtomicTypes() as $atomic_type) {
+                foreach ($intersection->types as $atomic_type) {
                     $rules_at_call[] = $rule->setAtomicType($atomic_type);
                 }
             } else {
@@ -3264,7 +3264,7 @@ abstract class CallAnalyzer
 
                     // a never keeps telling whether only a docblock rules the value out
                     if (!$op_vars_in_scope[$var_id]->isNever()
-                        || !$op_vars_in_scope[$var_id]->kind_from_docblock
+                        || ($op_vars_in_scope[$var_id]->flags & Union::KIND_FROM_DOCBLOCK) === 0
                     ) {
                         $op_vars_in_scope[$var_id] = $op_vars_in_scope[$var_id]->setFromDocblock(true);
                     }
@@ -3692,7 +3692,7 @@ abstract class CallAnalyzer
             return null;
         }
 
-        $name_type = $statements_analyzer->node_data->getType($stmt->name);
+        $name_type = $statements_analyzer->node_data->node_types[$stmt->name] ?? null;
 
         if (!$name_type) {
             return null;
@@ -3700,7 +3700,7 @@ abstract class CallAnalyzer
 
         $names = [];
 
-        foreach ($name_type->getAtomicTypes() as $atomic) {
+        foreach ($name_type->types as $atomic) {
             if (!$atomic instanceof TLiteralString) {
                 return null;
             }
@@ -3723,7 +3723,7 @@ abstract class CallAnalyzer
         PhpParser\Node\Expr $name,
         Context $context,
     ): void {
-        $name_type = $statements_analyzer->node_data->getType($name);
+        $name_type = $statements_analyzer->node_data->node_types[$name] ?? null;
 
         if (!$statements_analyzer->taint_flow_graph
             || $name_type === null
@@ -3755,7 +3755,7 @@ abstract class CallAnalyzer
      */
     private static function canBeMethodName(Union $name_type): bool
     {
-        foreach ($name_type->getAtomicTypes() as $atomic) {
+        foreach ($name_type->types as $atomic) {
             if (!$atomic instanceof TArray
                 && !$atomic instanceof TKeyedArray
                 && !$atomic instanceof TNamedObject

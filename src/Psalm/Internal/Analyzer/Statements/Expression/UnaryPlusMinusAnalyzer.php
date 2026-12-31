@@ -50,7 +50,7 @@ final class UnaryPlusMinusAnalyzer
             return false;
         }
 
-        if (!($stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr))) {
+        if (!($stmt_expr_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null))) {
             $statements_analyzer->node_data->setType($stmt, new Union([new TInt, new TFloat]));
         } elseif ($stmt_expr_type->isMixed()) {
             $statements_analyzer->node_data->setType($stmt, new Union([TMixed::number()]));
@@ -59,7 +59,7 @@ final class UnaryPlusMinusAnalyzer
             // -PHP_INT_MIN is a float, so negating an int that may be PHP_INT_MIN may overflow
             $may_overflow = false;
 
-            foreach ($stmt_expr_type->getAtomicTypes() as $type_part) {
+            foreach ($stmt_expr_type->types as $type_part) {
                 self::addResultTypes($type_part, $stmt instanceof UnaryMinus, $may_overflow, $acceptable_types);
             }
 
@@ -69,7 +69,7 @@ final class UnaryPlusMinusAnalyzer
                 new Union(
                     $acceptable_types,
                     [
-                        'from_calculation' => $stmt_expr_type->from_calculation || $may_overflow,
+                        'from_calculation' => ($stmt_expr_type->flags & Union::FROM_CALCULATION) !== 0 || $may_overflow,
                         'kind_from_docblock' => ArithmeticOpAnalyzer::isKindFromDocblock($stmt->expr, $stmt_expr_type),
                     ],
                 ),
@@ -108,7 +108,7 @@ final class UnaryPlusMinusAnalyzer
         } elseif ($type_part instanceof TInt || $type_part instanceof TFloat) {
             $result_types[] = $is_minus ? self::negate($type_part, $may_overflow) : $type_part;
         } elseif ($type_part instanceof TTemplateParam) {
-            foreach ($type_part->as->getAtomicTypes() as $as_type_part) {
+            foreach ($type_part->as->types as $as_type_part) {
                 self::addResultTypes($as_type_part, $is_minus, $may_overflow, $result_types);
             }
         } elseif ($type_part instanceof TNamedObject && ArithmeticOpAnalyzer::overloadsOperators($type_part->value)) {
@@ -188,11 +188,11 @@ final class UnaryPlusMinusAnalyzer
         PhpParser\Node\Expr $value,
         string $type,
     ): void {
-        $result_type = $statements_analyzer->node_data->getType($stmt);
+        $result_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         if (($graph = $statements_analyzer->data_flow_graph) && $result_type) {
             $var_location = new CodeLocation($statements_analyzer, $stmt);
 
-            $stmt_value_type = $statements_analyzer->node_data->getType($value);
+            $stmt_value_type = $statements_analyzer->node_data->node_types[$value] ?? null;
 
             $new_parent_node = DataFlowNode::getForAssignment($type, $var_location);
             $graph->addNode($new_parent_node);

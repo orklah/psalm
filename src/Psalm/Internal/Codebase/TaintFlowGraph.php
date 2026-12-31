@@ -724,7 +724,7 @@ final class TaintFlowGraph extends DataFlowGraph
         $added = false;
 
         // what a recursive alias names holds no data flow
-        foreach ($type->getRecursiveParts() ?? $type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->getRecursiveParts() ?? $type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 foreach ($atomic_type->properties as $key => $property_type) {
                     $added = $this->addPathsFromParentNodes(
@@ -1229,7 +1229,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->stack_trace_arguments[$argument->id][$sink->id] = $argument->code_location
                 && $sink->code_location
                 && $argument->code_location->file_path === $sink->code_location->file_path
-                ? abs($sink->code_location->raw_line_number - $argument->code_location->raw_line_number)
+                ? abs($sink->code_location->getRawLineNumber() - $argument->code_location->getRawLineNumber())
                 : 0;
         }
     }

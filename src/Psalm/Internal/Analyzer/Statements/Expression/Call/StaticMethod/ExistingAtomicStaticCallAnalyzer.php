@@ -439,13 +439,13 @@ final class ExistingAtomicStaticCallAnalyzer
             $return_type_candidate = $return_type_candidate->setProperties(['reference_free' => true]);
         }
 
-        $previous_stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $previous_stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         $stmt_type = Type::combineUnionTypes($previous_stmt_type, $return_type_candidate);
         // a call on several classes returns a reference only if the method of each does
         $stmt_type = $stmt_type->setByRef(
             $method_storage !== null
                 && $method_storage->returns_by_ref
-                && ($previous_stmt_type === null || $previous_stmt_type->by_ref),
+                && ($previous_stmt_type === null || ($previous_stmt_type->flags & Union::BY_REF) !== 0),
         );
         $statements_analyzer->node_data->setType($stmt, $stmt_type);
 
