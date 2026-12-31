@@ -1,1 +1,1 @@
-{"sha":"bebf992e1ca8ad533bc4de4aad049c19b630da70","projects":["monolog","guzzle-promises","psl","phpunit","doctrine-orm"],"modes":["plain","taint","unused"],"commits":25,"mutations":34,"seed":1,"note":"new --diff, v2"}
+{"sha":"337e719ecf383eb09b012c35f4d214062407ae06","projects":["php-parser","amphp-amp","webmozarts-assert","monolog"],"modes":["plain","taint","unused"],"commits":25,"mutations":34,"seed":2,"threads":4,"note":"v3, other projects, 4 threads"}
