@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Tests\Internal\Perf;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psalm\Context;
 use Psalm\Internal\Perf\Collector;
 use Psalm\Tests\TestCase;
@@ -85,38 +86,46 @@ final class WorkCountTest extends TestCase
         $this->assertSame(3, $result['work']['loop.body_passes']);
     }
 
-    public function testEachOperandOfAnOrIsAnalysedOnce(): void
+    /**
+     * @return iterable<string, array{string}>
+     * @psalm-pure
+     */
+    public static function providerLogicalOperators(): iterable
     {
-        // the first analysis also loads what the next ones reuse
-        $this->countExpressionsOfOr(2);
+        yield 'or' => ['||'];
+        yield 'and' => ['&&'];
+    }
 
-        $expressions_of_2 = $this->countExpressionsOfOr(2);
-        $expressions_of_3 = $this->countExpressionsOfOr(3);
-        $expressions_of_5 = $this->countExpressionsOfOr(5);
+    #[DataProvider('providerLogicalOperators')]
+    public function testEachOperandOfAConditionIsAnalysedOnce(string $operator): void
+    {
+        $expressions_of_1 = $this->countExpressionsOfCondition(1, $operator);
+        $expressions_of_2 = $this->countExpressionsOfCondition(2, $operator);
+        $expressions_of_5 = $this->countExpressionsOfCondition(5, $operator);
 
-        $this->assertSame(2 * ($expressions_of_3 - $expressions_of_2), $expressions_of_5 - $expressions_of_3);
+        // each operand adds a call, its argument and the operator
+        $this->assertSame(3, $expressions_of_2 - $expressions_of_1);
+        $this->assertSame(9, $expressions_of_5 - $expressions_of_2);
     }
 
     /**
      * The expressions analysed for a condition of $n operands
      */
-    private function countExpressionsOfOr(int $n): int
+    private function countExpressionsOfCondition(int $n, string $operator): int
     {
         $operands = [];
 
         for ($i = 0; $i < $n; $i++) {
-            $operands[] = 'strlen($s) === ' . $i;
+            $operands[] = 'ok(' . $i . ')';
         }
 
-        $file_name = 'or' . $n . '.php';
+        $file_name = 'condition' . $n . '.php';
 
         $this->addFile(
             $file_name,
             '<?php
-                function or' . $n . '(string $s): void {
-                    if (' . implode(' || ', $operands) . ') {
-                        echo 1;
-                    }
+                function ok(int $_i): bool { return (bool) rand(0, 1); }
+                if (' . implode(' ' . $operator . ' ', $operands) . ') {
                 }',
         );
 
