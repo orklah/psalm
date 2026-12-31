@@ -927,6 +927,7 @@ final class LoopStatementMemoTest extends TestCase
                 $n = 0;
                 foreach ($ids as $id) {
                     $g = new Guard();
+                    /** @psalm-trace $g, $n */
                     $n += $id;
                 }
                 return $n;
@@ -942,6 +943,7 @@ final class LoopStatementMemoTest extends TestCase
                 $g = null;
                 foreach ($ids as $id) {
                     $g = null;
+                    /** @psalm-trace $g, $n */
                     $n += $id;
                     $g = new Guard();
                 }
@@ -960,6 +962,7 @@ final class LoopStatementMemoTest extends TestCase
                             throw new Exception();
                         }
                     } catch (Exception $e) {
+                        /** @psalm-trace $a */
                         echo $a;
                     }
                     $a = (string) $_GET["b"];
