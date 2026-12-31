@@ -1198,6 +1198,65 @@ final class ErrorAfterUpdateTest extends TestCase
                 ],
                 'error_message' => 'PropertyNotSetInConstructor',
             ],
+            'inheritedPropertyThatAnInheritedMethodStopsInitialising' => [
+                'file_stages' => [
+                    [
+                        (string) getcwd() . DIRECTORY_SEPARATOR . 'A.php' => '<?php
+                            namespace Foo;
+
+                            abstract class A {
+                                public function __construct() {
+                                    $this->setFoo();
+                                }
+
+                                abstract protected function setFoo() : void;
+                            }
+
+                            /** @psalm-suppress PropertyNotSetInConstructor */
+                            abstract class AMiddle extends A {
+                                /** @var string */
+                                public $foo;
+
+                                protected function setFoo() : void {
+                                    $this->foo = "bar";
+                                }
+                            }',
+                        (string) getcwd() . DIRECTORY_SEPARATOR . 'AChild.php' => '<?php
+                            namespace Foo;
+
+                            final class AChild extends AMiddle {
+                            }',
+                    ],
+                    [
+                        (string) getcwd() . DIRECTORY_SEPARATOR . 'A.php' => '<?php
+                            namespace Foo;
+
+                            abstract class A {
+                                public function __construct() {
+                                    $this->setFoo();
+                                }
+
+                                abstract protected function setFoo() : void;
+                            }
+
+                            /** @psalm-suppress PropertyNotSetInConstructor */
+                            abstract class AMiddle extends A {
+                                /** @var string */
+                                public $foo;
+
+                                protected function setFoo() : void {
+                                    echo "bar";
+                                }
+                            }',
+                        (string) getcwd() . DIRECTORY_SEPARATOR . 'AChild.php' => '<?php
+                            namespace Foo;
+
+                            final class AChild extends AMiddle {
+                            }',
+                    ],
+                ],
+                'error_message' => 'Property Foo\\AChild::$foo is not defined in constructor of Foo\\AChild',
+            ],
             'invalidateChildMethodWhenSignatureChanges' => [
                 'file_stages' => [
                     [

@@ -10,6 +10,8 @@ use Psalm\Config;
 use Psalm\Context;
 use Psalm\IssueBuffer;
 
+use function array_intersect;
+use function array_values;
 use function explode;
 use function sort;
 
@@ -258,25 +260,80 @@ final class ConstructorInitializationTest extends TestCase
         ];
     }
 
-    public function testOwnCodeReadingAnUntypedPropertyIsReported(): void
+    /**
+     * @param list<string> $issues
+     */
+    #[DataProvider('providerIssuesOfTheBodies')]
+    public function testIssuesOfTheBodiesThatOnlyTheCompletePassKnows(string $code, array $issues): void
     {
         $file_path = self::$src_dir_path . 'somefile.php';
-        $this->addFile($file_path, '<?php
-            class A {
-                public $untyped;
-                public int $p;
-                public function __construct() { $this->untyped = $_GET["a"]; $this->show(); }
-                private function show(): void { echo (string) $this->untyped; }
-            }');
+        $this->addFile($file_path, $code);
         $this->analyzeFile($file_path, new Context());
 
-        $types = [];
+        $reported = [];
 
         foreach (IssueBuffer::getIssuesDataForFile($file_path) as $issue) {
-            $types[$issue->type . ':' . $issue->line_from] = true;
+            $reported[] = $issue->type . ':' . $issue->line_from;
         }
 
-        self::assertArrayHasKey('PropertyNotSetInConstructor:4', $types);
-        self::assertArrayHasKey('MissingPropertyType:3', $types);
+        self::assertSame($issues, array_values(array_intersect($issues, $reported)));
+    }
+
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function providerIssuesOfTheBodies(): iterable
+    {
+        yield 'untypedPropertyReadByAFollowedMethod' => [
+            '<?php
+                class A {
+                    public $untyped;
+                    public int $p;
+                    public function __construct() { $this->untyped = $_GET["a"]; $this->show(); }
+                    private function show(): void { echo (string) $this->untyped; }
+                }',
+            ['PropertyNotSetInConstructor:4', 'MissingPropertyType:3'],
+        ];
+        yield 'propertyReadAfterAParentWroteAMixedValue' => [
+            '<?php
+                class A {
+                    /** @var array<string, string> */
+                    protected array $definition;
+                    protected int $p;
+                    /** @param mixed $definition */
+                    public function __construct($definition) { $this->definition = $definition; }
+                }
+                class B extends A {
+                    protected string $q;
+                    /** @param mixed $definition */
+                    public function __construct($definition) {
+                        parent::__construct($definition);
+                        $this->q = $this->definition["a"];
+                    }
+                }',
+            ['PropertyNotSetInConstructor:5', 'PropertyNotSetInConstructor:9'],
+        ];
+        yield 'typeOfAPropertyThatOneChildDeclaresAgain' => [
+            '<?php
+                abstract class A {
+                    /** @var int */
+                    protected $code = 0;
+                    protected int $p;
+                    public function __construct() { echo str_repeat("a", $this->code); }
+                }
+                class B extends A {}
+                class C extends A {
+                    /** @var int|bool */
+                    protected $code = 0;
+                }',
+            ['PropertyNotSetInConstructor:8', 'PropertyNotSetInConstructor:9', 'PossiblyInvalidArgument:6'],
+        ];
+        yield 'uninitializedPropertyReadInTheConstructorOfAParent' => [
+            '<?php
+                class A {
+                    protected string $p;
+                    public function __construct() { echo $this->p; }
+                }
+                class B extends A {}',
+            ['PropertyNotSetInConstructor:3', 'UninitializedProperty:4', 'PropertyNotSetInConstructor:6'],
+        ];
     }
 }
