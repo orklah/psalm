@@ -2855,6 +2855,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $inherits_constructor
                 && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
                     => 'deprecated constructor class',
+            $codebase->code_use_graph->record_edges && $interpreter->uses_members_of_the_class
+                => 'uses members of the class',
             $interpreter->reads_untyped => 'reads untyped',
             $interpreter->reads_written_elsewhere => 'reads written elsewhere',
             default => $interpreter->getUncovered(),

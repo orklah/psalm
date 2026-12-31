@@ -82,6 +82,12 @@ final class ConstructorInterpreter
      */
     public bool $reads_written_elsewhere = false;
 
+    /**
+     * Whether the code of an ancestor names a member it doesn't have itself, or has with another type: only a complete
+     * pass records what it uses then
+     */
+    public bool $uses_members_of_the_class = false;
+
     /** @var array<string, string> the method that last wrote each property */
     private array $writers = [];
 
@@ -297,7 +303,19 @@ final class ConstructorInterpreter
                 return $state;
             }
 
+            if (isset(BodyCompiler::OF_A_PROPERTY[$op[0]])) {
+                $this->uses_members_of_the_class = $this->uses_members_of_the_class
+                    || (isset($this->class_storage->declaring_property_ids[$op[1]])
+                        && !isset($this->codebase->classlike_storage_provider->get($frame->self)
+                            ->declaring_property_ids[$op[1]]));
+            }
+
             switch ($op[0]) {
+                case BodyCompiler::CALLABLE:
+                    $this->checkMethod(strtolower((string) $op[1]), $frame);
+
+                    break;
+
                 case BodyCompiler::ASSIGN:
                     $this->writers[$op[1]] = $frame->id;
 
@@ -550,6 +568,14 @@ final class ConstructorInterpreter
             !== ClassLikeAnalyzer::VISIBILITY_PRIVATE;
     }
 
+    /** @param lowercase-string $name */
+    private function checkMethod(string $name, Frame $frame): void
+    {
+        $this->uses_members_of_the_class = $this->uses_members_of_the_class
+            || (isset($this->class_storage->declaring_method_ids[$name])
+                && !isset($this->codebase->classlike_storage_provider->get($frame->self)->declaring_method_ids[$name]));
+    }
+
     private function checkRead(string $name, Frame $frame): void
     {
         $this->reads_written_elsewhere = $this->reads_written_elsewhere
@@ -736,6 +762,7 @@ final class ConstructorInterpreter
     private function call(string $name, array $arguments, Frame $frame, array $state): ?array
     {
         $name_lc = strtolower($name);
+        $this->checkMethod($name_lc, $frame);
         $methods = $this->codebase->methods;
         $storages = $this->codebase->classlike_storage_provider;
 
@@ -844,6 +871,7 @@ final class ConstructorInterpreter
         if ($class === 'self') {
             $class = $frame->self;
         } elseif ($class === 'static') {
+            $this->checkMethod($name_lc, $frame);
             $class = $this->class_storage->name;
         } elseif ($class === 'parent') {
             $class = $storages->get($frame->self)->parent_class;
@@ -1034,8 +1062,12 @@ final class ConstructorInterpreter
             $redeclaring_class = $this->class_storage->declaring_property_ids[$name] ?? $declaring_class;
 
             if ($redeclaring_class !== $declaring_class) {
-                $description .= $name . ':'
-                    . ($storages->get($redeclaring_class)->properties[$name]->type?->getId() ?? '') . ';';
+                $type = $storages->get($redeclaring_class)->properties[$name]->type;
+                $type_id = $type?->getId() ?? '';
+                $description .= $name . ':' . $type_id . ';';
+                $this->uses_members_of_the_class = $this->uses_members_of_the_class
+                    || ($type?->hasObjectType() === true
+                        && $type_id !== $storages->get($declaring_class)->properties[$name]->type?->getId());
             }
         }
 
