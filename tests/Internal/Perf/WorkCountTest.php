@@ -9,6 +9,7 @@ use Psalm\Internal\Perf\Collector;
 use Psalm\Tests\TestCase;
 
 use function array_keys;
+use function implode;
 use function str_repeat;
 
 final class WorkCountTest extends TestCase
@@ -82,6 +83,56 @@ final class WorkCountTest extends TestCase
 
         $this->assertNotNull($result);
         $this->assertSame(3, $result['work']['loop.body_passes']);
+    }
+
+    public function testEachOperandOfAnOrIsAnalysedOnce(): void
+    {
+        // the first analysis also loads what the next ones reuse
+        $this->countExpressionsOfOr(2);
+
+        $expressions_of_2 = $this->countExpressionsOfOr(2);
+        $expressions_of_3 = $this->countExpressionsOfOr(3);
+        $expressions_of_5 = $this->countExpressionsOfOr(5);
+
+        $this->assertSame(2 * ($expressions_of_3 - $expressions_of_2), $expressions_of_5 - $expressions_of_3);
+    }
+
+    /**
+     * The expressions analysed for a condition of $n operands
+     */
+    private function countExpressionsOfOr(int $n): int
+    {
+        $operands = [];
+
+        for ($i = 0; $i < $n; $i++) {
+            $operands[] = 'strlen($s) === ' . $i;
+        }
+
+        $file_name = 'or' . $n . '.php';
+
+        $this->addFile(
+            $file_name,
+            '<?php
+                function or' . $n . '(string $s): void {
+                    if (' . implode(' || ', $operands) . ') {
+                        echo 1;
+                    }
+                }',
+        );
+
+        Collector::start(null, []);
+
+        try {
+            $this->analyzeFile($file_name, new Context());
+
+            $result = Collector::finish(0, 0);
+        } finally {
+            Collector::reset();
+        }
+
+        $this->assertNotNull($result);
+
+        return $result['work']['expressions'];
     }
 
     public function testSwitchDoesNotCombineAgainTheVariablesItsCasesLeaveAlone(): void

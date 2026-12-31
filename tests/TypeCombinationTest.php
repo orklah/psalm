@@ -574,6 +574,31 @@ final class TypeCombinationTest extends TestCase
         $this->assertFalse($union()->isSameAs($union()));
     }
 
+    public function testFlagsOfACombinationAreNotThoseOfTheNextOneOfTheSameTypes(): void
+    {
+        $int = Type::getInt()->getSingleAtomic();
+        $string = Type::getString()->getSingleAtomic();
+
+        $combined = Type::combineUnionTypes(
+            new Union([$int], ['from_docblock' => true, 'ignore_nullable_issues' => true]),
+            new Union([$string]),
+        );
+        $next = Type::combineUnionTypes(new Union([$int]), new Union([$string]));
+
+        $this->assertTrue($combined->from_docblock);
+        $this->assertFalse($next->from_docblock);
+        $this->assertFalse($next->ignore_nullable_issues);
+    }
+
+    public function testFlagsSetOnAPlainTypeAreNotThoseOfTheNextOne(): void
+    {
+        $this->assertTrue(Type::getInt()->setPossiblyUndefined(true)->possibly_undefined);
+        $this->assertTrue(Type::getString()->setProperties(['by_ref' => true])->by_ref);
+
+        $this->assertFalse(Type::getInt()->possibly_undefined);
+        $this->assertFalse(Type::getString()->by_ref);
+    }
+
     public function testMixedTypeArgumentsOfCopiesAreNoLongerFromADocblock(): void
     {
         $array = static fn(): Union => new Union([
