@@ -39,6 +39,10 @@ use function substr_count;
 use const PREG_OFFSET_CAPTURE;
 
 /**
+ * What is packed in $position or in $details can still be read by the names it had as properties:
+ *
+ * @property-read int $raw_line_number
+ * @property-read ?CodeLocation $previous_location
  * @psalm-immutable
  * @api
  */
@@ -132,6 +136,41 @@ class CodeLocation
                 break;
             }
         }
+    }
+
+    /**
+     * Reads what is packed by the name it had as a property. PHP calls it only for a property that doesn't exist.
+     *
+     * @psalm-api
+     * @psalm-mutation-free
+     */
+    public function __get(string $name): mixed
+    {
+        return match ($name) {
+            'raw_line_number' => $this->getRawLineNumber(),
+            'previous_location' => $this->getPreviousLocation(),
+            // these were protected
+            'file_start' => $this->raw_file_start,
+            'file_end' => $this->getFileEnd(),
+            'single_line' => ($this->position & self::SINGLE_LINE) !== 0,
+            'preview_start' => $this->docblock_start ?: $this->raw_file_start,
+            'docblock_line_number' => $this->getCommentLine(),
+            default => throw new LogicException('Undefined property ' . static::class . '::$' . $name),
+        };
+    }
+
+    /**
+     * @psalm-api
+     * @psalm-mutation-free
+     */
+    public function __isset(string $name): bool
+    {
+        return match ($name) {
+            'raw_line_number', 'file_start', 'file_end', 'single_line', 'preview_start' => true,
+            'previous_location' => $this->getPreviousLocation() !== null,
+            'docblock_line_number' => $this->getCommentLine() !== null,
+            default => false,
+        };
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Type;
 
 use InvalidArgumentException;
+use LogicException;
 use Override;
 use Psalm\CodeLocation;
 use Psalm\Codebase;
@@ -90,6 +91,46 @@ use function strtolower;
  */
 trait UnionTrait
 {
+    /**
+     * Reads a flag by the name it had as a property. PHP calls it only for a property that doesn't exist.
+     *
+     * @psalm-api
+     * @psalm-mutation-free
+     */
+    public function __get(string $name): mixed
+    {
+        if (!isset(Union::FLAGS[$name])) {
+            throw new LogicException('Undefined property ' . self::class . '::$' . $name);
+        }
+
+        return ($this->flags & Union::FLAGS[$name]) !== 0;
+    }
+
+    /**
+     * Writes a flag by the name it had as a property
+     *
+     * @psalm-api
+     * @psalm-external-mutation-free
+     * @psalm-suppress InaccessibleProperty Plugins could write these properties
+     */
+    public function __set(string $name, mixed $value): void
+    {
+        if (!isset(Union::FLAGS[$name])) {
+            throw new LogicException('Undefined property ' . self::class . '::$' . $name);
+        }
+
+        $this->flags = $value ? $this->flags | Union::FLAGS[$name] : $this->flags & ~Union::FLAGS[$name];
+    }
+
+    /**
+     * @psalm-api
+     * @psalm-pure
+     */
+    public function __isset(string $name): bool
+    {
+        return isset(Union::FLAGS[$name]);
+    }
+
     /**
      * Constructs a Union instance
      *
