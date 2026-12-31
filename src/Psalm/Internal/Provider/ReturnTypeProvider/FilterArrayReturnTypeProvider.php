@@ -67,7 +67,7 @@ final class FilterArrayReturnTypeProvider implements FunctionReturnTypeProviderI
                 return null;
             }
 
-            $args[$name] = $statements_analyzer->node_data->getType($arg->value) ?? Type::getMixed();
+            $args[$name] = ($statements_analyzer->node_data->node_types[$arg->value] ?? null) ?? Type::getMixed();
         }
 
         $is_input = $function_id === 'filter_input_array';

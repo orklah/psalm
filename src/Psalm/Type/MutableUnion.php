@@ -40,7 +40,7 @@ final class MutableUnion implements TypeNode
     /**
      * @var non-empty-array<string, Atomic>
      */
-    private array $types;
+    public array $types;
 
     /**
      * Whether the type originated in a docblock
@@ -405,7 +405,7 @@ final class MutableUnion implements TypeNode
             return $this;
         }
 
-        foreach ($old_type->getAtomicTypes() as $old_type_part) {
+        foreach ($old_type->types as $old_type_part) {
             if ($this->removeType($old_type_part->getKey())) {
                 continue;
             }
@@ -438,7 +438,7 @@ final class MutableUnion implements TypeNode
                 ? $new_type->ignore_falsable_issues || !$new_type->isFalsable()
                 : $new_type->ignore_falsable_issues && !$this->isFalsable();
 
-            foreach ($new_type->getAtomicTypes() as $key => $new_type_part) {
+            foreach ($new_type->types as $key => $new_type_part) {
                 if (!isset($this->types[$key])
                     || ($new_type_part instanceof Scalar
                         && $new_type_part::class === $this->types[$key]::class)

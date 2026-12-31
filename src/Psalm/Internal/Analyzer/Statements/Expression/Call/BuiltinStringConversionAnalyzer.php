@@ -98,7 +98,7 @@ final class BuiltinStringConversionAnalyzer
 
         if ($function_id === 'strval') {
             $value_arg = ArgumentsAnalyzer::getArgByPositionOrName($stmt->getArgs(), 0, 'value', stop_at_unpack: false);
-            $value_type = $value_arg ? $statements_analyzer->node_data->getType($value_arg->value) : null;
+            $value_type = $value_arg ? ($statements_analyzer->node_data->node_types[$value_arg->value] ?? null) : null;
 
             if ($value_arg && $value_type && $value_type->hasObjectType()) {
                 self::chargeToString($statements_analyzer, $context, $value_type, $value_arg->value);
@@ -113,7 +113,7 @@ final class BuiltinStringConversionAnalyzer
             $compared = [];
 
             foreach ($args as $arg) {
-                $type = $statements_analyzer->node_data->getType($arg->value);
+                $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 if ($type && ($arg->unpack || count($args) === 1)) {
                     $type = CastAnalyzer::getArrayValueType($type);
@@ -158,7 +158,7 @@ final class BuiltinStringConversionAnalyzer
             $flags_arg = ArgumentsAnalyzer::getArgByPositionOrName($stmt->getArgs(), 1, 'flags', stop_at_unpack: false);
 
             if ($flags_arg) {
-                $flags_type = $statements_analyzer->node_data->getType($flags_arg->value);
+                $flags_type = $statements_analyzer->node_data->node_types[$flags_arg->value] ?? null;
                 // flags that aren't known may be SORT_STRING
                 $flags = $flags_type && $flags_type->isSingleIntLiteral()
                     ? $flags_type->getSingleIntLiteral()->value & ~SORT_FLAG_CASE
@@ -201,7 +201,7 @@ final class BuiltinStringConversionAnalyzer
         }
 
         foreach ($array_args as $array_arg) {
-            $array_type = $statements_analyzer->node_data->getType($array_arg->value);
+            $array_type = $statements_analyzer->node_data->node_types[$array_arg->value] ?? null;
 
             if ($array_arg->unpack) {
                 if (!$unpacked_values_are_converted) {
@@ -247,18 +247,18 @@ final class BuiltinStringConversionAnalyzer
             return;
         }
 
-        if ($strict_arg && $statements_analyzer->node_data->getType($strict_arg->value)?->isTrue()) {
+        if ($strict_arg && ($statements_analyzer->node_data->node_types[$strict_arg->value] ?? null)?->isTrue()) {
             return;
         }
 
-        $needle_type = $statements_analyzer->node_data->getType($needle_arg->value);
+        $needle_type = $statements_analyzer->node_data->node_types[$needle_arg->value] ?? null;
 
         if (!$needle_type) {
             return;
         }
 
         $haystack_values = CastAnalyzer::getArrayValueType(
-            $statements_analyzer->node_data->getType($haystack_arg->value),
+            ($statements_analyzer->node_data->node_types[$haystack_arg->value] ?? null),
         );
 
         if ($needle_type->hasObjectType() && (!$haystack_values || CastAnalyzer::mayBeString($haystack_values))) {
@@ -287,7 +287,7 @@ final class BuiltinStringConversionAnalyzer
                 return;
             }
 
-            $type = $statements_analyzer->node_data->getType($arg->value);
+            $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if (!$type) {
                 continue;

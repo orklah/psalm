@@ -74,7 +74,7 @@ final class TTemplateValueOf extends Atomic
             $template_result,
             $codebase,
         );
-        $mixed = $as->getAtomicTypes()['mixed'] ?? null;
+        $mixed = $as->types['mixed'] ?? null;
         if ($mixed !== null) {
             return $mixed;
         }

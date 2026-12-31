@@ -53,7 +53,7 @@ final class MagicCallTaints
         $position = 0;
 
         foreach ($stmt->getArgs() as $arg) {
-            $parent_nodes = $statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [];
+            $parent_nodes = ($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [];
             $path_type = 'arrayvalue-assignment';
 
             if ($arg->unpack) {
@@ -83,7 +83,7 @@ final class MagicCallTaints
 
         $name_type = $stmt->name instanceof PhpParser\Node\Identifier
             ? Type::getString($stmt->name->name)
-            : $statements_analyzer->node_data->getType($stmt->name);
+            : ($statements_analyzer->node_data->node_types[$stmt->name] ?? null);
 
         foreach (self::getClasses($statements_analyzer, $fq_class_name, $magic_method_name) as $class_name) {
             $magic_method_id = $class_name . '::' . $magic_method_name;

@@ -98,7 +98,7 @@ final class ArrayType
             return null;
         }
 
-        foreach ($type->getAtomicTypes() as $key => $atomic) {
+        foreach ($type->types as $key => $atomic) {
             if ($key !== 'array' && !AtomicKind::isNeverArray($atomic)) {
                 return null;
             }
@@ -123,7 +123,7 @@ final class ArrayType
     {
         $refined = false;
         $types = [];
-        foreach ($key_type->getAtomicTypes() as $cat) {
+        foreach ($key_type->types as $cat) {
             if ($cat instanceof TTemplateParam) {
                 $as = self::refineKeyTypeInner($cat->as);
                 if ($as) {

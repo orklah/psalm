@@ -104,7 +104,7 @@ final class ServerVariableTaints
 
         $codebase = $statements_analyzer->codebase;
 
-        foreach ($statements_analyzer->node_data->getType($expr->var)?->getAtomicTypes() ?? [] as $atomic) {
+        foreach (($statements_analyzer->node_data->node_types[$expr->var] ?? null)?->types ?? [] as $atomic) {
             if ($atomic instanceof TNamedObject
                 && $codebase->classlike_storage_provider->has($atomic->value)
             ) {

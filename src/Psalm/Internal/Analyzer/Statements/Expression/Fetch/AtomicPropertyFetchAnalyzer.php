@@ -518,7 +518,7 @@ final class AtomicPropertyFetchAnalyzer
             $in_assignment,
             $has_valid_fetch_type,
         )) {
-            $stmt_type = $statements_analyzer->node_data->getType($stmt);
+            $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
             if ($getter_nodes !== [] && $stmt_type !== null) {
                 $statements_analyzer->node_data->setType($stmt, $stmt_type->addParentNodes($getter_nodes));
@@ -733,14 +733,14 @@ final class AtomicPropertyFetchAnalyzer
         if ($class_storage->isMutationFree()
             || ($is_readonly
                 && ($stmt->var instanceof PhpParser\Node\Expr\Variable
-                    || $statements_analyzer->node_data->getType($stmt->var)?->has_mutations === false))
+                    || ($statements_analyzer->node_data->node_types[$stmt->var] ?? null)?->has_mutations === false))
         ) {
             $class_property_type = $class_property_type->setProperties([
                 'has_mutations' => false,
             ]);
         }
 
-        $stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         $has_valid_fetch_type = true;
         $statements_analyzer->node_data->setType(
@@ -774,7 +774,7 @@ final class AtomicPropertyFetchAnalyzer
                 false,
                 true,
             ),
-            $statements_analyzer->node_data->getType($stmt),
+            ($statements_analyzer->node_data->node_types[$stmt] ?? null),
         );
 
         $statements_analyzer->node_data->setType($stmt, $stmt_type);
@@ -917,7 +917,7 @@ final class AtomicPropertyFetchAnalyzer
             );
 
             if ($fake_method_call_type) {
-                $stmt_type = $statements_analyzer->node_data->getType($stmt);
+                $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
                 $statements_analyzer->node_data->setType(
                     $stmt,
                     self::keepIssetOfMagicPropertyOpen(
@@ -968,7 +968,7 @@ final class AtomicPropertyFetchAnalyzer
         string $prop_name,
     ): ?Union {
         // `__get` is called on this part of the receiver's type only
-        $receiver_type = $statements_analyzer->node_data->getType($stmt->var);
+        $receiver_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
         $statements_analyzer->node_data->setType(
             $stmt->var,
             $receiver_type?->setTypes([$lhs_type_part]) ?? new Union([$lhs_type_part]),
@@ -1014,7 +1014,7 @@ final class AtomicPropertyFetchAnalyzer
             $statements_analyzer->removeSuppressedIssues(['InternalMethod']);
         }
 
-        return $statements_analyzer->node_data->getType($fake_method_call);
+        return $statements_analyzer->node_data->node_types[$fake_method_call] ?? null;
     }
 
     /**
@@ -1233,7 +1233,7 @@ final class AtomicPropertyFetchAnalyzer
             $statements_analyzer,
         );
 
-        $var_type = $statements_analyzer->node_data->getType($stmt->var);
+        $var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         $graph = $statements_analyzer->getDataFlowGraphWithSuppressed();
         if (!$graph) {
@@ -1278,7 +1278,7 @@ final class AtomicPropertyFetchAnalyzer
     ): void {
         if (!$statements_analyzer->taint_flow_graph
             || !($graph = $statements_analyzer->getDataFlowGraphWithSuppressed())
-            || !($type = $statements_analyzer->node_data->getType($stmt))
+            || !($type = ($statements_analyzer->node_data->node_types[$stmt] ?? null))
         ) {
             return;
         }
@@ -1553,7 +1553,7 @@ final class AtomicPropertyFetchAnalyzer
         PropertyFetch $stmt,
         Union $type,
     ): Union {
-        $earlier_parts = $statements_analyzer->node_data->getType($stmt);
+        $earlier_parts = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         if ($earlier_parts === null || $earlier_parts->hasMixed()) {
             return $type;
@@ -1578,7 +1578,7 @@ final class AtomicPropertyFetchAnalyzer
         $enum_name = strtolower($class_storage->name);
         $case_names = [];
 
-        foreach ($stmt_var_type->getAtomicTypes() as $atomic_type) {
+        foreach ($stmt_var_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject || strtolower($atomic_type->value) !== $enum_name) {
                 continue;
             }
@@ -1703,7 +1703,7 @@ final class AtomicPropertyFetchAnalyzer
 
         // what the property of an earlier part of the type of the object holds flows on, and so does what a call of
         // __get() returns (see propertyFetchCanBeAnalyzed())
-        $stmt_type = $stmt_type->addParentNodes($statements_analyzer->node_data->getType($stmt)->parent_nodes ?? []);
+        $stmt_type = $stmt_type->addParentNodes(($statements_analyzer->node_data->node_types[$stmt] ?? null)->parent_nodes ?? []);
 
         $statements_analyzer->node_data->setType($stmt, $stmt_type);
 
@@ -2033,7 +2033,7 @@ final class AtomicPropertyFetchAnalyzer
             $context,
         );
 
-        $combined_type = Type::combineUnionTypes($stmt_type, $statements_analyzer->node_data->getType($stmt));
+        $combined_type = Type::combineUnionTypes($stmt_type, ($statements_analyzer->node_data->node_types[$stmt] ?? null));
 
         $statements_analyzer->node_data->setType(
             $stmt,

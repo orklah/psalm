@@ -95,8 +95,8 @@ final class CanonicalPaths
         }
 
         $graph = $statements_analyzer->getTaintFlowGraphWithSuppressed();
-        $subject_type = $subject === null ? null : $statements_analyzer->node_data->getType($subject);
-        $prefix_type = $prefix === null ? null : $statements_analyzer->node_data->getType($prefix);
+        $subject_type = $subject === null ? null : ($statements_analyzer->node_data->node_types[$subject] ?? null);
+        $prefix_type = $prefix === null ? null : ($statements_analyzer->node_data->node_types[$prefix] ?? null);
 
         if ($subject === null
             || $graph === null

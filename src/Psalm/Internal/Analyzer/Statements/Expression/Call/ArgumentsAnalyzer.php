@@ -751,7 +751,7 @@ final class ArgumentsAnalyzer
         }
 
         $arg = $args[$argument_offset];
-        $arg_type = $statements_analyzer->node_data->getType($arg->value);
+        $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         $param = $arg->unpack ? null : self::getParamOfArg($function_params, $arg, $argument_offset);
 
@@ -809,7 +809,7 @@ final class ArgumentsAnalyzer
      */
     private static function withoutNullOfOutputParam(FunctionLikeParameter $param, ?Union $arg_type): ?Union
     {
-        if (!isset($arg_type?->getAtomicTypes()['null'], $param->type?->getAtomicTypes()['null'])) {
+        if (!isset($arg_type?->types['null'], $param->type?->types['null'])) {
             return $arg_type;
         }
 
@@ -853,7 +853,7 @@ final class ArgumentsAnalyzer
             return null;
         }
 
-        $arg_atomics = $node_data->getType($args[$argument_offset]->value)?->getAtomicTypes() ?? [];
+        $arg_atomics = $node_data->getType($args[$argument_offset]->value)?->types ?? [];
 
         if (array_all(
             $arg_atomics,
@@ -869,7 +869,7 @@ final class ArgumentsAnalyzer
         // template the unpacked argument binds
         return $default_type?->isSingleAtomic()
             && $param->type?->isSingleAtomic() === false
-            && isset($param->type->getAtomicTypes()[$default_type->getSingleAtomic()->getKey()])
+            && isset($param->type->types[$default_type->getSingleAtomic()->getKey()])
             ? null
             : $default_type;
     }
@@ -904,7 +904,7 @@ final class ArgumentsAnalyzer
             [],
         );
 
-        $existing_type = $statements_analyzer->node_data->getType($arg->value);
+        $existing_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         TemplateStandinTypeReplacer::fillTemplateResult(
             new Union([
@@ -965,7 +965,7 @@ final class ArgumentsAnalyzer
     {
         $unpacked_atomic = self::getSealedUnpackedShape(
             $statements_analyzer->codebase,
-            $statements_analyzer->node_data->getType($arg->value),
+            ($statements_analyzer->node_data->node_types[$arg->value] ?? null),
         );
 
         if (!$unpacked_atomic) {
@@ -1421,7 +1421,7 @@ final class ArgumentsAnalyzer
         ksort($earlier_args);
 
         foreach ($earlier_args as $offset => [$arg_value, $param]) {
-            $arg_value_type = $statements_analyzer->node_data->getType($arg_value);
+            $arg_value_type = $statements_analyzer->node_data->node_types[$arg_value] ?? null;
 
             if ($param->type && $arg_value_type) {
                 TemplateStandinTypeReplacer::fillTemplateResult(
@@ -1558,7 +1558,7 @@ final class ArgumentsAnalyzer
                     continue 2;
                 }
 
-                foreach ($closure_type->getAtomicTypes() as $atomic) {
+                foreach ($closure_type->types as $atomic) {
                     if ($atomic instanceof TCallable || $atomic instanceof TClosure) {
                         $returned_templates = $atomic->return_type
                             ? self::getTemplateKeys($atomic->return_type)
@@ -1935,7 +1935,7 @@ final class ArgumentsAnalyzer
     {
         $array_types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 $array_types = [...$array_types, ...$atomic_type->getDisjointMembers()];
             } elseif ($atomic_type instanceof TArray || $atomic_type instanceof TIterable) {
@@ -2017,7 +2017,7 @@ final class ArgumentsAnalyzer
 
                     // `static::A` of a class that isn't known
                     if (array_any(
-                        $property->getAtomicTypes(),
+                        $property->types,
                         static fn(Atomic $type): bool => $type instanceof TClassConstant,
                     )) {
                         return true;
@@ -2263,7 +2263,7 @@ final class ArgumentsAnalyzer
             }
 
             $collector = new TemplateTypeCollector(true);
-            $collector->traverseArray($type->getAtomicTypes());
+            $collector->traverseArray($type->types);
 
             $fixed[$template_name] = $collector->getTemplateTypes() === [] ? $type : null;
         }
@@ -2411,7 +2411,7 @@ final class ArgumentsAnalyzer
             && isset($args[0])
             && !$args[0]->unpack
             && $args[0]->name === null
-            && ($array_type = $statements_analyzer->node_data->getType($args[0]->value))
+            && ($array_type = ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null))
             && ($element_types = ArrayFunctionArgumentsAnalyzer::getArrayWalkElementTypes(
                 $array_type,
                 $statements_analyzer->codebase,
@@ -2893,7 +2893,7 @@ final class ArgumentsAnalyzer
     ): array {
         $carry_types = [];
 
-        foreach ($param->type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($param->type?->types ?? [] as $atomic) {
             if ((!$atomic instanceof TCallable && !$atomic instanceof TClosure) || $atomic->return_type === null) {
                 continue;
             }
@@ -3027,7 +3027,7 @@ final class ArgumentsAnalyzer
         int $attempt,
     ): array {
         $codebase = $statements_analyzer->codebase;
-        $closure_type = $statements_analyzer->node_data->getType($arg->value);
+        $closure_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
         $closure_atomic = $closure_type?->isSingleAtomic() ? $closure_type->getSingleAtomic() : null;
         $return_type = $closure_atomic instanceof TClosure ? $closure_atomic->return_type : null;
         $contains_type_variable = new ContainsTypeVariableVisitor();
@@ -3043,7 +3043,7 @@ final class ArgumentsAnalyzer
             return $carry_types;
         }
 
-        foreach ($param->type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($param->type?->types ?? [] as $atomic) {
             if ((!$atomic instanceof TCallable && !$atomic instanceof TClosure) || $atomic->return_type === null) {
                 continue;
             }
@@ -3125,7 +3125,7 @@ final class ArgumentsAnalyzer
     {
         $atomics = [];
 
-        foreach (ClosureAnalyzer::widenLiterals($type)->getAtomicTypes() as $atomic) {
+        foreach (ClosureAnalyzer::widenLiterals($type)->types as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 $atomic = $atomic->is_list && array_any(
                     $atomic->properties,
@@ -3227,7 +3227,7 @@ final class ArgumentsAnalyzer
                 // inferred), as the closure's storage is shared by every class using a trait it is in
                 $hint_type = $param_storage->signature_type !== null ? $typed_replaced_type : $untyped_replaced_type;
 
-                foreach ($hint_type->getAtomicTypes() as $replaced_type_part) {
+                foreach ($hint_type->types as $replaced_type_part) {
                     // a generic callable takes any type its templates allow: it types no parameter of the closure
                     if (($replaced_type_part instanceof TCallable
                             || $replaced_type_part instanceof TClosure)
@@ -3499,7 +3499,7 @@ final class ArgumentsAnalyzer
                 continue;
             }
 
-            $type = $statements_analyzer->node_data->getType($arg->value);
+            $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             foreach ($arg->unpack ? [0, 1] : [0] as $_) {
                 $type = $type !== null && $type->isSingleAtomic()
@@ -3631,7 +3631,7 @@ final class ArgumentsAnalyzer
         callable $replace_once,
     ): void {
         $collector = new TemplateTypeCollector(true);
-        $collector->traverseArray($type->getAtomicTypes());
+        $collector->traverseArray($type->types);
 
         foreach ($collector->getTemplateTypes() as $template) {
             $k = $template->param_name;
@@ -4163,7 +4163,7 @@ final class ArgumentsAnalyzer
                     $arg_function_params[$argument_offset] = $unpacked_params;
                 }
 
-                if (($arg_value_type = $statements_analyzer->node_data->getType($arg->value))
+                if (($arg_value_type = ($statements_analyzer->node_data->node_types[$arg->value] ?? null))
                     && $arg_value_type->hasArray()) {
                     /**
                      * @var TArray|TKeyedArray
@@ -4210,7 +4210,7 @@ final class ArgumentsAnalyzer
                         }
 
                         $array_type = $array_type->getGenericArrayType();
-                        $key_types = $array_type->type_params[0]->getAtomicTypes();
+                        $key_types = $array_type->type_params[0]->types;
 
                         foreach ($key_types as $key_type) {
                             if (!$key_type instanceof TLiteralString) {
@@ -4355,7 +4355,7 @@ final class ArgumentsAnalyzer
                 continue;
             }
 
-            $arg_value_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_value_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             // the docblock in front of the argument also covers what the check of the argument reports
             $argument_suppressed_issues = ExpressionAnalyzer::$has_argument_docblocks
@@ -4575,9 +4575,9 @@ final class ArgumentsAnalyzer
             && isset($function_params[0], $function_params[1])
             && !$has_packed_var
             && ($array_arg = self::getArgForParam($args, $function_params, $function_params[0]->name))
-            && ($array_type = $statements_analyzer->node_data->getType($array_arg->value))
+            && ($array_type = ($statements_analyzer->node_data->node_types[$array_arg->value] ?? null))
             && ($callback_arg = self::getArgForParam($args, $function_params, $function_params[1]->name))
-            && ($callback_type = $statements_analyzer->node_data->getType($callback_arg->value))
+            && ($callback_type = ($statements_analyzer->node_data->node_types[$callback_arg->value] ?? null))
         ) {
             $extra_arg = isset($function_params[2])
                 ? self::getArgForParam($args, $function_params, $function_params[2]->name)
@@ -4590,7 +4590,7 @@ final class ArgumentsAnalyzer
                 $array_type,
                 $callback_arg,
                 $callback_type,
-                $extra_arg ? $statements_analyzer->node_data->getType($extra_arg->value) ?? Type::getMixed() : null,
+                $extra_arg ? ($statements_analyzer->node_data->node_types[$extra_arg->value] ?? null) ?? Type::getMixed() : null,
             );
         }
 
@@ -4674,7 +4674,7 @@ final class ArgumentsAnalyzer
             if ($var_id === null
                 || $arg_type === null
                 || !array_any(
-                    $arg_type->getAtomicTypes(),
+                    $arg_type->types,
                     static fn(Atomic $type): bool => $type instanceof TGenericObject
                         && in_array(TypeArgumentProjection::Inferred, $type->getProjections(), true),
                 )
@@ -4778,7 +4778,7 @@ final class ArgumentsAnalyzer
         }
 
         $collector = new TemplateTypeCollector(true);
-        $collector->traverseArray($type->getAtomicTypes());
+        $collector->traverseArray($type->types);
 
         $names = [];
 
@@ -4797,7 +4797,7 @@ final class ArgumentsAnalyzer
     private static function namesATemplateOf(Union $type, string $defining_class): bool
     {
         $collector = new TemplateTypeCollector(true);
-        $collector->traverseArray($type->getAtomicTypes());
+        $collector->traverseArray($type->types);
 
         return array_any(
             $collector->getTemplateTypes(),
@@ -4824,7 +4824,7 @@ final class ArgumentsAnalyzer
         ?string $self_fq_class_name,
         ?string $static_fq_class_name,
     ): array {
-        $input_type = $statements_analyzer->node_data->getType($arg->value);
+        $input_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         if ($arg->unpack) {
             // the parameter takes a value of the array
@@ -5034,7 +5034,7 @@ final class ArgumentsAnalyzer
                         || $arg->value instanceof PhpParser\Node\Expr\MethodCall
                         || $arg->value instanceof PhpParser\Node\Expr\StaticCall
                     ) && (
-                        !($arg_value_type = $statements_analyzer->node_data->getType($arg->value))
+                        !($arg_value_type = ($statements_analyzer->node_data->node_types[$arg->value] ?? null))
                         || !$arg_value_type->by_ref
                     )
                 ))
@@ -5101,7 +5101,7 @@ final class ArgumentsAnalyzer
 
                     $by_ref_type = self::getUnpackedTypeAfterCall(
                         $codebase,
-                        $statements_analyzer->node_data->getType($arg->value) ?? Type::getMixed(),
+                        ($statements_analyzer->node_data->node_types[$arg->value] ?? null) ?? Type::getMixed(),
                         $passed_params,
                         $out_types,
                         $param_offset_known ? $argument_offset : null,
@@ -5244,12 +5244,12 @@ final class ArgumentsAnalyzer
         if (!in_array($function_id, ['array_walk', 'array_walk_recursive', 'settype'], true)
             || !isset($function_params[1])
             || !($second_arg = self::getArgForParam($args, $function_params, $function_params[1]->name))
-            || !($second_type = $statements_analyzer->node_data->getType($second_arg->value))
+            || !($second_type = ($statements_analyzer->node_data->node_types[$second_arg->value] ?? null))
         ) {
             return null;
         }
 
-        $type = $statements_analyzer->node_data->getType($arg->value);
+        $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         if ($function_id !== 'settype') {
             return $type
@@ -5475,7 +5475,7 @@ final class ArgumentsAnalyzer
         $pattern_arg = $method_id === 'preg_match' || $method_id === 'preg_match_all'
             ? self::getArgByPositionOrName($args, 0, 'pattern')
             : null;
-        $pattern_type = $pattern_arg ? $statements_analyzer->node_data->getType($pattern_arg->value) : null;
+        $pattern_type = $pattern_arg ? ($statements_analyzer->node_data->node_types[$pattern_arg->value] ?? null) : null;
         $removed_taints = $pattern_type?->isSingleStringLiteral() === true && !$pattern_type->isFromTypeVariable()
             ? PatternCharacters::getTaintsNotInMatches($pattern_type->getSingleStringLiteral()->value)
             : 0;
@@ -5488,7 +5488,7 @@ final class ArgumentsAnalyzer
                 $function_params,
                 $from_callable_refs ? substr($input_name, 0, -3) : $input_name,
             );
-            $input_type = $input_arg ? $statements_analyzer->node_data->getType($input_arg->value) : null;
+            $input_type = $input_arg ? ($statements_analyzer->node_data->node_types[$input_arg->value] ?? null) : null;
 
             if ($from_callable_refs && $input_type) {
                 $by_ref_out_type = $by_ref_out_type->addParentNodes(
@@ -5553,7 +5553,7 @@ final class ArgumentsAnalyzer
         string $label,
         CodeLocation $call_location,
     ): array {
-        $parent_nodes = $statements_analyzer->node_data->getType($expr)->parent_nodes ?? [];
+        $parent_nodes = ($statements_analyzer->node_data->node_types[$expr] ?? null)->parent_nodes ?? [];
 
         if ($parent_nodes === []) {
             return [];
@@ -5719,7 +5719,7 @@ final class ArgumentsAnalyzer
                     );
 
                     $t = $context->vars_in_scope[$var_id]->getBuilder();
-                    foreach ($t->getAtomicTypes() as $type) {
+                    foreach ($t->types as $type) {
                         if ($type instanceof TArray && $type->isEmptyArray()) {
                             $t->removeType('array');
                             $t->addType(
@@ -5775,14 +5775,14 @@ final class ArgumentsAnalyzer
             return;
         }
 
-        $receiver_type = $statements_analyzer->node_data->getType($fetch->var)
+        $receiver_type = ($statements_analyzer->node_data->node_types[$fetch->var] ?? null)
             ?? ($var_id !== null ? $context->vars_in_scope[$var_id] ?? null : null);
 
         if ($receiver_type === null) {
             return;
         }
 
-        foreach ($receiver_type->getAtomicTypes() as $atomic_type) {
+        foreach ($receiver_type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject) {
                 self::handleByRefReadonlyArg(
                     $statements_analyzer,
@@ -5939,7 +5939,7 @@ final class ArgumentsAnalyzer
                     return null;
                 }
 
-                if (($arg_value_type = $statements_analyzer->node_data->getType($arg->value))
+                if (($arg_value_type = ($statements_analyzer->node_data->node_types[$arg->value] ?? null))
                     && $arg_value_type->hasArray()
                 ) {
                     /**
@@ -6057,7 +6057,7 @@ final class ArgumentsAnalyzer
                 continue;
             }
 
-            $arg_value_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_value_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if (!$arg_value_type) {
                 continue;
@@ -6182,7 +6182,7 @@ final class ArgumentsAnalyzer
             $least_args += !$arg->unpack
                 ? 1
                 : ($unpacked_type !== null
-                    ? min(array_map(self::getLeastUnpackedArgs(...), $unpacked_type->getAtomicTypes()))
+                    ? min(array_map(self::getLeastUnpackedArgs(...), $unpacked_type->types))
                     : 0);
         }
 
@@ -6257,7 +6257,7 @@ final class ArgumentsAnalyzer
                 if ($arg->name === null) {
                     // if we're unpacking, we try to unset the exact number of params, if we can't we give up and return
                     if ($arg->unpack) {
-                        $arg_value_type = $statements_analyzer->node_data->getType($arg->value);
+                        $arg_value_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                         if ($arg_value_type) {
                             $arg_value_type = ArrayAnalyzer::getUnpackedType($codebase, $arg_value_type);
@@ -6378,7 +6378,7 @@ final class ArgumentsAnalyzer
                     // to fall back to
                     if ($default_type->isSingleAtomic()
                         && !$declared_type->isSingleAtomic()
-                        && isset($declared_type->getAtomicTypes()[$default_type->getSingleAtomic()->getKey()])
+                        && isset($declared_type->types[$default_type->getSingleAtomic()->getKey()])
                         && array_all(
                             $declared_type->getTemplateTypes(),
                             static fn(TTemplateParam $template_type): bool
@@ -6781,7 +6781,7 @@ final class ArgumentsAnalyzer
             return [];
         }
 
-        $format_type = $statements_analyzer->node_data->getType($format_arg->value);
+        $format_type = $statements_analyzer->node_data->node_types[$format_arg->value] ?? null;
 
         if (!$format_type || !$format_type->allStringLiterals() || $format_type->isFromTypeVariable()) {
             return [];
@@ -6827,7 +6827,7 @@ final class ArgumentsAnalyzer
 
         $return_arg = self::getArgByPositionOrName($args, 1, 'return', stop_at_unpack: false);
 
-        $return_type = $return_arg ? $statements_analyzer->node_data->getType($return_arg->value) : null;
+        $return_type = $return_arg ? ($statements_analyzer->node_data->node_types[$return_arg->value] ?? null) : null;
 
         return $return_type !== null && $return_type->isTrue();
     }

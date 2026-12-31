@@ -67,7 +67,7 @@ final class TypeLocalizer extends MutableTypeVisitor
         $atomic_types = [];
         $replaced = false;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $localized_types = $this->localizeAtomic($atomic_type);
             $replaced = $replaced || $localized_types !== [$atomic_type];
             $atomic_types = [...$atomic_types, ...$localized_types];
@@ -75,7 +75,7 @@ final class TypeLocalizer extends MutableTypeVisitor
 
         if ($replaced) {
             // what replaces a template may have the key of another member (`T|array<string, int>`)
-            $type = $type->setTypes(TypeCombiner::combine($atomic_types)->getAtomicTypes());
+            $type = $type->setTypes(TypeCombiner::combine($atomic_types)->types);
         }
 
         return null;
@@ -89,7 +89,7 @@ final class TypeLocalizer extends MutableTypeVisitor
         $expression = $this->localizeTemplateExpression($atomic_type);
 
         if ($expression !== null) {
-            return array_values($expression->getAtomicTypes());
+            return array_values($expression->types);
         }
 
         $intersection = $atomic_type instanceof TClassString && !$atomic_type instanceof TTemplateParamClass
@@ -101,7 +101,7 @@ final class TypeLocalizer extends MutableTypeVisitor
                 new Union([$atomic_type]),
                 $this->getTemplateResult(),
                 null,
-            )->getAtomicTypes());
+            )->types);
         }
 
         if ($atomic_type instanceof TTemplateParam && $this->isExtended($atomic_type)) {

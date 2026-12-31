@@ -145,7 +145,7 @@ class Union implements TypeNode
      * @psalm-readonly
      * @var non-empty-array<string, Atomic>
      */
-    private array $types;
+    public array $types;
 
     /**
      * Whether the type originated in a docblock

@@ -60,7 +60,7 @@ final class StaticPropertyAssignmentAnalyzer
             $stmt,
         );
 
-        $class_type = $statements_analyzer->node_data->getType($stmt->class);
+        $class_type = $statements_analyzer->node_data->node_types[$stmt->class] ?? null;
         $prop_name = InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $stmt) ?? '';
 
         PropertyWrites::record($statements_analyzer, $context, $stmt, $assignment_value_type);
@@ -321,7 +321,7 @@ final class StaticPropertyAssignmentAnalyzer
             $written_class_names = [];
             // of the class its type names
             $may_be_descendant = true;
-            $class_type = $statements_analyzer->node_data->getType($stmt->class);
+            $class_type = $statements_analyzer->node_data->node_types[$stmt->class] ?? null;
 
             foreach ($class_type ? StaticPropertyFetchAnalyzer::getReceiverTypes($class_type) : [] as $receiver_type) {
                 if (!$receiver_type instanceof TNull) {

@@ -59,7 +59,7 @@ final class FilterInputReturnTypeProvider implements FunctionReturnTypeProviderI
             return FilterUtils::getInvalidArgType($codebase);
         }
 
-        $input = $statements_analyzer->node_data->getType($args['type']->value);
+        $input = $statements_analyzer->node_data->node_types[$args['type']->value] ?? null;
         if ($input && !FilterUtils::canBeInt($input, $codebase)) {
             // default option won't be used in this case
             return FilterUtils::getInvalidArgType($codebase);
@@ -135,7 +135,7 @@ final class FilterInputReturnTypeProvider implements FunctionReturnTypeProviderI
             return $not_set_type;
         }
 
-        $var_name = $statements_analyzer->node_data->getType($args['var_name']->value);
+        $var_name = $statements_analyzer->node_data->node_types[$args['var_name']->value] ?? null;
 
         if ($var_name?->isInt(true)) {
             // for filter_input there can only be string array keys

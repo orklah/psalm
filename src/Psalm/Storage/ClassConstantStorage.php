@@ -150,7 +150,7 @@ final class ClassConstantStorage implements HasAttributesInterface
 
         $value = '';
         if ($this->type) {
-            $types = $this->type->getAtomicTypes();
+            $types = $this->type->types;
             $type = array_values($types)[0];
             if ($type instanceof TLiteralInt || $type instanceof TLiteralFloat || $type instanceof TLiteralString) {
                 $value = " = {$type->value};";

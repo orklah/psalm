@@ -77,7 +77,7 @@ final class ExitAnalyzer
                 );
             }
 
-            if ($expr_type = $statements_analyzer->node_data->getType($stmt->expr)) {
+            if ($expr_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)) {
                 $exit_param = new FunctionLikeParameter(
                     'var',
                     false,

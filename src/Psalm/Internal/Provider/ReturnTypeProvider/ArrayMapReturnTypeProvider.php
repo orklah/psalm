@@ -109,7 +109,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $function_call_arg = $call_args[0] ?? null;
 
         $function_call_type = $function_call_arg
-            ? $statements_source->node_data->getType($function_call_arg->value)
+            ? ($statements_source->node_data->node_types[$function_call_arg->value] ?? null)
             : null;
 
         if ($function_call_type && $function_call_type->isNull()) {
@@ -128,13 +128,13 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
             return Type::getArray();
         }
 
-        $first_array_type = $statements_source->node_data->getType($array_arg->value);
+        $first_array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
 
         // the callback is not called without elements
         if ($first_array_type !== null && array_all(
             array_slice($call_args, 1),
             static fn(PhpParser\Node\Arg $arg): bool => !$arg->unpack
-                && self::isKnownEmptyArray($statements_source->node_data->getType($arg->value)),
+                && self::isKnownEmptyArray(($statements_source->node_data->node_types[$arg->value] ?? null)),
         )) {
             // the result for a single array is appended to at the same key as the array
             return count($call_args) === 2
@@ -239,9 +239,9 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
                     && $function_call_arg->value->items[1]->value->value !== ''
                     && $function_call_arg->value->items[0]->value instanceof PhpParser\Node\Expr\Variable
                     && ($variable_type
-                        = $statements_source->node_data->getType($function_call_arg->value->items[0]->value))
+                        = ($statements_source->node_data->node_types[$function_call_arg->value->items[0]->value] ?? null))
                 ) {
-                    foreach ($variable_type->getAtomicTypes() as $variable_atomic_type) {
+                    foreach ($variable_type->types as $variable_atomic_type) {
                         if ($variable_atomic_type instanceof TTemplateParam
                             || $variable_atomic_type instanceof TTemplateParamClass
                         ) {
@@ -298,7 +298,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $call_arg_types = [];
 
         foreach ($call_args as $call_arg) {
-            $call_arg_type = $statements_analyzer->node_data->getType($call_arg->value);
+            $call_arg_type = $statements_analyzer->node_data->node_types[$call_arg->value] ?? null;
 
             if (!$call_arg_type || $call_arg->unpack) {
                 return Type::getArray()->addParentNodes(
@@ -390,10 +390,10 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $array_arg_type = null;
         $arg_types = [];
 
-        if ($array_arg_union_type = $statements_analyzer->node_data->getType($array_arg->value)) {
+        if ($array_arg_union_type = ($statements_analyzer->node_data->node_types[$array_arg->value] ?? null)) {
             // a template stands for its bound, which may overlap an atomic of the union (`array<string, int>|T`)
             $unpacked_type = ArrayAnalyzer::getUnpackedType($statements_analyzer->codebase, $array_arg_union_type);
-            $arg_types = $unpacked_type->getAtomicTypes();
+            $arg_types = $unpacked_type->types;
 
             // a mixed, an iterable or a callable next to the array may be any array (`$mixed ?? ["a" => 1]`)
             $array_arg_atomic_type = ArrayType::getOnlyArray($unpacked_type);
@@ -415,7 +415,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         // the arrays are the elements of the unpacked ones; there may be only one, whose keys are kept
         if ($array_arg->unpack) {
             $element_types = $call_arg_count === 2 && count($arg_types) === 1
-                ? $array_arg_type?->value->getAtomicTypes() ?? []
+                ? $array_arg_type?->value->types ?? []
                 : [];
             $array_arg_type = count($element_types) === 1 ? ArrayType::infer(reset($element_types)) : null;
             $array_arg_atomic_type = null;
@@ -449,8 +449,8 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
             $value_type = null;
             $array_non_empty = true;
 
-            foreach ($array_type->getAtomicTypes() as $atomic) {
-                foreach ($atomic instanceof TTemplateParam ? $atomic->as->getAtomicTypes() : [$atomic] as $part) {
+            foreach ($array_type->types as $atomic) {
+                foreach ($atomic instanceof TTemplateParam ? $atomic->as->types : [$atomic] as $part) {
                     $array = ArrayType::infer($part);
 
                     if ($array === null) {
@@ -538,7 +538,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
 
         $return_nodes = [];
         $callables = [];
-        foreach ($callable_type->getAtomicTypes() as $atomic_type) {
+        foreach ($callable_type->types as $atomic_type) {
             $builtin_id = match (true) {
                 $atomic_type instanceof TClosure => $atomic_type->callable_id,
                 $atomic_type instanceof TLiteralString => strtolower(ltrim($atomic_type->value, '\\')),
@@ -572,7 +572,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $graph->addNode($elements_node);
 
         foreach (array_slice($call_args, 1) as $call_arg) {
-            foreach ($statements_analyzer->node_data->getType($call_arg->value)->parent_nodes ?? [] as $parent_node) {
+            foreach (($statements_analyzer->node_data->node_types[$call_arg->value] ?? null)->parent_nodes ?? [] as $parent_node) {
                 $graph->addPath($parent_node, $elements_node, 'arrayvalue-fetch');
             }
         }
@@ -616,7 +616,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $array_node = null;
 
         foreach ($array_args as $array_arg) {
-            $array_type = $statements_analyzer->node_data->getType($array_arg->value);
+            $array_type = $statements_analyzer->node_data->node_types[$array_arg->value] ?? null;
             if ($array_type === null || $array_type->parent_nodes === []) {
                 continue;
             }
@@ -698,7 +698,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
             return null;
         }
 
-        $array_type = $statements_analyzer->node_data->getType($array);
+        $array_type = $statements_analyzer->node_data->node_types[$array] ?? null;
 
         if ($array_type === null || !ArrayAssignmentAnalyzer::hasElementsOfItsOwn($array_type)) {
             return null;
@@ -842,7 +842,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
 
         $statements_analyzer->removeSuppressedIssues($suppressed_issues);
 
-        return $statements_analyzer->node_data->getType($fake_call);
+        return $statements_analyzer->node_data->node_types[$fake_call] ?? null;
     }
 
     /**
@@ -857,7 +857,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         Union $mapping_return_type,
     ): Union {
         foreach (array_slice($call_args, 1) as $array_arg) {
-            $array_type = $array_arg->unpack ? null : $statements_analyzer->node_data->getType($array_arg->value);
+            $array_type = $array_arg->unpack ? null : ($statements_analyzer->node_data->node_types[$array_arg->value] ?? null);
 
             if ($array_type !== null
                 && ($array = ArrayType::getOnlyArray(
@@ -1006,7 +1006,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         $codebase = $statements_source->codebase;
         if ($codebase->store_node_types && !$context->collect_initializations) {
             foreach ($array_args as $array_arg) {
-                $array_type = $statements_source->node_data->getType($array_arg->value);
+                $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
                 if (!$array_arg->unpack && self::isKnownEmptyArray($array_type)) {
                     $codebase->analyzer->addNodeType(
                         $statements_source->getFilePath(),
@@ -1076,7 +1076,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
                     self::getElementsOfUnpackedArrays($statements_analyzer, $array_arg),
                     $attributes,
                 );
-            } elseif (self::isKnownEmptyArray($statements_analyzer->node_data->getType($array_arg->value))) {
+            } elseif (self::isKnownEmptyArray(($statements_analyzer->node_data->node_types[$array_arg->value] ?? null))) {
                 // PHP pads the shorter arrays with null
                 $null_var_name = "__fake_{$fake_var_discriminator}_null_var_{$i}__";
                 $context->vars_in_scope['$' . $null_var_name] = Type::getNull();
@@ -1135,7 +1135,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         PhpParser\Node\Arg $unpacked_arg,
     ): Union {
         $codebase = $statements_analyzer->codebase;
-        $unpacked_type = $statements_analyzer->node_data->getType($unpacked_arg->value);
+        $unpacked_type = $statements_analyzer->node_data->node_types[$unpacked_arg->value] ?? null;
         $array_types = ArgumentsAnalyzer::getUnpackedValues($codebase, $unpacked_type);
 
         if ($array_types !== null && $array_types !== []) {
@@ -1170,7 +1170,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
     {
         $element_type = null;
 
-        foreach (ArrayAnalyzer::getUnpackedType($codebase, $iterable_type)->getAtomicTypes() as $atomic_type) {
+        foreach (ArrayAnalyzer::getUnpackedType($codebase, $iterable_type)->types as $atomic_type) {
             if ($atomic_type->isIterable($codebase)) {
                 $element_type = Type::combineUnionTypes(
                     $element_type,
@@ -1195,11 +1195,11 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         string $receiver_class,
     ): ?Union {
         if ($callback instanceof PhpParser\Node\Expr\MethodCall && $callback->isFirstClassCallable()) {
-            $receiver_type = $statements_analyzer->node_data->getType($callback->var);
+            $receiver_type = $statements_analyzer->node_data->node_types[$callback->var] ?? null;
         } else {
             $receiver_type = null;
-            $callable_type = $statements_analyzer->node_data->getType($callback);
-            foreach ($callable_type?->getAtomicTypes() ?? [] as $atomic_type) {
+            $callable_type = $statements_analyzer->node_data->node_types[$callback] ?? null;
+            foreach ($callable_type?->types ?? [] as $atomic_type) {
                 if ($atomic_type instanceof TKeyedArray
                     && count($atomic_type->properties) === 2
                     && isset($atomic_type->properties[0])
@@ -1214,7 +1214,7 @@ final class ArrayMapReturnTypeProvider implements FunctionReturnTypeProviderInte
         }
 
         $receiver_types = array_filter(
-            $receiver_type->getAtomicTypes(),
+            $receiver_type->types,
             static fn(Atomic $type): bool => $type instanceof TNamedObject
                 && ($type->value === $receiver_class
                     || in_array(

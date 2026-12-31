@@ -120,12 +120,12 @@ final class ReflectionReferenceReturnTypeProvider implements MethodReturnTypePro
             return false;
         }
 
-        $container_type = $source->node_data->getType($expr->var);
+        $container_type = $source->node_data->node_types[$expr->var] ?? null;
         if ($container_type === null) {
             return false;
         }
 
-        foreach ($container_type->getAtomicTypes() as $atomic) {
+        foreach ($container_type->types as $atomic) {
             if (!$atomic instanceof TArray && !$atomic instanceof TKeyedArray && !$atomic instanceof TNull) {
                 return false;
             }
@@ -139,7 +139,7 @@ final class ReflectionReferenceReturnTypeProvider implements MethodReturnTypePro
      */
     private static function getLiteralKey(StatementsAnalyzer $source, Expr $expr): int|string|null
     {
-        $type = $source->node_data->getType($expr);
+        $type = $source->node_data->node_types[$expr] ?? null;
         if ($type === null || !$type->isSingleAtomic()) {
             return null;
         }

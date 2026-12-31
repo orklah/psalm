@@ -87,7 +87,7 @@ final class SwitchAnalyzer
             $switch_var_id = $temporary_switch_var_id;
 
             $context->vars_in_scope[$switch_var_id]
-                = $statements_analyzer->node_data->getType($stmt->cond) ?? Type::getMixed();
+                = ($statements_analyzer->node_data->node_types[$stmt->cond] ?? null) ?? Type::getMixed();
         }
 
         $original_context = clone $context;

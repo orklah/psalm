@@ -146,14 +146,14 @@ final class BinaryOpAnalyzer
                 $stmt,
                 self::getComparisonType(
                     $stmt::class,
-                    $changes_in_loop ? null : $statements_analyzer->node_data->getType($stmt->left),
-                    $changes_in_loop ? null : $statements_analyzer->node_data->getType($stmt->right),
+                    $changes_in_loop ? null : ($statements_analyzer->node_data->node_types[$stmt->left] ?? null),
+                    $changes_in_loop ? null : ($statements_analyzer->node_data->node_types[$stmt->right] ?? null),
                     $statements_analyzer->codebase->analysis_php_version_id,
                 ),
             );
 
-            $left_type = $statements_analyzer->node_data->getType($stmt->left);
-            $right_type = $statements_analyzer->node_data->getType($stmt->right);
+            $left_type = $statements_analyzer->node_data->node_types[$stmt->left] ?? null;
+            $right_type = $statements_analyzer->node_data->node_types[$stmt->right] ?? null;
 
             if ($left_type && $right_type) {
                 self::signalImplicitToStringComparison(
@@ -199,8 +199,8 @@ final class BinaryOpAnalyzer
         Context $context,
     ): void {
         $config = $statements_analyzer->codebase->config;
-        $left_type = $statements_analyzer->node_data->getType($stmt->left);
-        $right_type = $statements_analyzer->node_data->getType($stmt->right);
+        $left_type = $statements_analyzer->node_data->node_types[$stmt->left] ?? null;
+        $right_type = $statements_analyzer->node_data->node_types[$stmt->right] ?? null;
 
         $statements_analyzer->node_data->setType(
             $stmt,
@@ -359,7 +359,7 @@ final class BinaryOpAnalyzer
 
         $values = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TLiteralInt
                 || ($atomic_type instanceof TLiteralFloat && !is_nan($atomic_type->value))
                 // a class-string may be the name of a child class, or be written in another case
@@ -472,10 +472,10 @@ final class BinaryOpAnalyzer
             return;
         }
 
-        $from_type = $statements_analyzer->node_data->getType($offset_arg->value);
+        $from_type = $statements_analyzer->node_data->node_types[$offset_arg->value] ?? null;
 
         $length_type = $length_arg
-            ? ($statements_analyzer->node_data->getType($length_arg->value) ?? Type::getMixed())
+            ? (($statements_analyzer->node_data->node_types[$length_arg->value] ?? null) ?? Type::getMixed())
             : null;
 
         $string_length = null;
@@ -490,7 +490,7 @@ final class BinaryOpAnalyzer
             return;
         }
 
-        foreach ($stmt_right_type->getAtomicTypes() as $atomic_right_type) {
+        foreach ($stmt_right_type->types as $atomic_right_type) {
             // numeric strings compare equal whatever their length ("1e3" == "1000")
             if (!$atomic_right_type instanceof TLiteralString
                 || strlen($atomic_right_type->value) <= $string_length
@@ -503,7 +503,7 @@ final class BinaryOpAnalyzer
         $is_equality = $stmt instanceof PhpParser\Node\Expr\BinaryOp\Equal
             || $stmt instanceof PhpParser\Node\Expr\BinaryOp\Identical;
 
-        foreach ($stmt_right_type->getAtomicTypes() as $literal) {
+        foreach ($stmt_right_type->types as $literal) {
             $literal_id = $literal->getId();
             $message = $literal_id . ($is_equality ? ' string is longer than ' : ' string is always longer than ')
                 . $string_length;
@@ -541,12 +541,12 @@ final class BinaryOpAnalyzer
 
         $codebase = $statements_analyzer->codebase;
 
-        foreach ($literal_type->getAtomicTypes() as $literal) {
+        foreach ($literal_type->types as $literal) {
             if ($literal::class !== TLiteralString::class) {
                 continue;
             }
 
-            foreach ($class_type->getAtomicTypes() as $class_string) {
+            foreach ($class_type->types as $class_string) {
                 if ($class_string instanceof TLiteralClassString) {
                     $matches = $literal->value === $class_string->value;
                 } elseif ($class_string instanceof TClassString
@@ -584,7 +584,7 @@ final class BinaryOpAnalyzer
         PhpParser\Node\Expr $right,
         string $type,
     ): void {
-        $result_type = $statements_analyzer->node_data->getType($stmt);
+        $result_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         if (!$result_type) {
             return;
         }
@@ -605,8 +605,8 @@ final class BinaryOpAnalyzer
                 : TaintKind::ALL)
             : 0;
 
-        $stmt_left_type = $statements_analyzer->node_data->getType($left);
-        $stmt_right_type = $statements_analyzer->node_data->getType($right);
+        $stmt_left_type = $statements_analyzer->node_data->node_types[$left] ?? null;
+        $stmt_right_type = $statements_analyzer->node_data->node_types[$right] ?? null;
 
         $is_number = $stmt instanceof PhpParser\Node\Expr\BinaryOp
             && self::isArithmetic($stmt)
@@ -618,7 +618,7 @@ final class BinaryOpAnalyzer
         if ($is_number) {
             // also when the analysis doesn't know the type of the result, such as with a mixed operand: the type then
             // says so to the next operations on the value
-            $mixed = $result_type->getAtomicTypes()['mixed'] ?? null;
+            $mixed = $result_type->types['mixed'] ?? null;
             if ($mixed instanceof TMixed && $result_type->isMixed()) {
                 $result_type = new Union([TMixed::number($mixed->from_loop_isset)]);
             }
@@ -702,7 +702,7 @@ final class BinaryOpAnalyzer
      */
     private static function mayBeArray(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic->isFromTypeVariable()) {
                 return true;
             }
@@ -743,7 +743,7 @@ final class BinaryOpAnalyzer
                 continue;
             }
 
-            foreach (CastAnalyzer::getStringConvertedObjects(array_values($object_type->getAtomicTypes())) as $object) {
+            foreach (CastAnalyzer::getStringConvertedObjects(array_values($object_type->types)) as $object) {
                 MethodCallPurityAnalyzer::signalImplicitToStringCall(
                     $statements_analyzer,
                     $context,
@@ -817,13 +817,13 @@ final class BinaryOpAnalyzer
                 | $left_context->getPositionRemovedTaints();
             $right_restored_taints = TaintShadows::restoredBy(
                 ConcatAnalyzer::getLiteralPrefixes($statements_analyzer, $stmt->left),
-                $statements_analyzer->node_data->getType($stmt->left)?->allStringLiterals() ?? false,
+                ($statements_analyzer->node_data->node_types[$stmt->left] ?? null)?->allStringLiterals() ?? false,
             );
         }
 
         // an object operand is concatenated as what its __toString returns
         foreach ([$stmt->left, $stmt->right] as $offset => $operand) {
-            $operand_type = $statements_analyzer->node_data->getType($operand);
+            $operand_type = $statements_analyzer->node_data->node_types[$operand] ?? null;
 
             if (!$operand_type) {
                 continue;

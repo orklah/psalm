@@ -74,7 +74,7 @@ final class InstancePropertyFetchAnalyzer
             return $stmt->name->name;
         }
 
-        $name_type = $statements_analyzer->node_data->getType($stmt->name);
+        $name_type = $statements_analyzer->node_data->node_types[$stmt->name] ?? null;
 
         return $name_type && $name_type->isSingleStringLiteral()
             ? $name_type->getSingleStringLiteral()->value
@@ -90,7 +90,7 @@ final class InstancePropertyFetchAnalyzer
         PhpParser\Node\Expr\PropertyFetch $stmt,
     ): array {
         if ($stmt->name instanceof PhpParser\Node\Identifier
-            || !($name_type = $statements_analyzer->node_data->getType($stmt->name))
+            || !($name_type = ($statements_analyzer->node_data->node_types[$stmt->name] ?? null))
         ) {
             return [];
         }
@@ -187,7 +187,7 @@ final class InstancePropertyFetchAnalyzer
         if ($stmt_var_id && $context->hasVariable($stmt_var_id)) {
             $stmt_var_type = $context->vars_in_scope[$stmt_var_id];
         } else {
-            $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
+            $stmt_var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
         }
 
         if (!$stmt_var_type) {
@@ -286,7 +286,7 @@ final class InstancePropertyFetchAnalyzer
 
         if ($prop_names === [] || $prop_names === ['']) {
             if ($stmt_var_type->hasObjectType() && !$context->ignore_variable_property) {
-                foreach ($stmt_var_type->getAtomicTypes() as $type) {
+                foreach ($stmt_var_type->types as $type) {
                     if ($type instanceof TNamedObject) {
                         $codebase->analyzer->addMixedMemberName(
                             strtolower($type->value) . '::$',
@@ -322,11 +322,11 @@ final class InstancePropertyFetchAnalyzer
 
         // a name that is one of several literals reads the property of each of them
         foreach ($prop_names as $prop_name) {
-            $var_atomic_types = $stmt_var_type->getAtomicTypes();
+            $var_atomic_types = $stmt_var_type->types;
 
             while ($lhs_type_part = array_shift($var_atomic_types)) {
                 if ($lhs_type_part instanceof TTemplateParam) {
-                    $var_atomic_types = array_merge($var_atomic_types, $lhs_type_part->as->getAtomicTypes());
+                    $var_atomic_types = array_merge($var_atomic_types, $lhs_type_part->as->types);
                     continue;
                 }
 
@@ -369,7 +369,7 @@ final class InstancePropertyFetchAnalyzer
             }
         }
 
-        $stmt_type = $statements_analyzer->node_data->getType($stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         // one missing class is enough for what the property holds to be unknown
         if ($has_missing_class && !$in_assignment && !$context->inside_isset && !$context->inside_unset) {
@@ -488,7 +488,7 @@ final class InstancePropertyFetchAnalyzer
     public static function getObjects(Union $type): array
     {
         $objects = [];
-        $atomic_types = array_values($type->getAtomicTypes());
+        $atomic_types = array_values($type->types);
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
@@ -563,7 +563,7 @@ final class InstancePropertyFetchAnalyzer
         Union $object_type,
         string $property_name,
     ): bool {
-        foreach ($object_type->getAtomicTypes() as $atomic_type) {
+        foreach ($object_type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && self::isUndeclaredInterfacePropertyOf($codebase, $atomic_type, $property_name)
             ) {
@@ -627,7 +627,7 @@ final class InstancePropertyFetchAnalyzer
         $array_types = [];
         $changed = false;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TArray || $atomic instanceof TKeyedArray || $atomic instanceof TClassStringMap) {
                 $array_types[] = $atomic;
             } elseif ($atomic instanceof TIterable) {
@@ -681,7 +681,7 @@ final class InstancePropertyFetchAnalyzer
         self::addNodeType($statements_analyzer, $stmt, $context, $stmt_type);
 
         $prop_name = self::getPropertyName($statements_analyzer, $stmt);
-        $stmt_var_type = $statements_analyzer->node_data->getType($stmt->var);
+        $stmt_var_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
         if ($prop_name !== null && $stmt_var_type !== null) {
             $object_types = self::getObjects($stmt_var_type);

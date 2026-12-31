@@ -392,7 +392,7 @@ final class MethodCallPurityAnalyzer
             if ($type instanceof TTemplateParam) {
                 $types = [
                     ...$types,
-                    ...array_values($type->as->getAtomicTypes()),
+                    ...array_values($type->as->types),
                     ...array_values($type->getIntersectionTypes()),
                 ];
                 continue;
@@ -442,7 +442,7 @@ final class MethodCallPurityAnalyzer
         return self::getCapabilitiesForReceiver(
             $capabilities,
             ReturnsThisAnalyzer::isReceiverThis($var)
-                || $statements_analyzer->node_data->getType($var)?->closure_state === true,
+                || ($statements_analyzer->node_data->node_types[$var] ?? null)?->closure_state === true,
             self::isFromGlobalState($statements_analyzer, $var),
         );
     }
@@ -518,7 +518,7 @@ final class MethodCallPurityAnalyzer
      */
     public static function isFromGlobalState(StatementsAnalyzer $statements_analyzer, Expr $var): bool
     {
-        $receiver_type = $statements_analyzer->node_data->getType($var);
+        $receiver_type = $statements_analyzer->node_data->node_types[$var] ?? null;
 
         return $receiver_type !== null && $receiver_type->from_global_state;
     }
@@ -1428,7 +1428,7 @@ final class MethodCallPurityAnalyzer
         $may_become_array = $type_before->isNullable() || $type_before->isFalsable() || $type_before->hasBool();
         $kept_types = [];
 
-        foreach ($declared_type->getAtomicTypes() as $declared_atomic) {
+        foreach ($declared_type->types as $declared_atomic) {
             if (($may_become_array
                     && ($declared_atomic instanceof TArray
                         || $declared_atomic instanceof TKeyedArray
@@ -1613,7 +1613,7 @@ final class MethodCallPurityAnalyzer
 
             $getter_name = strtolower($getter_name);
 
-            foreach ($context->vars_in_scope[$getter_receiver_id]->getAtomicTypes() as $atomic) {
+            foreach ($context->vars_in_scope[$getter_receiver_id]->types as $atomic) {
                 $property_name = $atomic instanceof TNamedObject && $atomic->getIntersectionTypes() === []
                     ? self::getGetterPropertyName($codebase, $atomic->value, $getter_name)
                     : null;
@@ -1710,7 +1710,7 @@ final class MethodCallPurityAnalyzer
 
         $declared_type = null;
 
-        foreach ($object_type->getAtomicTypes() as $atomic) {
+        foreach ($object_type->types as $atomic) {
             // a property of null cannot be written
             if ($atomic instanceof TNull) {
                 continue;

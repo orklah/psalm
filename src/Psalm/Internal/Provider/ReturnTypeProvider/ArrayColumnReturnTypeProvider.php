@@ -83,11 +83,11 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
         $code_location = $event->getCodeLocation();
         $codebase = $statements_source->getCodebase();
 
-        $array_type = $statements_source->node_data->getType($call_args[0]->value);
-        $value_column = $statements_source->node_data->getType($call_args[1]->value) ?? Type::getMixed();
+        $array_type = $statements_source->node_data->node_types[$call_args[0]->value] ?? null;
+        $value_column = ($statements_source->node_data->node_types[$call_args[1]->value] ?? null) ?? Type::getMixed();
         // without an index column, or with a null one, the values are appended
         $index_column = isset($call_args[2])
-            ? $statements_source->node_data->getType($call_args[2]->value) ?? Type::getMixed()
+            ? ($statements_source->node_data->node_types[$call_args[2]->value] ?? null) ?? Type::getMixed()
             : Type::getNull();
 
         $array = $array_type
@@ -254,7 +254,7 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
         $values = [];
         $indexes = [];
         $indexes_of_skipped_rows = [];
-        $rows = ArrayAnalyzer::getUnpackedType($statements_source->getCodebase(), $row_type)->getAtomicTypes();
+        $rows = ArrayAnalyzer::getUnpackedType($statements_source->getCodebase(), $row_type)->types;
 
         foreach ($rows as $row) {
             $row_shape = self::getRowShape($row, $statements_source, $context, $code_location);
@@ -354,7 +354,7 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
     {
         $names = [];
 
-        foreach ($column->getAtomicTypes() as $atomic) {
+        foreach ($column->types as $atomic) {
             if (!$atomic instanceof TLiteralInt && !$atomic instanceof TLiteralString) {
                 return [];
             }
@@ -388,7 +388,7 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
         $key_types = [];
         $has_invalid_type = false;
 
-        foreach ($index_type->getAtomicTypes() as $atomic_type) {
+        foreach ($index_type->types as $atomic_type) {
             $cast_types = self::castToArrayKeys($codebase, $atomic_type);
             $has_invalid_type = $has_invalid_type || $cast_types === [];
             $key_types = [...$key_types, ...$cast_types];
@@ -439,7 +439,7 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
      */
     private static function isNeverNull(Union $column_type): bool
     {
-        foreach ($column_type->getAtomicTypes() as $atomic) {
+        foreach ($column_type->types as $atomic) {
             if (!$atomic instanceof TString && !$atomic instanceof TInt && !$atomic instanceof TArrayKey) {
                 return false;
             }
@@ -557,7 +557,7 @@ final class ArrayColumnReturnTypeProvider implements FunctionReturnTypeProviderI
 
         $codebase = $statements_source->getCodebase();
 
-        foreach (ArrayAnalyzer::getUnpackedType($codebase, $row_type)->getAtomicTypes() as $row_atomic) {
+        foreach (ArrayAnalyzer::getUnpackedType($codebase, $row_type)->types as $row_atomic) {
             if (!$row_atomic instanceof TNamedObject
                 || !$codebase->classOrInterfaceExists($row_atomic->value)
             ) {

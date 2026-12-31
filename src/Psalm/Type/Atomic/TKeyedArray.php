@@ -649,7 +649,7 @@ final class TKeyedArray extends Atomic
             return $value_type;
         }
 
-        return $value_type->setTypes($this->fallback_params[1]->getAtomicTypes());
+        return $value_type->setTypes($this->fallback_params[1]->types);
     }
 
     /**
@@ -1049,8 +1049,8 @@ final class TKeyedArray extends Atomic
      */
     private static function mayHoldTheSameValue(Union $a, Union $b): bool
     {
-        foreach ($a->getAtomicTypes() as $a_type) {
-            foreach ($b->getAtomicTypes() as $b_type) {
+        foreach ($a->types as $a_type) {
+            foreach ($b->types as $b_type) {
                 if ($a_type instanceof TLiteralClassString && $b_type instanceof TLiteralClassString) {
                     if (strtolower($a_type->value) === strtolower($b_type->value)) {
                         return true;

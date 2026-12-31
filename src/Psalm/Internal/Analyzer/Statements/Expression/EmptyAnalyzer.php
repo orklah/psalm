@@ -38,7 +38,7 @@ final class EmptyAnalyzer
             );
         }
 
-        $expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         if ($expr_type) {
             if ($expr_type->hasBool()

@@ -44,7 +44,7 @@ final class MktimeReturnTypeProvider implements FunctionReturnTypeProviderInterf
         }
 
         foreach ($call_args as $call_arg) {
-            if (!($call_arg_type = $statements_source->node_data->getType($call_arg->value))
+            if (!($call_arg_type = ($statements_source->node_data->node_types[$call_arg->value] ?? null))
                 || !$call_arg_type->isInt()
             ) {
                 $codebase = $statements_source->getCodebase();

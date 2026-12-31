@@ -901,7 +901,7 @@ final class IfElseAnalyzer
 
         $items = [];
 
-        foreach ($holding_array->getAtomicTypes() as $atomic) {
+        foreach ($holding_array->types as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 $items[] = $atomic->getGenericValueType();
             } elseif ($atomic instanceof TArray) {
@@ -1390,7 +1390,7 @@ final class IfElseAnalyzer
     {
         $classes = [];
 
-        foreach ($before->getAtomicTypes() as $atomic_type) {
+        foreach ($before->types as $atomic_type) {
             $class = self::getObjectClass($atomic_type);
 
             if ($class === null) {
@@ -1400,7 +1400,7 @@ final class IfElseAnalyzer
             $classes[$class] = true;
         }
 
-        foreach ($after->getAtomicTypes() as $atomic_type) {
+        foreach ($after->types as $atomic_type) {
             $class = self::getObjectClass($atomic_type);
 
             if ($class === null || !isset($classes[$class])) {

@@ -142,7 +142,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
             ? $context->vars_in_scope[$lhs_var_id]
             : null;
 
-        $class_type = $statements_analyzer->node_data->getType($stmt->var) ?? $scope_type;
+        $class_type = ($statements_analyzer->node_data->node_types[$stmt->var] ?? null) ?? $scope_type;
 
         if ($class_type === null) {
             $class_type = Type::getMixed();
@@ -384,7 +384,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
 
         $context->inside_call = true;
 
-        $existing_stmt_var_type = $may_have_type ? $statements_analyzer->node_data->getType($stmt->var) : null;
+        $existing_stmt_var_type = $may_have_type ? ($statements_analyzer->node_data->node_types[$stmt->var] ?? null) : null;
 
         if ($existing_stmt_var_type) {
             // the call uses its receiver, which may have been analysed only as the target of an assignment
@@ -472,14 +472,14 @@ final class MethodCallAnalyzer extends CallAnalyzer
         Union $class_type,
         ?array $called_method_names,
     ): array {
-        $lhs_types = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $class_type)->getAtomicTypes();
+        $lhs_types = TypeExpander::expandTemplateKeyOfAndValueOf($codebase, $class_type)->types;
 
         foreach ($lhs_types as $k => $lhs_type_part) {
             if ($lhs_type_part instanceof TConditional) {
                 $lhs_types = array_merge(
                     $lhs_types,
-                    $lhs_type_part->if_type->getAtomicTypes(),
-                    $lhs_type_part->else_type->getAtomicTypes(),
+                    $lhs_type_part->if_type->types,
+                    $lhs_type_part->else_type->types,
                 );
                 unset($lhs_types[$k]);
             } elseif ($lhs_type_part instanceof TNamedObject) {
@@ -773,7 +773,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
 
         $class_type = $class_type->getBuilder()->setTypes(array_map(
             static fn(Atomic $type): Atomic => $type->setFromDocblock(false),
-            $class_type->getAtomicTypes(),
+            $class_type->types,
         ));
         $class_type->from_docblock = false;
         $class_type->kind_from_docblock = false;
@@ -788,7 +788,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
     {
         $types = [];
 
-        foreach ($type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TNull || $atomic_type instanceof TFalse || $atomic_type instanceof TVoid) {
                 continue;
             }
@@ -798,7 +798,7 @@ final class MethodCallAnalyzer extends CallAnalyzer
                 : $atomic_type;
         }
 
-        return $types && $types !== $type->getAtomicTypes() ? $type->setTypes($types) : $type;
+        return $types && $types !== $type->types ? $type->setTypes($types) : $type;
     }
 
     /**

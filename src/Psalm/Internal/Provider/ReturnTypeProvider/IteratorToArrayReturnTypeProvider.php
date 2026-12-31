@@ -53,17 +53,17 @@ final class IteratorToArrayReturnTypeProvider implements FunctionReturnTypeProvi
             return Type::getMixed();
         }
 
-        if (($first_arg_type = $statements_source->node_data->getType($call_args[0]->value))) {
+        if (($first_arg_type = ($statements_source->node_data->node_types[$call_args[0]->value] ?? null))) {
             $key_type = null;
             $value_type = null;
 
             $codebase = $statements_source->getCodebase();
 
-            $atomic_types = $first_arg_type->getAtomicTypes();
+            $atomic_types = $first_arg_type->types;
 
             while ($call_arg_atomic_type = array_shift($atomic_types)) {
                 if ($call_arg_atomic_type instanceof TTemplateParam) {
-                    $atomic_types = array_merge($atomic_types, $call_arg_atomic_type->as->getAtomicTypes());
+                    $atomic_types = array_merge($atomic_types, $call_arg_atomic_type->as->types);
                     continue;
                 }
 
@@ -116,7 +116,7 @@ final class IteratorToArrayReturnTypeProvider implements FunctionReturnTypeProvi
                 }
 
                 $second_arg_type = isset($call_args[1])
-                    ? $statements_source->node_data->getType($call_args[1]->value)
+                    ? ($statements_source->node_data->node_types[$call_args[1]->value] ?? null)
                     : null;
 
                 if ($second_arg_type

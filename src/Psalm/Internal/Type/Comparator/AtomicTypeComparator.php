@@ -197,7 +197,7 @@ final class AtomicTypeComparator
         ) {
             return self::isEveryContainedBy(
                 $codebase,
-                $bound->getAtomicTypes(),
+                $bound->types,
                 $container_type_part,
                 $allow_interface_equality,
                 $allow_float_int_equality,
@@ -371,7 +371,7 @@ final class AtomicTypeComparator
             if ($input_type_part instanceof TTemplateParam) {
                 return self::isEveryContainedBy(
                     $codebase,
-                    $input_type_part->as->getAtomicTypes(),
+                    $input_type_part->as->types,
                     $container_type_part,
                 );
             }
@@ -728,7 +728,7 @@ final class AtomicTypeComparator
 
             return self::isEveryContainedBy(
                 $codebase,
-                $array_key_type->getAtomicTypes(),
+                $array_key_type->types,
                 $container_type_part,
                 $allow_interface_equality,
                 $allow_float_int_equality,
@@ -785,7 +785,7 @@ final class AtomicTypeComparator
 
             return self::isEveryContainedBy(
                 $codebase,
-                $array_value_type->getAtomicTypes(),
+                $array_value_type->types,
                 $container_type_part,
                 $allow_interface_equality,
                 $allow_float_int_equality,
@@ -794,7 +794,7 @@ final class AtomicTypeComparator
         }
 
         if ($container_type_part instanceof TTemplateParam) {
-            foreach ($container_type_part->as->getAtomicTypes() as $container_as_type_part) {
+            foreach ($container_type_part->as->types as $container_as_type_part) {
                 if (self::isContainedBy(
                     $codebase,
                     $input_type_part,
@@ -852,7 +852,7 @@ final class AtomicTypeComparator
                 $codebase,
                 [
                     ...array_values($input_type_part->extra_types),
-                    ...array_values($input_type_part->as->getAtomicTypes()),
+                    ...array_values($input_type_part->as->types),
                 ],
                 $container_type_part,
                 $allow_interface_equality,
@@ -1168,8 +1168,8 @@ final class AtomicTypeComparator
     private static function getBranchTypes(TConditional $conditional): array
     {
         return [
-            ...array_values($conditional->if_type->getAtomicTypes()),
-            ...array_values($conditional->else_type->getAtomicTypes()),
+            ...array_values($conditional->if_type->types),
+            ...array_values($conditional->else_type->types),
         ];
     }
 
@@ -1238,7 +1238,7 @@ final class AtomicTypeComparator
     {
         $bound_return_types = [null];
 
-        foreach ($bound->getAtomicTypes() as $bound_part) {
+        foreach ($bound->types as $bound_part) {
             $combined_types = [];
 
             foreach (self::getToStringReturnTypes($codebase, $bound_part) as $return_type) {
@@ -2132,7 +2132,7 @@ final class AtomicTypeComparator
 
         // the rest of the shape has the keys it does not declare
         $undeclared_key_types = array_filter(
-            $array->type_params[0]->getAtomicTypes(),
+            $array->type_params[0]->types,
             static fn(Atomic $atomic): bool => !($atomic instanceof TLiteralInt || $atomic instanceof TLiteralString)
                 || !isset($shape->properties[$atomic->value]),
         );
@@ -2283,7 +2283,7 @@ final class AtomicTypeComparator
             }
 
             return array_all(
-                $input_type_part->as_type->getAtomicTypes(),
+                $input_type_part->as_type->types,
                 static fn(Atomic $atomic): bool => self::isContainedByLowerBound($codebase, $atomic, $template),
             );
         }
@@ -2548,7 +2548,7 @@ final class AtomicTypeComparator
     {
         $atomics = [];
 
-        foreach ($properties_of->as->as->getAtomicTypes() as $bound_atomic) {
+        foreach ($properties_of->as->as->types as $bound_atomic) {
             $expanded = [];
 
             if ($bound_atomic instanceof TNamedObject) {

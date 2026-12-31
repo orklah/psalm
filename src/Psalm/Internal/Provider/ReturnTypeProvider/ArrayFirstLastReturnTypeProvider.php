@@ -63,7 +63,7 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
             return null;
         }
 
-        $array_type = $statements_source->node_data->getType($array_arg->value);
+        $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
 
         if (!$array_type) {
             return null;
@@ -107,14 +107,14 @@ final class ArrayFirstLastReturnTypeProvider implements FunctionReturnTypeProvid
         bool $ordered = true,
         bool $is_pointer_function = false,
     ): ?Union {
-        $atomic_types = $array_type->getAtomicTypes();
+        $atomic_types = $array_type->types;
         $value_type = null;
         $possibly_empty = false;
 
         while ($atomic_type = array_shift($atomic_types)) {
             if ($atomic_type instanceof TTemplateParam) {
                 // bound atomics share keys such as "array", so append them as a list
-                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->getAtomicTypes())];
+                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->types)];
                 continue;
             }
 

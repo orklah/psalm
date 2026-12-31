@@ -891,8 +891,8 @@ final class IfAnalyzer
         string $var_id,
         BranchWrites $stmt_writes,
     ): Union {
-        $outer_atomics = $outer_type->getAtomicTypes();
-        $types = $branch_type->getAtomicTypes();
+        $outer_atomics = $outer_type->types;
+        $types = $branch_type->types;
 
         foreach ($types as $type_key => $atomic) {
             $outer_atomic = $outer_atomics[$type_key] ?? null;
@@ -945,7 +945,7 @@ final class IfAnalyzer
             }
         }
 
-        return $types === $branch_type->getAtomicTypes() ? $branch_type : $branch_type->setTypes($types);
+        return $types === $branch_type->types ? $branch_type : $branch_type->setTypes($types);
     }
 
     /**
@@ -975,8 +975,8 @@ final class IfAnalyzer
             return null;
         }
 
-        $atomic_types = $type->getAtomicTypes();
-        $atomic_types_before = $type_before->getAtomicTypes();
+        $atomic_types = $type->types;
+        $atomic_types_before = $type_before->types;
         $types = array_intersect_key($atomic_types, $atomic_types_before);
 
         if (!isset($types['mixed'], $atomic_types_before['mixed'])) {

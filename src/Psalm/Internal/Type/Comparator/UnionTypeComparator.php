@@ -519,7 +519,7 @@ final class UnionTypeComparator
 
                 // a part of a template's bound is no part of the argument: the argument keeps its template
                 if ($atomic_comparison_result->replacement_atomic_type
-                    && isset($input_type->getAtomicTypes()[$input_type_part->getKey()])
+                    && isset($input_type->types[$input_type_part->getKey()])
                 ) {
                     $replacement = ($union_comparison_result->replacement_union_type ?? $input_type)->getBuilder();
                     $replacement->removeType($input_type_part->getKey());
@@ -738,8 +738,8 @@ final class UnionTypeComparator
 
         // a mixed already includes the null or false next to it
         if (($input_type_part instanceof TNull || $input_type_part instanceof TFalse)
-            && isset($input_type->getAtomicTypes()['mixed'])
-            && $input_type->getAtomicTypes()['mixed']::class === TMixed::class
+            && isset($input_type->types['mixed'])
+            && $input_type->types['mixed']::class === TMixed::class
         ) {
             $merged->type_coerced = true;
             $merged->type_coerced_from_mixed = true;
@@ -748,7 +748,7 @@ final class UnionTypeComparator
         // a mixed whose offset is checked may be an array: where one fits, the object it may be too is as little known
         if ($input_type_part instanceof TNamedObject
             && $input_type_part->from_checked_offset
-            && isset($input_type->getAtomicTypes()['array'])
+            && isset($input_type->types['array'])
         ) {
             $merged->type_coerced = true;
             $merged->type_coerced_from_mixed = true;
@@ -818,7 +818,7 @@ final class UnionTypeComparator
         // A container that already holds the variable itself (`T <: T|X`) constrains nothing, and recording it would
         // make the variable's bounds refer back to the variable, which can never be rendered or resolved to a finite
         // type.
-        if (isset($container_type->getAtomicTypes()[$variable->name])) {
+        if (isset($container_type->types[$variable->name])) {
             return [];
         }
 
@@ -964,7 +964,7 @@ final class UnionTypeComparator
         bool $allow_float_int_equality,
     ): array {
         if (!self::hasInputPartToReplace($codebase, $input_type)) {
-            return array_values($input_type->getAtomicTypes());
+            return array_values($input_type->types);
         }
 
         $expand_template_projections = !self::hasTemplateProjection($container_parts);
@@ -1186,7 +1186,7 @@ final class UnionTypeComparator
      */
     private static function hasInputPartToReplace(Codebase $codebase, Union $input_type): bool
     {
-        foreach ($input_type->getAtomicTypes() as $part) {
+        foreach ($input_type->types as $part) {
             if ($part instanceof TTemplateParam
                 || ($part instanceof TTemplateParamClass && $part->getEffectiveUnionBound() !== null)
                 || $part instanceof TConditional
@@ -1220,8 +1220,8 @@ final class UnionTypeComparator
             if ($part instanceof TKeyedArray && $part->hasDisjointMembers()) {
                 $split_parts = [...$split_parts, ...$part->getDisjointMembers()];
             } elseif ($part instanceof TTemplateParam
-                && ($bound_parts = self::withDisjointShapesSplit($part->as->getAtomicTypes()))
-                    !== array_values($part->as->getAtomicTypes())
+                && ($bound_parts = self::withDisjointShapesSplit($part->as->types))
+                    !== array_values($part->as->types)
             ) {
                 foreach ($bound_parts as $bound_part) {
                     $split_parts[] = $part->replaceAs(new Union([$bound_part]));
@@ -1252,7 +1252,7 @@ final class UnionTypeComparator
                 continue;
             }
 
-            foreach ($part->as_type->getAtomicTypes() as $class_type) {
+            foreach ($part->as_type->types as $class_type) {
                 if ($class_type instanceof TTemplateParam) {
                     $bound = $class_type->as->isSingleAtomic() ? $class_type->as->getSingleAtomic() : null;
 
@@ -1301,7 +1301,7 @@ final class UnionTypeComparator
         if ($type_variable === null
             || ($concrete_parts && self::isContainedBy($codebase, $template->as, new Union($concrete_parts)))
         ) {
-            return $template->as->getAtomicTypes();
+            return $template->as->types;
         }
 
         if ($union_comparison_result) {
@@ -1539,7 +1539,7 @@ final class UnionTypeComparator
             return true;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TConditional
                 && (self::allowsNull($atomic->if_type) || self::allowsNull($atomic->else_type))
             ) {
@@ -1561,7 +1561,7 @@ final class UnionTypeComparator
             return true;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TConditional
                 && (self::allowsFalse($atomic->if_type) || self::allowsFalse($atomic->else_type))
             ) {
@@ -1654,7 +1654,7 @@ final class UnionTypeComparator
         $input_type_parts = [];
 
         $parts_to_compare = $input_is_expanded
-            ? $input_type->getAtomicTypes()
+            ? $input_type->types
             : self::withDependentGetClassesOfUnionsSplit(self::getTypeParts($codebase, $input_type));
 
         // a union of shapes is held in one array type: like a member of a union, one of the shapes may fit
@@ -2070,7 +2070,7 @@ final class UnionTypeComparator
      */
     public static function hasTemplateKeyOrValueOf(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateKeyOf
                 || $atomic_type instanceof TTemplateValueOf
                 || TemplateKeyOrValueOf::isOfPropertiesOfATemplate($atomic_type)
@@ -2116,7 +2116,7 @@ final class UnionTypeComparator
         $candidate_type = new Union([$candidate]);
 
         if (!$candidate->isTruthy()
-            && ($conditional_type->getAtomicTypes()['mixed'] ?? null) instanceof TNonEmptyMixed
+            && ($conditional_type->types['mixed'] ?? null) instanceof TNonEmptyMixed
         ) {
             $other_types = $conditional_type->getBuilder();
             $other_types->removeType('mixed');
@@ -2181,7 +2181,7 @@ final class UnionTypeComparator
                     }
 
                     $else_parts = array_filter(
-                        $as_type->getAtomicTypes(),
+                        $as_type->types,
                         static fn(Atomic $part): bool => !self::isOfConditionalType(
                             $codebase,
                             $part,
@@ -2189,7 +2189,7 @@ final class UnionTypeComparator
                         ),
                     );
 
-                    if ($else_parts !== [] && count($else_parts) < count($as_type->getAtomicTypes())) {
+                    if ($else_parts !== [] && count($else_parts) < count($as_type->types)) {
                         $else_bounds[$key] = new Union(array_values($else_parts));
                     }
                 }
@@ -2198,12 +2198,12 @@ final class UnionTypeComparator
                     ...$split_types,
                     ...self::withConditionalsSplit(
                         $codebase,
-                        array_values($atomic_type->if_type->getAtomicTypes()),
+                        array_values($atomic_type->if_type->types),
                         $if_bounds,
                     ),
                     ...self::withConditionalsSplit(
                         $codebase,
-                        array_values($atomic_type->else_type->getAtomicTypes()),
+                        array_values($atomic_type->else_type->types),
                         $else_bounds,
                     ),
                 ];
@@ -2231,7 +2231,7 @@ final class UnionTypeComparator
         bool $expand_template_projections = false,
     ): array {
         $atomic_types = [];
-        foreach ($union_type->getAtomicTypes() as $atomic_type) {
+        foreach ($union_type->types as $atomic_type) {
             if ($expand_template_projections) {
                 // T[K] is one of the values of T
                 $value_of = $atomic_type instanceof TTemplateIndexedAccess ? $atomic_type->getValueOf() : $atomic_type;
@@ -2293,7 +2293,7 @@ final class UnionTypeComparator
      */
     public static function getComparedInputType(Codebase $codebase, Union $input_type): Union
     {
-        foreach ($input_type->getAtomicTypes() as $atomic_type) {
+        foreach ($input_type->types as $atomic_type) {
             if ($atomic_type instanceof TDependentGetClass || self::isExpandable($codebase, $atomic_type)) {
                 $compared_type = $input_type;
                 $seen_ids = [];
@@ -2303,7 +2303,7 @@ final class UnionTypeComparator
                     /** @var non-empty-list<Atomic> $parts a union has a part, and so has what it stands for */
                     $parts = self::withDependentGetClassesOfUnionsSplit(self::getTypeParts($codebase, $compared_type));
 
-                    if ($parts === array_values($compared_type->getAtomicTypes())) {
+                    if ($parts === array_values($compared_type->types)) {
                         break;
                     }
 
@@ -2318,7 +2318,7 @@ final class UnionTypeComparator
                     $compared_type = $input_type->setTypes(array_merge(...array_map(
                         static fn(array $same_key_parts): array => count($same_key_parts) === 1
                             ? $same_key_parts
-                            : TypeCombiner::combine($same_key_parts, $codebase)->getAtomicTypes(),
+                            : TypeCombiner::combine($same_key_parts, $codebase)->types,
                         array_values($parts_by_key),
                     )));
                     $id = $compared_type->getId();

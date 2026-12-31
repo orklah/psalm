@@ -790,12 +790,12 @@ abstract class Type
                 && self::haveSameTypes($type_1, $type_2, $allow_mixed_union, $literal_limit))
         ) {
             // combining keeps the last of equal literals, in the place of the first
-            $combined_type = new Union(array_replace($type_1->getAtomicTypes(), $type_2->getAtomicTypes()));
+            $combined_type = new Union(array_replace($type_1->types, $type_2->types));
         } else {
             $combined_type = TypeCombiner::combine(
                 array_merge(
-                    array_values($type_1->getAtomicTypes()),
-                    array_values($type_2->getAtomicTypes()),
+                    array_values($type_1->types),
+                    array_values($type_2->types),
                 ),
                 $codebase,
                 $overwrite_empty_array,
@@ -924,7 +924,7 @@ abstract class Type
      */
     private static function holdsLiteral(Union $type_1, Union $type_2, int $literal_limit): bool
     {
-        if (count($type_2->getAtomicTypes()) !== 1) {
+        if (count($type_2->types) !== 1) {
             return false;
         }
 
@@ -935,7 +935,7 @@ abstract class Type
             return false;
         }
 
-        $types = $type_1->getAtomicTypes();
+        $types = $type_1->types;
         $held = $types[$literal->getKey()] ?? null;
 
         if ($held === null
@@ -977,10 +977,10 @@ abstract class Type
         int $literal_limit,
     ): bool {
         // other unions cost little to combine, which merges those made without the combiner (`''|string`)
-        return (array_key_first($type_1->getAtomicTypes()) === 'array' || $type_1->isSingleAtomic())
+        return (array_key_first($type_1->types) === 'array' || $type_1->isSingleAtomic())
             && $type_1->hasSameTypesAs($type_2)
             // the combiner widens the literals that reach the limit
-            && count($type_1->getAtomicTypes()) < $literal_limit
+            && count($type_1->types) < $literal_limit
             && ($allow_mixed_union || !$type_1->hasMixed())
             && !$type_1->isFromTypeVariable();
     }
@@ -1099,7 +1099,7 @@ abstract class Type
             $intersection_performed = false;
 
             // a literal only intersects the same literal and the types that aren't literals
-            $type_2_atomics = array_values($type_2->getAtomicTypes());
+            $type_2_atomics = array_values($type_2->types);
             $type_2_non_literals = [];
             $type_2_literal_offsets = [];
 
@@ -1111,7 +1111,7 @@ abstract class Type
                 }
             }
 
-            foreach ($type_1->getAtomicTypes() as $type_1_atomic) {
+            foreach ($type_1->types as $type_1_atomic) {
                 if (!self::isExactLiteral($type_1_atomic)) {
                     $type_2_candidates = $type_2_atomics;
                 } else {

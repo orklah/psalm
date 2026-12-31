@@ -84,7 +84,7 @@ final class DateTimeFormatReturnTypeProvider implements MethodReturnTypeProvider
         $codebase = $source->getCodebase();
 
         $formatted_type = self::getFormattedType(
-            $source->node_data->getType($call_args[0]->value),
+            ($source->node_data->node_types[$call_args[0]->value] ?? null),
             $codebase->getMethodReturnType($event->getFqClasslikeName() . '::format', $self_class),
             $codebase->analysis_php_version_id,
         );
@@ -110,7 +110,7 @@ final class DateTimeFormatReturnTypeProvider implements MethodReturnTypeProvider
 
         $formatted_types = [];
 
-        foreach ($format_type->getAtomicTypes() as $atomic_type) {
+        foreach ($format_type->types as $atomic_type) {
             if (!$atomic_type instanceof TLiteralString) {
                 return null;
             }

@@ -452,7 +452,7 @@ final class NamedFunctionCallHandler
 
         // the flags of ksort() can order the keys another way than a list does
         if ($first_arg && ($function_id === 'array_values' || ($function_id === 'ksort' && !isset($args[1])))) {
-            $first_arg_type = $statements_analyzer->node_data->getType($first_arg->value);
+            $first_arg_type = $statements_analyzer->node_data->node_types[$first_arg->value] ?? null;
 
             if ($first_arg_type
                 && UnionTypeComparator::isContainedBy(
@@ -463,7 +463,7 @@ final class NamedFunctionCallHandler
                 // array_values() makes the next append use the key after the last item, whatever unset() removed
                 && ($function_id !== 'array_values'
                     || array_all(
-                        $first_arg_type->getAtomicTypes(),
+                        $first_arg_type->types,
                         static fn(Atomic $type): bool => (!$type instanceof TArray && !$type instanceof TKeyedArray)
                             || $type->next_key === null,
                     ))
@@ -479,7 +479,7 @@ final class NamedFunctionCallHandler
         }
 
         if ($first_arg && $function_id === 'strtolower') {
-            $first_arg_type = $statements_analyzer->node_data->getType($first_arg->value);
+            $first_arg_type = $statements_analyzer->node_data->node_types[$first_arg->value] ?? null;
             $comparison_result = new TypeComparisonResult();
 
             if ($first_arg_type
@@ -508,7 +508,7 @@ final class NamedFunctionCallHandler
                 || $function_id === 'array_walk_recursive'
             )
         ) {
-            $first_arg_type = $statements_analyzer->node_data->getType($first_arg->value);
+            $first_arg_type = $statements_analyzer->node_data->node_types[$first_arg->value] ?? null;
 
             if ($first_arg_type && $first_arg_type->hasObjectType()) {
                 self::reportDeprecatedObjectArgument(
@@ -535,11 +535,11 @@ final class NamedFunctionCallHandler
             // assertion reconsiler already emits relevant (but different) issues
             && !$context->inside_conditional
         ) {
-            $first_arg_type = $statements_analyzer->node_data->getType($first_arg->value);
+            $first_arg_type = $statements_analyzer->node_data->node_types[$first_arg->value] ?? null;
 
             if ($first_arg_type && $first_arg_type->isString()) {
                 $third_arg_type = isset($args[2])
-                    ? $statements_analyzer->node_data->getType($args[2]->value)
+                    ? ($statements_analyzer->node_data->node_types[$args[2]->value] ?? null)
                     : Type::getFalse();
 
                 if ($third_arg_type?->isFalse()) {
@@ -561,7 +561,7 @@ final class NamedFunctionCallHandler
     /** @psalm-capabilities read-props */
     private static function mayNameAnHttpUrl(StatementsAnalyzer $statements_analyzer, ?PhpParser\Node\Arg $arg): bool
     {
-        $type = $arg ? $statements_analyzer->node_data->getType($arg->value) : null;
+        $type = $arg ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
 
         if ($type !== null && $type->allStringLiterals()) {
             return array_any(
@@ -660,7 +660,7 @@ final class NamedFunctionCallHandler
         $new_items = [];
 
         foreach ($stmt->getArgs() as $arg) {
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if (!$arg_type || !$arg_type->isSingleStringLiteral()) {
                 $statements_analyzer->markVariablesInScopeUsed(
@@ -685,7 +685,7 @@ final class NamedFunctionCallHandler
 
         ExpressionAnalyzer::analyze($statements_analyzer, $arr, $context);
 
-        $arr_type = $statements_analyzer->node_data->getType($arr);
+        $arr_type = $statements_analyzer->node_data->node_types[$arr] ?? null;
 
         if ($arr_type) {
             $statements_analyzer->node_data->setType($stmt, $arr_type);
@@ -728,7 +728,7 @@ final class NamedFunctionCallHandler
             ConstFetchAnalyzer::setConstType(
                 $statements_analyzer,
                 $fq_const_name,
-                $statements_analyzer->node_data->getType($args[1]->value) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$args[1]->value] ?? null) ?? Type::getMixed(),
                 $context,
             );
 
@@ -827,7 +827,7 @@ final class NamedFunctionCallHandler
             return EXTR_OVERWRITE;
         }
 
-        $flags_type = $statements_analyzer->node_data->getType($args[1]->value);
+        $flags_type = $statements_analyzer->node_data->node_types[$args[1]->value] ?? null;
 
         if (!$flags_type || !$flags_type->isSingleIntLiteral()) {
             return false;
@@ -859,7 +859,7 @@ final class NamedFunctionCallHandler
         if (!isset($args[0])
             || $args[0]->unpack
             || self::getExtractFlag($statements_analyzer, $args) === false
-            || !($array_type = $statements_analyzer->node_data->getType($args[0]->value))
+            || !($array_type = ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null))
             || !$array_type->isSingleAtomic()
         ) {
             return null;
@@ -885,7 +885,7 @@ final class NamedFunctionCallHandler
         if ($flag_value !== false
             && isset($args[0])
             && !$args[0]->unpack
-            && ($array_type_union = $statements_analyzer->node_data->getType($args[0]->value))
+            && ($array_type_union = ($statements_analyzer->node_data->node_types[$args[0]->value] ?? null))
             && $array_type_union->isSingleAtomic()
             && ($array_type = $array_type_union->getSingleAtomic()) instanceof TKeyedArray
         ) {
@@ -992,14 +992,14 @@ final class NamedFunctionCallHandler
         $names = [];
 
         foreach ($stmt->getArgs() as $arg) {
-            $names[] = $statements_analyzer->node_data->getType($arg->value);
+            $names[] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
         }
 
         $var_ids = [];
 
         // each is a name, or an array of names, that may be nested
         while ($names) {
-            foreach (array_pop($names)?->getAtomicTypes() ?? [null] as $atomic_type) {
+            foreach (array_pop($names)?->types ?? [null] as $atomic_type) {
                 if ($atomic_type instanceof TLiteralString) {
                     $var_ids['$' . $atomic_type->value] = true;
                 } elseif ($atomic_type instanceof TKeyedArray && $atomic_type->fallback_params === null) {
@@ -1039,7 +1039,7 @@ final class NamedFunctionCallHandler
 
                             // the class of an enum case is the enum
                             $class_type_builder = null;
-                            foreach ($class_type->getAtomicTypes() as $key => $class_atomic_type) {
+                            foreach ($class_type->types as $key => $class_atomic_type) {
                                 if ($class_atomic_type instanceof TEnumCase) {
                                     $class_type_builder ??= $class_type->getBuilder();
                                     $class_type_builder->removeType($key);
@@ -1065,14 +1065,14 @@ final class NamedFunctionCallHandler
                 }
             }
 
-            if (($var_type = $statements_analyzer->node_data->getType($var))
+            if (($var_type = ($statements_analyzer->node_data->node_types[$var] ?? null))
                 && ($function_id === 'get_class'
                     || $function_id === 'get_debug_type'
                 )
             ) {
                 $class_string_types = [];
 
-                foreach ($var_type->getAtomicTypes() as $class_type) {
+                foreach ($var_type->types as $class_type) {
                     $bound = $class_type instanceof TTemplateParam && $class_type->as->isSingleAtomic()
                         ? $class_type->as->getSingleAtomic()
                         : $class_type;
@@ -1187,7 +1187,7 @@ final class NamedFunctionCallHandler
             if ($arg->name !== null) {
                 $names[$arg->name->toLowerString()] = true;
             } elseif ($names === []) {
-                $types[] = $statements_analyzer->node_data->getType($arg->value);
+                $types[] = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
             }
         }
 
@@ -1599,7 +1599,7 @@ final class NamedFunctionCallHandler
      */
     private static function canBeString(?Union $type): bool
     {
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if ($atomic instanceof TString) {
                 return true;
             }

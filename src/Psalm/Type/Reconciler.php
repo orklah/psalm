@@ -1368,7 +1368,7 @@ class Reconciler
      */
     private static function withCertainObjects(Union $type): Union
     {
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         if (isset($atomic_types['array'])) {
             return $type;
@@ -1569,7 +1569,7 @@ class Reconciler
             if ($array_type === null
                 || $array_type->isFromTypeVariable()
                 || !array_all(
-                    $array_type->getAtomicTypes(),
+                    $array_type->types,
                     static fn(Atomic $atomic): bool => $atomic instanceof TNull
                         || ($atomic instanceof TKeyedArray && $atomic->fallback_params === null),
                 )
@@ -1716,7 +1716,7 @@ class Reconciler
                         new IsType((new TNamedObject('ArrayAccess'))->setFromCheckedOffset(true)),
                     ];
             } else {
-                foreach ($array_type->getAtomicTypes() as $atomic_type) {
+                foreach ($array_type->types as $atomic_type) {
                     if ($atomic_type instanceof TArray
                         || $atomic_type instanceof TKeyedArray
                         || $atomic_type instanceof TNull
@@ -2031,12 +2031,12 @@ class Reconciler
 
         $value_types = [];
 
-        foreach ($array_type->getAtomicTypes() as $array_atomic_type) {
+        foreach ($array_type->types as $array_atomic_type) {
             if (!$array_atomic_type instanceof TKeyedArray) {
                 return null;
             }
 
-            foreach ($index_type->getAtomicTypes() as $index_atomic_type) {
+            foreach ($index_type->types as $index_atomic_type) {
                 if (!$index_atomic_type instanceof TLiteralString && !$index_atomic_type instanceof TLiteralInt) {
                     return null;
                 }
@@ -2099,7 +2099,7 @@ class Reconciler
 
         $key_type = ArrayFetchAnalyzer::replaceOffsetTypeWithInts($index_type);
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if ($atomic_type instanceof TMixed) {
                 continue;
             }
@@ -2125,7 +2125,7 @@ class Reconciler
      */
     private static function hasSameValueTypeForEveryKey(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TArray || $atomic_type instanceof TMixed) {
                 continue;
             }
@@ -2186,13 +2186,13 @@ class Reconciler
         $offset = ArrayAssignmentAnalyzer::getLiteralKeyOfOffset($key_parts[$key_part_count - 2]);
 
         $value_types = [];
-        $atomic_types = $parent_type->getAtomicTypes();
+        $atomic_types = $parent_type->types;
 
         while ($atomic_types) {
             $atomic_type = array_shift($atomic_types);
 
             if ($atomic_type instanceof TTemplateParam) {
-                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->getAtomicTypes())];
+                $atomic_types = [...$atomic_types, ...array_values($atomic_type->as->types)];
             } elseif ($atomic_type instanceof TMixed) {
                 $value_types[] = Type::getMixed();
             } elseif ($atomic_type instanceof TArray) {
@@ -2220,7 +2220,7 @@ class Reconciler
      */
     private static function cannotBeNonEmptyArray(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TNull
                 && !$atomic_type instanceof TFalse
                 && !$atomic_type instanceof TNever
@@ -2279,7 +2279,7 @@ class Reconciler
             return false;
         }
 
-        foreach ($after->getAtomicTypes() as $atomic_type) {
+        foreach ($after->types as $atomic_type) {
             if (!$atomic_type instanceof TArray
                 && !$atomic_type instanceof TKeyedArray
                 && !$atomic_type instanceof TNamedObject
@@ -2315,7 +2315,7 @@ class Reconciler
 
         // narrowed to one of several classes, the object may be of another class than the one the property was read on
         $every_member_contains_after = array_all(
-            $before->getAtomicTypes(),
+            $before->types,
             static fn(Atomic $before_part): bool => UnionTypeComparator::isContainedBy(
                 $codebase,
                 $after,
@@ -2326,7 +2326,7 @@ class Reconciler
         $declaring_class = null;
         $appearing_class = null;
 
-        foreach ([...array_values($before->getAtomicTypes()), ...array_values($after->getAtomicTypes())] as $atomic) {
+        foreach ([...array_values($before->types), ...array_values($after->types)] as $atomic) {
             if (!$atomic instanceof TNamedObject || !$codebase->classlike_storage_provider->has($atomic->value)) {
                 return false;
             }
@@ -2415,7 +2415,7 @@ class Reconciler
         $holder = $existing_types[implode('', $key_parts)] ?? null;
 
         return $holder !== null && array_any(
-            $holder->getAtomicTypes(),
+            $holder->types,
             static fn(Atomic $atomic): bool => $atomic instanceof TArray,
         );
     }
@@ -2544,7 +2544,7 @@ class Reconciler
 
         $indexable_atomic_types = [];
 
-        foreach ($object->type_params[1]->getAtomicTypes() as $value_atomic_type) {
+        foreach ($object->type_params[1]->types as $value_atomic_type) {
             if ($value_atomic_type instanceof TArray
                 || $value_atomic_type instanceof TKeyedArray
                 || $value_atomic_type instanceof TNamedObject
@@ -2656,7 +2656,7 @@ class Reconciler
 
         $is_declared = true;
 
-        foreach ($object_type->getAtomicTypes() as $atomic_type) {
+        foreach ($object_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject || !$codebase->classOrInterfaceExists($atomic_type->value)) {
                 return false;
             }
@@ -2802,7 +2802,7 @@ class Reconciler
                     if (str_starts_with($array_key, '$') && isset($existing_keys[$array_key])) {
                         $literal_keys = [];
 
-                        foreach ($existing_keys[$array_key]->getAtomicTypes() as $key_atomic_type) {
+                        foreach ($existing_keys[$array_key]->types as $key_atomic_type) {
                             if ($key_atomic_type instanceof TLiteralString) {
                                 $literal_keys[] = ExpressionIdentifier::quoteOffset($key_atomic_type->value);
                             } elseif ($key_atomic_type instanceof TLiteralInt) {
@@ -2824,7 +2824,7 @@ class Reconciler
                         || $existing_keys[$base_key]->possibly_missing_offset;
 
                     $atomic_types = AtomicParts::splitIterablesAndCallables(
-                        $existing_keys[$base_key]->getAtomicTypes(),
+                        $existing_keys[$base_key]->types,
                         $codebase,
                     );
 
@@ -2839,7 +2839,7 @@ class Reconciler
                             $atomic_types = array_merge(
                                 $atomic_types,
                                 AtomicParts::splitIterablesAndCallables(
-                                    $existing_key_type_part->as->getAtomicTypes(),
+                                    $existing_key_type_part->as->types,
                                     $codebase,
                                 ),
                             );
@@ -3166,13 +3166,13 @@ class Reconciler
                     $keeps_value = $divider === '->'
                         && (!$existing_keys[$base_key]->has_mutations || strpbrk($base_key, '[-:') === false);
 
-                    $atomic_types = $existing_keys[$base_key]->getAtomicTypes();
+                    $atomic_types = $existing_keys[$base_key]->types;
 
                     while ($atomic_types) {
                         $existing_key_type_part = array_shift($atomic_types);
 
                         if ($existing_key_type_part instanceof TTemplateParam) {
-                            $atomic_types = array_merge($atomic_types, $existing_key_type_part->as->getAtomicTypes());
+                            $atomic_types = array_merge($atomic_types, $existing_key_type_part->as->types);
                             continue;
                         }
 
@@ -3443,13 +3443,13 @@ class Reconciler
             return false;
         }
 
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         while ($atomic_types) {
             $atomic_type = array_shift($atomic_types);
 
             if ($atomic_type instanceof TTemplateParam) {
-                $atomic_types = array_merge($atomic_types, $atomic_type->as->getAtomicTypes());
+                $atomic_types = array_merge($atomic_types, $atomic_type->as->types);
                 continue;
             }
 
@@ -3497,7 +3497,7 @@ class Reconciler
             return null;
         }
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if (!$atomic_type instanceof TKeyedArray
                 || $atomic_type->fallback_params !== null
                 || isset($atomic_type->properties[$offset])
@@ -3661,7 +3661,7 @@ class Reconciler
             return false;
         }
 
-        foreach ($object_type->getAtomicTypes() as $atomic_type) {
+        foreach ($object_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject
                 || !$codebase->classlike_storage_provider->has($atomic_type->value)
                 || $codebase->propertyExists($atomic_type->value . '::$' . $property_name, true)
@@ -3843,7 +3843,7 @@ class Reconciler
     {
         return $type->kind_from_docblock
             || array_any(
-                $type->getAtomicTypes(),
+                $type->types,
                 static fn(Atomic $atomic_type): bool => $atomic_type->from_docblock
                     && !$atomic_type instanceof TMixed
                     && !$atomic_type->isFalsy(),
@@ -3870,7 +3870,7 @@ class Reconciler
     {
         return ($asserted_list = $assertion->getAtomicType()) instanceof TKeyedArray
             && $asserted_list->is_list
-            && ($array_type = $type->getAtomicTypes()['array'] ?? null) instanceof TKeyedArray
+            && ($array_type = $type->types['array'] ?? null) instanceof TKeyedArray
             && $array_type->is_list
             && $array_type->refines_native_array;
     }
@@ -3949,7 +3949,7 @@ class Reconciler
             ? $assertion->type->getId()
             : $assertion_string;
 
-        $existing_var_atomic_types = $existing_var_type->getAtomicTypes();
+        $existing_var_atomic_types = $existing_var_type->types;
 
         $from_docblock = self::isGivenByDocblock($existing_var_type, $assertion)
             || self::isCheckOfDocblockList($existing_var_type, $assertion)
@@ -4113,7 +4113,7 @@ class Reconciler
         $atomic_types = [];
         $shape_changed = false;
 
-        foreach ($base_type->getAtomicTypes() as $atomic_type) {
+        foreach ($base_type->types as $atomic_type) {
             $property = $atomic_type instanceof TKeyedArray
                 ? $atomic_type->properties[$offset->value] ?? null
                 : null;
@@ -4208,7 +4208,7 @@ class Reconciler
             return true;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TConditional
                 || ($atomic_type instanceof TMixed && !$atomic_type instanceof TNonEmptyMixed)
                 || ($atomic_type instanceof TTemplateParam
@@ -4446,7 +4446,7 @@ class Reconciler
         $possibly_undefined = false;
         $is_generic = false;
 
-        foreach ($existing_types[$base_key]->getAtomicTypes() as $atomic_type) {
+        foreach ($existing_types[$base_key]->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 // a list that has an offset has all the offsets before it, a list that may not have it says nothing
                 if ($atomic_type->is_list) {
@@ -4503,7 +4503,7 @@ class Reconciler
 
         // that an offset of a generic array is missing, null or any mixed value is nothing new: as an optional one, a
         // read of it after the branches would be possibly undefined
-        $mixed_type = $result_type->getAtomicTypes()['mixed'] ?? null;
+        $mixed_type = $result_type->types['mixed'] ?? null;
         if ($result_type->isNever()
             || ($is_generic
                 && !$offset_exists
@@ -4548,7 +4548,7 @@ class Reconciler
         $base_key_parts = array_slice($key_parts, 0, -3);
         $base_key = implode('', $base_key_parts);
         $base_type = $existing_types[$base_key] ?? null;
-        $base_atomic_type = $base_type?->getAtomicTypes()['array'] ?? null;
+        $base_atomic_type = $base_type?->types['array'] ?? null;
 
         if (!$base_type
             || !$base_atomic_type instanceof TKeyedArray
@@ -4641,7 +4641,7 @@ class Reconciler
         $new_base_type->removeType('array');
 
         if ($shapes !== []) {
-            foreach (TypeCombiner::combine($shapes, $codebase)->getAtomicTypes() as $atomic_type) {
+            foreach (TypeCombiner::combine($shapes, $codebase)->types as $atomic_type) {
                 $new_base_type->addType($atomic_type);
             }
         }
@@ -4793,7 +4793,7 @@ class Reconciler
                 return;
             }
             $t = $existing_types[$array_key];
-            foreach ($t->getAtomicTypes() as $lit) {
+            foreach ($t->types as $lit) {
                 if ($lit instanceof TLiteralInt || $lit instanceof TLiteralString) {
                     $array_key_offsets []= $lit->value;
                     continue;
@@ -4823,7 +4823,7 @@ class Reconciler
 
         foreach ($array_key_offsets as $array_key_offset) {
             if (isset($existing_types[$base_key])) {
-                foreach ($existing_types[$base_key]->getAtomicTypes() as $base_atomic_type) {
+                foreach ($existing_types[$base_key]->types as $base_atomic_type) {
                     // the array that has the offset is the one the template is bound by
                     if ($base_atomic_type instanceof TTemplateParam && !$base_atomic_type->as->isMixed()) {
                         $new_base_type = self::getTypeWithAdjustedTemplateBound(
@@ -4918,7 +4918,7 @@ class Reconciler
                                 $common_type = Type::getNever();
                             }
 
-                            $offset_type = $offset_type->setTypes($common_type->getAtomicTypes());
+                            $offset_type = $offset_type->setTypes($common_type->types);
                         }
 
                         // a key the array always has cannot be left without a value: no array of that shape can be
@@ -5165,7 +5165,7 @@ class Reconciler
      */
     private static function hasOtherNonNullType(Union $type, Atomic $read_type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type !== $read_type && !$atomic_type instanceof TNull) {
                 return true;
             }
@@ -5251,7 +5251,7 @@ class Reconciler
         $offset_may_be_string = CastAnalyzer::mayBeString($offset_type);
         $type_keys = [];
 
-        foreach ($type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TNull || ($atomic_type instanceof TString && !$offset_may_be_string)) {
                 $type_keys[] = $key;
             }
@@ -5274,7 +5274,7 @@ class Reconciler
 
         $narrowed_type = null;
 
-        foreach ($type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 $bound = self::narrowDomCollectionsByOffset($codebase, $atomic_type->as, $offset_type);
                 if ($bound !== $atomic_type->as) {
@@ -5339,7 +5339,7 @@ class Reconciler
     {
         $atomic_types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TNull) {
                 $atomic_types[] = $atomic_type;
             }
@@ -5395,7 +5395,7 @@ class Reconciler
         // an object has the properties its type doesn't name too, of any type
         $adds_property = !$result_type->hasMixed() && !$result_type->isNever();
 
-        foreach ($base_type->getAtomicTypes() as $base_atomic_type) {
+        foreach ($base_type->types as $base_atomic_type) {
             $has_shape = $has_shape
                 || ($base_atomic_type instanceof TObjectWithProperties
                     && isset($base_atomic_type->properties[$property_name]))
@@ -5409,7 +5409,7 @@ class Reconciler
         $new_atomic_types = [];
         $changed = false;
 
-        foreach ($base_type->getAtomicTypes() as $base_atomic_type) {
+        foreach ($base_type->types as $base_atomic_type) {
             if ($base_atomic_type instanceof TNull && !$base_may_be_null) {
                 $changed = true;
 
@@ -5479,7 +5479,7 @@ class Reconciler
                     continue;
                 }
 
-                $narrowed_type = $narrowed_type->setTypes($common_type->getAtomicTypes());
+                $narrowed_type = $narrowed_type->setTypes($common_type->types);
             }
 
             if (!$base_atomic_type->properties[$property_name]->equals($narrowed_type)) {
@@ -5582,7 +5582,7 @@ class Reconciler
 
         // a numeric string, such as one ending with spaces, can loosely equal another one or a number
         if (!$assertion instanceof IsType && !$assertion instanceof IsIdentical) {
-            foreach ($checked_type->getAtomicTypes() as $atomic_type) {
+            foreach ($checked_type->types as $atomic_type) {
                 if (!$atomic_type instanceof TLiteralString || is_numeric($atomic_type->value)) {
                     return 0;
                 }
@@ -5672,7 +5672,7 @@ class Reconciler
 
         $code_class = $statements_analyzer->getFQCLN();
 
-        foreach ($this_type->getAtomicTypes() as $atomic_type) {
+        foreach ($this_type->types as $atomic_type) {
             if ($atomic_type instanceof TNamedObject
                 && ($code_class === null || strtolower($atomic_type->value) !== strtolower($code_class))
             ) {

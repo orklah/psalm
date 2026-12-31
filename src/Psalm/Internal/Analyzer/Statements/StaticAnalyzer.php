@@ -73,7 +73,7 @@ final class StaticAnalyzer
                     return;
                 }
 
-                $default_type = $statements_analyzer->node_data->getType($var->default);
+                $default_type = $statements_analyzer->node_data->node_types[$var->default] ?? null;
 
                 if ($comment_type
                     && $default_type

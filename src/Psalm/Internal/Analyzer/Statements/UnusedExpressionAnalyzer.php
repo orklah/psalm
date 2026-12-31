@@ -97,7 +97,7 @@ final class UnusedExpressionAnalyzer
             || $expr instanceof Expr\UnaryPlus
             || $expr instanceof Expr\BitwiseNot
         ) {
-            $type = $statements_analyzer->node_data->getType($expr->expr);
+            $type = $statements_analyzer->node_data->node_types[$expr->expr] ?? null;
 
             return self::hasNoEffect($statements_analyzer, $expr->expr)
                 && $type !== null
@@ -126,8 +126,8 @@ final class UnusedExpressionAnalyzer
         }
 
         if ($expr instanceof Expr\ArrayDimFetch) {
-            $var_type = $statements_analyzer->node_data->getType($expr->var);
-            $dim_type = $expr->dim !== null ? $statements_analyzer->node_data->getType($expr->dim) : null;
+            $var_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
+            $dim_type = $expr->dim !== null ? ($statements_analyzer->node_data->node_types[$expr->dim] ?? null) : null;
 
             // offsetGet() of an ArrayAccess object
             return $expr->dim !== null
@@ -147,8 +147,8 @@ final class UnusedExpressionAnalyzer
                 return false;
             }
 
-            $left_type = $statements_analyzer->node_data->getType($expr->left);
-            $right_type = $statements_analyzer->node_data->getType($expr->right);
+            $left_type = $statements_analyzer->node_data->node_types[$expr->left] ?? null;
+            $right_type = $statements_analyzer->node_data->node_types[$expr->right] ?? null;
 
             // these never convert their operands, the others may convert the objects arrays hold too
             return $expr instanceof Expr\BinaryOp\Identical

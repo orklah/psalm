@@ -280,7 +280,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
         if ($function_name instanceof PhpParser\Node\Expr) {
             // of an earlier analysis of the call, as of the condition of a `do`
-            $previous_type = $statements_analyzer->node_data->getType($real_stmt);
+            $previous_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
             $function_call_info = self::getAnalyzeNamedExpression(
                 $statements_analyzer,
@@ -302,7 +302,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
                 }
             }
 
-            $unnamed_callees_type = $statements_analyzer->node_data->getType($real_stmt);
+            $unnamed_callees_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
             if ($unnamed_callees_type === null) {
                 $statements_analyzer->node_data->setType($real_stmt, Type::getMixed());
@@ -375,7 +375,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         }
 
         if ($function_name instanceof PhpParser\Node\Expr && !$is_first_class_callable) {
-            $callee_type = $statements_analyzer->node_data->getType($function_name);
+            $callee_type = $statements_analyzer->node_data->node_types[$function_name] ?? null;
             $generic_signature = self::getGenericCallableSignature(
                 $statements_analyzer,
                 $context,
@@ -768,7 +768,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             $closure_types = [];
 
             if ($input_type = $type_provider->getType($function_name)) {
-                foreach ($input_type->getAtomicTypes() as $atomic_type) {
+                foreach ($input_type->types as $atomic_type) {
                     // a closure keeps the function or method it was made from
                     if ($atomic_type instanceof TClosure) {
                         $closure_types[] = $atomic_type;
@@ -869,7 +869,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         }
 
         if ($function_name instanceof PhpParser\Node\Expr
-            && $statements_analyzer->node_data->getType($real_stmt)?->isNever()
+            && ($statements_analyzer->node_data->node_types[$real_stmt] ?? null)?->isNever()
         ) {
             ThrowAnalyzer::addThrowToTries($codebase, $context, null);
         }
@@ -925,7 +925,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
         if ($codebase->store_node_types
             && !$context->collect_initializations
-            && ($stmt_type = $statements_analyzer->node_data->getType($real_stmt))
+            && ($stmt_type = ($statements_analyzer->node_data->node_types[$real_stmt] ?? null))
         ) {
             $codebase->analyzer->addNodeType(
                 $statements_analyzer->getFilePath(),
@@ -1087,7 +1087,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
                 $statements_analyzer->node_data->setType(
                     $real_stmt,
                     Type::combineUnionTypes(
-                        $statements_analyzer->node_data->getType($real_stmt),
+                        ($statements_analyzer->node_data->node_types[$real_stmt] ?? null),
                         $other_callees_type,
                         $codebase,
                     ),
@@ -1095,7 +1095,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             }
         }
 
-        if (!$statements_analyzer->node_data->getType($real_stmt)) {
+        if (!($statements_analyzer->node_data->node_types[$real_stmt] ?? null)) {
             $statements_analyzer->node_data->setType($real_stmt, Type::getMixed());
         }
 
@@ -1151,14 +1151,14 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             return;
         }
 
-        $callable_type = $statements_analyzer->node_data->getType($stmt->name);
-        $stmt_type = $statements_analyzer->node_data->getType($real_stmt);
+        $callable_type = $statements_analyzer->node_data->node_types[$stmt->name] ?? null;
+        $stmt_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
         if ($callable_type === null
             || $stmt_type === null
             || $callable_type->parent_nodes === []
             || !array_all(
-                $callable_type->getAtomicTypes(),
+                $callable_type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TClosure,
             )
             || ($callable_ids !== [] && !FunctionCallReturnTypeFetcher::mayBeUnknownCallable($callable_type))
@@ -1272,7 +1272,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
         $capabilities = Capabilities::NONE;
 
-        foreach ($callable->properties[0]->getAtomicTypes() as $object_type) {
+        foreach ($callable->properties[0]->types as $object_type) {
             $capabilities |= MethodCallPurityAnalyzer::getClassContractCapabilities($codebase, $object_type);
         }
 
@@ -1389,7 +1389,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             if ($parent_nodes !== []) {
                 $statements_analyzer->node_data->setType(
                     $real_stmt,
-                    ($statements_analyzer->node_data->getType($real_stmt) ?? Type::getMixed())
+                    (($statements_analyzer->node_data->node_types[$real_stmt] ?? null) ?? Type::getMixed())
                         ->addParentNodes($parent_nodes),
                 );
             }
@@ -1427,7 +1427,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         try {
             ExpressionAnalyzer::analyze($statements_analyzer, $call, $context);
 
-            return $statements_analyzer->node_data->getType($call);
+            return $statements_analyzer->node_data->node_types[$call] ?? null;
         } finally {
             $analyzer->setMixedCountsForFile($file_path, $original_mixed_counts);
             IssueBuffer::stopDiscardedRecording($edits_before);
@@ -1518,7 +1518,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         PhpParser\Node\Expr\FuncCall $real_stmt,
         ?Union $return_type,
     ): void {
-        $stmt_type = $statements_analyzer->node_data->getType($real_stmt);
+        $stmt_type = $statements_analyzer->node_data->node_types[$real_stmt] ?? null;
 
         if ($return_type === null || $stmt_type?->isMixed()) {
             $statements_analyzer->node_data->setType($real_stmt, Type::getMixed());
@@ -2594,10 +2594,10 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             return array_values(TypeExpander::expandTemplateKeyOfAndValueOf(
                 $statements_analyzer->codebase,
                 new Union([$template]),
-            )->getAtomicTypes());
+            )->types);
         }
 
-        $as_types = array_values($template->as->getAtomicTypes());
+        $as_types = array_values($template->as->types);
 
         // a type template the enclosing function-like inherits its purity from
         // (`@psalm-purity-from-template T`): calling it is deferred to the callers
@@ -2822,7 +2822,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
     /** @psalm-pure */
     private static function hasCallableWithSignature(Union $callee_type): bool
     {
-        foreach ($callee_type->getAtomicTypes() as $atomic_type) {
+        foreach ($callee_type->types as $atomic_type) {
             if ($atomic_type instanceof TClosure
                 || $atomic_type instanceof TCallable
                 || ($atomic_type instanceof TCallableObject && $atomic_type->callable !== null)
@@ -2956,7 +2956,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         if (count($array->properties) !== 2
             || !isset($array->properties[0], $array->properties[1])
             || $array->properties[1]->possibly_undefined
-            || count($method_names = $array->properties[1]->getAtomicTypes()) < 2
+            || count($method_names = $array->properties[1]->types) < 2
             || !array_all(
                 $method_names,
                 static fn(Atomic $method_name): bool => $method_name instanceof TLiteralString,
@@ -3004,7 +3004,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             $function_name,
         );
 
-        if ($stmt_name_type = $statements_analyzer->node_data->getType($function_name)) {
+        if ($stmt_name_type = ($statements_analyzer->node_data->node_types[$function_name] ?? null)) {
             if ($stmt_name_type->isNull()) {
                 IssueBuffer::maybeAdd(
                     new NullFunctionCall(
@@ -3030,7 +3030,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             $invalid_function_call_types = [];
             $has_valid_function_call_type = false;
 
-            $var_atomic_types = $stmt_name_type->getAtomicTypes();
+            $var_atomic_types = $stmt_name_type->types;
 
             UnionReceiverAssertions::startCall(
                 $stmt,
@@ -3388,7 +3388,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         }
 
         // `__invoke` is called on this part of the type of the callee only
-        $function_name_type = $statements_analyzer->node_data->getType($function_name);
+        $function_name_type = $statements_analyzer->node_data->node_types[$function_name] ?? null;
         $statements_analyzer->node_data->setType($function_name, new Union([$atomic_type]));
 
         MethodCallAnalyzer::analyze(
@@ -3410,9 +3410,9 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
         GlobalStateAnalyzer::forwardCall($fake_method_call, $real_stmt);
 
-        $fake_method_call_type = $statements_analyzer->node_data->getType($fake_method_call);
+        $fake_method_call_type = $statements_analyzer->node_data->node_types[$fake_method_call] ?? null;
 
-        if ($stmt_type = $statements_analyzer->node_data->getType($real_stmt)) {
+        if ($stmt_type = ($statements_analyzer->node_data->node_types[$real_stmt] ?? null)) {
             $statements_analyzer->node_data->setType(
                 $real_stmt,
                 Type::combineUnionTypes(
@@ -3535,7 +3535,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             }
 
             // a sealed shape unpacks one argument per key (`call_user_func_array('in_array', [$n, $h])`)
-            $unpacked_type = $statements_analyzer->node_data->getType($arg->value);
+            $unpacked_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
             $shape = $unpacked_type !== null && $unpacked_type->isSingleAtomic()
                 ? $unpacked_type->getSingleAtomic()
                 : null;
@@ -3855,7 +3855,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
 
         foreach ($stmt->getArgs() as $arg) {
             if ($arg->value instanceof PhpParser\Node\Expr\Variable) {
-                $arg_type = $statements_analyzer->node_data->getType($arg->value);
+                $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
                 if ($arg_type === null || $arg_type->canContainObjectType($codebase)) {
                     return false;
@@ -3872,7 +3872,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
         // (`get_defined_vars()`, `func_get_args()`) reads the scope, which no argument tracks
         if ($stmt->getArgs() === []
             || isset(self::ARGUMENT_ASSERTING_BUILTINS[strtolower($function_call_info->function_id)])
-            || array_all($stmt_type->getAtomicTypes(), static fn(Atomic $atomic): bool => $atomic instanceof TBool)
+            || array_all($stmt_type->types, static fn(Atomic $atomic): bool => $atomic instanceof TBool)
         ) {
             return false;
         }
@@ -3894,7 +3894,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
      */
     public static function isOnlyObjects(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             // a template is one of the types it is bounded by (`T of Traversable`)
             if ($atomic instanceof TTemplateParam) {
                 if (!self::isOnlyObjects($atomic->as)) {
@@ -3918,7 +3918,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
     private static function isOnlyLiteralMethodsOfObjects(Union $type): bool
     {
         // the object of `[$object, 'method']` gives the class, not the name of what is called
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if (!$atomic instanceof TKeyedArray
                 || !isset($atomic->properties[0], $atomic->properties[1])
                 || !self::isOnlyObjects($atomic->properties[0])
@@ -3944,8 +3944,8 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             return;
         }
 
-        $key_type = $statements_analyzer->node_data->getType($args[0]->value);
-        $array_type = $statements_analyzer->node_data->getType($args[1]->value);
+        $key_type = $statements_analyzer->node_data->node_types[$args[0]->value] ?? null;
+        $array_type = $statements_analyzer->node_data->node_types[$args[1]->value] ?? null;
 
         if ($key_type === null
             || $array_type === null
@@ -3981,7 +3981,7 @@ final class FunctionCallAnalyzer extends CallAnalyzer
             }
         }
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray && $atomic_type->is_list) {
                 continue;
             }

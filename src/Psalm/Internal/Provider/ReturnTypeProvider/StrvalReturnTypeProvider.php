@@ -50,7 +50,7 @@ final class StrvalReturnTypeProvider implements FunctionReturnTypeProviderInterf
         }
 
         $codebase = $statements_source->getCodebase();
-        $atomic_types = CastAnalyzer::resolveOperandType($value_type, $codebase)->getAtomicTypes();
+        $atomic_types = CastAnalyzer::resolveOperandType($value_type, $codebase)->types;
         $strings = [];
 
         while ($atomic_types) {
@@ -69,7 +69,7 @@ final class StrvalReturnTypeProvider implements FunctionReturnTypeProviderInterf
                     return null;
                 }
 
-                $strings = [...$strings, ...array_values($object_string->getAtomicTypes())];
+                $strings = [...$strings, ...array_values($object_string->types)];
 
                 continue;
             }
