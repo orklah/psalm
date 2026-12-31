@@ -2547,12 +2547,27 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 );
             }
 
-            $constructor_analyzer->analyze(
-                $method_context,
-                new NodeDataProvider(),
-                $global_context,
-                true,
-            );
+            // all the references are wanted when they are looked up or kept for later runs
+            if (!$codebase->diff_methods
+                && !$codebase->collect_locations
+                && !$this->getFileAnalyzer()->project_analyzer->record_references
+            ) {
+                $codebase->code_use_graph->initialized_class = [
+                    $fq_class_name_lc,
+                    $fq_class_name_lc !== strtolower($constructor_appearing_fqcln),
+                ];
+            }
+
+            try {
+                $constructor_analyzer->analyze(
+                    $method_context,
+                    new NodeDataProvider(),
+                    $global_context,
+                    true,
+                );
+            } finally {
+                $codebase->code_use_graph->initialized_class = null;
+            }
 
             // what the statements that weren't analysed assign isn't known
             if ($method_context->constructor_exits->analysis_stopped) {

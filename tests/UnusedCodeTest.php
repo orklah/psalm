@@ -5863,6 +5863,25 @@ final class UnusedCodeTest extends TestCase
                     final class A { }',
                 'error_message' => 'UnusedClass',
             ],
+            'unusedClassWhoseStaticMethodTheConstructorOfItsParentCalls' => [
+                'code' => '<?php
+                    abstract class Provider {
+                        private string $name;
+                        public function __construct() { $this->name = static::make(); }
+                        protected static function make(): string { return "a"; }
+                        public function name(): string { return $this->name; }
+                    }
+                    final class CacheProvider extends Provider {
+                        protected int $size;
+                        protected static function make(): string { return "b"; }
+                    }
+                    final class UsedProvider extends Provider {
+                        protected static function make(): string { return "c"; }
+                    }
+                    echo (new UsedProvider())->name();',
+                'error_message' => 'Class CacheProvider is never used',
+                'error_levels' => ['PropertyNotSetInConstructor', 'PossiblyUnusedProperty'],
+            ],
             'classOnlyInTheParamTypeOfAnUnusedClass' => [
                 'code' => '<?php
                     final class Item {}
