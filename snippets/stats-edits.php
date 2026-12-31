@@ -12,6 +12,6 @@ file_put_contents(__DIR__.'/stats-edits.json', json_encode([
 [$E,"        \$expanded = \$this->expandAnew(\$return_type);","        $M::hit('expand miss'); \$expanded = \$this->expandAnew(\$return_type);"],
 [$E,"            return \$this->expandAnew(\$return_type);","            $M::hit('expand skipped'); return \$this->expandAnew(\$return_type);"],
 [$E,"            if (count(self::\$expanded) >= self::MAX_EXPANDED) {","            $M::hit('expand stored'); if (count(self::\$expanded) >= self::MAX_EXPANDED) { $M::hit('expand reset');"],
-[$I,$a1,"        \$memo_t=$M::enter(\$externally_applied_if_cond_expr !== \$cond);\n".$a1."        $M::leave('cond: first operand twice', \$memo_t);\n"],
-[$I,$a2,"            \$memo_t=$M::enter(\$externally_applied_if_cond_expr === \$cond);\n".$a2."            $M::leave('cond: or twice', \$memo_t);\n"],
+[$I,$a1,"        \$memo_t=$M::enter(\$externally_applied_if_cond_expr !== \$cond);\n".str_replace('throw new',$M.'::$inside=false; throw new',$a1)."        $M::leave('cond: first operand twice', \$memo_t);\n"],
+[$I,$a2,"            \$memo_t=$M::enter(\$externally_applied_if_cond_expr === \$cond);\n".str_replace('throw new',$M.'::$inside=false; throw new',$a2)."            $M::leave('cond: or twice', \$memo_t);\n"],
 ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT));
