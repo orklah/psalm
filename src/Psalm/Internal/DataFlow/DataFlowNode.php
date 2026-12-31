@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\DataFlow;
 
+use Closure;
 use InvalidArgumentException;
 use Override;
 use Psalm\CodeLocation;
@@ -1271,6 +1272,66 @@ final class DataFlowNode implements Stringable
             $this->taintSource,
             $this->path_types,
         );
+    }
+
+    /**
+     * The same node of a body analyzed for several classes, for another class: at the same location. Null if its id
+     * can't be renamed
+     *
+     * @param pure-Closure(string): string $rename
+     * @psalm-mutation-free
+     */
+    public function withNames(Closure $rename): ?self
+    {
+        $id = self::renameId($this->id, $rename);
+        $unspecialized_id = $this->unspecialized_id === null ? null : self::renameId($this->unspecialized_id, $rename);
+
+        if ($id === null || ($unspecialized_id === null && $this->unspecialized_id !== null)) {
+            return null;
+        }
+
+        return new self(
+            $id,
+            $unspecialized_id,
+            $this->specialization_key === null ? null : $rename($this->specialization_key),
+            $rename($this->label),
+            $this->code_location,
+            $this->taints,
+            $this->taintSource,
+            $this->path_types,
+        );
+    }
+
+    /**
+     * $id with other names, and the lengths of the ids it has in it (see getForKeyRemoval()) if they change. Null if
+     * where those are isn't known
+     *
+     * @param pure-Closure(string): string $rename
+     * @psalm-pure
+     */
+    public static function renameId(string $id, Closure $rename): ?string
+    {
+        if (!str_contains($id, self::KEY_REMOVED)) {
+            return $rename($id);
+        }
+
+        $base_offset = self::getKeyRemovalBaseOffset($id, 0);
+
+        if ($base_offset === null) {
+            return null;
+        }
+
+        $offset = strlen(self::KEY_REMOVED);
+        $colon = (int) strpos($id, ':', $offset);
+        $length = (int) substr($id, $offset, $colon - $offset);
+        $label = $rename(substr($id, $colon + 1, $length));
+        $colon = (int) strpos($id, ':', $colon + 1 + $length);
+        $removal_id = self::renameId(substr($id, $colon + 1, $base_offset - $colon - 1), $rename);
+        $base_id = self::renameId(substr($id, $base_offset), $rename);
+
+        return $removal_id === null || $base_id === null
+            ? null
+            : self::KEY_REMOVED . strlen($label) . ':' . $label . strlen($removal_id) . ':' . $removal_id . $base_id;
     }
 
     /**

@@ -19,6 +19,7 @@ use function array_keys;
 use function array_pop;
 use function array_unique;
 use function array_values;
+use function func_get_args;
 use function hash;
 use function ltrim;
 use function str_contains;
@@ -551,6 +552,16 @@ final class CodeUseGraph
     // Building
 
     /**
+     * Makes again a change of the journal of a body, for another class
+     *
+     * @param array<array-key, mixed> $arguments
+     */
+    public function replay(string $method, array $arguments): void
+    {
+        $this->$method(...$arguments);
+    }
+
+    /**
      * Records that $source_node uses $target_node.
      *
      * @psalm-external-mutation-free
@@ -560,6 +571,8 @@ final class CodeUseGraph
         if (!$this->recordsEdgeTo($target_node) || $source_node === $target_node) {
             return;
         }
+
+        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
 
         if (isset($this->forward_edges[$source_node][$target_node])) {
             $existing_type = $this->forward_edges[$source_node][$target_node];
@@ -676,6 +689,8 @@ final class CodeUseGraph
      */
     private function noteNodeFile(string $node_id, string $file_path): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+
         if (isset($this->node_files[$node_id])) {
             return;
         }
@@ -767,6 +782,8 @@ final class CodeUseGraph
      */
     public function addMutationInfo(string $node_id, array $info): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+
         $existing = $this->mutation_info[$node_id] ?? null;
 
         if ($existing !== null && $existing['fresh'] && !$info['fresh']) {

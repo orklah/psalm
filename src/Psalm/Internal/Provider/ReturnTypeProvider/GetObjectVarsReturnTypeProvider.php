@@ -12,6 +12,7 @@ use Psalm\Internal\Analyzer\ClassAnalyzer;
 use Psalm\Internal\Analyzer\SourceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\AtomicPropertyFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\Type\TypeVariableTracker;
 use Psalm\Plugin\EventHandler\Event\FunctionReturnTypeProviderEvent;
 use Psalm\Plugin\EventHandler\FunctionReturnTypeProviderInterface;
@@ -86,6 +87,8 @@ final class GetObjectVarsReturnTypeProvider implements FunctionReturnTypeProvide
                 if (null === $class_storage) {
                     return self::$fallback;
                 }
+
+                TaintJournal::readsAllMembersOf($class_storage);
 
                 if ([] === $class_storage->appearing_property_ids) {
                     if (!self::mayHaveUndeclaredProperties($codebase, $class_storage)) {
