@@ -16,6 +16,7 @@ use Psalm\FileSource;
 use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\Codebase\CodeUseGraph;
 use Psalm\Internal\PhpVisitor\ReflectorVisitor;
+use Psalm\Internal\Type\TypeTable;
 use Psalm\Progress\Progress;
 use Psalm\Progress\VoidProgress;
 use Psalm\Storage\FileStorage;
@@ -92,7 +93,15 @@ class FileScanner implements FileSource
             new ReflectorVisitor($codebase, $this, $file_storage),
         );
 
-        $traverser->traverse($stmts);
+        // the types of a file being scanned still change
+        $types_are_ready = TypeTable::$is_ready;
+        TypeTable::$is_ready = false;
+
+        try {
+            $traverser->traverse($stmts);
+        } finally {
+            TypeTable::$is_ready = $types_are_ready;
+        }
 
         // the scan skips the bodies of the function-likes of the files it doesn't analyze, and the code of the
         // conditions it decides are false
