@@ -232,7 +232,7 @@ final class LooseEqualityAnalyzer
     {
         $kinds = 0;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $kinds |= match (true) {
                 $atomic_type instanceof TInt => self::INT,
                 $atomic_type instanceof TBool => self::BOOL,
@@ -316,8 +316,8 @@ final class LooseEqualityAnalyzer
             return false;
         }
 
-        $array_type = $statements_analyzer->node_data->getType($operand->var);
-        $offset_type = $operand->dim ? $statements_analyzer->node_data->getType($operand->dim) : null;
+        $array_type = $statements_analyzer->node_data->node_types[$operand->var] ?? null;
+        $offset_type = $operand->dim ? ($statements_analyzer->node_data->node_types[$operand->dim] ?? null) : null;
 
         if ($array_type === null || $offset_type === null) {
             return true;
@@ -331,7 +331,7 @@ final class LooseEqualityAnalyzer
             return true;
         }
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if (!$atomic_type instanceof TKeyedArray
                 || !isset($atomic_type->properties[$offset])
                 || $atomic_type->properties[$offset]->possibly_undefined

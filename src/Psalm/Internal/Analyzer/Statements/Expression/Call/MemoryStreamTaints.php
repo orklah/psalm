@@ -86,7 +86,7 @@ final class MemoryStreamTaints
             $statements_analyzer->getFQCLN(),
             $statements_analyzer,
         );
-        $stream_type = $statements_analyzer->node_data->getType($stream);
+        $stream_type = $statements_analyzer->node_data->node_types[$stream] ?? null;
 
         if ($var_id === null
             || $stream_type === null
@@ -99,7 +99,7 @@ final class MemoryStreamTaints
         $written_node = null;
 
         foreach (array_slice($args, $written_offset, $written_count) as $arg) {
-            foreach ($statements_analyzer->node_data->getType($arg->value)->parent_nodes ?? [] as $parent_node) {
+            foreach (($statements_analyzer->node_data->node_types[$arg->value] ?? null)->parent_nodes ?? [] as $parent_node) {
                 $written_node ??= DataFlowNode::getForAssignment(
                     'written to ' . $var_id,
                     new CodeLocation($statements_analyzer, $stmt),
@@ -136,7 +136,7 @@ final class MemoryStreamTaints
 
         $codebase = $statements_analyzer->codebase;
 
-        foreach ($statements_analyzer->node_data->getType($stream->var)?->getAtomicTypes() ?? [] as $atomic) {
+        foreach (($statements_analyzer->node_data->node_types[$stream->var] ?? null)?->types ?? [] as $atomic) {
             if (!$atomic instanceof TNamedObject) {
                 continue;
             }
@@ -161,7 +161,7 @@ final class MemoryStreamTaints
      */
     private static function opensMemory(StatementsAnalyzer $statements_analyzer, ?PhpParser\Node\Arg $arg): bool
     {
-        $type = $arg === null ? null : $statements_analyzer->node_data->getType($arg->value);
+        $type = $arg === null ? null : ($statements_analyzer->node_data->node_types[$arg->value] ?? null);
 
         if ($type === null || !$type->isSingleStringLiteral() || $type->containsFromTypeVariable()) {
             return false;

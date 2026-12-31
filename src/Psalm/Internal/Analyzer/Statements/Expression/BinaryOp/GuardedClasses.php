@@ -222,7 +222,7 @@ final class GuardedClasses
         array $args,
     ): array {
         $first_expr = ($args[0] ?? null)?->value;
-        $first_type = $first_expr ? $statements_analyzer->node_data->getType($first_expr) : null;
+        $first_type = $first_expr ? ($statements_analyzer->node_data->node_types[$first_expr] ?? null) : null;
 
         if ($first_type === null) {
             return [];
@@ -230,7 +230,7 @@ final class GuardedClasses
 
         if ($check === 'method_exists') {
             $name_expr = ($args[1] ?? null)?->value;
-            $name_type = $name_expr ? $statements_analyzer->node_data->getType($name_expr) : null;
+            $name_type = $name_expr ? ($statements_analyzer->node_data->node_types[$name_expr] ?? null) : null;
 
             // the type of a variable holds the method itself (see HasMethod)
             return $name_type === null
@@ -242,7 +242,7 @@ final class GuardedClasses
 
         $functions = [];
 
-        foreach ($first_type->getAtomicTypes() as $type) {
+        foreach ($first_type->types as $type) {
             if ($type instanceof TLiteralString) {
                 $functions += str_contains($type->value, '::')
                     ? self::getMethods(new Union([$type]), false)

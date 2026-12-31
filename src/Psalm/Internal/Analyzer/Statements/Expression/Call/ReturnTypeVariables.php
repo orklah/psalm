@@ -63,7 +63,7 @@ final class ReturnTypeVariables
         $atomic_types = [];
         $opened = false;
 
-        foreach ($return_type->getAtomicTypes() as $atomic_type) {
+        foreach ($return_type->types as $atomic_type) {
             $class_name = $atomic_type instanceof TGenericObject
                 ? self::getClassName($codebase, $atomic_type, $callee)
                 : null;
@@ -413,7 +413,7 @@ final class ReturnTypeVariables
 
         foreach ($args as $offset => $arg) {
             $param_type = ArgumentsAnalyzer::getParamOfArg($params, $arg, $offset)?->type;
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if (!$param_type || !$arg_type) {
                 continue;
@@ -421,7 +421,7 @@ final class ReturnTypeVariables
 
             $declared_types = [];
 
-            foreach ($arg_type->getAtomicTypes() as $atomic_type) {
+            foreach ($arg_type->types as $atomic_type) {
                 if (($atomic_type instanceof TClosure || $atomic_type instanceof TCallable)
                     && $atomic_type->params !== null
                 ) {

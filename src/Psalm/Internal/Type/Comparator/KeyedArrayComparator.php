@@ -618,7 +618,7 @@ final class KeyedArrayComparator
             ? new Union([TLiteralString::make($key)])
             : null;
 
-        foreach ($fallback_key_type->getAtomicTypes() as $fallback_key_part) {
+        foreach ($fallback_key_type->types as $fallback_key_part) {
             $excludes_key = match (true) {
                 $fallback_key_part instanceof TLiteralInt => $fallback_key_part->value !== $key,
                 $fallback_key_part instanceof TIntRange => is_string($key) || !$fallback_key_part->contains($key),
@@ -974,7 +974,7 @@ final class KeyedArrayComparator
             // a template is of any of the types of its bound that are objects
             return array_all(
                 array_filter(
-                    $input_member->as->getAtomicTypes(),
+                    $input_member->as->types,
                     static fn(Atomic $type): bool => $type->isObjectType(),
                 ) ?: [new TObject()],
                 static fn(Atomic $type): bool => self::arePropertiesContainedBy(

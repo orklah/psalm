@@ -204,7 +204,7 @@ final class ExpressionAnalyzer
 
         $context->if_body_context = $if_body_context;
 
-        if ($statements_analyzer->node_data->getType($stmt) === null) {
+        if (($statements_analyzer->node_data->node_types[$stmt] ?? null) === null) {
             $statements_analyzer->analyzed_exprs_without_type[spl_object_id($stmt)] = $stmt;
         }
 
@@ -266,7 +266,7 @@ final class ExpressionAnalyzer
         PhpParser\Node\Expr $stmt,
         Context $context,
     ): void {
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
         $atomic = $type !== null && $type->isSingleAtomic() ? $type->getSingleAtomic() : null;
         $codebase = $statements_analyzer->codebase;
 
@@ -279,7 +279,7 @@ final class ExpressionAnalyzer
             // a class name only known at runtime, as in static::class . '::method', may name the class the code is in
             $suffix = '';
             for ($part = $stmt; $part instanceof PhpParser\Node\Expr\BinaryOp\Concat; $part = $part->left) {
-                $right_type = $statements_analyzer->node_data->getType($part->right);
+                $right_type = $statements_analyzer->node_data->node_types[$part->right] ?? null;
                 if ($right_type === null || !$right_type->isSingleStringLiteral()) {
                     break;
                 }
@@ -348,7 +348,7 @@ final class ExpressionAnalyzer
         }
 
         // mixed already contains the other types: like mixed alone, it says nothing of what is compared
-        $atomic_types = $type->getAtomicTypes();
+        $atomic_types = $type->types;
 
         // `$array_or_null ?: []` gives an empty array for each falsy value, the empty array included
         if ($stmt->hasAttribute(self::REPLACED_BY_EMPTY_ARRAY_ATTRIBUTE)
@@ -376,7 +376,7 @@ final class ExpressionAnalyzer
 
             $has_truthy_or_falsy_exclusive_type = false;
             $both_types = $type->getBuilder();
-            foreach ($both_types->getAtomicTypes() as $key => $atomic_type) {
+            foreach ($both_types->types as $key => $atomic_type) {
                 if ($atomic_type instanceof TInt
                     ? $ints_are_exclusive
                     : $atomic_type->isTruthy() || $atomic_type->isFalsy() || $atomic_type instanceof TBool
@@ -386,12 +386,12 @@ final class ExpressionAnalyzer
                 }
             }
 
-            if (count($both_types->getAtomicTypes()) > 0 && $has_truthy_or_falsy_exclusive_type) {
+            if (count($both_types->types) > 0 && $has_truthy_or_falsy_exclusive_type) {
                 $both_types = $both_types->freeze();
                 IssueBuffer::maybeAdd(
                     new RiskyTruthyFalsyComparison(
                         'Operand of type ' . $type->getId() . ' contains ' .
-                        'type' . (count($both_types->getAtomicTypes()) > 1 ? 's' : '') . ' ' .
+                        'type' . (count($both_types->types) > 1 ? 's' : '') . ' ' .
                         $both_types->getId() . ', which can be falsy and truthy. ' .
                         'This can cause possibly unexpected behavior. Use strict comparison instead.',
                         new CodeLocation($statements_analyzer, $stmt),
@@ -526,6 +526,36 @@ final class ExpressionAnalyzer
             return StaticCallAnalyzer::analyze($statements_analyzer, $stmt, $context, $template_result);
         }
 
+        if ($stmt instanceof PhpParser\Node\Expr\PropertyFetch) {
+            return InstancePropertyFetchAnalyzer::analyze(
+                $statements_analyzer,
+                $stmt,
+                $context,
+                $array_assignment,
+            );
+        }
+
+        if ($stmt instanceof PhpParser\Node\Expr\ArrayDimFetch) {
+            return ArrayFetchAnalyzer::analyze(
+                $statements_analyzer,
+                $stmt,
+                $context,
+            );
+        }
+
+        if ($stmt instanceof PhpParser\Node\Expr\FuncCall) {
+            return FunctionCallAnalyzer::analyze(
+                $statements_analyzer,
+                $stmt,
+                $context,
+                $template_result,
+            );
+        }
+
+        if ($stmt instanceof PhpParser\Node\Expr\Array_) {
+            return ArrayAnalyzer::analyze($statements_analyzer, $stmt, $context);
+        }
+
         if ($stmt instanceof PhpParser\Node\Expr\ConstFetch) {
             ConstFetchAnalyzer::analyze($statements_analyzer, $stmt, $context);
 
@@ -570,15 +600,6 @@ final class ExpressionAnalyzer
             return ClassConstAnalyzer::analyzeFetch($statements_analyzer, $stmt, $context);
         }
 
-        if ($stmt instanceof PhpParser\Node\Expr\PropertyFetch) {
-            return InstancePropertyFetchAnalyzer::analyze(
-                $statements_analyzer,
-                $stmt,
-                $context,
-                $array_assignment,
-            );
-        }
-
         if ($stmt instanceof PhpParser\Node\Expr\StaticPropertyFetch) {
             return StaticPropertyFetchAnalyzer::analyze(
                 $statements_analyzer,
@@ -612,21 +633,8 @@ final class ExpressionAnalyzer
             return NewAnalyzer::analyze($statements_analyzer, $stmt, $context, $template_result);
         }
 
-        if ($stmt instanceof PhpParser\Node\Expr\Array_) {
-            return ArrayAnalyzer::analyze($statements_analyzer, $stmt, $context);
-        }
-
         if ($stmt instanceof PhpParser\Node\Scalar\InterpolatedString) {
             return EncapsulatedStringAnalyzer::analyze($statements_analyzer, $stmt, $context);
-        }
-
-        if ($stmt instanceof PhpParser\Node\Expr\FuncCall) {
-            return FunctionCallAnalyzer::analyze(
-                $statements_analyzer,
-                $stmt,
-                $context,
-                $template_result,
-            );
         }
 
         if ($stmt instanceof PhpParser\Node\Expr\Ternary) {
@@ -647,14 +655,6 @@ final class ExpressionAnalyzer
             || $stmt instanceof PhpParser\Node\Expr\ArrowFunction
         ) {
             return ClosureAnalyzer::analyzeExpression($statements_analyzer, $stmt, $context);
-        }
-
-        if ($stmt instanceof PhpParser\Node\Expr\ArrayDimFetch) {
-            return ArrayFetchAnalyzer::analyze(
-                $statements_analyzer,
-                $stmt,
-                $context,
-            );
         }
 
         if ($stmt instanceof PhpParser\Node\Expr\Cast) {
@@ -717,7 +717,7 @@ final class ExpressionAnalyzer
                 return false;
             }
 
-            $expr_type = $statements_analyzer->node_data->getType($stmt->expr);
+            $expr_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
             if ($expr_type) {
                 $statements_analyzer->node_data->setType($stmt, $expr_type);
@@ -744,7 +744,7 @@ final class ExpressionAnalyzer
                 return false;
             }
 
-            $call_type = $statements_analyzer->node_data->getType($virtual_call);
+            $call_type = $statements_analyzer->node_data->node_types[$virtual_call] ?? null;
 
             if ($call_type) {
                 $statements_analyzer->node_data->setType($stmt, $call_type);
@@ -973,9 +973,10 @@ final class ExpressionAnalyzer
      */
     private static function canUsePhp8Syntax(StatementsAnalyzer $statements_analyzer): bool
     {
-        $codebase = $statements_analyzer->codebase;
-
-        return $codebase->analysis_php_version_id >= 8_00_00
-            || StatementsProvider::getPhpVersionIdOfFile($codebase, $statements_analyzer->getFilePath()) >= 8_00_00;
+        return $statements_analyzer->can_use_php8_syntax ??= $statements_analyzer->codebase->analysis_php_version_id >= 8_00_00
+            || StatementsProvider::getPhpVersionIdOfFile(
+                $statements_analyzer->codebase,
+                $statements_analyzer->getFilePath(),
+            ) >= 8_00_00;
     }
 }

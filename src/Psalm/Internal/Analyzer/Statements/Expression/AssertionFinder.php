@@ -325,7 +325,7 @@ final class AssertionFinder
         } elseif (($conditional->var instanceof PhpParser\Node\Expr\List_
                 || $conditional->var instanceof PhpParser\Node\Expr\Array_)
             && $source instanceof StatementsAnalyzer
-            && ($value_type = $source->node_data->getType($conditional->expr))
+            && ($value_type = ($source->node_data->node_types[$conditional->expr] ?? null))
         ) {
             $if_types = self::getDestructuringAssertions(
                 $conditional->var,
@@ -416,7 +416,7 @@ final class AssertionFinder
         if (($conditional instanceof PhpParser\Node\Expr\PostDec
                 || $conditional instanceof PhpParser\Node\Expr\PostInc)
             && $source instanceof StatementsAnalyzer
-            && ($old_type = $source->node_data->getType($conditional))
+            && ($old_type = ($source->node_data->node_types[$conditional] ?? null))
             && $old_type->isInt()
             && ($incremented_var_name = ExpressionIdentifier::getExtendedVarId(
                 $conditional->var,
@@ -582,7 +582,7 @@ final class AssertionFinder
             if ($var_name) {
                 if ($conditional->expr instanceof PhpParser\Node\Expr\Variable
                     && $source instanceof StatementsAnalyzer
-                    && ($var_type = $source->node_data->getType($conditional->expr))
+                    && ($var_type = ($source->node_data->node_types[$conditional->expr] ?? null))
                     && !$var_type->isMixed()
                     && !$var_type->possibly_undefined
                 ) {
@@ -625,7 +625,7 @@ final class AssertionFinder
             if ($var_name) {
                 if ($isset_var instanceof PhpParser\Node\Expr\Variable
                     && $source instanceof StatementsAnalyzer
-                    && ($var_type = $source->node_data->getType($isset_var))
+                    && ($var_type = ($source->node_data->node_types[$isset_var] ?? null))
                     && !$var_type->isMixed()
                     && !$var_type->possibly_undefined
                     && !$var_type->possibly_undefined_from_try
@@ -668,7 +668,7 @@ final class AssertionFinder
                     && ExpressionIdentifier::getArithmeticOffsetKey($dim_fetch->dim, $source) !== null
                 ) {
                     $dim_type = $source instanceof StatementsAnalyzer
-                        ? $source->node_data->getType($dim_fetch->dim)
+                        ? ($source->node_data->node_types[$dim_fetch->dim] ?? null)
                         : null;
                     $has_symbolic_arithmetic_offset = !$dim_type
                         || (!$dim_type->isSingleStringLiteral() && !$dim_type->isSingleIntLiteral());
@@ -710,8 +710,8 @@ final class AssertionFinder
                         $this_class_name,
                         $source,
                     )) !== null
-                    && ($array_type = $source->node_data->getType($dim_fetch->var))
-                    && ($key_type = $source->node_data->getType($dim_fetch->dim))
+                    && ($array_type = ($source->node_data->node_types[$dim_fetch->var] ?? null))
+                    && ($key_type = ($source->node_data->node_types[$dim_fetch->dim] ?? null))
                     && ($key_assertion = self::getKeyOfTemplateAssertion(
                         $dim_fetch->var,
                         $array_type,
@@ -943,8 +943,8 @@ final class AssertionFinder
 
         // a bool `$a['k'] ?? true` is truthy where it is true, so it says what `($a['k'] ?? true) === true` does
         if ($source instanceof StatementsAnalyzer
-            && ($coalesce_type = $source->node_data->getType($conditional)) !== null
-            && array_all($coalesce_type->getAtomicTypes(), static fn(Atomic $type): bool => $type instanceof TBool)
+            && ($coalesce_type = ($source->node_data->node_types[$conditional] ?? null)) !== null
+            && array_all($coalesce_type->types, static fn(Atomic $type): bool => $type instanceof TBool)
             && ($coalesced_with_default = self::getCoalescedWithDefaultAssertions(
                 $conditional,
                 [new IsType(new TTrue())],
@@ -983,8 +983,8 @@ final class AssertionFinder
 
         if (!$coalesce instanceof PhpParser\Node\Expr\BinaryOp\Coalesce
             || ($var_id = ExpressionIdentifier::getExtendedVarId($coalesce->left, $this_class_name, $source)) === null
-            || !($default_type = $source->node_data->getType($coalesce->right))
-            || !($value_type = $source->node_data->getType($value_expr))
+            || !($default_type = ($source->node_data->node_types[$coalesce->right] ?? null))
+            || !($value_type = ($source->node_data->node_types[$value_expr] ?? null))
             || !self::isSingleScalarLiteral($default_type)
             || !self::isSingleScalarLiteral($value_type)
         ) {
@@ -1016,7 +1016,7 @@ final class AssertionFinder
                 ]];
             }
 
-            $set_type = $source->node_data->getType($coalesce->left);
+            $set_type = $source->node_data->node_types[$coalesce->left] ?? null;
 
             // where no value of `$a` is `D`, the comparison only checks that `$a` is set
             if ($set_type !== null
@@ -1134,7 +1134,7 @@ final class AssertionFinder
             return [];
         }
 
-        $value_type = $source->node_data->getType($value);
+        $value_type = $source->node_data->node_types[$value] ?? null;
 
         if ($value_type === null || !$value_type->isSingleIntLiteral()) {
             return [];
@@ -1163,8 +1163,8 @@ final class AssertionFinder
             return [];
         }
 
-        $left_type = $source->node_data->getType($conditional->left);
-        $right_type = $source->node_data->getType($conditional->right);
+        $left_type = $source->node_data->node_types[$conditional->left] ?? null;
+        $right_type = $source->node_data->node_types[$conditional->right] ?? null;
 
         if (!$left_type || !$right_type) {
             return [];
@@ -1227,7 +1227,7 @@ final class AssertionFinder
             } else {
                 $if_types[$var_id] = array_map(
                     static fn(Atomic $atomic): array => [new IsNotIdentical($atomic, $comparand, true)],
-                    array_values($intersection_type->getAtomicTypes()),
+                    array_values($intersection_type->types),
                 );
             }
         }
@@ -1250,7 +1250,7 @@ final class AssertionFinder
     private static function isLiteralClassStringUnion(Union $type): bool
     {
         return !$type->isUnionEmpty() && array_all(
-            $type->getAtomicTypes(),
+            $type->types,
             static fn(Atomic $atomic): bool => $atomic instanceof TLiteralClassString,
         );
     }
@@ -1293,7 +1293,7 @@ final class AssertionFinder
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 if (!self::isNeverJuggledToLiteral($atomic_type->as, $literal, $analysis_php_version_id)) {
                     return false;
@@ -1409,7 +1409,7 @@ final class AssertionFinder
 
         $first_var_type = $first_arg !== null
             && $source instanceof StatementsAnalyzer
-            ? $source->node_data->getType($first_arg->value)
+            ? ($source->node_data->node_types[$first_arg->value] ?? null)
             : null;
 
         if ($tmp_if_types = self::handleIsTypeCheck(
@@ -1562,7 +1562,7 @@ final class AssertionFinder
         ?string $this_class_name,
         StatementsAnalyzer $source,
     ): ?string {
-        $object_type = $source->node_data->getType($stmt->var);
+        $object_type = $source->node_data->node_types[$stmt->var] ?? null;
 
         if ($object_type === null) {
             return null;
@@ -1571,7 +1571,7 @@ final class AssertionFinder
         if ($stmt->name instanceof PhpParser\Node\Identifier) {
             $names = [$stmt->name->name];
         } else {
-            $name_type = $source->node_data->getType($stmt->name);
+            $name_type = $source->node_data->node_types[$stmt->name] ?? null;
             $names = $name_type !== null ? ExpressionIdentifier::getLiteralPropertyNames($name_type) : [];
         }
 
@@ -1582,7 +1582,7 @@ final class AssertionFinder
         $codebase = $source->getCodebase();
         $is_declared = true;
 
-        foreach ($object_type->getAtomicTypes() as $atomic_type) {
+        foreach ($object_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject
                 || $atomic_type->extra_types
                 || !$codebase->classExists($atomic_type->value)
@@ -1787,7 +1787,7 @@ final class AssertionFinder
             if (($guarded_class = self::getLiteralClassName($args[0]->value)) !== null) {
                 $guarded_classes[] = $guarded_class;
             } elseif ($first_var_type !== null) {
-                foreach ($first_var_type->getAtomicTypes() as $atomic) {
+                foreach ($first_var_type->types as $atomic) {
                     if ($atomic instanceof TNamedObject) {
                         $guarded_classes[] = $atomic->value;
                     }
@@ -1819,7 +1819,7 @@ final class AssertionFinder
      */
     private static function isBoolVariable(PhpParser\Node\Expr $expr, FileSource $source): bool
     {
-        if (!$source instanceof StatementsAnalyzer || !($type = $source->node_data->getType($expr))) {
+        if (!$source instanceof StatementsAnalyzer || !($type = ($source->node_data->node_types[$expr] ?? null))) {
             return false;
         }
 
@@ -1978,7 +1978,7 @@ final class AssertionFinder
         $array_types = [];
         $may_be_null = false;
 
-        foreach ($value_type->getAtomicTypes() as $atomic_type) {
+        foreach ($value_type->types as $atomic_type) {
             if ($atomic_type instanceof TNull || $atomic_type instanceof TFalse) {
                 $may_be_null = true;
             } elseif ($atomic_type instanceof TKeyedArray) {
@@ -2465,13 +2465,13 @@ final class AssertionFinder
                 return [new IsIdentical($named_object)];
             }
         } elseif ($source instanceof StatementsAnalyzer) {
-            $stmt_class_type = $source->node_data->getType($stmt->class);
+            $stmt_class_type = $source->node_data->node_types[$stmt->class] ?? null;
 
             if ($stmt_class_type) {
                 $literal_class_strings = [];
                 $names_one_class = $stmt_class_type->isSingleAtomic();
 
-                foreach ($stmt_class_type->getAtomicTypes() as $atomic_type) {
+                foreach ($stmt_class_type->types as $atomic_type) {
                     // instanceof throws for these
                     if ($atomic_type instanceof TNull || $atomic_type instanceof TFalse) {
                         continue;
@@ -2529,7 +2529,7 @@ final class AssertionFinder
         }
 
         if ($source instanceof StatementsAnalyzer
-            && ($right_type = $source->node_data->getType($conditional->right))
+            && ($right_type = ($source->node_data->node_types[$conditional->right] ?? null))
             && $right_type->isNull()
         ) {
             return self::ASSIGNMENT_TO_RIGHT;
@@ -2803,12 +2803,12 @@ final class AssertionFinder
             return $expr->class instanceof PhpParser\Node\Name;
         }
 
-        $type = $source->node_data->getType($expr);
+        $type = $source->node_data->node_types[$expr] ?? null;
 
         return $type !== null
             && ($type->isSingleAtomic() || self::isLiteralClassStringUnion($type))
             && array_any(
-                $type->getAtomicTypes(),
+                $type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TClassString
                     || $atomic instanceof TLiteralClassString,
             );
@@ -2980,8 +2980,8 @@ final class AssertionFinder
         if ($codebase
             && $source instanceof StatementsAnalyzer
             && ($conditional instanceof BinaryOp\Identical || $conditional instanceof BinaryOp\NotIdentical)
-            && ($left_type = $source->node_data->getType($conditional->left))
-            && ($right_type = $source->node_data->getType($conditional->right))
+            && ($left_type = ($source->node_data->node_types[$conditional->left] ?? null))
+            && ($right_type = ($source->node_data->node_types[$conditional->right] ?? null))
         ) {
             self::handleParadoxicalAssertions(
                 $source,
@@ -3086,7 +3086,7 @@ final class AssertionFinder
     private static function getIntLiteralValue(FileSource $source, PhpParser\Node\Expr $expr): ?int
     {
         if ($source instanceof StatementsAnalyzer
-            && ($type = $source->node_data->getType($expr))
+            && ($type = ($source->node_data->node_types[$expr] ?? null))
             && $type->isSingleIntLiteral()
         ) {
             return $type->getSingleIntLiteral()->value;
@@ -3119,7 +3119,7 @@ final class AssertionFinder
             return null;
         }
 
-        $type = $source->node_data->getType($expr);
+        $type = $source->node_data->node_types[$expr] ?? null;
         $range = $type !== null && $type->isSingleAtomic() ? $type->getSingleAtomic() : null;
 
         if (!$range instanceof TIntRange) {
@@ -3152,24 +3152,24 @@ final class AssertionFinder
             return false;
         }
 
-        if (($right_type = $source->node_data->getType($conditional->right))
+        if (($right_type = ($source->node_data->node_types[$conditional->right] ?? null))
             && ((!$conditional->right instanceof PhpParser\Node\Expr\Variable
                     && !$conditional->right instanceof PhpParser\Node\Expr\PropertyFetch
                     && !$conditional->right instanceof PhpParser\Node\Expr\StaticPropertyFetch)
                 || $conditional->left instanceof PhpParser\Node\Expr\Variable
                 || $conditional->left instanceof PhpParser\Node\Expr\PropertyFetch
                 || $conditional->left instanceof PhpParser\Node\Expr\StaticPropertyFetch)
-            && count($right_type->getAtomicTypes()) === 1
+            && count($right_type->types) === 1
             && !$right_type->hasMixed()
         ) {
             return self::ASSIGNMENT_TO_RIGHT;
         }
 
-        if (($left_type = $source->node_data->getType($conditional->left))
+        if (($left_type = ($source->node_data->node_types[$conditional->left] ?? null))
             && !$conditional->left instanceof PhpParser\Node\Expr\Variable
             && !$conditional->left instanceof PhpParser\Node\Expr\PropertyFetch
             && !$conditional->left instanceof PhpParser\Node\Expr\StaticPropertyFetch
-            && count($left_type->getAtomicTypes()) === 1
+            && count($left_type->types) === 1
             && !$left_type->hasMixed()
         ) {
             return self::ASSIGNMENT_TO_LEFT;
@@ -3462,7 +3462,7 @@ final class AssertionFinder
             || !$source instanceof StatementsAnalyzer
             || $codebase === null
             || ($checked_type = self::getCheckedType($assertions)) === null
-            || ($default_type = $source->node_data->getType($expr->right)) === null
+            || ($default_type = ($source->node_data->node_types[$expr->right] ?? null)) === null
             || $default_type->hasMixed()
             || ($var_id = ExpressionIdentifier::getExtendedVarId($expr->left, $this_class_name, $source)) === null
             // the check is then of what the default left in $a, not of the value $a had
@@ -3487,7 +3487,7 @@ final class AssertionFinder
         }
 
         // the type of the left side where it is set, as the ternary `isset($a) ? $a : $default` narrowed it
-        $set_type = $source->node_data->getType($expr->left);
+        $set_type = $source->node_data->node_types[$expr->left] ?? null;
         $set_type_passes = $set_type !== null
             && !$set_type->hasMixed()
             && self::alwaysPassesCheck($codebase, $set_type, $checked_type);
@@ -3726,7 +3726,7 @@ final class AssertionFinder
         PhpParser\Node\Expr $receiver,
         FileSource $source,
     ): NullsafeReceiverState {
-        $type = $source instanceof StatementsAnalyzer ? $source->node_data->getType($receiver) : null;
+        $type = $source instanceof StatementsAnalyzer ? ($source->node_data->node_types[$receiver] ?? null) : null;
 
         if ($type === null || $type->isMixed()) {
             return NullsafeReceiverState::Nullable;
@@ -3746,9 +3746,9 @@ final class AssertionFinder
         // the array, itself an item of another, is null)
         if ($receiver instanceof PhpParser\Node\Expr\ArrayDimFetch
             && $source instanceof StatementsAnalyzer
-            && ($array_type = $source->node_data->getType($receiver->var))
+            && ($array_type = ($source->node_data->node_types[$receiver->var] ?? null))
             && array_all(
-                $array_type->getAtomicTypes(),
+                $array_type->types,
                 static fn(Atomic $atomic): bool => $atomic instanceof TArray
                     || $atomic instanceof TKeyedArray
                     || $atomic instanceof TNull,
@@ -3841,11 +3841,11 @@ final class AssertionFinder
 
         $receiver_atomic_types = [];
 
-        foreach ($receiver_type->getAtomicTypes() as $atomic_type) {
+        foreach ($receiver_type->types as $atomic_type) {
             // a template stands for the types it is bounded by
             $receiver_atomic_types = [
                 ...$receiver_atomic_types,
-                ...($atomic_type instanceof TTemplateParam ? $atomic_type->as->getAtomicTypes() : [$atomic_type]),
+                ...($atomic_type instanceof TTemplateParam ? $atomic_type->as->types : [$atomic_type]),
             ];
         }
 
@@ -3930,7 +3930,7 @@ final class AssertionFinder
 
             $null_type = (new TNull())->setFromTypeVariable(
                 $source instanceof StatementsAnalyzer
-                    && $source->node_data->getType($null_operand)?->isFromTypeVariable() === true,
+                    && ($source->node_data->node_types[$null_operand] ?? null)?->isFromTypeVariable() === true,
             );
 
             $if_types[$var_name] = [[self::withPolarity(
@@ -3968,7 +3968,7 @@ final class AssertionFinder
         if ($strict
             && $codebase
             && $source instanceof StatementsAnalyzer
-            && ($var_type = $source->node_data->getType($base_conditional))
+            && ($var_type = ($source->node_data->node_types[$base_conditional] ?? null))
         ) {
             self::reportNeverIdenticalValue(
                 $source,
@@ -4123,7 +4123,7 @@ final class AssertionFinder
         if ($strict
             && $codebase
             && $source instanceof StatementsAnalyzer
-            && ($var_type = $source->node_data->getType($base_conditional))
+            && ($var_type = ($source->node_data->node_types[$base_conditional] ?? null))
         ) {
             // a comparison with a named flag (`$b === YES`) is no literal `=== true`
             $is_literal = self::isBoolLiteral($bool_expr);
@@ -4288,7 +4288,7 @@ final class AssertionFinder
     {
         $atomics = [];
 
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if ($atomic instanceof TTemplateParam && $depth < 10) {
                 $atomics = [...$atomics, ...self::getAtomicsOfTemplateBounds($atomic->as, $depth + 1)];
             } else {
@@ -4459,7 +4459,7 @@ final class AssertionFinder
             $source,
         );
 
-        $var_type = $source instanceof StatementsAnalyzer ? $source->node_data->getType($base_conditional) : null;
+        $var_type = $source instanceof StatementsAnalyzer ? ($source->node_data->node_types[$base_conditional] ?? null) : null;
 
         if ($var_name) {
             if ($strict) {
@@ -4548,7 +4548,7 @@ final class AssertionFinder
 
         if ($var_name === null) {
             if ($source instanceof StatementsAnalyzer
-                && ($argument_type = $source->node_data->getType($argument))
+                && ($argument_type = ($source->node_data->node_types[$argument] ?? null))
             ) {
                 self::processIrreconcilableTypeCheck(
                     $argument_type,
@@ -4739,7 +4739,7 @@ final class AssertionFinder
         if ($var_name === null) {
             if ($assertion instanceof IsType
                 && $source instanceof StatementsAnalyzer
-                && ($argument_type = $source->node_data->getType($argument))
+                && ($argument_type = ($source->node_data->node_types[$argument] ?? null))
             ) {
                 self::processIrreconcilableTypeCheck(
                     $argument_type,
@@ -4824,7 +4824,7 @@ final class AssertionFinder
                 $if_types[$var_name] = [[self::withPolarity(new IsClassEqual($var_type), $negated)]];
             }
         } else {
-            $type = $source->node_data->getType($whichclass_expr);
+            $type = $source->node_data->node_types[$whichclass_expr] ?? null;
 
             if ($type && $var_name !== null && !$type->isSingleAtomic() && self::isLiteralClassStringUnion($type)) {
                 $class_assertions = [];
@@ -4838,7 +4838,7 @@ final class AssertionFinder
                     $if_types[$var_name] = [$class_assertions];
                 }
             } elseif ($type && $var_name) {
-                foreach ($type->getAtomicTypes() as $type_part) {
+                foreach ($type->types as $type_part) {
                     if ($type_part instanceof TTemplateParamClass) {
                         // compared with the class the operand holds: `!==` being false makes the object of it
                         $if_types[$var_name] = [[self::withPolarity(
@@ -4895,8 +4895,8 @@ final class AssertionFinder
             $source,
         );
 
-        $var_type = $source->node_data->getType($var_type_expr);
-        $other_type = $source->node_data->getType($other_type_expr);
+        $var_type = $source->node_data->node_types[$var_type_expr] ?? null;
+        $other_type = $source->node_data->node_types[$other_type_expr] ?? null;
 
         $identical = self::isStrictComparison($conditional)
             || ($other_type
@@ -4913,7 +4913,7 @@ final class AssertionFinder
             $var_type_operand_id = $other_var_name ?? ExpressionIdentifier::getPositionId($var_type_expr);
             $value_type = ArrayAnalyzer::addHiddenIntKeyComparedWith($var_type, $other_type);
 
-            foreach ($value_type->getAtomicTypes() as $atomic_var_type) {
+            foreach ($value_type->types as $atomic_var_type) {
                 $comparand = self::getComparand($atomic_var_type, $var_type_operand_id);
 
                 $orred_types[] = self::withPolarity(
@@ -4931,7 +4931,7 @@ final class AssertionFinder
             && $other_var_name
             && $other_type
             && !$other_type->isMixed()
-            && count($other_type->getAtomicTypes()) === 1
+            && count($other_type->types) === 1
             && $other_var_name[0] === '$' //don't try to assert on constant or other, it's too perf consuming
         ) {
             $atomic_other_type = $other_type->getSingleAtomic();
@@ -5002,7 +5002,7 @@ final class AssertionFinder
 
             $allow_string = self::isBoolLiteral($third_arg, true);
         } else {
-            $third_arg_type = $source->node_data->getType($third_arg);
+            $third_arg_type = $source->node_data->node_types[$third_arg] ?? null;
 
             if ($third_arg_type !== null && $third_arg_type->isTrue()) {
                 $allow_string = true;
@@ -5015,7 +5015,7 @@ final class AssertionFinder
         }
 
         // a trait compared with the name of one of the classes using it
-        if (($first_arg_type = $source->node_data->getType($first_arg))
+        if (($first_arg_type = ($source->node_data->node_types[$first_arg] ?? null))
             && $first_arg_type->isSingleStringLiteral()
             && $source->getSource()->getSource() instanceof TraitAnalyzer
             && $first_arg_type->getSingleStringLiteral()->value === $this_class_name
@@ -5042,7 +5042,7 @@ final class AssertionFinder
                 $classes[] = new TNamedObject($class_name, $second_arg->class->getParts() === ['static']);
             }
         } else {
-            foreach ($source->node_data->getType($second_arg)?->getAtomicTypes() ?? [] as $atomic_type) {
+            foreach (($source->node_data->node_types[$second_arg] ?? null)?->types ?? [] as $atomic_type) {
                 if ($atomic_type instanceof TTemplateParamClass) {
                     $classes[] = $atomic_type;
                 }
@@ -5087,7 +5087,7 @@ final class AssertionFinder
             $shift = $operand instanceof PhpParser\Node\Expr\PostInc ? 1 : -1;
 
             if (!$source instanceof StatementsAnalyzer
-                || !($old_type = $source->node_data->getType($operand))
+                || !($old_type = ($source->node_data->node_types[$operand] ?? null))
                 || !$old_type->isInt()
                 || $compared_value === ($shift === 1 ? PHP_INT_MAX : PHP_INT_MIN)
             ) {
@@ -5157,9 +5157,9 @@ final class AssertionFinder
         $assertions = [];
 
         // of several values, the operand is only one: not being identical to it, the value may be any other one
-        $has_several_values = $may_be_outside || count($type->getAtomicTypes()) > 1;
+        $has_several_values = $may_be_outside || count($type->types) > 1;
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $assertions[] = new IsIdentical(
                 $atomic_type,
                 $has_several_values ? $operand_id : self::getComparand($atomic_type, $operand_id),
@@ -5237,7 +5237,7 @@ final class AssertionFinder
             return [];
         }
 
-        $pattern_type = $source->node_data->getType($pattern_arg->value);
+        $pattern_type = $source->node_data->node_types[$pattern_arg->value] ?? null;
 
         if ($pattern_type === null || !$pattern_type->isSingleStringLiteral()) {
             return [];
@@ -5297,7 +5297,7 @@ final class AssertionFinder
         $args = $expr->getArgs();
         $pattern_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 0, 'pattern', stop_at_unpack: false);
         $subject_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 1, 'subject', stop_at_unpack: false);
-        $pattern_type = $pattern_arg !== null ? $source->node_data->getType($pattern_arg->value) : null;
+        $pattern_type = $pattern_arg !== null ? ($source->node_data->node_types[$pattern_arg->value] ?? null) : null;
 
         if ($subject_arg === null
             || $pattern_type?->isSingleStringLiteral() !== true
@@ -5336,7 +5336,7 @@ final class AssertionFinder
     ): array {
         $string_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 0, 'string');
         $characters_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 1, 'characters');
-        $characters_type = $characters_arg !== null ? $source->node_data->getType($characters_arg->value) : null;
+        $characters_type = $characters_arg !== null ? ($source->node_data->node_types[$characters_arg->value] ?? null) : null;
 
         if ($string_arg === null
             || $characters_type?->isSingleStringLiteral() !== true
@@ -5399,7 +5399,7 @@ final class AssertionFinder
         $value_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 0, 'value', stop_at_unpack: false);
         $filter_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 1, 'filter', stop_at_unpack: false);
         $options_arg = ArgumentsAnalyzer::getArgByPositionOrName($args, 2, 'options', stop_at_unpack: false);
-        $filter_type = $filter_arg !== null ? $source->node_data->getType($filter_arg->value) : null;
+        $filter_type = $filter_arg !== null ? ($source->node_data->node_types[$filter_arg->value] ?? null) : null;
 
         if ($value_arg === null
             || array_any($args, static fn(PhpParser\Node\Arg $arg): bool => $arg->unpack)
@@ -5407,7 +5407,7 @@ final class AssertionFinder
             || !$filter_type->isSingleIntLiteral()
             || $filter_type->isFromTypeVariable()
             || ($options_arg !== null
-                && !self::failsOnInvalidValues($source->node_data->getType($options_arg->value), $not_false))
+                && !self::failsOnInvalidValues(($source->node_data->node_types[$options_arg->value] ?? null), $not_false))
         ) {
             return [];
         }
@@ -5506,7 +5506,7 @@ final class AssertionFinder
 
         $flags = 0;
         if ($flags_arg !== null) {
-            $flags_type = $source->node_data->getType($flags_arg->value);
+            $flags_type = $source->node_data->node_types[$flags_arg->value] ?? null;
 
             if ($flags_type === null || !$flags_type->isSingleIntLiteral()) {
                 return [];
@@ -5541,7 +5541,7 @@ final class AssertionFinder
     ): array {
         $haystack_arg = $args[0] ?? null;
         $needle_arg = $args[1] ?? null;
-        $needle_type = $needle_arg ? $source->node_data->getType($needle_arg->value) : null;
+        $needle_type = $needle_arg ? ($source->node_data->node_types[$needle_arg->value] ?? null) : null;
 
         if ($haystack_arg === null
             || $needle_arg === null
@@ -5601,9 +5601,9 @@ final class AssertionFinder
      */
     private static function canBeFalsyButNotFalse(PhpParser\Node\Expr $expr, FileSource $source): bool
     {
-        $type = $source instanceof StatementsAnalyzer ? $source->node_data->getType($expr) : null;
+        $type = $source instanceof StatementsAnalyzer ? ($source->node_data->node_types[$expr] ?? null) : null;
 
-        foreach ($type?->getAtomicTypes() ?? [] as $atomic) {
+        foreach ($type?->types ?? [] as $atomic) {
             if (!($atomic instanceof TBool && !$atomic instanceof TTrue) && !$atomic->isTruthy()) {
                 return true;
             }
@@ -5682,7 +5682,7 @@ final class AssertionFinder
             }
 
             if ($arg->name !== null ? $arg->name->name === 'offset' : $offset === 4) {
-                $type = $source->node_data->getType($arg->value);
+                $type = $source->node_data->node_types[$arg->value] ?? null;
 
                 return $type === null || !$type->isSingleIntLiteral() || $type->getSingleIntLiteral()->value !== 0;
             }
@@ -5703,13 +5703,13 @@ final class AssertionFinder
         $expr = self::withoutErrorSuppress($expr);
 
         if ($expr instanceof PhpParser\Node\Expr\Cast\String_) {
-            $type = $source->node_data->getType($expr->expr);
+            $type = $source->node_data->node_types[$expr->expr] ?? null;
 
             if ($type === null) {
                 return null;
             }
 
-            foreach ($type->getAtomicTypes() as $atomic) {
+            foreach ($type->types as $atomic) {
                 if (!$atomic instanceof Scalar && !$atomic instanceof TNull) {
                     return null;
                 }
@@ -5758,24 +5758,24 @@ final class AssertionFinder
         }
 
         $needle = $args[0]->value->expr;
-        $needle_type = $source->node_data->getType($needle);
-        $haystack_type = $source->node_data->getType($args[1]->value);
+        $needle_type = $source->node_data->node_types[$needle] ?? null;
+        $haystack_type = $source->node_data->node_types[$args[1]->value] ?? null;
 
         if ($needle_type === null || $haystack_type === null) {
             return null;
         }
 
-        foreach ($haystack_type->getAtomicTypes() as $haystack) {
+        foreach ($haystack_type->types as $haystack) {
             if (!$haystack instanceof TKeyedArray || $haystack->fallback_params !== null) {
                 return null;
             }
 
-            foreach ($haystack->getGenericValueType()->getAtomicTypes() as $value) {
+            foreach ($haystack->getGenericValueType()->types as $value) {
                 if (!$value instanceof TLiteralString) {
                     return null;
                 }
 
-                foreach ($needle_type->getAtomicTypes() as $atomic) {
+                foreach ($needle_type->types as $atomic) {
                     if (self::mayBeNonStringWithStringForm($atomic, $value->value) !== false) {
                         return null;
                     }
@@ -5834,7 +5834,7 @@ final class AssertionFinder
         $strict = null;
 
         if ($strict_arg !== null) {
-            $strict_type = $source->node_data->getType($strict_arg->value);
+            $strict_type = $source->node_data->node_types[$strict_arg->value] ?? null;
 
             if ($strict_type !== null) {
                 if ($strict_type->isTrue()) {
@@ -5861,13 +5861,13 @@ final class AssertionFinder
         $first_arg = $needle_arg->value;
         $haystack_expr = $haystack_arg->value;
 
-        $second_arg_type = $source->node_data->getType($haystack_expr);
+        $second_arg_type = $source->node_data->node_types[$haystack_expr] ?? null;
 
         if ($second_arg_type === null) {
             return [];
         }
 
-        $needle_type = $source->node_data->getType($first_arg);
+        $needle_type = $source->node_data->node_types[$first_arg] ?? null;
         $strict = $strict
             || ($first_arg instanceof PhpParser\Node\Expr\Variable
                 && self::isConstantHaystack($haystack_expr)
@@ -5912,7 +5912,7 @@ final class AssertionFinder
             $first_arg = $first_arg->left;
             $var_id = ExpressionIdentifier::getExtendedVarId($first_arg, $this_class_name, $source);
             $assertions = self::getInArrayNeedleAssertions(
-                $source->node_data->getType($first_arg),
+                ($source->node_data->node_types[$first_arg] ?? null),
                 $second_arg_type,
                 null,
                 $source->getCodebase(),
@@ -5992,7 +5992,7 @@ final class AssertionFinder
             return false;
         }
 
-        foreach ($needle_type->getAtomicTypes() as $needle_atomic) {
+        foreach ($needle_type->types as $needle_atomic) {
             if (!$needle_atomic instanceof TString
                 && !$needle_atomic instanceof TArray
                 && !$needle_atomic instanceof TKeyedArray
@@ -6001,7 +6001,7 @@ final class AssertionFinder
             }
         }
 
-        foreach ($haystack_type->getAtomicTypes() as $haystack_atomic) {
+        foreach ($haystack_type->types as $haystack_atomic) {
             $value_type = match (true) {
                 $haystack_atomic instanceof TKeyedArray => $haystack_atomic->getGenericValueType(),
                 $haystack_atomic instanceof TArray => $haystack_atomic->type_params[1],
@@ -6038,7 +6038,7 @@ final class AssertionFinder
         $always_held_values = null;
         $has_only_shapes = true;
 
-        foreach ($haystack_type->getAtomicTypes() as $atomic_type) {
+        foreach ($haystack_type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 $array_value_type = $atomic_type->getGenericValueType();
                 $has_only_shapes = $has_only_shapes && $atomic_type->fallback_params === null;
@@ -6088,7 +6088,7 @@ final class AssertionFinder
         $assertions = [];
         $needle_can_be_any_value = true;
 
-        foreach ($value_type->getAtomicTypes() as $atomic_value_type) {
+        foreach ($value_type->types as $atomic_value_type) {
             if (!isset($always_held_values[IsType::getTypeKey($atomic_value_type)])) {
                 continue;
             }
@@ -6107,7 +6107,7 @@ final class AssertionFinder
         }
 
         // the negations of separate assertions are checked one by one: each has to be possible
-        return $needle_can_be_any_value && count($assertions) === count($value_type->getAtomicTypes())
+        return $needle_can_be_any_value && count($assertions) === count($value_type->types)
             ? $assertions
             : [new InArray($value_type, $haystack, $held_types !== [] ? new Union($held_types) : null)];
     }
@@ -6119,7 +6119,7 @@ final class AssertionFinder
      */
     private static function getInArraySingletonNeedle(Union $needle_type): ?Atomic
     {
-        if (count($needle_type->getAtomicTypes()) !== 1) {
+        if (count($needle_type->types) !== 1) {
             return null;
         }
 
@@ -6138,7 +6138,7 @@ final class AssertionFinder
     {
         return $atomic_type instanceof TTemplateParam
             && array_all(
-                $atomic_type->as->getAtomicTypes(),
+                $atomic_type->as->types,
                 static fn(Atomic $as): bool => $as instanceof TArray || $as instanceof TKeyedArray,
             );
     }
@@ -6155,9 +6155,9 @@ final class AssertionFinder
     {
         $int_key = (new TLiteralInt((int) $key->value))->setFromTypeVariable($key->from_type_variable);
 
-        foreach ($looked_up_type->getAtomicTypes() as $atomic_type) {
+        foreach ($looked_up_type->types as $atomic_type) {
             $atomic_types = $atomic_type instanceof TTemplateParam
-                ? $atomic_type->as->getAtomicTypes()
+                ? $atomic_type->as->types
                 : [$atomic_type];
 
             foreach ($atomic_types as $bound_atomic_type) {
@@ -6223,7 +6223,7 @@ final class AssertionFinder
     private static function canBeClassString(Union $type): bool
     {
         return array_any(
-            $type->getAtomicTypes(),
+            $type->types,
             static fn(Atomic $atomic_type): bool => $atomic_type instanceof TClassString
                 || ($atomic_type instanceof TTemplateParam && self::canBeClassString($atomic_type->as)),
         );
@@ -6256,13 +6256,13 @@ final class AssertionFinder
         // like '5') is never a key of an array, which has the int instead
         if (Type::intersectUnionTypes($key_of_type, $key_type, $source->getCodebase()) === null
             || array_any(
-                $key_type->getAtomicTypes(),
+                $key_type->types,
                 static fn(Atomic $key_atomic): bool => $key_atomic instanceof TDecimalIntString
                     || ($key_atomic instanceof TLiteralString
                         && ArrayAnalyzer::getLiteralArrayKeyInt($key_atomic->value) !== false),
             )
             || !array_all(
-                $key_type->getAtomicTypes(),
+                $key_type->types,
                 static fn(Atomic $key_atomic): bool => $key_atomic instanceof TInt
                     || Type::intersectUnionTypes(
                         $key_of_type,
@@ -6297,7 +6297,7 @@ final class AssertionFinder
         if ($check_literal_keys
             && $first_var_type
             && $source instanceof StatementsAnalyzer
-            && ($second_var_type = $source->node_data->getType($args[1]->value))
+            && ($second_var_type = ($source->node_data->node_types[$args[1]->value] ?? null))
         ) {
             ArrayFetchAnalyzer::validateArrayOffset(
                 $source,
@@ -6319,9 +6319,9 @@ final class AssertionFinder
             && $first_var_name !== null
             && !$args[0]->value instanceof PhpParser\Node\Expr\ClassConstFetch
             && $source instanceof StatementsAnalyzer
-            && ($second_var_type = $source->node_data->getType($args[1]->value))
+            && ($second_var_type = ($source->node_data->node_types[$args[1]->value] ?? null))
         ) {
-            foreach ($second_var_type->getAtomicTypes() as $atomic_type) {
+            foreach ($second_var_type->types as $atomic_type) {
                 if ($atomic_type instanceof TArray
                     || $atomic_type instanceof TKeyedArray
                 ) {
@@ -6431,7 +6431,7 @@ final class AssertionFinder
                         || $args[0]->value instanceof PhpParser\Node\Expr\StaticPropertyFetch
                     )
                     && $source instanceof StatementsAnalyzer
-                    && ($first_var_type = $source->node_data->getType($args[0]->value))
+                    && ($first_var_type = ($source->node_data->node_types[$args[0]->value] ?? null))
                 ) {
                     // only one key is known to exist: it is not any of the keys of a union
                     if ($first_var_type->isSingleStringLiteral()) {
@@ -6554,7 +6554,7 @@ final class AssertionFinder
             && $expr->class->toLowerString() !== 'static'
             && $source instanceof StatementsAnalyzer
             && !$source->isInTrait()
-            && $source->node_data->getType($expr)?->isSingleIntLiteral();
+            && ($source->node_data->node_types[$expr] ?? null)?->isSingleIntLiteral();
     }
 
     /**
@@ -6569,8 +6569,8 @@ final class AssertionFinder
         StatementsAnalyzer $source,
         ?string $this_class_name,
     ): void {
-        $left_type = $source->node_data->getType($conditional->left);
-        $right_type = $source->node_data->getType($conditional->right);
+        $left_type = $source->node_data->node_types[$conditional->left] ?? null;
+        $right_type = $source->node_data->node_types[$conditional->right] ?? null;
 
         // the negation of a condition builds the opposite comparison, and an operand that writes a variable may change
         // what the other one is
@@ -6734,13 +6734,13 @@ final class AssertionFinder
      */
     private static function getIntBound(StatementsAnalyzer $source, PhpParser\Node\Expr $expr, bool $lowest): ?int
     {
-        $type = $source->node_data->getType($expr);
+        $type = $source->node_data->node_types[$expr] ?? null;
         if ($type === null) {
             return null;
         }
 
         $bound = null;
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TLiteralInt) {
                 $atomic_bound = $atomic_type->value;
             } elseif ($atomic_type instanceof TIntRange) {
@@ -6887,7 +6887,7 @@ final class AssertionFinder
         }
 
         // in the non-strict mode the length of null and false is 0 too: only a string is empty exactly when it is
-        $argument_type = $source->node_data->getType($args[0]->value);
+        $argument_type = $source->node_data->node_types[$args[0]->value] ?? null;
 
         if ($argument_type === null || !$argument_type->isString(true)) {
             return null;
@@ -6921,7 +6921,7 @@ final class AssertionFinder
                 $if_types[$var_name] = [$instanceof_assertions];
 
                 $var_type = $source instanceof StatementsAnalyzer
-                    ? $source->node_data->getType($conditional->expr)
+                    ? ($source->node_data->node_types[$conditional->expr] ?? null)
                     : null;
 
                 if ($codebase
@@ -6979,7 +6979,7 @@ final class AssertionFinder
                 $conditional->class,
             )) !== null
                 && ($coalesced_assertions = self::getNullCoalescedAssertions(
-                    $source instanceof StatementsAnalyzer ? $source->node_data->getType($conditional->expr) : null,
+                    $source instanceof StatementsAnalyzer ? ($source->node_data->node_types[$conditional->expr] ?? null) : null,
                     $instanceof_assertions,
                     $codebase,
                 )) !== null
@@ -6993,7 +6993,7 @@ final class AssertionFinder
                     && $conditional->class instanceof PhpParser\Node\Name
                     && !in_array(strtolower($conditional->class->toString()), ['self', 'static', 'parent'], true)
                     && $instanceof_assertions[0] instanceof IsType
-                    && ($var_type = $source->node_data->getType($conditional->expr))
+                    && ($var_type = ($source->node_data->node_types[$conditional->expr] ?? null))
                 ) {
                     self::processIrreconcilableTypeCheck(
                         $var_type,
@@ -7019,7 +7019,7 @@ final class AssertionFinder
                 && $conditional->class instanceof PhpParser\Node\Name
                 && !in_array(strtolower($conditional->class->toString()), ['self', 'static', 'parent'], true)
                 && $instanceof_assertions[0] instanceof IsType
-                && ($var_type = $source->node_data->getType($conditional->expr))
+                && ($var_type = ($source->node_data->node_types[$conditional->expr] ?? null))
             ) {
                 self::processIrreconcilableTypeCheck(
                     $var_type,
@@ -7042,7 +7042,7 @@ final class AssertionFinder
     {
         $atomic_types = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if ($atomic_type instanceof TGenericObject) {
                 $atomic_type = new TNamedObject(
                     $atomic_type->value,
@@ -7181,7 +7181,7 @@ final class AssertionFinder
             return 'Cannot resolve a type of variable ' . $name;
         }
 
-        foreach ($type->getAtomicTypes() as $type) {
+        foreach ($type->types as $type) {
             if ($type instanceof TObjectWithProperties) {
                 if (!isset($type->properties[$property])) {
                     return sprintf(

@@ -45,12 +45,12 @@ final class DomXPathQueryReturnTypeProvider implements MethodReturnTypeProviderI
             || !$source instanceof StatementsAnalyzer
             || $call_args === []
             || $call_args[0]->unpack
-            || !($expression_type = $source->node_data->getType($call_args[0]->value))
+            || !($expression_type = ($source->node_data->node_types[$call_args[0]->value] ?? null))
         ) {
             return null;
         }
 
-        foreach ($expression_type->getAtomicTypes() as $atomic_type) {
+        foreach ($expression_type->types as $atomic_type) {
             // the namespace axis, which XPath lets have whitespace before `::`, not `namespace-uri()`
             if (!$atomic_type instanceof TLiteralString || preg_match('/namespace\s*::/', $atomic_type->value) === 1) {
                 return null;

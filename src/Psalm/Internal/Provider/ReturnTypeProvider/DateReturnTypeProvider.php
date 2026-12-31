@@ -41,7 +41,7 @@ final class DateReturnTypeProvider implements FunctionReturnTypeProviderInterfac
             $codebase = $source->getCodebase();
             $formatted_type = isset($call_args[1])
                 ? DateTimeFormatReturnTypeProvider::getFormattedType(
-                    $source->node_data->getType($call_args[1]->value),
+                    ($source->node_data->node_types[$call_args[1]->value] ?? null),
                     InternalCallMapHandler::getCallablesFromCallMap('date_format')[0]->return_type ?? null,
                     $codebase->analysis_php_version_id,
                 )
@@ -56,7 +56,7 @@ final class DateReturnTypeProvider implements FunctionReturnTypeProviderInterfac
 
         $format_type = isset($call_args[0])
             ? DateTimeFormatReturnTypeProvider::getFormattedType(
-                $source->node_data->getType($call_args[0]->value),
+                ($source->node_data->node_types[$call_args[0]->value] ?? null),
                 null,
                 $source->getCodebase()->analysis_php_version_id,
             )

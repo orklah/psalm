@@ -46,7 +46,7 @@ final class ArrayValueAssertionReconciler
         $value_assertion = self::getValueAssertion($assertion);
         $kept_types = [];
 
-        foreach ($existing_var_type->getAtomicTypes() as $key => $atomic_type) {
+        foreach ($existing_var_type->types as $key => $atomic_type) {
             if ($atomic_type instanceof TTemplateParam) {
                 $bound = self::reconcileValue($assertion, $atomic_type->as, $statements_analyzer, $inside_loop);
                 $narrowed_type = $bound === null ? null : $atomic_type->replaceAs($bound);

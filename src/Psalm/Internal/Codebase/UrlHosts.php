@@ -74,7 +74,7 @@ final class UrlHosts
 
         $component_type = $component_arg === null
             ? null
-            : $statements_analyzer->node_data->getType($component_arg->value);
+            : ($statements_analyzer->node_data->node_types[$component_arg->value] ?? null);
 
         if ($url_arg === null
             || $component_type === null
@@ -89,7 +89,7 @@ final class UrlHosts
             $statements_analyzer->getFQCLN(),
             $statements_analyzer,
         );
-        $url_type = $statements_analyzer->node_data->getType($url_arg->value);
+        $url_type = $statements_analyzer->node_data->node_types[$url_arg->value] ?? null;
 
         // a property, an element or a reference can be changed by a call without the variable being assigned
         if ($url_var_id === null
@@ -128,7 +128,7 @@ final class UrlHosts
         Expr $assigned,
         DataFlowNode $var_node,
     ): void {
-        $type = $statements_analyzer->node_data->getType($assigned);
+        $type = $statements_analyzer->node_data->node_types[$assigned] ?? null;
         $url = $type === null || $type->parent_nodes === [] ? null : $graph->getUrlOfHost($type->parent_nodes);
 
         if ($url !== null && self::isOnlyAHost($statements_analyzer, $assigned)) {
@@ -197,7 +197,7 @@ final class UrlHosts
         bool $negated,
     ): ?array {
         $graph = $statements_analyzer->getTaintFlowGraphWithSuppressed();
-        $subject_type = $statements_analyzer->node_data->getType($subject);
+        $subject_type = $statements_analyzer->node_data->node_types[$subject] ?? null;
 
         // a variable only holds a host once assigned one (see recordAssignment())
         if ($graph === null || $subject_type === null || $subject_type->parent_nodes === []

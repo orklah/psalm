@@ -96,7 +96,7 @@ final class ArrayUniqueReturnTypeProvider implements FunctionReturnTypeProviderI
             }
         }
 
-        $array_type = $statements_source->node_data->getType($array_arg->value);
+        $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
         if (!$array_type) {
             return null;
         }
@@ -104,7 +104,7 @@ final class ArrayUniqueReturnTypeProvider implements FunctionReturnTypeProviderI
         $codebase = $statements_source->getCodebase();
         $bad_values = [];
         $other_values = false;
-        foreach ($array_type->getAtomicTypes() as $array_atomic) {
+        foreach ($array_type->types as $array_atomic) {
             // nothing is compared with another value in an array of at most one known value
             if ($array_atomic instanceof TKeyedArray
                 && $array_atomic->fallback_params === null
@@ -121,7 +121,7 @@ final class ArrayUniqueReturnTypeProvider implements FunctionReturnTypeProviderI
                 continue;
             }
 
-            foreach ($array->value->getAtomicTypes() as $value_atomic) {
+            foreach ($array->value->types as $value_atomic) {
                 if (self::isObjectWithoutToString($codebase, $value_atomic)) {
                     $bad_values[] = $value_atomic->getId();
                 } else {

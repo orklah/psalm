@@ -45,7 +45,7 @@ final class DomNodeAppendChild implements MethodReturnTypeProviderInterface
             return Type::getMixed();
         }
 
-        if (($first_arg_type = $source->node_data->getType($call_args[0]->value))
+        if (($first_arg_type = ($source->node_data->node_types[$call_args[0]->value] ?? null))
             && $first_arg_type->hasObjectType()
         ) {
             return $first_arg_type;

@@ -147,7 +147,7 @@ final class PatternGroups
 
             // the empty string of a group that takes no part is one more string
             return $unmatched instanceof TNull
-                ? new Union([...$matched->getAtomicTypes(), $unmatched])
+                ? new Union([...$matched->types, $unmatched])
                 : new Union([new TString()]);
         }
 

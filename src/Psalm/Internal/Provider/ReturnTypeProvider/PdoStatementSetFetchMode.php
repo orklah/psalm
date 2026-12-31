@@ -60,7 +60,7 @@ final class PdoStatementSetFetchMode implements MethodParamsProviderInterface
                 return null;
             }
 
-            if (($first_call_arg_type = $statements_source->node_data->getType($call_args[0]->value))
+            if (($first_call_arg_type = ($statements_source->node_data->node_types[$call_args[0]->value] ?? null))
                 && $first_call_arg_type->isSingleIntLiteral()
             ) {
                 $params = [

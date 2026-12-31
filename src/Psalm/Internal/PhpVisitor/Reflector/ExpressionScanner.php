@@ -118,7 +118,7 @@ final class ExpressionScanner
     {
         $atomics = [];
 
-        foreach ($type->getAtomicTypes() as $key => $atomic) {
+        foreach ($type->types as $key => $atomic) {
             if ($atomic instanceof TLiteralString && !$atomic instanceof TLiteralClassString) {
                 $atomic = $atomic->value === ''
                     ? new TString()

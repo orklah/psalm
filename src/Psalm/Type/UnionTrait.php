@@ -1248,7 +1248,7 @@ trait UnionTrait
      */
     public function isAlwaysFalsy(): bool
     {
-        foreach ($this->getAtomicTypes() as $atomic_type) {
+        foreach ($this->types as $atomic_type) {
             if (!$atomic_type->isFalsy()) {
                 return false;
             }
@@ -1274,7 +1274,7 @@ trait UnionTrait
             return false;
         }
 
-        foreach ($this->getAtomicTypes() as $atomic_type) {
+        foreach ($this->types as $atomic_type) {
             if (!$atomic_type->isTruthy()) {
                 return false;
             }
@@ -1552,7 +1552,7 @@ trait UnionTrait
      * @psalm-assert-if-true array<
      *     array-key,
      *     TLiteralString|TLiteralInt|TLiteralFloat|TFalse|TTrue
-     * > $this->getAtomicTypes()
+     * > $this->types
      */
     public function allSpecificLiterals(): bool
     {
@@ -1575,7 +1575,7 @@ trait UnionTrait
      * @psalm-assert-if-true array<
      *     array-key,
      *     TLiteralString|TLiteralInt|TLiteralFloat|TNonspecificLiteralString|TNonSpecificLiteralInt|TFalse|TTrue
-     * > $this->getAtomicTypes()
+     * > $this->types
      */
     public function allLiterals(): bool
     {
@@ -2228,7 +2228,7 @@ trait UnionTrait
     private static function getArrayKeyTaintsToRemove(Union $key_type, int $input_taints): int
     {
         $taints_to_remove = $input_taints;
-        foreach ($key_type->getAtomicTypes() as $atomic) {
+        foreach ($key_type->types as $atomic) {
             if ($atomic instanceof TLiteralString || $atomic instanceof TNever) {
                 continue;
             }

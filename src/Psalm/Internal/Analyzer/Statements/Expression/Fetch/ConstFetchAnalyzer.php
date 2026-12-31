@@ -1302,7 +1302,7 @@ final class ConstFetchAnalyzer
             self::setDeclaredConstType(
                 $statements_analyzer,
                 $const->name->name,
-                $statements_analyzer->node_data->getType($const->value) ?? Type::getMixed(),
+                ($statements_analyzer->node_data->node_types[$const->value] ?? null) ?? Type::getMixed(),
                 $context,
             );
         }

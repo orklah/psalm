@@ -62,7 +62,7 @@ final class PropertyWrites
 
         $property_name ??= InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $target) ?? '';
         $object = $target instanceof PropertyFetch ? $target->var : $target->class;
-        $object_type = $statements_analyzer->node_data->getType($object)
+        $object_type = ($statements_analyzer->node_data->node_types[$object] ?? null)
             // the target of a reference assignment isn't analysed
             ?? $context->vars_in_scope[$object instanceof Expr
                 ? ExpressionIdentifier::getExtendedVarId($object, null) ?? ''

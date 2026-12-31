@@ -64,9 +64,9 @@ final class ImplodeReturnTypeProvider implements FunctionReturnTypeProviderInter
 
         $array_arg = $call_args[count($call_args) - 1];
         $separator_type = count($call_args) === 2
-            ? $statements_source->node_data->getType($call_args[0]->value)
+            ? ($statements_source->node_data->node_types[$call_args[0]->value] ?? null)
             : Type::getString('');
-        $array_type = $statements_source->node_data->getType($array_arg->value);
+        $array_type = $statements_source->node_data->node_types[$array_arg->value] ?? null;
         if ($separator_type === null || $array_type === null) {
             return null;
         }
@@ -74,7 +74,7 @@ final class ImplodeReturnTypeProvider implements FunctionReturnTypeProviderInter
         $separator_is_literal = true;
         $separator_is_non_empty = CastAnalyzer::isNeverCastToEmptyString($separator_type);
         $separator_is_non_falsy = true;
-        foreach ($separator_type->getAtomicTypes() as $atomic_type) {
+        foreach ($separator_type->types as $atomic_type) {
             if (!$atomic_type instanceof TString) {
                 return null;
             }
@@ -85,7 +85,7 @@ final class ImplodeReturnTypeProvider implements FunctionReturnTypeProviderInter
 
         $pieces_are_literal = true;
         $is_non_falsy = true;
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if (!$atomic_type instanceof TKeyedArray) {
                 return null;
             }
@@ -184,7 +184,7 @@ final class ImplodeReturnTypeProvider implements FunctionReturnTypeProviderInter
      */
     private static function allNonFalsyAsString(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!self::isNonFalsyAsString($atomic_type)) {
                 return false;
             }
@@ -211,7 +211,7 @@ final class ImplodeReturnTypeProvider implements FunctionReturnTypeProviderInter
      */
     private static function allLiteral(Union $type): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!self::isLiteral($atomic_type)) {
                 return false;
             }

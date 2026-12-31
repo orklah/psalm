@@ -193,11 +193,11 @@ final class InsecureCallAnalyzer
         } elseif ($id === 'xmlreader::setparserproperty') {
             $property = ArgumentsAnalyzer::getArgForParam($args, $function_params, 'property');
             $value = ArgumentsAnalyzer::getArgForParam($args, $function_params, 'value');
-            $property_type = $property !== null ? $statements_analyzer->node_data->getType($property->value) : null;
-            $value_type = $value !== null ? $statements_analyzer->node_data->getType($value->value) : null;
+            $property_type = $property !== null ? ($statements_analyzer->node_data->node_types[$property->value] ?? null) : null;
+            $value_type = $value !== null ? ($statements_analyzer->node_data->node_types[$value->value] ?? null) : null;
 
             if ($value_type?->isTrue()) {
-                foreach ($property_type?->getAtomicTypes() ?? [] as $atomic) {
+                foreach ($property_type?->types ?? [] as $atomic) {
                     if ($atomic instanceof TLiteralInt && isset(self::XML_READER_PROPERTIES[$atomic->value])) {
                         $issue = new XmlExternalEntity(
                             self::XML_READER_PROPERTIES[$atomic->value]
@@ -234,7 +234,7 @@ final class InsecureCallAnalyzer
             return true;
         }
 
-        $type = $statements_analyzer->node_data->getType($arg->value);
+        $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
         return $type === null || !$type->isNull();
     }
@@ -272,7 +272,7 @@ final class InsecureCallAnalyzer
         ?PhpParser\Node\Arg $arg,
         string $weak_pattern,
     ): ?string {
-        $type = $arg !== null ? $statements_analyzer->node_data->getType($arg->value) : null;
+        $type = $arg !== null ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
 
         if ($arg === null || $type === null) {
             return null;
@@ -281,7 +281,7 @@ final class InsecureCallAnalyzer
         $weak_literal = null;
         $can_be_strong = false;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TLiteralString && preg_match($weak_pattern, $atomic->value) === 1) {
                 $weak_literal ??= $atomic->value;
             } else {
@@ -309,7 +309,7 @@ final class InsecureCallAnalyzer
             return false;
         }
 
-        $enum_type = $statements_analyzer->node_data->getType($expr->var);
+        $enum_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
 
         if ($enum_type === null) {
             return false;
@@ -317,7 +317,7 @@ final class InsecureCallAnalyzer
 
         $storage_provider = $statements_analyzer->codebase->classlike_storage_provider;
 
-        foreach ($enum_type->getAtomicTypes() as $atomic) {
+        foreach ($enum_type->types as $atomic) {
             if (!$atomic instanceof TNamedObject
                 || $atomic instanceof TEnumCase
                 || !$storage_provider->has($atomic->value)
@@ -346,7 +346,7 @@ final class InsecureCallAnalyzer
         // the signature taking the options names the parameter `options`
         $options_arg = ArgumentsAnalyzer::getArgForParam($args, $function_params, 'expires_or_options')
             ?? ArgumentsAnalyzer::getArgForParam($args, $function_params, 'options');
-        $options_type = $options_arg !== null ? $statements_analyzer->node_data->getType($options_arg->value) : null;
+        $options_type = $options_arg !== null ? ($statements_analyzer->node_data->node_types[$options_arg->value] ?? null) : null;
 
         if ($options_type !== null && $options_type->isArray()) {
             $options = $options_type->getSingleAtomic();
@@ -364,7 +364,7 @@ final class InsecureCallAnalyzer
             return true;
         }
 
-        $secure_type = $statements_analyzer->node_data->getType($secure_arg->value);
+        $secure_type = $statements_analyzer->node_data->node_types[$secure_arg->value] ?? null;
 
         return $secure_type !== null && $secure_type->isFalse();
     }
@@ -379,7 +379,7 @@ final class InsecureCallAnalyzer
         StatementsAnalyzer $statements_analyzer,
         ?PhpParser\Node\Arg $arg,
     ): array {
-        $type = $arg !== null ? $statements_analyzer->node_data->getType($arg->value) : null;
+        $type = $arg !== null ? ($statements_analyzer->node_data->node_types[$arg->value] ?? null) : null;
 
         if ($type === null) {
             return [];
@@ -387,7 +387,7 @@ final class InsecureCallAnalyzer
 
         $set = 0;
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TLiteralInt) {
                 $set |= $atomic->value;
             }

@@ -902,7 +902,7 @@ final class OrAnalyzer
         /** @psalm-suppress LooseEqualityComparison compares the types of two objects */
         return $a === $b
             || ($a->getId() === $b->getId()
-                && array_keys($a->getAtomicTypes()) === array_keys($b->getAtomicTypes())
+                && array_keys($a->types) === array_keys($b->types)
                 && $a == $b);
     }
 

@@ -61,7 +61,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
 
         $args = [];
         foreach ($call_args as $call_arg) {
-            if (!($call_arg_type = $statements_source->node_data->getType($call_arg->value))) {
+            if (!($call_arg_type = ($statements_source->node_data->node_types[$call_arg->value] ?? null))) {
                 return $function_id === 'array_merge_recursive' ? null : Type::getArray();
             }
 
@@ -86,7 +86,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
                 return null;
             }
 
-            $return_types = [...$return_types, ...array_values($return_type->getAtomicTypes())];
+            $return_types = [...$return_types, ...array_values($return_type->types)];
         }
 
         return TypeCombiner::combine($return_types, $codebase);
@@ -147,7 +147,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
         if ($type_part instanceof TKeyedArray && $type_part->getMinCount() === $type_part->getMaxCount()) {
             $unpacked_type_parts = [];
             foreach ($type_part->properties as $t) {
-                $unpacked_type_parts = [...$unpacked_type_parts, ...array_values($t->getAtomicTypes())];
+                $unpacked_type_parts = [...$unpacked_type_parts, ...array_values($t->types)];
             }
 
             return [$unpacked_type_parts, false, false];
@@ -157,7 +157,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
 
         return $value_type === null
             ? null
-            : [array_values($value_type->getAtomicTypes()), true, !ArrayType::isNonEmpty($type_part)];
+            : [array_values($value_type->types), true, !ArrayType::isNonEmpty($type_part)];
     }
 
     /**
@@ -210,7 +210,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
                 continue;
             }
 
-            foreach ($value->getAtomicTypes() as $atomic) {
+            foreach ($value->types as $atomic) {
                 if (!$atomic instanceof Scalar && !$atomic instanceof TNull) {
                     return null;
                 }
@@ -313,7 +313,7 @@ final class ArrayMergeReturnTypeProvider implements FunctionReturnTypeProviderIn
         $merged_array = new MergedArray($function_id === 'array_replace', $codebase);
 
         foreach ($args as [$call_arg_type, $unpack]) {
-            foreach ($call_arg_type->getAtomicTypes() as $type_part) {
+            foreach ($call_arg_type->types as $type_part) {
                 $unpacked = $unpack ? self::getUnpackedTypeParts($type_part) : [[$type_part], false, false];
 
                 if ($unpacked === null) {

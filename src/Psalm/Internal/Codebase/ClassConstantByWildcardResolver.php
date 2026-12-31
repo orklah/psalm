@@ -51,7 +51,7 @@ final readonly class ClassConstantByWildcardResolver
                 continue;
             }
 
-            $types[] = $class_constant_storage->type->getAtomicTypes();
+            $types[] = $class_constant_storage->type->types;
         }
 
         if ($types === []) {

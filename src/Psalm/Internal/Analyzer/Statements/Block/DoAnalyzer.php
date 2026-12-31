@@ -85,7 +85,7 @@ final class DoAnalyzer
             );
         }
 
-        $cond_type = $statements_analyzer->node_data->getType($stmt->cond);
+        $cond_type = $statements_analyzer->node_data->node_types[$stmt->cond] ?? null;
         $is_only_left_by_break = $cond_type && $cond_type->isAlwaysTruthy();
 
         self::leaveThroughTheCondition(

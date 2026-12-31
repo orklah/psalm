@@ -823,7 +823,7 @@ final class Functions
                 if ($argument_purity !== null) {
                     $mutations |= CallPurityResolver::resolvePurity($argument_purity, $statements_analyzer);
                 } else {
-                    foreach ($type_provider->getType($arg->value)?->getAtomicTypes() ?? [] as $possible_callable) {
+                    foreach ($type_provider->getType($arg->value)?->types ?? [] as $possible_callable) {
                         $possible_callable = CallableTypeComparator::getCallableFromAtomic(
                             $codebase,
                             $possible_callable,
@@ -867,7 +867,7 @@ final class Functions
     ): int {
         $capabilities = Capabilities::NONE;
         $atomic_types = array_values(
-            $statements_analyzer->node_data->getType($counted)?->getAtomicTypes() ?? [],
+            ($statements_analyzer->node_data->node_types[$counted] ?? null)?->types ?? [],
         );
 
         while (($atomic_type = array_pop($atomic_types)) !== null) {

@@ -259,7 +259,7 @@ final class ForeachAnalyzer
             $statements_analyzer,
         );
 
-        if ($stmt_expr_type = $statements_analyzer->node_data->getType($stmt->expr)) {
+        if ($stmt_expr_type = ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)) {
             $iterator_type = TypeExpander::expandTemplateKeyOfAndValueOf(
                 $codebase,
                 TypeVariableResolver::resolveTopLevel($stmt_expr_type, $codebase),
@@ -312,7 +312,7 @@ final class ForeachAnalyzer
 
             // the value is a reference to each property of an object, unless that gives values of its own
             if (array_any(
-                $stmt_expr_type?->getAtomicTypes() ?? [],
+                $stmt_expr_type?->types ?? [],
                 static fn(Atomic $type): bool => $type->isObjectType() && !$type->hasTraversableInterface($codebase),
             )) {
                 $property = new VirtualPropertyFetch($stmt->expr, $stmt->valueVar);
@@ -745,7 +745,7 @@ final class ForeachAnalyzer
         Context $inner_loop_context,
         LoopScope $loop_scope,
     ): void {
-        $iterator_type = $statements_analyzer->node_data->getType($stmt->expr);
+        $iterator_type = $statements_analyzer->node_data->node_types[$stmt->expr] ?? null;
 
         if ($iterator_type === null
             || !$iterator_type->isSingleAtomic()
@@ -959,7 +959,7 @@ final class ForeachAnalyzer
 
         $array_type = $is_in_scope
             ? $context->vars_in_scope[$array_var_id]
-            : $statements_analyzer->node_data->getType($stmt->expr);
+            : ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null);
 
         if ($array_type !== null) {
             self::addItemsWrittenByRef(
@@ -1066,7 +1066,7 @@ final class ForeachAnalyzer
 
         $atomic_types = [];
 
-        foreach ($array_type->getAtomicTypes() as $atomic_type) {
+        foreach ($array_type->types as $atomic_type) {
             if ($atomic_type instanceof TKeyedArray) {
                 $properties = [];
 
@@ -1135,7 +1135,7 @@ final class ForeachAnalyzer
 
         $item_keys = [];
 
-        foreach ($item_type->getAtomicTypes() as $item_atomic_type) {
+        foreach ($item_type->types as $item_atomic_type) {
             if ($item_atomic_type instanceof TNull) {
                 continue;
             }
@@ -1150,7 +1150,7 @@ final class ForeachAnalyzer
         $atomic_types = [];
         $changed = false;
 
-        foreach ($written_type->getAtomicTypes() as $written_atomic_type) {
+        foreach ($written_type->types as $written_atomic_type) {
             if ($written_atomic_type instanceof TKeyedArray) {
                 $properties = array_filter(
                     $written_atomic_type->properties,
@@ -1375,7 +1375,7 @@ final class ForeachAnalyzer
         while ($expr instanceof PhpParser\Node\Expr\ArrayDimFetch) {
             $expr = $expr->var;
 
-            if ($statements_analyzer->node_data->getType($expr)?->hasObjectType() === true) {
+            if (($statements_analyzer->node_data->node_types[$expr] ?? null)?->hasObjectType() === true) {
                 return true;
             }
         }
@@ -1414,7 +1414,7 @@ final class ForeachAnalyzer
 
         $type_in_scope = $array_var_id === null ? null : $context->vars_in_scope[$array_var_id] ?? null;
         $array_type = $type_in_scope
-            ?? $statements_analyzer->node_data->getType($stmt->expr)
+            ?? ($statements_analyzer->node_data->node_types[$stmt->expr] ?? null)
             ?? Type::getMixed();
 
         $array_node = DataFlowNode::getForAssignment(
@@ -1460,7 +1460,7 @@ final class ForeachAnalyzer
             );
         } elseif ($expr instanceof PhpParser\Node\Expr\PropertyFetch
             && ($prop_name = InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $expr)) !== null
-            && ($object_type = $statements_analyzer->node_data->getType($expr->var))
+            && ($object_type = ($statements_analyzer->node_data->node_types[$expr->var] ?? null))
             && $object_type->isSingleAtomic()
             && ($object_atomic_type = $object_type->getSingleAtomic()) instanceof TNamedObject
         ) {
@@ -1505,7 +1505,7 @@ final class ForeachAnalyzer
 
         $iterates_object = false;
 
-        $atomic_types = $iterator_type->getAtomicTypes();
+        $atomic_types = $iterator_type->types;
 
         while ($atomic_types) {
             $atomic_type = array_pop($atomic_types);
@@ -1597,7 +1597,7 @@ final class ForeachAnalyzer
             return [$key_type, $value_type];
         }
 
-        foreach ($aggregate_type->getAtomicTypes() as $atomic_type) {
+        foreach ($aggregate_type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject
                 || !$codebase->classlikes->classOrInterfaceExists($atomic_type->value)
                 || !self::classLikeIs($codebase, $context, $atomic_type->value, 'IteratorAggregate')
@@ -1758,7 +1758,7 @@ final class ForeachAnalyzer
         $invalid_iterator_messages = [];
         $raw_object_types = [];
 
-        $remaining_atomic_types = array_values($iterator_type->getAtomicTypes());
+        $remaining_atomic_types = array_values($iterator_type->types);
 
         while ($remaining_atomic_types) {
             $iterator_atomic_type = array_shift($remaining_atomic_types);
@@ -2262,7 +2262,7 @@ final class ForeachAnalyzer
 
         $star_iterable = self::getStarIterable($codebase, $aggregate);
 
-        foreach ($iterator_class_type->getAtomicTypes() as $array_atomic_type) {
+        foreach ($iterator_class_type->types as $array_atomic_type) {
             if ($array_atomic_type instanceof TArray
                 || $array_atomic_type instanceof TKeyedArray
             ) {
@@ -2429,7 +2429,7 @@ final class ForeachAnalyzer
         $atomic_types = [];
         $changed = false;
 
-        foreach ($key_type->getAtomicTypes() as $atomic_type) {
+        foreach ($key_type->types as $atomic_type) {
             if ($atomic_type instanceof TTemplateParam && $atomic_type->as->hasMixed()) {
                 $atomic_type = $atomic_type->replaceAs(Type::getArrayKey());
                 $changed = true;
@@ -2501,7 +2501,7 @@ final class ForeachAnalyzer
             return $part;
         }
 
-        return $part->setTypes($declared->getAtomicTypes())->setFromDocblock();
+        return $part->setTypes($declared->types)->setFromDocblock();
     }
 
     /**
@@ -2757,7 +2757,7 @@ final class ForeachAnalyzer
                 $codebase,
             );
 
-            foreach ($iterator_type->getAtomicTypes() as $returned_iterator_type) {
+            foreach ($iterator_type->types as $returned_iterator_type) {
                 $capabilities |= self::getIterationCapabilities(
                     $statements_analyzer,
                     $codebase,
@@ -2984,7 +2984,7 @@ final class ForeachAnalyzer
 
         $statements_analyzer->removeSuppressedIssues($added_suppressions);
 
-        return $statements_analyzer->node_data->getType($fake_method_call) ?? null;
+        return ($statements_analyzer->node_data->node_types[$fake_method_call] ?? null) ?? null;
     }
 
     /**
@@ -3051,7 +3051,7 @@ final class ForeachAnalyzer
             // the templates in it at any depth (`T|null`, `list<T>`) are those of the classes on the way to the
             // calling class
             $collector = new TemplateTypeCollector(with_bounds: false);
-            $collector->traverseArray($extended_type->getAtomicTypes());
+            $collector->traverseArray($extended_type->types);
             $lower_bounds = [];
 
             foreach ($collector->getTemplateTypes() as $template) {
@@ -3072,7 +3072,7 @@ final class ForeachAnalyzer
             $template_result = new TemplateResult([], $lower_bounds);
             $return_type = null;
 
-            foreach ($extended_type->getAtomicTypes() as $extended_atomic_type) {
+            foreach ($extended_type->types as $extended_atomic_type) {
                 if ($extended_atomic_type instanceof TTemplateParam) {
                     $candidate_type = $lower_bounds[$extended_atomic_type->param_name]
                         [$extended_atomic_type->defining_class] ?? null;

@@ -87,7 +87,7 @@ final class GlobalStateAnalyzer
             || $stmt instanceof Expr\MethodCall
             || $stmt instanceof Expr\NullsafeMethodCall
         ) {
-            $source_type = $statements_analyzer->node_data->getType($stmt->var);
+            $source_type = $statements_analyzer->node_data->node_types[$stmt->var] ?? null;
 
             if ($source_type !== null && $source_type->from_global_state) {
                 self::mark($statements_analyzer, $stmt, $context);
@@ -96,14 +96,14 @@ final class GlobalStateAnalyzer
             }
         }
 
-        if ($stmt->getAttribute(self::ATTRIBUTE) === true) {
+        if ($stmt instanceof Expr\CallLike && $stmt->getAttribute(self::ATTRIBUTE) === true) {
             self::mark($statements_analyzer, $stmt, $context);
         }
     }
 
     private static function mark(StatementsAnalyzer $statements_analyzer, Expr $stmt, Context $context): void
     {
-        $type = $statements_analyzer->node_data->getType($stmt);
+        $type = $statements_analyzer->node_data->node_types[$stmt] ?? null;
 
         if ($type !== null && !$type->from_global_state) {
             $statements_analyzer->node_data->setType($stmt, $type->setProperties(['from_global_state' => true]));
@@ -153,7 +153,7 @@ final class GlobalStateAnalyzer
                 continue;
             }
 
-            $arg_type = $statements_analyzer->node_data->getType($arg->value);
+            $arg_type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if ($arg_type !== null && $arg_type->from_global_state) {
                 $statements_analyzer->signalMutation(

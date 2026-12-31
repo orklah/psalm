@@ -53,7 +53,7 @@ final class ClasslikeReplacer extends MutableTypeVisitor
 
         if ($shapes !== $members) {
             // keys of different shapes may now be the same one
-            $shape = TypeCombiner::combine($shapes)->getAtomicTypes()['array'] ?? $node;
+            $shape = TypeCombiner::combine($shapes)->types['array'] ?? $node;
             /** @var T $node */
             $node = $shape instanceof TKeyedArray
                 ? $shape->setRefinesNativeArray($node->refines_native_array)->setFromDocblock($node->from_docblock)

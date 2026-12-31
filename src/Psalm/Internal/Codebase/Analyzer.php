@@ -1891,7 +1891,7 @@ final class Analyzer
      */
     private static function holdsAbsorbingMixed(Union $type): bool
     {
-        $mixed = $type->getAtomicTypes()['mixed'] ?? null;
+        $mixed = $type->types['mixed'] ?? null;
 
         return $mixed !== null
             && $mixed::class === TMixed::class

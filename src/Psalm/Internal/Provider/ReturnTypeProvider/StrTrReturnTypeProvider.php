@@ -60,7 +60,7 @@ final class StrTrReturnTypeProvider implements FunctionReturnTypeProviderInterfa
                 $name = $arg->unpack ? null : ($arg->name ? $arg->name->name : ['string', 'from', 'to'][$i] ?? null);
 
                 if ($name !== null) {
-                    $types[$name] = $statements_source->node_data->getType($arg->value);
+                    $types[$name] = $statements_source->node_data->node_types[$arg->value] ?? null;
                 }
             }
 

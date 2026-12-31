@@ -118,11 +118,11 @@ final class NullsafeAnalyzer
     private static function isStoredInPlace(StatementsAnalyzer $statements_analyzer, PhpParser\Node\Expr $expr): bool
     {
         if ($expr instanceof PhpParser\Node\Expr\ArrayDimFetch) {
-            $base_type = $statements_analyzer->node_data->getType($expr->var);
+            $base_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
 
             if ($base_type === null
                 || !array_all(
-                    $base_type->getAtomicTypes(),
+                    $base_type->types,
                     static fn(Atomic $atomic): bool => $atomic instanceof TArray || $atomic instanceof TKeyedArray,
                 )
             ) {
@@ -150,8 +150,8 @@ final class NullsafeAnalyzer
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr\ArrayDimFetch $expr,
     ): bool {
-        $array_type = $statements_analyzer->node_data->getType($expr->var);
-        $dim_type = $expr->dim ? $statements_analyzer->node_data->getType($expr->dim) : null;
+        $array_type = $statements_analyzer->node_data->node_types[$expr->var] ?? null;
+        $dim_type = $expr->dim ? ($statements_analyzer->node_data->node_types[$expr->dim] ?? null) : null;
 
         if ($array_type === null
             || $dim_type === null
@@ -168,7 +168,7 @@ final class NullsafeAnalyzer
             return false;
         }
 
-        foreach ($dim_type->getAtomicTypes() as $key) {
+        foreach ($dim_type->types as $key) {
             if (!$key instanceof TLiteralString && !$key instanceof TLiteralInt) {
                 return false;
             }
@@ -239,7 +239,7 @@ final class NullsafeAnalyzer
         ExpressionAnalyzer::analyze($statements_analyzer, $receiver, $context);
         $context->inside_general_use = $was_inside_general_use;
 
-        return $statements_analyzer->node_data->getType($receiver);
+        return $statements_analyzer->node_data->node_types[$receiver] ?? null;
     }
 
     /**
@@ -387,7 +387,7 @@ final class NullsafeAnalyzer
 
         $statements_analyzer->node_data->setType(
             $stmt,
-            $statements_analyzer->node_data->getType($ternary) ?? Type::getMixed(),
+            ($statements_analyzer->node_data->node_types[$ternary] ?? null) ?? Type::getMixed(),
         );
 
         if ($stmt instanceof PhpParser\Node\Expr\StaticCall) {
@@ -400,7 +400,7 @@ final class NullsafeAnalyzer
 
         if ($chain_state === NullsafeChainState::None) {
             $chain_state = NullsafeChainState::ShortCircuit->afterLink(
-                $statements_analyzer->node_data->getType($ternary->else),
+                ($statements_analyzer->node_data->node_types[$ternary->else] ?? null),
             );
         }
 
@@ -632,13 +632,13 @@ final class NullsafeAnalyzer
                 $receiver_is_known ? clone $context : $context,
             );
 
-            $ternary_type = $statements_analyzer->node_data->getType($ternary);
+            $ternary_type = $statements_analyzer->node_data->node_types[$ternary] ?? null;
 
             if ($receiver_is_known) {
                 ExpressionAnalyzer::analyze($statements_analyzer, $fetch_or_call, $context);
             }
 
-            $own_type = $statements_analyzer->node_data->getType($fetch_or_call);
+            $own_type = $statements_analyzer->node_data->node_types[$fetch_or_call] ?? null;
         } finally {
             $statements_analyzer->node_data->unmarkEvaluated($calls);
         }

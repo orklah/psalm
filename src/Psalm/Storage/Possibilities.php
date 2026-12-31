@@ -77,7 +77,7 @@ final class Possibilities
                     break;
                 }
 
-                foreach ($union->getAtomicTypes() as $atomic_type) {
+                foreach ($union->types as $atomic_type) {
                     $assertion = $assertion->setAtomicType($atomic_type);
                     $assertion_rules[] = $assertion;
                 }
@@ -152,7 +152,7 @@ final class Possibilities
         string $class_name,
         Codebase $codebase,
     ): bool {
-        $receiver_types = $receiver instanceof TTemplateParam ? $receiver->as->getAtomicTypes() : [$receiver];
+        $receiver_types = $receiver instanceof TTemplateParam ? $receiver->as->types : [$receiver];
 
         foreach ($receiver_types as $receiver_type) {
             if (!$receiver_type instanceof TNamedObject && !$receiver_type instanceof TTemplateParam) {

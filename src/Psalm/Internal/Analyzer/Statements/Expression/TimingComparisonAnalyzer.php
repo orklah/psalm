@@ -85,8 +85,8 @@ final class TimingComparisonAnalyzer
         PhpParser\Node\Expr $first,
         PhpParser\Node\Expr $second,
     ): void {
-        $first_type = $statements_analyzer->node_data->getType($first);
-        $second_type = $statements_analyzer->node_data->getType($second);
+        $first_type = $statements_analyzer->node_data->node_types[$first] ?? null;
+        $second_type = $statements_analyzer->node_data->node_types[$second] ?? null;
 
         if ($first_type && $second_type) {
             self::addComparison(
@@ -230,7 +230,7 @@ final class TimingComparisonAnalyzer
      */
     private static function mayBeString(Union $type, bool $unknown): bool
     {
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if (($atomic instanceof TString && (!$unknown || !$atomic instanceof TLiteralString))
                 || $atomic instanceof TMixed
                 || $atomic instanceof TScalar
@@ -255,7 +255,7 @@ final class TimingComparisonAnalyzer
     {
         $values = [];
 
-        foreach ($type->getAtomicTypes() as $atomic) {
+        foreach ($type->types as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 foreach ($atomic->properties as $property) {
                     $values[] = $property;
@@ -292,7 +292,7 @@ final class TimingComparisonAnalyzer
         $is_unpacked = false;
 
         foreach ($args as $i => $arg) {
-            $type = $statements_analyzer->node_data->getType($arg->value);
+            $type = $statements_analyzer->node_data->node_types[$arg->value] ?? null;
 
             if ($arg->unpack) {
                 $is_unpacked = true;

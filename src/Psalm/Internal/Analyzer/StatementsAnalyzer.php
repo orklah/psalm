@@ -201,7 +201,19 @@ final class StatementsAnalyzer extends SourceAnalyzer
      */
     private readonly bool $counts_mixed;
 
+    /**
+     * How many times the suppressed issues of any analyzer changed
+     */
+    public static int $suppression_changes = 0;
+
+    /**
+     * Whether the taints are suppressed, as of the $suppression_changes they were last looked for at
+     */
+    private bool $suppresses_taints = false;
+    private int $suppresses_taints_since = -1;
+
     public ?TaintFlowGraph $taint_flow_graph = null;
+    public ?bool $can_use_php8_syntax = null;
     public ?VariableUseGraph $variable_use_graph = null;
     public TaintFlowGraph|CombinedFlowGraph|VariableUseGraph|null $data_flow_graph = null;
 
@@ -421,7 +433,12 @@ final class StatementsAnalyzer extends SourceAnalyzer
      */
     public function getTaintFlowGraphWithSuppressed(): ?TaintFlowGraph
     {
-        return $this->taint_flow_graph && !$this->suppressesTaints() ? $this->taint_flow_graph : null;
+        return $this->taint_flow_graph
+            && !($this->suppresses_taints_since === self::$suppression_changes
+                ? $this->suppresses_taints
+                : $this->suppressesTaints())
+            ? $this->taint_flow_graph
+            : null;
     }
 
     /**
@@ -429,9 +446,16 @@ final class StatementsAnalyzer extends SourceAnalyzer
      */
     private function suppressesTaints(): bool
     {
+        if ($this->suppresses_taints_since === self::$suppression_changes) {
+            return $this->suppresses_taints;
+        }
+
         $suppressed_issues = $this->getSuppressedIssues();
 
-        return $suppressed_issues && $this->codebase->config->suppressesIssueType($suppressed_issues, 'TaintedInput');
+        $this->suppresses_taints_since = self::$suppression_changes;
+
+        return $this->suppresses_taints = $suppressed_issues
+            && $this->codebase->config->suppressesIssueType($suppressed_issues, 'TaintedInput');
     }
 
     /**
@@ -958,7 +982,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 }
 
                 if ($sub_node instanceof PhpParser\Node\Expr && $sub_node->getStartFilePos() > $sub_position) {
-                    if ($this->node_data->getType($sub_node) !== null
+                    if (($this->node_data->node_types[$sub_node] ?? null) !== null
                         || isset($this->analyzed_exprs_without_type[spl_object_id($sub_node)])
                     ) {
                         continue;
@@ -1729,7 +1753,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             }
 
             if ($result !== false && $stmt->expr instanceof PhpParser\Node\Expr\New_) {
-                $new_type = $this->node_data->getType($stmt->expr);
+                $new_type = $this->node_data->node_types[$stmt->expr] ?? null;
 
                 if ($new_type !== null) {
                     // nothing holds the new object: it dies right away
@@ -2044,7 +2068,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             return false;
         }
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             if (!$atomic_type instanceof TNamedObject) {
                 continue;
             }
@@ -2139,7 +2163,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
         $use_location = new CodeLocation($this->getSource(), $stmt);
         $use_node = DataFlowNode::getForAssignment($undefined_var_id, $use_location);
 
-        $stmt_type = $this->node_data->getType($stmt);
+        $stmt_type = $this->node_data->node_types[$stmt] ?? null;
 
         if ($stmt_type) {
             $stmt_type = $stmt_type->addParentNodes([$use_node->id => $use_node]);

@@ -91,7 +91,7 @@ final class TypeVariableResolver extends MutableTypeVisitor
     public static function resolveTopLevel(Union $type, ?Codebase $codebase, ?bool $from_call = null): Union
     {
         $resolved_types = self::resolveAtomics(
-            $type->getAtomicTypes(),
+            $type->types,
             $codebase,
             false,
             false,
@@ -195,14 +195,14 @@ final class TypeVariableResolver extends MutableTypeVisitor
             $nested_unrolling[self::getUnrollingKey($atomic_type)] = true;
 
             $resolved_atomics = self::resolveAtomics(
-                $resolved->getAtomicTypes(),
+                $resolved->types,
                 $codebase,
                 $only_never_bound,
                 $keep_never_bound,
                 $construction_site_only,
                 $nested_unrolling,
                 $from_call,
-            ) ?? array_values($resolved->getAtomicTypes());
+            ) ?? array_values($resolved->types);
 
             foreach ($resolved_atomics as $resolved_atomic) {
                 $resolved_types[] = $resolved_atomic;
@@ -242,7 +242,7 @@ final class TypeVariableResolver extends MutableTypeVisitor
             $key = $atomic_type->getKey();
 
             if (isset($keyed_types[$key])) {
-                return TypeCombiner::combine($atomic_types, $codebase)->getAtomicTypes();
+                return TypeCombiner::combine($atomic_types, $codebase)->types;
             }
 
             $keyed_types[$key] = $atomic_type;
@@ -295,7 +295,7 @@ final class TypeVariableResolver extends MutableTypeVisitor
         /** @var array<int, array{Atomic, array<string, true>}> */
         $replacements = [];
 
-        foreach ($type->getAtomicTypes() as $atomic_type) {
+        foreach ($type->types as $atomic_type) {
             $resolved_atomics = $atomic_type instanceof TTypeVariable
                 ? self::resolveAtomics(
                     [$atomic_type],

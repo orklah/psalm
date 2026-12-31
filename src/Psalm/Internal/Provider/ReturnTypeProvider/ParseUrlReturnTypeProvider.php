@@ -58,7 +58,7 @@ final class ParseUrlReturnTypeProvider implements FunctionReturnTypeProviderInte
             $is_default_component = false;
             // a negative component returns all of them
             $may_be_default_component = true;
-            if ($component_type = $statements_source->node_data->getType($call_args[1]->value)) {
+            if ($component_type = ($statements_source->node_data->node_types[$call_args[1]->value] ?? null)) {
                 if (!$component_type->hasMixed()) {
                     $codebase = $statements_source->getCodebase();
 
