@@ -1,1 +1,1 @@
-{"sha": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "projects": ["laravel","symfony","drupal","wordpress","doctrine-orm","tempest"], "note": "base"}
+{"sha": "ab1097114050355799accd9bf91c9ab080005c1a", "projects": ["drupal","symfony"], "note": "types numbered, with assertions"}
