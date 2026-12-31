@@ -112,6 +112,13 @@ final class InheritedMethodTaints
 
         $suffix = ' for ' . $class_storage->name;
         self::$bodies[$key] = $suffix;
+        $trace_graph = $codebase->code_use_graph;
+        $trace_graph->addEdge(
+            'trace ' . $key,
+            'trace in ' . ($trace_graph->initialized_class[0] ?? 'nothing') . ' from '
+                . $statements_analyzer->getFilePath(),
+            'use',
+        );
         if (TaintJournal::$current !== null) {
             TaintJournal::setIncomplete();
         }
