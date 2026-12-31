@@ -147,6 +147,17 @@ class ParserCacheProvider
      */
     public function packStatements(string $file_path): void
     {
+        if ($this->mode === CacheMode::Memory
+            && StatementsProvider::isNestedDeeperThan(
+                $this->stmtCache->getItem($file_path, null)[0] ?? [],
+                self::MAX_CACHED_NESTING,
+            )
+        ) {
+            $this->stmtCache->evictItem($file_path);
+
+            return;
+        }
+
         $this->stmtCache->packItem($file_path);
     }
 
@@ -190,7 +201,11 @@ class ParserCacheProvider
         $this->stmtCache->saveItem(
             $file_path,
             [
-                StatementsProvider::isNestedDeeperThan($stmts, self::MAX_CACHED_NESTING) ? null : $stmts,
+                // what stays in memory is not serialized
+                $this->mode !== CacheMode::Memory
+                    && StatementsProvider::isNestedDeeperThan($stmts, self::MAX_CACHED_NESTING)
+                    ? null
+                    : $stmts,
                 array_map(
                     static fn(PhpParser\Error $error): array => [$error->getRawMessage(), $error->getAttributes()],
                     $parse_errors,

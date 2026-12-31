@@ -40,6 +40,15 @@ final class NodeChildren
         Stmt\InlineHTML::class => true,
     ];
 
+    /** The names and the identifiers */
+    public const NAMES = [
+        Identifier::class => true,
+        VarLikeIdentifier::class => true,
+        Name::class => true,
+        Name\FullyQualified::class => true,
+        Name\Relative::class => true,
+    ];
+
     /** The properties holding a flag or a kind in all the nodes that have them */
     private const SCALARS = ['flags', 'byRef', 'static', 'unpack', 'variadic', 'remaining'];
 
