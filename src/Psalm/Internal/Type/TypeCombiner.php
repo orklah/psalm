@@ -221,67 +221,78 @@ final class TypeCombiner
             return new Union([$types[0]]);
         }
 
-        $key = '';
+        $unrelated = self::combineUnrelated($types, $codebase, $literal_limit);
+
+        if ($unrelated !== null) {
+            return self::keepDetails($unrelated, $types);
+        }
+
+        $key = null;
+        $options = 0;
 
         if (TypeTable::$is_ready && $literal_limit === self::LITERAL_LIMIT && !TypeExpander::isUnfoldingAny()) {
-            $key = (string) (($codebase === null ? 1 : 0)
+            $options = ($codebase === null ? 1 : 0)
                 | ($overwrite_empty_array ? 2 : 0)
                 | ($allow_mixed_union ? 4 : 0)
-                | ($overwrite_array_values ? 8 : 0));
+                | ($overwrite_array_values ? 8 : 0);
+            $key = self::getMemoKey($types);
 
-            foreach ($types as $type) {
-                $number = $type->type_number ?: TypeTable::ofAtomic($type);
-
-                if ($number < 0) {
-                    $key = '';
-                    break;
-                }
-
-                $key .= ',' . $number;
-            }
-
-            if ($key !== '' && isset(TypeTable::$combined_atomics[$key])) {
-                return TypeTable::$combined_atomics[$key];
+            if ($key !== null && isset(TypeTable::$combined[$options][$key])) {
+                return TypeTable::$combined[$options][$key];
             }
         }
 
-        $combined = self::combineAnew(
+        $combined = self::keepDetails(self::combineRelated(
             $types,
             $codebase,
             $overwrite_empty_array,
             $allow_mixed_union,
             $literal_limit,
             $overwrite_array_values,
-        );
+        ), $types);
 
-        if ($key !== '') {
-            TypeTable::$combined_atomics[$key] = $combined;
+        if ($key !== null) {
+            TypeTable::$combined[$options][$key] = $combined;
         }
 
         return $combined;
     }
 
     /**
+     * The numbers of the types, null if one has none
+     *
+     * @param  non-empty-list<Atomic>    $types
+     */
+    private static function getMemoKey(array $types): int|string|null
+    {
+        if (count($types) === 2) {
+            $number_1 = $types[0]->type_number ?: TypeTable::ofAtomic($types[0]);
+            $number_2 = $number_1 < 0 ? $number_1 : ($types[1]->type_number ?: TypeTable::ofAtomic($types[1]));
+
+            return $number_2 < 0 ? null : $number_1 << TypeTable::BITS | $number_2;
+        }
+
+        $key = '';
+
+        foreach ($types as $type) {
+            $number = $type->type_number ?: TypeTable::ofAtomic($type);
+
+            if ($number < 0) {
+                return null;
+            }
+
+            $key .= ',' . $number;
+        }
+
+        return $key;
+    }
+
+    /**
      * @psalm-external-mutation-free
      * @param  non-empty-list<Atomic>    $types
      */
-    private static function combineAnew(
-        array $types,
-        ?Codebase $codebase,
-        bool $overwrite_empty_array,
-        bool $allow_mixed_union,
-        int $literal_limit,
-        bool $overwrite_array_values,
-    ): Union {
-        $combined = self::combineUnrelated($types, $codebase, $literal_limit) ?? self::combineRelated(
-            $types,
-            $codebase,
-            $overwrite_empty_array,
-            $allow_mixed_union,
-            $literal_limit,
-            $overwrite_array_values,
-        );
-
+    private static function keepDetails(Union $combined, array $types): Union
+    {
         foreach ($types as $type) {
             // unset() removed the last items of one of the arrays
             if (($type instanceof TKeyedArray || $type instanceof TArray) && $type->next_key !== null) {

@@ -6,13 +6,12 @@ namespace Psalm\Tests\Internal\Type;
 
 use Override;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\Type\Comparator\TypeComparisonResult;
-use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\Type\TypeExpander;
 use Psalm\Internal\Type\TypeTable;
 use Psalm\Tests\TestCase;
 use Psalm\Type;
+use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralInt;
@@ -83,8 +82,7 @@ final class TypeTableTest extends TestCase
         $number = TypeTable::ofUnion($int);
         $int_with_node = $int->setParentNodes([$node]);
 
-        self::assertSame($number, $int_with_node->type_number);
-        self::assertSame($number, TypeTable::ofUnion(Type::getInt()->setParentNodes([$node])));
+        self::assertSame($number, TypeTable::ofUnion($int_with_node));
         self::assertNotSame(
             TypeTable::ofUnion(new Union([TKeyedArray::make(['a' => $int])])),
             TypeTable::ofUnion(new Union([TKeyedArray::make(['a' => $int_with_node])])),
@@ -113,7 +111,7 @@ final class TypeTableTest extends TestCase
         $type = new Union([TKeyedArray::make(['a' => new Union([new TTypeVariable('`_0')])])]);
 
         self::assertSame(TypeTable::NONE, TypeTable::ofUnion($type));
-        self::assertSame(TypeTable::NONE, $type->type_number);
+        self::assertSame(TypeTable::NONE, $type->getSingleAtomic()->type_number);
     }
 
     public function testNumbersAreNotSerialized(): void
@@ -123,7 +121,6 @@ final class TypeTableTest extends TestCase
         $copy = unserialize(serialize($int));
 
         self::assertInstanceOf(Union::class, $copy);
-        self::assertSame(0, $copy->type_number);
         self::assertSame(0, $copy->getSingleAtomic()->type_number);
     }
 
@@ -140,38 +137,26 @@ final class TypeTableTest extends TestCase
         self::assertSame(['A::$a' => $a], $first->parent_nodes);
         self::assertSame(['A::$b' => $b], $second->parent_nodes);
         self::assertSame([], $third->parent_nodes);
-        self::assertSame($third, Type::combineUnionTypes(Type::getInt(), Type::getString(), $codebase));
         self::assertSame('int|string', $third->getId());
     }
 
-    public function testFlagsOfACombinationDoNotReachTheOnesOfItsAtomicTypes(): void
+    public function testFlagsOfACombinationDoNotReachTheSharedOne(): void
     {
-        $combined = TypeCombiner::combine([new TInt(), new TString()]);
-        $undefined = Type::combineUnionTypes(Type::getInt()->setPossiblyUndefined(true), Type::getString());
+        $ints = new TArray([Type::getInt(), Type::getInt()]);
+        $strings = new TArray([Type::getInt(), Type::getString()]);
+        $combined = TypeCombiner::combine([$ints, $strings]);
+        $undefined = Type::combineUnionTypes(
+            (new Union([$ints]))->setPossiblyUndefined(true),
+            new Union([$strings]),
+        );
 
+        self::assertSame('array<int, int|string>', $combined->getId());
         self::assertTrue(($undefined->flags & Union::POSSIBLY_UNDEFINED) !== 0);
-        self::assertSame($combined, TypeCombiner::combine([new TInt(), new TString()]));
+        self::assertSame($combined, TypeCombiner::combine([
+            new TArray([Type::getInt(), Type::getInt()]),
+            new TArray([Type::getInt(), Type::getString()]),
+        ]));
         self::assertTrue(($combined->flags & Union::POSSIBLY_UNDEFINED) === 0);
-    }
-
-    public function testComparisonsGiveTheSameResultAgain(): void
-    {
-        $codebase = $this->project_analyzer->getCodebase();
-
-        for ($i = 0; $i < 2; $i++) {
-            $result = new TypeComparisonResult();
-            self::assertFalse(UnionTypeComparator::isContainedBy(
-                $codebase,
-                Type::getMixed(),
-                Type::getInt(),
-                false,
-                false,
-                $result,
-            ));
-            self::assertTrue($result->type_coerced);
-            self::assertTrue($result->type_coerced_from_mixed);
-            self::assertFalse(UnionTypeComparator::isContainedBy($codebase, Type::getMixed(), Type::getInt()));
-        }
     }
 
     public function testExpansionsKeepTheNodesAndDependOnTheClass(): void

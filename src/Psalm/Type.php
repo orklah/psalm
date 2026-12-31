@@ -18,9 +18,7 @@ use Psalm\Internal\Type\IntMask;
 use Psalm\Internal\Type\StringRefinement;
 use Psalm\Internal\Type\TemplateKeyOrValueOf;
 use Psalm\Internal\Type\TypeCombiner;
-use Psalm\Internal\Type\TypeExpander;
 use Psalm\Internal\Type\TypeParser;
-use Psalm\Internal\Type\TypeTable;
 use Psalm\Internal\Type\TypeTokenizer;
 use Psalm\Plugin\EventHandler\Event\StringInterpreterEvent;
 use Psalm\Storage\Capabilities;
@@ -781,75 +779,6 @@ abstract class Type
             return $possibly_undefined === null ? $type : $type->setPossiblyUndefined($possibly_undefined);
         }
 
-        $type_1_number = TypeTable::$is_ready ? $type_1->type_number ?: TypeTable::ofUnion($type_1) : 0;
-        $type_2_number = TypeTable::$is_ready ? $type_2->type_number ?: TypeTable::ofUnion($type_2) : 0;
-
-        // the nodes of a type that failed to be reconciled are added in another way
-        if ($type_1_number <= 0
-            || $type_2_number <= 0
-            || $literal_limit !== TypeCombiner::LITERAL_LIMIT
-            || (($type_1->flags ^ $type_2->flags) & Union::FAILED_RECONCILIATION) !== 0
-            || TypeExpander::isUnfoldingAny()
-        ) {
-            return self::combineUnionsAnew(
-                $type_1,
-                $type_2,
-                $codebase,
-                $overwrite_empty_array,
-                $allow_mixed_union,
-                $literal_limit,
-                $possibly_undefined,
-                $overwrite_array_values,
-            );
-        }
-
-        $options = ($overwrite_empty_array ? 1 : 0)
-            | ($allow_mixed_union ? 2 : 0)
-            | ($overwrite_array_values ? 4 : 0)
-            | ($codebase === null ? 8 : 0)
-            | ($possibly_undefined === null ? 0 : ($possibly_undefined ? 16 : 32));
-        $types = $type_1_number << TypeTable::BITS | $type_2_number;
-        $combined_type = TypeTable::$combined[$options][$types] ?? null;
-
-        if ($combined_type === null) {
-            $combined_type = self::combineUnionsAnew(
-                $type_1,
-                $type_2,
-                $codebase,
-                $overwrite_empty_array,
-                $allow_mixed_union,
-                $literal_limit,
-                $possibly_undefined,
-                $overwrite_array_values,
-            );
-            TypeTable::$combined[$options][$types] = $combined_type->withNodes([]);
-
-            return $combined_type;
-        }
-
-        return $type_1->parent_nodes === [] && $type_2->parent_nodes === []
-            ? $combined_type
-            : $combined_type->withNodes(DataFlowNode::combineParentNodes(
-                $type_1->parent_nodes,
-                $type_2->parent_nodes,
-            ));
-    }
-
-    /**
-     * @psalm-external-mutation-free
-     * @psalm-suppress ImpurePropertyAssignment We're not mutating external instances
-     * @psalm-suppress InaccessibleProperty We're not mutating external instances
-     */
-    private static function combineUnionsAnew(
-        Union $type_1,
-        Union $type_2,
-        ?Codebase $codebase,
-        bool $overwrite_empty_array,
-        bool $allow_mixed_union,
-        int $literal_limit,
-        ?bool $possibly_undefined,
-        bool $overwrite_array_values,
-    ): Union {
         $both_mixed = $type_1->isVanillaMixed() && $type_2->isVanillaMixed();
 
         if ($both_mixed) {

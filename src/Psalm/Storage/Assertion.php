@@ -17,13 +17,6 @@ abstract class Assertion implements Stringable
     use ImmutableNonCloneableTrait;
     use UnserializeMemoryUsageSuppressionTrait;
 
-    /**
-     * The number of the assertion in the table of types, see TypeTable
-     *
-     * @internal
-     */
-    public int $type_number = 0;
-
     /** @psalm-mutation-free */
     abstract public function getNegation(): Assertion;
 

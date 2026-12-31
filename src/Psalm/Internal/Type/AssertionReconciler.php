@@ -35,7 +35,6 @@ use Psalm\Storage\Assertion\HasMethod;
 use Psalm\Storage\Assertion\InArray;
 use Psalm\Storage\Assertion\IsAClass;
 use Psalm\Storage\Assertion\IsClassEqual;
-use Psalm\Storage\Assertion\IsClassNotEqual;
 use Psalm\Storage\Assertion\IsEqualIsset;
 use Psalm\Storage\Assertion\IsIdentical;
 use Psalm\Storage\Assertion\IsIsset;
@@ -131,7 +130,6 @@ use function ltrim;
 use function preg_match;
 use function reset;
 use function rtrim;
-use function str_contains;
 use function str_starts_with;
 use function strtolower;
 
@@ -382,124 +380,6 @@ final class AssertionReconciler extends Reconciler
         array $suppressed_issues = [],
         ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
         bool $negated = false,
-    ): Union {
-        $type_number = $existing_var_type !== null && TypeTable::$is_ready
-            ? $existing_var_type->type_number ?: TypeTable::ofUnion($existing_var_type)
-            : 0;
-        $assertion_number = $type_number > 0 ? $assertion->type_number ?: TypeTable::ofAssertion($assertion) : 0;
-
-        // the type of `$this`, and that of a class name, depend on the class being analysed too
-        if ($existing_var_type === null
-            || $assertion_number <= 0
-            || $key === '$this'
-            || $assertion instanceof IsClassNotEqual
-            || UnionTypeComparator::isInsideAnotherComparison()
-        ) {
-            return self::reconcileAnew(
-                $assertion,
-                $existing_var_type,
-                $key,
-                $statements_analyzer,
-                $inside_loop,
-                $template_type_map,
-                $code_location,
-                $suppressed_issues,
-                $failed_reconciliation,
-                $negated,
-            );
-        }
-
-        $own_templates = $statements_analyzer->getTemplateTypeMap() ?? [];
-        $context = '';
-
-        if ($template_type_map !== [] || $own_templates !== []) {
-            $context = TypeTable::getContentOfTemplates($own_templates);
-
-            if ($context !== null && $template_type_map !== $own_templates) {
-                $given_templates = TypeTable::getContentOfTemplates($template_type_map);
-                $context = $given_templates === null ? null : $context . '/' . $given_templates;
-            }
-
-            if ($context === null) {
-                return self::reconcileAnew(
-                    $assertion,
-                    $existing_var_type,
-                    $key,
-                    $statements_analyzer,
-                    $inside_loop,
-                    $template_type_map,
-                    $code_location,
-                    $suppressed_issues,
-                    $failed_reconciliation,
-                    $negated,
-                );
-            }
-        }
-
-        $has_nodes = $existing_var_type->parent_nodes !== [];
-        $context .= '|' . (($inside_loop ? 1 : 0)
-            | ($negated ? 2 : 0)
-            | ($code_location === null ? 4 : 0)
-            | ($key === null || $key === '' || $key === '0' ? 8 : 0)
-            | ($key !== null && str_contains($key, '[') ? 16 : 0)
-            | ($has_nodes ? 32 : 0));
-        $numbers = $assertion_number << TypeTable::BITS | $type_number;
-
-        if (isset(TypeTable::$reconciled[$context][$numbers])) {
-            [$reconciled, $keeps_nodes, $failed_reconciliation] = TypeTable::$reconciled[$context][$numbers];
-
-            if ($reconciled === true) {
-                return $existing_var_type;
-            }
-
-            return $keeps_nodes ? $reconciled->withNodes($existing_var_type->parent_nodes) : $reconciled;
-        }
-
-        $issue_count = IssueBuffer::getAcceptedIssueCount();
-        $failed_before = $failed_reconciliation;
-        $reconciled = self::reconcileAnew(
-            $assertion,
-            $existing_var_type,
-            $key,
-            $statements_analyzer,
-            $inside_loop,
-            $template_type_map,
-            $code_location,
-            $suppressed_issues,
-            $failed_reconciliation,
-            $negated,
-        );
-
-        // the issues of an assertion are reported each time
-        if ($issue_count === IssueBuffer::getAcceptedIssueCount() && $failed_before === Reconciler::RECONCILIATION_OK) {
-            if ($reconciled === $existing_var_type) {
-                TypeTable::$reconciled[$context][$numbers] = [true, true, $failed_reconciliation];
-            } elseif ($has_nodes && $reconciled->parent_nodes === $existing_var_type->parent_nodes) {
-                TypeTable::$reconciled[$context][$numbers] = [$reconciled->withNodes([]), true, $failed_reconciliation];
-            } elseif ($reconciled->parent_nodes === []) {
-                TypeTable::$reconciled[$context][$numbers] = [$reconciled, false, $failed_reconciliation];
-            }
-        }
-
-        return $reconciled;
-    }
-
-    /**
-     * @param   string[]            $suppressed_issues
-     * @param   array<string, array<string, Union>> $template_type_map
-     * @param-out Reconciler::RECONCILIATION_* $failed_reconciliation
-     */
-    private static function reconcileAnew(
-        Assertion $assertion,
-        ?Union $existing_var_type,
-        ?string $key,
-        StatementsAnalyzer $statements_analyzer,
-        bool $inside_loop,
-        array $template_type_map,
-        ?CodeLocation $code_location,
-        array $suppressed_issues,
-        ?int &$failed_reconciliation,
-        bool $negated,
     ): Union {
         if ($assertion instanceof PassesCtype) {
             if ($existing_var_type !== null && !$existing_var_type->hasMixed()) {

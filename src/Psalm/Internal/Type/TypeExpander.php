@@ -434,7 +434,7 @@ final class TypeExpander
         bool $expand_templates = false,
         bool $throw_on_unresolvable_constant = false,
     ): Union {
-        $context_key = self::getContextKey(
+        $context_key = self::isLeaf($return_type) ? '' : self::getContextKey(
             $self_class,
             $static_class_type,
             $parent_class,
@@ -446,7 +446,7 @@ final class TypeExpander
             $throw_on_unresolvable_constant,
         );
 
-        return self::getExpanded($return_type, $context_key) ?? (new self(
+        return (new self(
             $codebase,
             $self_class,
             $static_class_type,
@@ -458,7 +458,7 @@ final class TypeExpander
             $expand_templates,
             $throw_on_unresolvable_constant,
             $context_key,
-        ))->expandAnew($return_type);
+        ))->expandKnown($return_type);
     }
 
     /**
@@ -511,22 +511,27 @@ final class TypeExpander
     }
 
     /**
-     * What the type was found to expand to, with its nodes
+     * Whether it is one simple type, faster to expand than to look up
+     *
+     * @psalm-mutation-free
      */
-    private static function getExpanded(Union $type, string $context_key): ?Union
+    private static function isLeaf(Union $type): bool
     {
-        $number = $type->type_number;
-        $expanded = $number > 0 && $context_key !== '' ? TypeTable::$expanded[$context_key][$number] ?? null : null;
-
-        if ($expanded === null || self::isInsideAnotherExpansion()) {
-            return null;
+        if ($type instanceof RecursiveUnion) {
+            return false;
         }
 
-        return $expanded === true ? $type : $expanded->withNodes($type->parent_nodes);
+        $atomics = $type->getAtomicTypes();
+
+        return count($atomics) === 1 && isset(LeafTypes::LEAF_CLASSES[reset($atomics)::class]);
     }
 
     private function expand(Union $return_type): Union
     {
+        if (self::isLeaf($return_type)) {
+            return $this->expandParts($return_type);
+        }
+
         $this->context_key ??= self::getContextKey(
             $this->self_class,
             $this->static_class_type,
@@ -539,26 +544,25 @@ final class TypeExpander
             $this->throw_on_unresolvable_constant,
         );
 
-        return self::getExpanded($return_type, $this->context_key) ?? $this->expandAnew($return_type);
+        return $this->expandKnown($return_type);
     }
 
-    private function expandAnew(Union $return_type): Union
+    private function expandKnown(Union $return_type): Union
     {
         if ($this->context_key === null || $this->context_key === '' || self::isInsideAnotherExpansion()) {
             return $this->expandParts($return_type);
         }
 
-        $number = $return_type->type_number ?: TypeTable::ofUnion($return_type);
+        $number = TypeTable::ofUnion($return_type);
 
         if ($number < 0) {
             return $this->expandParts($return_type);
         }
 
-        // a type numbered just now may be known under another object
-        $expanded = self::getExpanded($return_type, $this->context_key);
+        $expanded = TypeTable::$expanded[$this->context_key][$number] ?? null;
 
         if ($expanded !== null) {
-            return $expanded;
+            return $expanded === true ? $return_type : $expanded->withNodes($return_type->parent_nodes);
         }
 
         $expanded = $this->expandParts($return_type);
