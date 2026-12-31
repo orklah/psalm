@@ -66,13 +66,19 @@ final class ConstructorInterpreter
     /** @var array<string, array<string, true>> the reads of properties that are not set, by method */
     public array $reads = [];
 
+    /** @var array<lowercase-string, true> the methods called, followed or not */
+    public array $called = [];
+
     /** @var array<string, bool> the methods followed, and whether they are those of the class itself */
     public array $followed = [];
 
     /** Whether the code of the class reads a property without a type, which only a complete pass may report */
     public bool $reads_untyped = false;
 
-    /** Whether the code of the class reads a property after another method wrote it */
+    /**
+     * Whether the code of the class reads a property after another method wrote it: the complete pass knows the type of
+     * what was written, the regular analysis only the declared one
+     */
     public bool $reads_written_elsewhere = false;
 
     /** @var array<string, string> the method that last wrote each property */
@@ -96,8 +102,17 @@ final class ConstructorInterpreter
     private int $operations = 0;
     private bool $wrote_dynamically = false;
 
+    /** @var array<string, string> what describeRedeclaredProperties() says for each method followed in an ancestor */
+    private array $redeclared = [];
+
+    /** @var array<string, string> */
+    private array $redeclared_by_class = [];
+
     /** @var array<string, bool> */
     private array $takes_assignment = [];
+
+    /** @var array<string, array{string, list<array<int, mixed>>}|null> what no other class can run */
+    private array $own_compiled = [];
 
     /**
      * @param array<string, self::NO|self::YES|self::UNSURE> $properties whether each property is set when the
@@ -218,25 +233,41 @@ final class ConstructorInterpreter
         $class_name = $this->codebase->classlikes->getUnAliasedName($method_id->fq_class_name);
         $class_name_lc = strtolower($class_name);
 
-        if (!isset(self::$compiled[$class_name_lc])) {
-            $class = $class_name_lc === strtolower($this->class_storage->name)
-                ? $this->class
-                : ClassLikeNodes::find($this->codebase, $class_name);
+        $is_own = $class_name_lc === strtolower($this->class_storage->name);
 
-            if ($class === null) {
-                $this->doubt ??= 'no code of ' . $class_name;
+        if (isset(self::$compiled[$class_name_lc])
+            && array_key_exists($method_id->method_name, self::$compiled[$class_name_lc])
+        ) {
+            return self::$compiled[$class_name_lc][$method_id->method_name];
+        }
 
-                return null;
-            }
+        if ($is_own && array_key_exists($method_id->method_name, $this->own_compiled)) {
+            return $this->own_compiled[$method_id->method_name];
+        }
 
-            self::$compiled[$class_name_lc] = [];
+        $class = $is_own ? $this->class : ClassLikeNodes::find($this->codebase, $class_name);
 
-            foreach ($class->getMethods() as $method) {
-                self::$compiled[$class_name_lc][strtolower($method->name->name)] ??= self::compile($method);
+        if ($class === null) {
+            $this->doubt ??= 'no code of ' . $class_name;
+
+            return null;
+        }
+
+        $compiled = null;
+
+        foreach ($class->getMethods() as $method) {
+            if (strtolower($method->name->name) === $method_id->method_name) {
+                $compiled = self::compile($method);
+
+                break;
             }
         }
 
-        return self::$compiled[$class_name_lc][$method_id->method_name] ?? null;
+        if ($is_own && $this->class_storage->dependent_classlikes === []) {
+            return $this->own_compiled[$method_id->method_name] = $compiled;
+        }
+
+        return self::$compiled[$class_name_lc][$method_id->method_name] = $compiled;
     }
 
     /** @return array{string, list<array<int, mixed>>}|null */
@@ -296,6 +327,8 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::MAY_SET:
+                    $this->writers[$op[1]] = $frame->id;
+
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] === self::NO) {
                         $state['props'][$op[1]] = self::UNSURE;
                         $this->written[$op[1]] = true;
@@ -721,6 +754,7 @@ final class ConstructorInterpreter
 
         $storage = $methods->getStorage($declaring_method_id);
         $state = $this->passArguments($storage, $arguments, $state);
+        $this->called[strtolower((string) $declaring_method_id)] = true;
         $this->decisions[] = $declaring_method_id . (isset($state['visited'][(string) $declaring_method_id]) ? '' : '*');
         $follows = !$frame->is_closure
             && $frame->method_name !== $name
@@ -849,6 +883,7 @@ final class ConstructorInterpreter
         }
 
         $state = $this->passArguments($storage, $arguments, $state);
+        $this->called[strtolower((string) $declaring_method_id)] = true;
         $this->decisions[] = '::' . $declaring_method_id;
 
         if ($name === '__construct' && $classlikes->classExtends($frame->self, $class_storage->name)) {
@@ -975,6 +1010,28 @@ final class ConstructorInterpreter
         return $description;
     }
 
+    /** The types of the properties of the class that the class that runs its code declares again */
+    private function describeRedeclaredProperties(string $class): string
+    {
+        if (isset($this->redeclared_by_class[$class])) {
+            return $this->redeclared_by_class[$class];
+        }
+
+        $storages = $this->codebase->classlike_storage_provider;
+        $description = '';
+
+        foreach ($storages->get($class)->declaring_property_ids as $name => $declaring_class) {
+            $redeclaring_class = $this->class_storage->declaring_property_ids[$name] ?? $declaring_class;
+
+            if ($redeclaring_class !== $declaring_class) {
+                $description .= $name . ':'
+                    . ($storages->get($redeclaring_class)->properties[$name]->type?->getId() ?? '') . ';';
+            }
+        }
+
+        return $this->redeclared_by_class[$class] = $description;
+    }
+
     /** Whether `$this` is an instance of the class, null if it may be one in a subclass */
     private function isInstance(string $class): ?bool
     {
@@ -1064,6 +1121,11 @@ final class ConstructorInterpreter
         );
         $is_own = strtolower($self) === strtolower($this->class_storage->name);
         $this->followed[$body_frame->id] = ($this->followed[$body_frame->id] ?? true) && $is_own;
+
+        if (!$is_own) {
+            $this->redeclared[$body_frame->id] = $this->describeRedeclaredProperties($self);
+        }
+
         $visited = $state['visited'];
         $written = $this->written;
         $this->written = [];
@@ -1202,7 +1264,7 @@ final class ConstructorInterpreter
                 continue;
             }
 
-            if (!isset(self::$covered[$id][self::getReadsKey($reads)])) {
+            if (!isset(self::$covered[$id][self::getReadsKey($reads) . ($this->redeclared[$id] ?? '')])) {
                 return ($is_own ? 'read ' : 'uncovered ') . $id;
             }
         }
@@ -1225,7 +1287,7 @@ final class ConstructorInterpreter
         }
 
         foreach ($this->followed as $id => $_) {
-            self::$covered[$id][self::getReadsKey($this->reads[$id] ?? [])] = true;
+            self::$covered[$id][self::getReadsKey($this->reads[$id] ?? []) . ($this->redeclared[$id] ?? '')] = true;
         }
     }
 

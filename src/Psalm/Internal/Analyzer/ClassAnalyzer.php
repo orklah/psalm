@@ -2482,6 +2482,44 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
 
             if (getenv('PSALM_INIT_PROBE') !== false) {
                 \Psalm\Internal\InitProbe::enter($fq_class_name);
+            } elseif ($why === null) {
+                foreach ($interpreted as $property_id => $is_set) {
+                    $property_storage = $uninitialized_properties[$property_id];
+                    $error_location = self::getPropertyNotSetLocation(
+                        $storage,
+                        $property_storage,
+                        explode('::$', $property_id)[1],
+                        $fq_class_name,
+                    );
+
+                    if ($is_set === false && $property_storage->location && $error_location) {
+                        $this->reportPropertyNotSet(
+                            $storage,
+                            $property_storage,
+                            $property_id,
+                            $error_location,
+                            $uninitialized_private_properties,
+                        );
+                    }
+                }
+
+                // analysed again when what the constructor runs changes
+                foreach ($interpreter->called as $called_method_id => $_) {
+                    $codebase->file_reference_provider->addMethodDependencyToClassMember(
+                        $fq_class_name_lc . '::__construct',
+                        $called_method_id,
+                    );
+                }
+
+                if (!IssueBuffer::isRecording()) {
+                    $codebase->analyzer->setAnalyzedMethod(
+                        $included_file_path,
+                        $fq_class_name_lc . '::__construct',
+                        true,
+                    );
+                }
+
+                return;
             }
 
             $actual = [];
@@ -2568,11 +2606,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
 
                 $constructor_class_property_storage = $property_storage;
 
-                $error_location = $property_storage->location;
-
-                if ($storage->declaring_property_ids[$property_name] !== $fq_class_name) {
-                    $error_location = $storage->location ?: $storage->stmt_location;
-                }
+                $error_location = self::getPropertyNotSetLocation($storage, $property_storage, $property_name, $fq_class_name);
 
                 if ($fq_class_name_lc !== $constructor_appearing_fqcln
                     && $property_storage->visibility === ClassLikeAnalyzer::VISIBILITY_PRIVATE
@@ -2598,31 +2632,13 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     && $error_location
                     && (!$end_type->initialized || $property_storage !== $constructor_class_property_storage)
                 ) {
-                    if ($property_storage->type) {
-                        $expected_visibility = $uninitialized_private_properties
-                            ? 'private or final '
-                            : '';
-
-                        IssueBuffer::maybeAdd(
-                            new PropertyNotSetInConstructor(
-                                'Property ' . $class_storage->name . '::$' . $property_name
-                                    . ' is not defined in constructor of '
-                                    . $this->fq_class_name . ' or in any ' . $expected_visibility
-                                    . 'methods called in the constructor',
-                                $error_location,
-                                $property_id,
-                                $class_storage->name . '::$' . $property_name,
-                            ),
-                            $storage->suppressed_issues + $this->getSuppressedIssues(),
-                        );
-                    } elseif (isset($this->inferred_property_types[$property_name])) {
-                        $this->inferred_property_types[$property_name] =
-                            $this->inferred_property_types[$property_name]
-                                ->getBuilder()
-                                ->addType(new TNull())
-                                ->setFromDocblock(true)
-                                ->freeze();
-                    }
+                    $this->reportPropertyNotSet(
+                        $storage,
+                        $property_storage,
+                        $property_id,
+                        $error_location,
+                        $uninitialized_private_properties,
+                    );
                 }
             }
 
@@ -2703,6 +2719,50 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     );
                 }
             }
+        }
+    }
+
+    private static function getPropertyNotSetLocation(
+        ClassLikeStorage $storage,
+        PropertyStorage $property,
+        string $property_name,
+        string $fq_class_name,
+    ): ?CodeLocation {
+        return $storage->declaring_property_ids[$property_name] !== $fq_class_name
+            ? ($storage->location ?: $storage->stmt_location)
+            : $property->location;
+    }
+
+    private function reportPropertyNotSet(
+        ClassLikeStorage $storage,
+        PropertyStorage $property,
+        string $property_id,
+        CodeLocation $location,
+        bool $has_private_properties,
+    ): void {
+        $property_name = explode('::$', $property_id)[1];
+
+        if ($property->type) {
+            $expected_visibility = $has_private_properties ? 'private or final ' : '';
+
+            IssueBuffer::maybeAdd(
+                new PropertyNotSetInConstructor(
+                    'Property ' . $storage->name . '::$' . $property_name . ' is not defined in constructor of '
+                        . $this->fq_class_name . ' or in any ' . $expected_visibility
+                        . 'methods called in the constructor',
+                    $location,
+                    $property_id,
+                    $storage->name . '::$' . $property_name,
+                ),
+                $storage->suppressed_issues + $this->getSuppressedIssues(),
+            );
+        } elseif (isset($this->inferred_property_types[$property_name])) {
+            $this->inferred_property_types[$property_name] =
+                $this->inferred_property_types[$property_name]
+                    ->getBuilder()
+                    ->addType(new TNull())
+                    ->setFromDocblock(true)
+                    ->freeze();
         }
     }
 
@@ -2802,11 +2862,14 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         $why = match (true) {
             $interpreter->doubt !== null => $interpreter->doubt,
             $undecided !== null => $undecided,
+            // the files change under the caches
+            $codebase->server_mode || $codebase->language_server => 'server',
             !$inherits_constructor && $constructor_analyzer->has_unanalyzed_code => 'unanalyzed code',
             $inherits_constructor
                 && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
                     => 'deprecated constructor class',
             $interpreter->reads_untyped => 'reads untyped',
+            $interpreter->reads_written_elsewhere => 'reads written elsewhere',
             default => $interpreter->getUncovered(),
         };
 
