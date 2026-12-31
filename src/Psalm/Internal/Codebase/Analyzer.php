@@ -660,7 +660,9 @@ final class Analyzer
         }
 
         if ($codebase->taint_flow_graph && $pool_data['taint_data']) {
+            $probe = \microtime(true);
             $codebase->taint_flow_graph->addGraph($pool_data['taint_data']);
+            \file_put_contents('/tmp/taint-probe.log', \sprintf("%s %d main.add_taint_graph %.3f\n", \str_contains(__DIR__, 'psalm-head') ? 'head' : 'base', \getmypid(), \microtime(true) - $probe), FILE_APPEND);
         }
 
         $codebase->code_use_graph->addGraph($pool_data['code_use_data']);
