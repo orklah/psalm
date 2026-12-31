@@ -81,13 +81,15 @@ final class StatementMemo
 
     /**
      * What differs from a pass to the next, compared otherwise or only used by the exits, which are replayed. The
-     * stamps of $parent_remove_vars are only compared with those of the same analysis.
+     * stamps of $parent_remove_vars are only compared with those of the same analysis, and $types_assigned_in_try is
+     * only read in a try, which starts it over.
      */
     private const NOT_COMPARED = [
         'parent_remove_vars' => true,
         'loop_scope' => true,
         'case_scope' => true,
         'reconciled_expression_clauses' => true,
+        'types_assigned_in_try' => true,
     ];
 
     /** @var array<string, true> memos and what differs when they are filled */
@@ -647,6 +649,7 @@ final class StatementMemo
 
         if ($overwritten_var_id === null
             || $context->references_in_scope !== []
+            || $context->references_possibly_bound_to !== []
             || $context->captured_by_ref !== []
             || $record->captured_by_reference !== []
         ) {
@@ -730,6 +733,7 @@ final class StatementMemo
             || $before['captured_by_ref'] !== []
             || $record->captured_by_reference !== []
             || $before['references_in_scope'] !== []
+            || $before['references_possibly_bound_to'] !== []
             || $before['inside_conditional'] === true;
 
         foreach ([$record->after, ...array_map(
@@ -752,6 +756,15 @@ final class StatementMemo
         }
 
         // a write to a variable changes the ones bound to it
+        /** @var array<string, array<string, true>> $possible_references */
+        $possible_references = $before['references_possibly_bound_to'];
+
+        foreach ($possible_references as $var_id => $target_ids) {
+            foreach ([$var_id => true] + $target_ids as $target_id => $_) {
+                $record->var_ids[self::getRoot($target_id)] = true;
+            }
+        }
+
         /** @var array<string, string> $references */
         $references = $before['references_in_scope'];
 
@@ -847,8 +860,8 @@ final class StatementMemo
                     $record->changed_keys[$name][$key] = true;
                 }
 
-                // it holds the stamp of a change, which replaying doesn't give
-                if (str_starts_with($key, '#contained')) {
+                // it may hold the stamp of a change, which replaying doesn't give
+                if ($name === 'vars_in_scope' && str_starts_with($key, '#')) {
                     $record->is_replayable = false;
                 }
 
@@ -953,6 +966,8 @@ final class StatementMemo
         return $record->needs_all_vars
             || $var_id === ''
             || ($var_id[0] !== '$' && !self::isOfProperty($var_id))
+            // the temporary variable of an expression
+            || str_starts_with($var_id, '$<')
             || (self::isOfProperty($var_id)
                 ? $record->needs_all_properties
                     || isset($record->written_var_ids[$var_id])
