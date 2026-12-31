@@ -1,1 +1,1 @@
-{"sha": "b2c05362f50dfb2a810c6f5d00431542720a554d", "projects": ["wordpress","symfony","drupal","doctrine-orm"], "note": "stats v3 with overhead"}
+{"sha": "d1dc8a524ef151e566b9888f69a1a0703b80ef8e", "projects": ["wordpress","symfony","drupal","doctrine-orm","phpunit","laravel"], "note": "verify v3"}
