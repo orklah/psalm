@@ -202,6 +202,46 @@ final class ResultCacheTest extends TestCase
             ['A.php', 'B.php'],
         ];
 
+        yield 'interfaceMethodAdded' => [
+            [
+                'A.php' => '<?php interface A {}',
+                'B.php' => '<?php class B implements A {}',
+                'C.php' => $unrelated,
+            ],
+            ['A.php' => '<?php interface A { public function f(): void; }'],
+            ['A.php', 'B.php'],
+        ];
+
+        yield 'enumCaseAdded' => [
+            [
+                'A.php' => '<?php enum A { case X; }',
+                'B.php' => '<?php function b(A $a): int { return match ($a) { A::X => 1 }; }',
+                'C.php' => $unrelated,
+            ],
+            ['A.php' => '<?php enum A { case X; case Y; }'],
+            ['A.php', 'B.php'],
+        ];
+
+        yield 'casingOfAClass' => [
+            [
+                'A.php' => '<?php class Foo {}',
+                'B.php' => '<?php new Foo();',
+                'C.php' => $unrelated,
+            ],
+            ['A.php' => '<?php class FOO {}'],
+            ['A.php', 'B.php'],
+        ];
+
+        yield 'bodyOfAMethodTheConstructorCalls' => [
+            [
+                'A.php' => '<?php abstract class A { protected int $p; protected function init(): void { $this->p = 1; } }',
+                'B.php' => '<?php class B extends A { function __construct() { $this->init(); } }',
+                'C.php' => $unrelated,
+            ],
+            ['A.php' => '<?php abstract class A { protected int $p; protected function init(): void { echo ""; } }'],
+            ['A.php', 'B.php'],
+        ];
+
         yield 'propertyInitializedByAnotherMethod' => [
             [
                 'A.php' => '<?php abstract class A { protected function init(): void {} }',

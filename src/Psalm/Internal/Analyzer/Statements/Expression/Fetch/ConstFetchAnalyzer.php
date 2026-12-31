@@ -446,6 +446,10 @@ final class ConstFetchAnalyzer
         $memoized = self::$initialized_members[$storage] ?? null;
 
         if ($memoized !== null) {
+            if (ReadRecorder::$enabled) {
+                ReadRecorder::$contents[$location->file_path] = true;
+            }
+
             return $memoized;
         }
 
