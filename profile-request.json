@@ -1,1 +1,1 @@
-{"sha": "c6d41e77b8be3a2bc80dec5728414f9772374cfe", "projects": ["drupal","symfony"], "note": "taint: node numbers, closures"}
+{"sha": "1306ee86b2c36d39cde199197cf55a3657107d06", "projects": ["drupal","symfony"], "note": "taint: steps 1 to 4"}

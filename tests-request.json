@@ -1,1 +1,1 @@
-{"sha": "5476e5df79ca8211667015a22ad15a43d791e953", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "taint: steps 1 to 4"}
+{"sha": "1306ee86b2c36d39cde199197cf55a3657107d06", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "taint: steps 1 to 4, rows kept by serialization"}
