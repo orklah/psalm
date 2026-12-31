@@ -65,6 +65,12 @@ final class TypeVariableTracker
      */
     private array $compared_upper_bounds = [];
 
+    /** Changes whenever a variable or a bound is added or dropped */
+    public int $version = 0;
+
+    /** Grows with each call whose type has a type variable, an earlier one or not */
+    public int $call_variable_count = 0;
+
     public function __construct(private readonly Codebase $codebase)
     {
     }
@@ -83,6 +89,7 @@ final class TypeVariableTracker
      */
     public function addVariable(TypeVariableBounds $bounds): string
     {
+        ++$this->version;
         $name = '`_' . count($this->bounds);
         $this->bounds[$name] = $bounds;
         return $name;
@@ -138,6 +145,8 @@ final class TypeVariableTracker
 
     private function record(string $name, TemplateBound $bound, bool $is_lower): void
     {
+        ++$this->version;
+
         if ($is_lower) {
             $has_type_variable = self::hasTypeVariable($bound);
             $this->bounds[$name]->addLowerBound($bound);
@@ -298,6 +307,10 @@ final class TypeVariableTracker
             $bounds = $this->bounds[$name];
 
             [$lower_to, $upper_to] = $to[$name] ?? [count($bounds->lower_bounds), count($bounds->upper_bounds)];
+
+            if ($lower_to !== $lower_from || $upper_to !== $upper_from) {
+                ++$this->version;
+            }
 
             array_splice($bounds->lower_bounds, $lower_from, $lower_to - $lower_from);
             array_splice($bounds->upper_bounds, $upper_from, $upper_to - $upper_from);

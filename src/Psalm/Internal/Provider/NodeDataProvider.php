@@ -26,15 +26,21 @@ use Psalm\Type\Union;
 use SplObjectStorage;
 use UnexpectedValueException;
 
+use function array_any;
 use function array_pop;
 use function count;
 use function in_array;
+use function is_string;
+use function str_contains;
 
 /**
  * @internal
  */
 final class NodeDataProvider implements NodeTypeProvider
 {
+    /** Grows with each call that asserts something of a property: the analysis of the call reads what it holds */
+    public int $property_assertion_count = 0;
+
     /**
      * Read directly where the type of an expression is asked for, which spares a call to getType() each time
      *
@@ -361,6 +367,8 @@ final class NodeDataProvider implements NodeTypeProvider
      */
     public function setIfTrueAssertions(Expr $node, array $assertions): void
     {
+        $this->property_assertion_count += self::areAboutProperties($assertions) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->node_if_true_assertions, $node);
         }
@@ -384,6 +392,8 @@ final class NodeDataProvider implements NodeTypeProvider
      */
     public function setIfFalseAssertions(Expr $node, array $assertions): void
     {
+        $this->property_assertion_count += self::areAboutProperties($assertions) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->node_if_false_assertions, $node);
         }
@@ -413,6 +423,9 @@ final class NodeDataProvider implements NodeTypeProvider
         array $if_true_assertions,
         array $if_false_assertions,
     ): void {
+        $this->property_assertion_count
+            += self::areAboutProperties([...$if_true_assertions, ...$if_false_assertions]) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->assertions_of_some_targets, $node);
         }
@@ -599,6 +612,83 @@ final class NodeDataProvider implements NodeTypeProvider
             $this->node_string_contexts[$node],
             $this->offset_checked[$node],
         );
+    }
+
+    /**
+     * Like clearNodeOfTypeAndAssertions() for each expression, returning what is needed to undo it with attach()
+     *
+     * @param list<Expr> $nodes
+     * @return array<int, array<int, mixed>>
+     */
+    public function detach(array $nodes): array
+    {
+        $data = [];
+
+        foreach ($this->getClearedStorages() as $i => $storage) {
+            if ($storage->count() === 0) {
+                continue;
+            }
+
+            foreach ($nodes as $j => $node) {
+                if (isset($storage[$node])) {
+                    $data[$i][$j] = $storage[$node];
+                    unset($storage[$node]);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param list<Expr> $nodes the ones given to detach()
+     * @param array<int, array<int, mixed>> $data what it returned
+     */
+    public function attach(array $nodes, array $data): void
+    {
+        foreach ($this->getClearedStorages() as $i => $storage) {
+            foreach ($data[$i] ?? [] as $j => $value) {
+                $storage[$nodes[$j]] = $value;
+            }
+        }
+    }
+
+    /**
+     * Whether they name a property the caller doesn't
+     *
+     * @param array<int, Possibilities> $assertions
+     * @psalm-capabilities read-props
+     */
+    public static function areAboutProperties(array $assertions): bool
+    {
+        return array_any(
+            $assertions,
+            static fn(Possibilities $assertion): bool => is_string($assertion->var_id)
+                && (str_contains($assertion->var_id, '->') || str_contains($assertion->var_id, '::')),
+        );
+    }
+
+    /**
+     * @param list<Expr> $nodes
+     * @psalm-capabilities read-props
+     */
+    public function hasTypeOfAny(array $nodes): bool
+    {
+        return array_any($nodes, fn(Expr $node): bool => isset($this->node_types[$node]));
+    }
+
+    /**
+     * @return list<SplObjectStorage<Expr, mixed>>
+     */
+    private function getClearedStorages(): array
+    {
+        return [
+            $this->node_types,
+            $this->node_assertions,
+            $this->node_literal_prefixes,
+            $this->node_string_contexts,
+            $this->offset_checked,
+        ];
     }
 
     public function markOffsetChecked(Expr $node): void

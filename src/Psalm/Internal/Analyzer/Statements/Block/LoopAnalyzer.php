@@ -14,6 +14,7 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
 use Psalm\Internal\Analyzer\ScopeAnalyzer;
+use Psalm\Internal\Analyzer\StatementMemo\StatementMemo;
 use Psalm\Internal\Analyzer\Statements\Block\IfElse\IfAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\AndAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
@@ -330,6 +331,16 @@ final class LoopAnalyzer
                         $loop_context->vars_possibly_in_scope[$var_id] = true;
                     }
                 }
+            }
+
+            // the outermost loop with several passes keeps what the statements do for all the loops in it
+            $statement_memo = $statements_analyzer->statement_memo;
+            $starts_statement_memo = $statement_memo === null
+                && StatementMemo::$is_enabled
+                && !$codebase->alter_code;
+
+            if ($starts_statement_memo) {
+                $statement_memo = $statements_analyzer->statement_memo = new StatementMemo($statements_analyzer);
             }
 
             $edits_before_loop = FileManipulationBuffer::getEdits();
@@ -748,11 +759,21 @@ final class LoopAnalyzer
 
                 // what a pass computed of the condition (the assertions of its operands too) and of the body is no
                 // longer true of the next one
-                (new NodeWalker(
+                $walker = new NodeWalker(
                     new NodeCleanerVisitor(
                         $statements_analyzer->node_data,
                     ),
-                ))->traverse([...$pre_conditions, ...$stmts]);
+                );
+
+                if ($statement_memo !== null && !$statements_analyzer->node_data->isTrialInProgress()) {
+                    $walker->traverse($pre_conditions);
+
+                    foreach ($stmts as $stmt) {
+                        $statement_memo->detach($stmt);
+                    }
+                } else {
+                    $walker->traverse([...$pre_conditions, ...$stmts]);
+                }
 
                 if (!$is_do) {
                     self::analyzePreConditions(
@@ -1013,6 +1034,10 @@ final class LoopAnalyzer
                     $data_flow_pass_added = true;
                     $force_pass = true;
                 }
+            }
+
+            if ($starts_statement_memo) {
+                $statements_analyzer->statement_memo = null;
             }
 
             // the check before a pass adds what the previous one possibly defined: the last pass has none after it
@@ -2959,17 +2984,33 @@ final class LoopAnalyzer
         $has_loop = $stmts[0]->getAttribute(self::HAS_LOOP_ATTRIBUTE);
 
         if ($has_loop === null) {
-            $has_loop = (new NodeFinder())->findFirst(
-                $stmts,
-                static fn(PhpParser\Node $node): bool => $node instanceof PhpParser\Node\Stmt\Foreach_
-                    || $node instanceof PhpParser\Node\Stmt\For_
-                    || $node instanceof PhpParser\Node\Stmt\While_
-                    || $node instanceof PhpParser\Node\Stmt\Do_,
-            ) !== null;
+            $has_loop = self::containsLoop($stmts);
             $stmts[0]->setAttribute(self::HAS_LOOP_ATTRIBUTE, $has_loop);
         }
 
         return $has_loop === true;
+    }
+
+    /**
+     * @param list<PhpParser\Node\Stmt> $stmts
+     */
+    public static function containsLoop(array $stmts): bool
+    {
+        return (new NodeFinder())->findFirst(
+            $stmts,
+            static fn(PhpParser\Node $node): bool => $node instanceof PhpParser\Node\Stmt\Foreach_
+                || $node instanceof PhpParser\Node\Stmt\For_
+                || $node instanceof PhpParser\Node\Stmt\While_
+                || $node instanceof PhpParser\Node\Stmt\Do_,
+        ) !== null;
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    public static function isDraft(): bool
+    {
+        return self::$is_draft;
     }
 
     /**

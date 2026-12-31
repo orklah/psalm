@@ -65,6 +65,7 @@ use function array_values;
 use function assert;
 use function count;
 use function explode;
+use function get_object_vars;
 use function implode;
 use function in_array;
 use function is_array;
@@ -1900,6 +1901,71 @@ final class Context
     public static function getLatestRemovalStamp(): int
     {
         return self::$clause_removal_count;
+    }
+
+    /**
+     * @internal
+     * @psalm-external-mutation-free
+     */
+    public static function advanceRemovalStamp(int $stamp): void
+    {
+        self::$clause_removal_count = $stamp;
+    }
+
+    /**
+     * @internal
+     */
+    public static function getVarsWithTypeReadCount(): int
+    {
+        return count(self::$vars_with_type_read);
+    }
+
+    /**
+     * What the context holds, by property
+     *
+     * @internal
+     * @return array<string, mixed>
+     * @psalm-mutation-free
+     */
+    public function getState(): array
+    {
+        $state = get_object_vars($this);
+
+        if ($this->references_in_scope !== []) {
+            $state['vars_in_scope'] = self::copyVarsWithoutReferences($this->vars_in_scope);
+        }
+
+        return $state;
+    }
+
+    /**
+     * The variables that share their slot in $vars_in_scope with another one before them, and that one
+     *
+     * @internal
+     * @return array<string, string>
+     */
+    public function getSharedSlots(): array
+    {
+        if ($this->references_in_scope === []) {
+            return [];
+        }
+
+        $slots = [];
+        $shared_slots = [];
+
+        foreach ($this->vars_in_scope as $var_id => $_) {
+            $reference = ReflectionReference::fromArrayElement($this->vars_in_scope, $var_id);
+
+            if ($reference !== null) {
+                $slot_var_id = $slots[$reference->getId()] ??= $var_id;
+
+                if ($slot_var_id !== $var_id) {
+                    $shared_slots[$var_id] = $slot_var_id;
+                }
+            }
+        }
+
+        return $shared_slots;
     }
 
     /**

@@ -138,6 +138,9 @@ final class IssueBuffer
     /** @var array<int, array<int, CodeIssue>> */
     private static array $recorded_issues = [];
 
+    /** @var list<array{int, array{string, string, int, bool}}> see getRemovedIssues() */
+    private static array $removed_issues = [];
+
     /** @var array<int, bool> whether each recording level is the one of a trial analysis */
     private static array $trial_recording_levels = [];
 
@@ -814,6 +817,15 @@ final class IssueBuffer
         bool $enclosing_levels = true,
     ): void {
         if (self::$recording_level > 0) {
+            self::$removed_issues[] = [
+                self::$recording_level,
+                [
+                    $file_path,
+                    $issue_type,
+                    $file_offset,
+                    $enclosing_levels && !in_array(true, self::$trial_recording_levels, true),
+                ],
+            ];
             self::removeRecordedIssue($file_path, $issue_type, $file_offset, $enclosing_levels);
         }
 
@@ -1959,6 +1971,10 @@ final class IssueBuffer
      */
     public static function startRecording(bool $is_trial = false): void
     {
+        if (self::$recording_level === 0) {
+            self::$removed_issues = [];
+        }
+
         ++self::$recording_level;
         self::$recorded_issues[self::$recording_level] = [];
         self::$trial_recording_levels[self::$recording_level] = $is_trial;
@@ -1976,7 +1992,55 @@ final class IssueBuffer
             throw new UnexpectedValueException('Cannot stop recording - already at base level');
         }
 
+        unset(self::$trial_recording_levels[self::$recording_level]);
         --self::$recording_level;
+    }
+
+    /**
+     * @internal
+     * @psalm-capabilities read-globals
+     */
+    public static function getRecordingLevel(): int
+    {
+        return self::$recording_level;
+    }
+
+    /**
+     * The issues recorded so far at the current level
+     *
+     * @internal
+     * @return array<int, CodeIssue>
+     * @psalm-capabilities read-globals
+     */
+    public static function getRecordedIssues(): array
+    {
+        return self::$recorded_issues[self::$recording_level] ?? [];
+    }
+
+    /**
+     * Records issues again that were at the current level when they were raised
+     *
+     * @internal
+     * @param list<CodeIssue> $issues
+     * @psalm-external-mutation-free
+     */
+    public static function recordAgain(array $issues): void
+    {
+        foreach ($issues as $issue) {
+            self::$recorded_issues[self::$recording_level][] = $issue;
+        }
+    }
+
+    /**
+     * The calls of remove() while recording: the level, and the arguments
+     *
+     * @internal
+     * @return list<array{int, array{string, string, int, bool}}>
+     * @psalm-capabilities read-globals
+     */
+    public static function getRemovedIssues(): array
+    {
+        return self::$removed_issues;
     }
 
     /**
