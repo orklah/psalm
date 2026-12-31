@@ -1229,7 +1229,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->stack_trace_arguments[$argument->id][$sink->id] = $argument->code_location
                 && $sink->code_location
                 && $argument->code_location->file_path === $sink->code_location->file_path
-                ? abs($sink->code_location->raw_line_number - $argument->code_location->raw_line_number)
+                ? abs($sink->code_location->getRawLineNumber() - $argument->code_location->getRawLineNumber())
                 : 0;
         }
     }
