@@ -17,3 +17,7 @@ $line = "        if (\$codebase->taint_flow_graph === null\n            // a cal
 $put($src . 'Analyzer/InheritedMethodTaints.php', $line, "        if (getenv('FC_OFF') === 'inherited') {\n            return null;\n        }\n\n" . $line);
 $line = "        \$reports_property_not_set = \$config->reportIssueInFile(\n            'PropertyNotSetInConstructor',";
 $put($src . 'Analyzer/ClassAnalyzer.php', $line, "        if (getenv('FC_OFF') === 'init') {\n            return;\n        }\n\n" . $line);
+$line = "        if (\$this->closure_calls !== [] && \$this->closure_params !== []) {";
+$put($src . 'Codebase/TaintFlowGraph.php', $line, "        if (getenv('FC_OFF') !== 'closures' && \$this->closure_calls !== [] && \$this->closure_params !== []) {");
+$line = "\$this->connectTimingComparisons(\$codebase, \$this->takeKeySinks());";
+$put($src . 'Codebase/TaintFlowGraph.php', $line, "\$key_sinks = \$this->takeKeySinks();\n        if (getenv('FC_OFF') !== 'timing') {\n            \$this->connectTimingComparisons(\$codebase, \$key_sinks);\n        }");
