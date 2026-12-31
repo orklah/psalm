@@ -39,10 +39,10 @@ use function substr_count;
 use const PREG_OFFSET_CAPTURE;
 
 /**
- * What is packed in $position or in $details can still be read by the names it had as properties:
+ * What is packed in $position or in $details can still be read and set by the names it had as properties:
  *
- * @property-read int $raw_line_number
- * @property-read ?CodeLocation $previous_location
+ * @property int $raw_line_number
+ * @property ?CodeLocation $previous_location
  * @psalm-immutable
  * @api
  */
@@ -157,6 +157,36 @@ class CodeLocation
             'docblock_line_number' => $this->getCommentLine(),
             default => throw new LogicException('Undefined property ' . static::class . '::$' . $name),
         };
+    }
+
+    /**
+     * Sets what is packed by the name it had as a property, for the subclasses that don't call this constructor
+     *
+     * @psalm-api
+     */
+    public function __set(string $name, mixed $value): void
+    {
+        switch ($name) {
+            case 'raw_line_number':
+                $this->position = $this->position & (1 << self::RAW_LINE_SHIFT) - 1
+                    | ((int) $value + 1) << self::RAW_LINE_SHIFT;
+                break;
+            case 'single_line':
+                $this->position = $this->position & ~self::SINGLE_LINE | ($value ? self::SINGLE_LINE : 0);
+                break;
+            case 'docblock_line_number':
+                $this->position = $this->position & ~(self::COMMENT_LINE_MASK << self::COMMENT_LINE_SHIFT)
+                    | ($value === null ? 0 : ((int) $value + 1) << self::COMMENT_LINE_SHIFT);
+                break;
+            case 'previous_location':
+                if ($value !== null && !$value instanceof self) {
+                    throw new LogicException('The previous location must be a location');
+                }
+                $this->details = new LocationDetails($this->details?->text, $value);
+                break;
+            default:
+                throw new LogicException('Cannot set property ' . static::class . '::$' . $name);
+        }
     }
 
     /**

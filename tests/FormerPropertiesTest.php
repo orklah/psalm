@@ -7,6 +7,7 @@ namespace Psalm\Tests;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase as BaseTestCase;
+use Psalm\CodeLocation;
 use Psalm\CodeLocation\Raw;
 use Psalm\Type;
 use Psalm\Type\Atomic\TInt;
@@ -79,5 +80,39 @@ final class FormerPropertiesTest extends BaseTestCase
 
         $this->expectException(LogicException::class);
         $location->{'from_nowhere'};
+    }
+
+    public function testASubclassWithItsOwnConstructorSetsPackedValuesByTheirNames(): void
+    {
+        $previous = new Raw("<?php\n\necho 1;\n", '/a.php', 'a.php', 7, 13);
+        $location = new class ($previous) extends CodeLocation {
+            public function __construct(CodeLocation $previous)
+            {
+                $this->file_path = '/b.php';
+                $this->file_name = 'b.php';
+                $this->single_line = true;
+                $this->docblock_line_number = 12;
+                $this->raw_line_number = 9;
+                $this->previous_location = $previous;
+            }
+
+            /** @return array{bool, ?int} */
+            public function getFormerlyProtected(): array
+            {
+                return [$this->single_line, $this->docblock_line_number];
+            }
+        };
+
+        self::assertSame(9, $location->raw_line_number);
+        self::assertSame(12, $location->getLineNumber());
+        self::assertSame($previous, $location->previous_location);
+        self::assertSame([true, 12], $location->getFormerlyProtected());
+
+        $location->raw_line_number = -1;
+        self::assertSame(-1, $location->getRawLineNumber());
+        self::assertSame([true, 12], $location->getFormerlyProtected());
+
+        $this->expectException(LogicException::class);
+        $location->{'from_nowhere'} = 1;
     }
 }
