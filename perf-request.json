@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "bf0196bf242860d72b2b0967a02c499f9801168b", "rounds": 2, "jobs": [], "note": "strip: collector, events, debug"}
+{"base": "bf0196bf242860d72b2b0967a02c499f9801168b", "head": "0a531da0098fcced6626d830dadec3ba088833cf", "rounds": 1, "jobs": [], "note": "strip: string starts alone"}
