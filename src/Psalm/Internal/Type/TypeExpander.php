@@ -2545,7 +2545,9 @@ final class TypeExpander
      */
     private function expandPropertiesOf(TPropertiesOf $return_type): array
     {
-        TaintJournal::setIncomplete();
+        if (TaintJournal::$current !== null) {
+            TaintJournal::setIncomplete();
+        }
 
         $return_type = $this->replaceSelfAndParent($return_type);
         $is_static = strtolower($return_type->classlike_type->value) === 'static';

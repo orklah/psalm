@@ -1122,7 +1122,9 @@ final class MethodCallPurityAnalyzer
 
         $mutations = [];
 
-        TaintJournal::readsAllMembersOf($class_storage);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($class_storage);
+        }
 
         foreach ($class_storage->declaring_property_ids as $name => $_) {
             $mutations[$name] = true;
@@ -1817,7 +1819,9 @@ final class MethodCallPurityAnalyzer
 
         $declaring_class = $codebase->classlike_storage_provider->get($declaring_method_id->fq_class_name);
 
-        TaintJournal::readsAllMembersOf($declaring_class);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($declaring_class);
+        }
 
         foreach ($declaring_class->properties as $name => $property) {
             // the property read is that of the class of the object, which may redeclare it

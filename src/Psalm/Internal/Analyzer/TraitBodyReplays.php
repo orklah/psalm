@@ -252,6 +252,9 @@ final class TraitBodyReplays
 
     private static ?int $graph_id = null;
 
+    /** Whether a hook of the run may depend on the class */
+    private static bool $has_other_hooks = false;
+
     /**
      * By body and what it may see without looking it up: the journals, the answers to their lookups, and whether the
      * analysis for a second class gave the same
@@ -462,7 +465,6 @@ final class TraitBodyReplays
             || $codebase->language_server
             // a name another string can have by chance
             || !str_contains($class_storage->name, '\\')
-            || !self::arePluginsClassIndependent($codebase)
         ) {
             return false;
         }
@@ -470,13 +472,14 @@ final class TraitBodyReplays
         if (self::$graph_id !== spl_object_id($graph)) {
             self::clearCache();
             self::$graph_id = spl_object_id($graph);
+            self::$has_other_hooks = !self::arePluginsClassIndependent($codebase);
 
             foreach ($codebase->plugin_hooks as $hook) {
                 TaintJournal::$members_of_hooks += array_fill_keys(self::CLASS_INDEPENDENT_HOOKS[$hook] ?? [], true);
             }
         }
 
-        return true;
+        return !self::$has_other_hooks;
     }
 
     private static function canBeSummarized(

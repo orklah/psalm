@@ -75,7 +75,6 @@ use function array_values;
 use function count;
 use function end;
 use function explode;
-use function func_get_args;
 use function gc_mem_caches;
 use function get_object_vars;
 use function implode;
@@ -653,13 +652,13 @@ final class TaintFlowGraph extends DataFlowGraph
 
     private function addSpeculativeCall(string $call, string $function_node_id): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$call, $function_node_id]);
         $this->speculative_calls[$call][$function_node_id] = true;
     }
 
     private function addObjectNarrowing(string $narrowed_id, string $id): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$narrowed_id, $id]);
         $this->object_narrowings[$narrowed_id] = $id;
     }
 
@@ -843,7 +842,7 @@ final class TaintFlowGraph extends DataFlowGraph
     #[Override]
     public function addNode(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->nodes[$node->id] = $this->table->encode($node);
 
         if ($node->unspecialized_id !== null) {
@@ -878,7 +877,7 @@ final class TaintFlowGraph extends DataFlowGraph
         int $position_removed_taints = 0,
         int $restored_taints = 0,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$from, $to, $path_type, $added_taints, $removed_taints, $position_removed_taints, $restored_taints]);
         if ($removed_taints === TaintKind::ALL
             || $to->id === DataFlowNode::VARIABLE_USE
             || $to->id === DataFlowNode::CLOSURE_USE
@@ -1053,7 +1052,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addGenerator(DataFlowNode $return_node, DataFlowNode $sent_node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$return_node, $sent_node]);
         $this->generator_sent_nodes[$return_node->id] = $sent_node;
     }
 
@@ -1065,7 +1064,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addGeneratorSend(DataFlowNode $sent_node, array $generator_nodes): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$sent_node, $generator_nodes]);
         $this->nodes[$sent_node->id] = $this->table->encode($sent_node);
 
         foreach ($generator_nodes as $generator_node) {
@@ -1082,7 +1081,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addLiteralGeneratorSend(DataFlowNode $sent_node, array $generator_nodes): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$sent_node, $generator_nodes]);
         foreach ($generator_nodes as $generator_node) {
             $this->literal_generator_sends[$sent_node->id][$generator_node->id] = true;
         }
@@ -1104,7 +1103,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addSource(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $row = $this->sources[$node->id] ?? null;
         $taints = self::withSecretKeys($node->taints) | ($row === null ? 0 : $this->table->getTaints($row));
         if ($taints !== $node->taints) {
@@ -1129,7 +1128,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addSink(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         // A complement doesn't ask for a key search. A separate sink with this id can ask for one explicitly.
         $taints = $node->taints < 0 ? $node->taints & ~TaintKind::HARDCODED_SECRET : $node->taints;
         $existing = $this->sinks[$node->id] ?? null;
@@ -1147,7 +1146,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addSinkMessage(string $sink_id, int $taints, string $message): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$sink_id, $taints, $message]);
         // the hook adding it runs again each time the expression is analysed again (loops, traits)
         if (!in_array([$taints, $message], $this->sink_messages[$sink_id] ?? [], true)) {
             $this->sink_messages[$sink_id][] = [$taints, $message];
@@ -1175,7 +1174,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addSuppressions(array $suppressed_issues, string $file_path, int $start, int $end): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$suppressed_issues, $file_path, $start, $end]);
         foreach ($suppressed_issues as $offset => $issue_type) {
             if ($issue_type !== 'TaintedInput' && str_starts_with($issue_type, 'Tainted')) {
                 $this->suppressions[$file_path][$offset] = [$issue_type, $start, $end];
@@ -1210,7 +1209,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addStackTraceSink(DataFlowNode $sink, array $arguments): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$sink, $arguments]);
         $this->stack_trace_sinks[$sink->id] = $this->table->encode($sink);
 
         foreach ($arguments as $argument) {
@@ -1230,7 +1229,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addObjectParameter(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->object_parameters[$node->id] = true;
     }
 
@@ -1241,7 +1240,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addArgument(DataFlowNode $argument, DataFlowNode $param, bool $may_be_object): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$argument, $param, $may_be_object]);
         $this->non_object_arguments[$param->id][$argument->id] = !$may_be_object
             && ($this->non_object_arguments[$param->id][$argument->id] ?? true);
     }
@@ -1253,7 +1252,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addReturnedValue(DataFlowNode $value, DataFlowNode $return, bool $may_be_object): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$value, $return, $may_be_object]);
         $this->non_object_returns[$return->id][$value->id] = !$may_be_object
             && ($this->non_object_returns[$return->id][$value->id] ?? true);
     }
@@ -1598,7 +1597,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addCliOutputSink(string $sink_id, string $method_id): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$sink_id, $method_id]);
         $this->cli_output_sinks[$sink_id][$method_id] = true;
     }
 
@@ -1609,7 +1608,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addCliOutputPath(string $from_id, string $to_id, string $method_id): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$from_id, $to_id, $method_id]);
         $this->cli_output_paths[$from_id][$to_id][$method_id] = true;
     }
 
@@ -1752,7 +1751,7 @@ final class TaintFlowGraph extends DataFlowGraph
         bool $is_constant_time = false,
         bool $is_equality = false,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$first, $second, $is_constant_time, $is_equality]);
         $this->compared_operands[$first[0]->id] = $second[0]->id;
         $this->compared_operands[$second[0]->id] = $first[0]->id;
 
@@ -1812,7 +1811,7 @@ final class TaintFlowGraph extends DataFlowGraph
         ?DataFlowNode $data_sink,
         array $data,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$result, $function_id, $is_secret, $data_sink, $data]);
         $this->recordHash($result->id, [
             'function' => $function_id,
             'is_secret' => $is_secret,
@@ -1862,7 +1861,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addOutputStream(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->output_streams[$node->id] = true;
     }
 
@@ -1874,7 +1873,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addSharedState(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->shared_state[$node->id] = true;
     }
 
@@ -1888,7 +1887,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addClosure(DataFlowNode $node, array $creators): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $creators]);
         $this->closures[$node->id] = $creators;
     }
 
@@ -1900,7 +1899,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addClosureParams(DataFlowNode $node, array $params): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $params]);
         $this->closure_params[$node->id] = $params;
     }
 
@@ -1917,7 +1916,7 @@ final class TaintFlowGraph extends DataFlowGraph
         int|string $param,
         array $callee_nodes,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$argument_node, $param, $callee_nodes]);
         foreach ($callee_nodes as $callee_node) {
             $this->closure_calls[$callee_node->id][$argument_node->id] = $param;
         }
@@ -2046,7 +2045,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addStringStart(DataFlowNode $node, string $start): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $start]);
         $this->string_starts[$node->id] = $start;
     }
 
@@ -2056,7 +2055,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addDatabaseStatements(DataFlowNode $node, array $statements): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $statements]);
         $this->database_statements[$node->id] = [...$this->database_statements[$node->id] ?? [], ...$statements];
     }
 
@@ -2083,7 +2082,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addUrlHost(DataFlowNode $node, array $url): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $url]);
         $this->url_hosts[$node->id] = $url;
     }
 
@@ -2116,7 +2115,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addTaintValidations(DataFlowNode $node, array $validations): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $validations]);
         $this->taint_validations[$node->id] = [...$this->taint_validations[$node->id] ?? [], ...$validations];
     }
 
@@ -2126,7 +2125,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addTaintValidationOfCall(string $call, array $validation): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$call, $validation]);
         $this->taint_validations_of_calls[$call][$validation[0]] = $validation;
     }
 
@@ -2164,7 +2163,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addCanonicalPath(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->canonical_paths[$node->id] = true;
     }
 
@@ -2192,7 +2191,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addEmptyArray(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->empty_arrays[$node->id] = true;
     }
 
@@ -2211,7 +2210,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addEmptyDispatch(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->empty_dispatches[$node->id] = true;
     }
 
@@ -2232,7 +2231,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addCallSpecializedDispatch(DataFlowNode $node, array $overrides): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node, $overrides]);
         $this->call_specialized_dispatches[$node->id] = $overrides;
     }
 
@@ -2256,7 +2255,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addOverrideArraySinks(string $method_id, int $offset, array $sinks): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$method_id, $offset, $sinks]);
         $this->override_array_sinks[$method_id][$offset] = $sinks;
     }
 
@@ -2279,7 +2278,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addVariadicOverrides(string $method_id, array $overrides): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$method_id, $overrides]);
         $this->variadic_overrides[$method_id] = $overrides;
     }
 
@@ -2302,7 +2301,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function addMemoryStream(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         $this->memory_streams[$node->code_location->file_path ?? ''][] = $node->id;
     }
 
@@ -2347,7 +2346,7 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     public function removeStringStart(DataFlowNode $node): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node]);
         unset($this->string_starts[$node->id]);
     }
 
@@ -2388,7 +2387,7 @@ final class TaintFlowGraph extends DataFlowGraph
         int $added_taints = 0,
         int $removed_taints = 0,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$param_node, $taints, $added_taints, $removed_taints]);
         $sink = DataFlowNode::getForArgumentValues($param_node, $taints);
         $this->addNode($param_node);
         $this->addNode($sink);
@@ -2409,7 +2408,7 @@ final class TaintFlowGraph extends DataFlowGraph
         int $added_taints = 0,
         int $removed_taints = 0,
     ): void {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$param_node, $key_sinks, $added_taints, $removed_taints]);
         if ($key_sinks === []) {
             return;
         }

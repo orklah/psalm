@@ -2470,7 +2470,9 @@ final class ClassLikes
     public function getConstantsForClass(string $class_name): array
     {
         $storage = $this->classlike_storage_provider->get(strtolower($class_name));
-        TaintJournal::readsAllMembersOf($storage);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($storage);
+        }
 
         return array_filter(
             $storage->constants,

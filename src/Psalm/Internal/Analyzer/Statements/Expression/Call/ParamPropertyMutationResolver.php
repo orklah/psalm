@@ -521,7 +521,9 @@ final class ParamPropertyMutationResolver
 
         $class_storage = $codebase->classlike_storage_provider->get($storage->defining_fqcln);
 
-        TaintJournal::readsAllMembersOf($class_storage);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($class_storage);
+        }
 
         foreach ($class_storage->declaring_property_ids as $name => $declaring_class) {
             if (strtolower($name) !== $property_name || !$codebase->classlike_storage_provider->has($declaring_class)) {

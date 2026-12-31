@@ -19,7 +19,6 @@ use function array_keys;
 use function array_pop;
 use function array_unique;
 use function array_values;
-use function func_get_args;
 use function hash;
 use function ltrim;
 use function str_contains;
@@ -572,7 +571,7 @@ final class CodeUseGraph
             return;
         }
 
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$source_node, $target_node, $type]);
 
         if (isset($this->forward_edges[$source_node][$target_node])) {
             $existing_type = $this->forward_edges[$source_node][$target_node];
@@ -689,7 +688,7 @@ final class CodeUseGraph
      */
     private function noteNodeFile(string $node_id, string $file_path): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node_id, $file_path]);
 
         if (isset($this->node_files[$node_id])) {
             return;
@@ -782,7 +781,7 @@ final class CodeUseGraph
      */
     public function addMutationInfo(string $node_id, array $info): void
     {
-        TaintJournal::$current?->add($this, __FUNCTION__, func_get_args());
+        TaintJournal::$current?->add($this, __FUNCTION__, [$node_id, $info]);
 
         $existing = $this->mutation_info[$node_id] ?? null;
 

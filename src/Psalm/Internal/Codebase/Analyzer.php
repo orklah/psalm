@@ -1838,7 +1838,9 @@ final class Analyzer
             return;
         }
 
-        TaintJournal::addTypeOfParam($type);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::addTypeOfParam($type);
+        }
 
         $this->possible_method_param_types[$method_id_lc][$offset] = self::combinePossibleParamTypes(
             $this->possible_method_param_types[$method_id_lc][$offset] ?? null,

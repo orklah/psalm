@@ -70,7 +70,9 @@ final class InheritedMethodTaints
 
         if (array_key_exists($key, self::$bodies)) {
             if (self::$bodies[$key] !== null) {
-                TaintJournal::setIncomplete();
+                if (TaintJournal::$current !== null) {
+                    TaintJournal::setIncomplete();
+                }
             }
 
             return self::$bodies[$key];
@@ -110,7 +112,9 @@ final class InheritedMethodTaints
 
         $suffix = ' for ' . $class_storage->name;
         self::$bodies[$key] = $suffix;
-        TaintJournal::setIncomplete();
+        if (TaintJournal::$current !== null) {
+            TaintJournal::setIncomplete();
+        }
 
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;

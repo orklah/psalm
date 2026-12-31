@@ -1514,7 +1514,9 @@ final class CastAnalyzer
                 $has_unknown_properties = true;
             }
 
-            TaintJournal::readsAllMembersOf($storage);
+            if (TaintJournal::$current !== null) {
+                TaintJournal::readsAllMembersOf($storage);
+            }
 
             foreach ($storage->appearing_property_ids as $name => $property_id) {
                 $property_storage = $codebase->properties->getStorage($property_id);

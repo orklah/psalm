@@ -2725,7 +2725,9 @@ final class AssertionReconciler extends Reconciler
         }
 
         $storage = $codebase->classlike_storage_provider->get($object->value);
-        TaintJournal::readsAllMembersOf($storage);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($storage);
+        }
 
         // a final class has the public members it declares, unless it takes others through __call(), __callStatic(),
         // __get() or dynamic properties

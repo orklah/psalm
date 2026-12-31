@@ -88,7 +88,9 @@ final class GetObjectVarsReturnTypeProvider implements FunctionReturnTypeProvide
                     return self::$fallback;
                 }
 
-                TaintJournal::readsAllMembersOf($class_storage);
+                if (TaintJournal::$current !== null) {
+                    TaintJournal::readsAllMembersOf($class_storage);
+                }
 
                 if ([] === $class_storage->appearing_property_ids) {
                     if (!self::mayHaveUndeclaredProperties($codebase, $class_storage)) {

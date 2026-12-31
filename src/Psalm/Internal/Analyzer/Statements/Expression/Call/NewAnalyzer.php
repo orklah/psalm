@@ -2335,7 +2335,9 @@ final class NewAnalyzer extends CallAnalyzer
         }
 
         if ($unconstrainable !== []) {
-            TaintJournal::readsAllMembersOf($storage);
+            if (TaintJournal::$current !== null) {
+                TaintJournal::readsAllMembersOf($storage);
+            }
         }
 
         // the members the class inherits constrain its templates through what it passes to the parent's

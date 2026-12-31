@@ -235,7 +235,9 @@ final class IssueBuffer
     {
         ++self::$accepted_issue_count;
 
-        TaintJournal::addIssue($e->getFilePath());
+        if (TaintJournal::$current !== null) {
+            TaintJournal::addIssue($e->getFilePath());
+        }
 
         $e->group_key ??= self::$issue_group;
         if ($e->note === null && self::$issue_note !== null) {

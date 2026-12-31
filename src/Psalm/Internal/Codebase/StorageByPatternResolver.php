@@ -27,7 +27,9 @@ final class StorageByPatternResolver
         ClassLikeStorage $class_like_storage,
         string $pattern,
     ): array {
-        TaintJournal::readsAllMembersOf($class_like_storage);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($class_like_storage);
+        }
 
         return self::filterByPattern($class_like_storage->constants, $pattern);
     }
