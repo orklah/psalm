@@ -15,17 +15,22 @@ use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
 
 use function array_diff_assoc;
+use function array_walk_recursive;
 use function hash;
 use function is_array;
 use function is_scalar;
 use function is_string;
 use function preg_match;
+use function preg_match_all;
 use function preg_quote;
 use function preg_replace;
 use function str_contains;
 use function str_replace;
+use function stripos;
 use function strlen;
 use function strtolower;
+
+use const PREG_SET_ORDER;
 
 /**
  * What the analysis of the body of a trait, or of an inherited method, for a class changes in the taint graph and in the levels of
@@ -38,6 +43,9 @@ final class TaintJournal
 {
     /** The journal of the body being analyzed, if any */
     public static ?self $current = null;
+
+    /** @var array<string, true> what a hook of a plugin may look at the class, or at earlier code, for */
+    public static array $members_of_hooks = [];
 
     /** Stands for the name of the class in getNormalized(), in the three forms ids have */
     private const PLACEHOLDERS = ["\1class\1", "\1lowercase\1", "\1hash\1"];
@@ -65,6 +73,8 @@ final class TaintJournal
      */
     public array $observed = ['method' => [], 'property' => [], 'constant' => [], 'ancestor' => []];
 
+    private bool $is_observing = true;
+
     private readonly string $class_lc;
 
     /** @var array<string, string> the bodies this one is analyzed in (see DataFlowNode::$method_suffixes) */
@@ -91,8 +101,81 @@ final class TaintJournal
      */
     public function observe(string $kind, string $class, string $name): void
     {
+        if (!$this->is_observing) {
+            return;
+        }
+
         if (strlen($class) === strlen($this->class_lc) && strtolower($class) === $this->class_lc) {
             $this->observed[$kind][$name] = true;
+        }
+
+        // these hooks are about the containers and the commands of Symfony
+        if (isset(self::$members_of_hooks[$name])
+            && ($kind === 'property'
+                || stripos($class, 'container') !== false
+                || stripos($class, 'command') !== false
+                || stripos($class, 'controller') !== false)
+        ) {
+            $this->is_incomplete = true;
+        }
+    }
+
+    /**
+     * Runs what looks up all the members of the class, of which the code names those it uses
+     *
+     * @param Closure(): void $callback
+     */
+    public static function withoutObserving(Closure $callback): void
+    {
+        $journal = self::$current;
+        $was_observing = $journal?->is_observing === true;
+
+        if ($journal !== null) {
+            $journal->is_observing = false;
+        }
+
+        try {
+            $callback();
+        } finally {
+            if ($journal !== null) {
+                $journal->is_observing = $was_observing;
+            }
+        }
+    }
+
+    /**
+     * The members of the class with a node are looked up too
+     */
+    public function observeNodes(): void
+    {
+        $pattern = '/(?<![\w\\\\\x80-\xff])' . preg_quote($this->class, '/') . '::(\$?)([\w\x80-\xff]+)/i';
+        $seen = [];
+
+        foreach ($this->changes as [, , $arguments]) {
+            array_walk_recursive($arguments, function (mixed $value) use ($pattern, &$seen): void {
+                $id = $value instanceof DataFlowNode ? $value->id : $value;
+
+                if (!is_string($id) || isset($seen[$id])) {
+                    return;
+                }
+
+                $seen[$id] = true;
+
+                if (stripos($id, $this->class . '::') === false) {
+                    return;
+                }
+
+                preg_match_all($pattern, $id, $matches, PREG_SET_ORDER);
+
+                foreach ($matches as [, $dollar, $name]) {
+                    if ($dollar === '') {
+                        $this->observed['method'][strtolower($name)] = true;
+                        $this->observed['constant'][$name] = true;
+                    } else {
+                        $this->observed['property'][$name] = true;
+                    }
+                }
+            });
         }
     }
 

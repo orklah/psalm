@@ -112,7 +112,7 @@ final class InheritedBodySummaries
         TaintJournal::$current = null;
 
         try {
-            self::run($statements_analyzer, $method_id, $class_storage, $analyze);
+            self::analyzeInherited($statements_analyzer, $method_id, $class_storage, $analyze);
         } finally {
             TaintJournal::$current = $outer_journal;
         }
@@ -121,7 +121,7 @@ final class InheritedBodySummaries
     /**
      * @param Closure(): void $analyze
      */
-    private static function run(
+    private static function analyzeInherited(
         StatementsAnalyzer $statements_analyzer,
         MethodIdentifier $method_id,
         ClassLikeStorage $class_storage,
@@ -129,21 +129,16 @@ final class InheritedBodySummaries
     ): void {
         $codebase = $statements_analyzer->codebase;
         $names = TraitBodyReplays::isAvailable($codebase, $class_storage)
-            ? TraitBodyReplays::getNamesOf($codebase, $codebase->methods->getStorage($method_id), false)
+            ? TraitBodyReplays::getNamesOf($codebase, $codebase->methods->getStorage($method_id))
             : null;
-        $class_key = $names === null
-            || TraitBodyReplays::isSeenByHook($codebase, $names)
-            || TraitBodyReplays::isNamedIn($class_storage, $names)
-            ? null
-            : self::getClassKey($codebase, $class_storage);
 
-        if ($names === null || $class_key === null) {
+        if ($names === null) {
             $analyze();
 
             return;
         }
 
-        $key = $class_key . ' ' . (string) $method_id . ' ' . self::getAncestorsSeen($class_storage, $names);
+        $key = (string) $method_id;
 
         foreach (DataFlowNode::$method_suffixes as $method => $suffix) {
             if (isset($names['method'][explode('::', $method)[1] ?? ''])) {
@@ -151,6 +146,35 @@ final class InheritedBodySummaries
             }
         }
 
+        self::run($codebase, $names, $key, $class_storage, $statements_analyzer, $analyze);
+    }
+
+    /**
+     * Analyzes the body $key is of for $class_storage, or does what it would
+     *
+     * @param Names $names what is in the code of the body
+     * @param ?StatementsAnalyzer $statements_analyzer the code calling the method, for an inherited one
+     * @param Closure(): void $analyze
+     */
+    public static function run(
+        Codebase $codebase,
+        array $names,
+        string $key,
+        ClassLikeStorage $class_storage,
+        ?StatementsAnalyzer $statements_analyzer,
+        Closure $analyze,
+    ): void {
+        $class_key = TraitBodyReplays::isNamedIn($class_storage, $names)
+            ? null
+            : self::getClassKey($codebase, $class_storage);
+
+        if ($class_key === null) {
+            $analyze();
+
+            return;
+        }
+
+        $key .= ' ' . $class_key . ' ' . self::getAncestorsSeen($class_storage, $names);
         $same_answers = null;
 
         foreach (self::$summaries[$key] ?? [] as $i => [$journal, $answers, $is_usable]) {
@@ -181,7 +205,7 @@ final class InheritedBodySummaries
             return;
         }
 
-        $journal = new TaintJournal($class_storage->name, true);
+        $journal = new TaintJournal($class_storage->name, $statements_analyzer !== null);
 
         foreach ($names['own'] as $name => $_) {
             $journal->observed['method'][strtolower($name)] = true;
@@ -197,18 +221,20 @@ final class InheritedBodySummaries
             TaintJournal::$current = null;
         }
 
+        $journal->observeNodes();
         $answers = $journal->is_incomplete ? null : self::getAnswers($class_storage, $journal);
 
         if ($answers === null) {
             return;
         }
 
-        if ($same_answers !== null) {
+        if ($same_answers !== null && self::$summaries[$key][$same_answers][1] === $answers) {
             // what comes from the type of something else than $this isn't the same for two classes
             if ($journal->isSameAs(self::$summaries[$key][$same_answers][0])) {
                 self::$summaries[$key][$same_answers][2] = true;
             } else {
-                self::$summaries[$key][] = [$journal, $answers, false];
+                // the first analysis of a body does more, e.g. what it is the first one to look at
+                self::$summaries[$key][$same_answers] = [$journal, $answers, false];
             }
 
             return;
@@ -248,7 +274,11 @@ final class InheritedBodySummaries
             }
         }
 
-        return $answers;
+        return str_replace(
+            [$class_storage->name, strtolower($class_storage->name)],
+            'static',
+            $answers,
+        );
     }
 
     /**

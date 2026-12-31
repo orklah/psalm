@@ -46,12 +46,12 @@ final class TraitBodyReplaysTest extends TestCase
     {
         [$expected_graph, $expected_issues] = $this->analyzeClasses($library, $classes, false);
         $this->setUp();
-        TraitBodyReplays::$replay_count = 0;
+        InheritedBodySummaries::$replay_count = 0;
         [$graph, $issues] = $this->analyzeClasses($library, $classes, true);
 
         self::assertSame($expected_issues, $issues);
         self::assertSame($expected_graph, $graph);
-        self::assertSame($replay_count, TraitBodyReplays::$replay_count);
+        self::assertSame($replay_count, InheritedBodySummaries::$replay_count);
         self::assertCount(
             $issue_count,
             array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, 'TaintedHtml ')),
@@ -83,12 +83,11 @@ final class TraitBodyReplaysTest extends TestCase
                 return null;
             }
         };
-        TraitBodyReplays::$replay_count = 0;
         InheritedBodySummaries::$replay_count = 0;
         [$library, $classes] = self::provideClasses()['properties'];
         $this->analyzeClasses($library, $classes, true, [$hook::class]);
 
-        self::assertSame(0, TraitBodyReplays::$replay_count);
+        self::assertSame(0, InheritedBodySummaries::$replay_count);
 
         $this->setUp();
         $this->analyzeClasses('', self::provideInheritedBodies()['otherBodies'][0], true, [$hook::class]);
@@ -172,15 +171,33 @@ final class TraitBodyReplaysTest extends TestCase
         $classes = static fn(string ...$names): array => array_map($class, array_combine($names, $names));
 
         return [
-            'properties' => [$trait, $classes('One', 'Two', 'Three', 'Four'), 6, 4],
+            'properties' => [$trait, $classes('One', 'Two', 'Three', 'Four'), 9, 4],
             'aClassOverridesACalledMethod' => [
                 $trait,
                 $classes('One', 'Two', 'Three') + [
                     'Four' => $class('Four', '/** @param mixed $value */
                         protected function filter($value) { return (int) $value; }'),
                 ],
-                4,
+                7,
                 3,
+            ],
+            'aClosureReadsAPropertyOfTheTrait' => [
+                'trait Holds {
+                    /** @var mixed */ private $held = "";
+                    /** @param mixed $value */ public function hold($value): void {
+                        (function () use ($value): void { $this->held = $value; })();
+                    }
+                    /** @return mixed */ public function held() { return (fn() => $this->held)(); }
+                }',
+                [
+                    'One' => $class('One', 'public string $own = "";'),
+                    'Two' => $class('Two', 'public string $own = "";'),
+                    'Three' => $class('Three', 'public int $other = 0;'),
+                    'Four' => $class('Four', 'public readonly string $own;
+                        public function __construct() { $this->own = "a"; }'),
+                ],
+                6,
+                4,
             ],
             'aClassHasASubclass' => [
                 $trait,
@@ -190,7 +207,7 @@ final class TraitBodyReplaysTest extends TestCase
                         protected function filter($value) { return "a"; }
                     }',
                 ],
-                3,
+                6,
                 4,
             ],
             'theLibraryNamesAClass' => [
@@ -202,7 +219,7 @@ final class TraitBodyReplaysTest extends TestCase
                     /** @return mixed */ public function held() { return $this->held; }
                 }',
                 $classes('One', 'Two', 'Three', 'Four'),
-                3,
+                4,
                 4,
             ],
             'aClassImplementsAnInterface' => [
@@ -215,7 +232,7 @@ final class TraitBodyReplaysTest extends TestCase
                     /** @return mixed */ public function held() { return $this->held; }
                 }',
                 $classes('One', 'Two', 'Three') + ['Four' => $class('Four', '', 'implements \Lib\Trusted')],
-                2,
+                5,
                 4,
             ],
             'theBodyReadsAllProperties' => [
@@ -228,7 +245,7 @@ final class TraitBodyReplaysTest extends TestCase
                         $this->own = (string) $_GET["own"];
                     }'),
                 ],
-                2,
+                3,
                 1,
             ],
             'theBodyReadsAnyProperty' => [
@@ -242,7 +259,7 @@ final class TraitBodyReplaysTest extends TestCase
                         $this->own = (string) $_GET["own"];
                     }'),
                 ],
-                2,
+                3,
                 1,
             ],
             'aClassHasTheConstantTheBodyReads' => [
@@ -260,7 +277,7 @@ final class TraitBodyReplaysTest extends TestCase
                     'Three' => $class('Three', '', 'extends \Lib\Base'),
                     'Four' => $class('Four', 'public const KIND = "b";', 'extends \Lib\Base'),
                 ],
-                2,
+                3,
                 4,
             ],
             'theBodyCreatesObjects' => [
@@ -273,7 +290,7 @@ final class TraitBodyReplaysTest extends TestCase
                         echo $value;
                     }'),
                 ],
-                2,
+                5,
                 1,
             ],
             'templates' => [
@@ -291,7 +308,7 @@ final class TraitBodyReplaysTest extends TestCase
                         'Four' => str_replace('use \\', '/** @use \Lib\Holds<int> */ use \\', $class('Four')),
                     ],
                 ),
-                2,
+                4,
                 3,
             ],
             'propertyTag' => [
@@ -331,11 +348,11 @@ final class TraitBodyReplaysTest extends TestCase
             'typeOfFunction' => ['make()->put($v);', 18],
             'dispatch' => ['other()->put($v);', 18],
             'classString' => ['$c = "App\\\\InT\\\\T"; $c::keep($v);', 16],
-            'typeOfProperty' => ['$this->peer->put($v);', 18],
+            'typeOfProperty' => ['$this->peer->put($v);', 19],
             'classConstant' => ['foreach ([T::class] as $c) { $c::keep($v); }', 16],
             'instanceofOther' => ['$o = other(); if ($o instanceof T) { $o->put($v); }', 18],
             'instanceofThis' => ['if ($this instanceof T) { echo $v; } else { $this->text = $v; }', 21],
-            'variableOfClass' => ['$name = get_class(make()); if ($this::class === $name) { echo $v; }', 24],
+            'variableOfClass' => ['$name = get_class(make()); if ($this::class === $name) { echo $v; }', 19],
             'removedKey' => [
                 '$a = ["k" => $v, "l" => $this->text]; unset($a["l"]); $this->text = implode("", $a);',
                 24,
