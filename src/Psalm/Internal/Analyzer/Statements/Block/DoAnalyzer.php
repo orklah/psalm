@@ -20,6 +20,7 @@ use Psalm\Issue\CodeIssue;
 use Psalm\Issue\UndefinedGlobalVariable;
 use Psalm\Issue\UndefinedVariable;
 use Psalm\IssueBuffer;
+use Psalm\Type;
 use Psalm\Type\Reconciler;
 use Psalm\Type\Union;
 use UnexpectedValueException;
@@ -33,6 +34,7 @@ use function count;
 use function in_array;
 use function is_array;
 use function spl_object_id;
+use function str_contains;
 
 /**
  * @internal
@@ -253,6 +255,7 @@ final class DoAnalyzer
         );
 
         if (!$is_only_left_by_break) {
+            self::addTypesAtTheEndOfAnIteration($context, $inner_loop_context, $loop_scope);
             LoopAnalyzer::addVarsWrittenByTheExitingCondition($context, $loop_scope);
 
             // the condition is evaluated after a `continue` too: what it always writes is defined where it is false
@@ -276,6 +279,37 @@ final class DoAnalyzer
                     $context->remove($key);
                 }
             }
+        }
+    }
+
+    /**
+     * A variable no break changed is left with what it holds there or with what an iteration ends with
+     */
+    private static function addTypesAtTheEndOfAnIteration(
+        Context $context,
+        Context $inner_loop_context,
+        LoopScope $loop_scope,
+    ): void {
+        if ($loop_scope->vars_at_breaks === null || $loop_scope->breaks_through_finally) {
+            return;
+        }
+
+        foreach ($loop_scope->vars_at_breaks as $var_id => $type_at_breaks) {
+            $type = $inner_loop_context->vars_in_scope[$var_id] ?? null;
+
+            if ($type === null
+                || !isset($context->vars_in_scope[$var_id])
+                || isset($loop_scope->possibly_defined_loop_parent_vars[$var_id])
+                || $type->equals($context->vars_in_scope[$var_id], true, false)
+                // an item or a property missing at one of them is unknown there, not unset
+                || ($type->possibly_undefined !== $type_at_breaks->possibly_undefined
+                    && (str_contains($var_id, '->') || str_contains($var_id, '[') || str_contains($var_id, '::')))
+            ) {
+                continue;
+            }
+
+            $context->vars_in_scope[$var_id] = Type::combineUnionTypes($type, $type_at_breaks);
+            $context->removeVarFromConflictingClauses($var_id, is_written: false);
         }
     }
 

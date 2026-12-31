@@ -16,6 +16,16 @@ use function str_ends_with;
 
 /**
  * @internal
+ * @psalm-type KnownFirstPass = array{
+ *     array<string, Union>,
+ *     array<string, true>,
+ *     array<string, true>,
+ *     array<string, true>,
+ *     array<string, string>,
+ *     array<string, bool>,
+ * } what a pass over the body of a loop left in the variables it changed, the variables it forgot or unset, those
+ *   whose clauses no longer hold (see Context::$parent_remove_vars), the lists it took keys from, and the references
+ *   it started and ended with
  */
 final class LoopScope
 {
@@ -243,6 +253,14 @@ final class LoopScope
      * @var array<int, array{array<string, Union>, array<string, true>}>
      */
     public array $inner_loop_start_vars = [];
+
+    /**
+     * Kept by the outermost loop while it is analysed, by the id of the first node of each inner loop: what a pass
+     * over its body leaves. The next analysis of the loop starts from there.
+     *
+     * @var array<int, KnownFirstPass|null>
+     */
+    public array $inner_loop_first_passes = [];
 
     /**
      * Whether a break or continue ran where an `extract()` or an include may have defined variables, which the code
