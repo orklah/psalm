@@ -15,6 +15,7 @@ use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
 use Psalm\Internal\Analyzer\InheritedMethodTaints;
+use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\CoalesceAnalyzer;
@@ -346,6 +347,9 @@ final class Analyzer
         }
 
         Perf\Collector::stage('analysis.setup');
+
+        // files may have changed since the last run
+        ConstructorInterpreter::clearCache();
 
         $codebase = $project_analyzer->getCodebase();
 
