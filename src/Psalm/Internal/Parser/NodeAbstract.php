@@ -118,7 +118,10 @@ abstract class NodeAbstract implements Node, \JsonSerializable {
      * @return null|Comment\Doc Doc comment object or null
      */
     public function getDocComment(): ?Comment\Doc {
-        $comments = $this->getComments();
+        $comments = $this->attributes['comments'] ?? null;
+        if ($comments === null) {
+            return null;
+        }
         for ($i = count($comments) - 1; $i >= 0; $i--) {
             $comment = $comments[$i];
             if ($comment instanceof Comment\Doc) {
