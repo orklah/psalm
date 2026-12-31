@@ -41,6 +41,7 @@ use function rtrim;
 use function str_ends_with;
 use function str_replace;
 use function str_starts_with;
+use function strcspn;
 use function strlen;
 use function strpos;
 use function strspn;
@@ -440,6 +441,15 @@ final class CommentAnalyzer
         $return_block = str_replace("\t", ' ', $return_block);
 
         for ($i = 0, $l = strlen($return_block); $i < $l; ++$i) {
+            $plain_length = strcspn($return_block, "\"'/[]{}()<> \n", $i);
+
+            if ($plain_length !== 0) {
+                $type .= substr($return_block, $i, $plain_length);
+                $i += $plain_length - 1;
+
+                continue;
+            }
+
             $char = $return_block[$i];
             $next_char = $i < $l - 1 ? $return_block[$i + 1] : null;
 
