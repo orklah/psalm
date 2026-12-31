@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "e168151b07b50519f32eddaceb2a8ea7a04d9dd8", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "v1: inner loops once in the first pass"}
+{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "c646d4f39996bfd3467637757868370b73e6f678", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "v2: v1 and known first passes of inner loops"}
