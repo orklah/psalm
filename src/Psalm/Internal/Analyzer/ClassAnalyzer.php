@@ -19,6 +19,7 @@ use Psalm\Context;
 use Psalm\Exception\CircularReferenceException;
 use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\FunctionLike\ReturnTypeAnalyzer;
+use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ClassConstAnalyzer;
@@ -2463,11 +2464,27 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             return;
         }
 
+        $interpreter = null;
+        $interpreted = null;
+
         if ($constructor_analyzer) {
+            $probe_start = \Psalm\Internal\InitProbe::now();
+            [$interpreter, $interpreted, $why] = $this->interpretConstructor(
+                $codebase,
+                $storage,
+                $constructor_analyzer,
+                $fq_class_name,
+                $constructor_appearing_fqcln,
+                $uninitialized_properties,
+                !$uninitialized_private_properties,
+            );
+            $probe_time = \Psalm\Internal\InitProbe::now() - $probe_start;
+
             if (getenv('PSALM_INIT_PROBE') !== false) {
                 \Psalm\Internal\InitProbe::enter($fq_class_name);
             }
 
+            $actual = [];
             $method_context = clone $class_context;
             $method_context->collect_initializations = true;
             $method_context->collect_nonprivate_initializations = !$uninitialized_private_properties;
@@ -2573,6 +2590,9 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     }
                 }
 
+                $actual[$property_id] = $end_type->initialized
+                    && $property_storage === $constructor_class_property_storage;
+
                 if ($property_storage->location
                     && $error_location
                     && (!$end_type->initialized || $property_storage !== $constructor_class_property_storage)
@@ -2606,12 +2626,30 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             }
 
             if (getenv('PSALM_INIT_PROBE') !== false) {
+                $wrong = [];
+
+                foreach ($interpreted ?? [] as $property_id => $set) {
+                    if ($set !== null && isset($actual[$property_id]) && $actual[$property_id] !== $set) {
+                        $wrong[$property_id] = $set;
+                    }
+                }
+
                 \Psalm\Internal\InitProbe::leave([
+                    'why' => $why,
+                    'interpret' => $probe_time,
+                    'stopped' => $method_context->constructor_exits->analysis_stopped,
+                    'wrong' => $wrong,
+                    'undecided' => array_keys(array_filter($interpreted ?? [], static fn($set) => $set === null)),
+                    'followed' => array_keys($interpreter->followed),
                     'props' => count($uninitialized_properties),
                     'private' => $uninitialized_private_properties,
                     'untyped' => $has_untyped_property,
                     'ctor' => $constructor_appearing_fqcln,
                 ]);
+            }
+
+            if ($interpreter->doubt === null) {
+                $this->learnFromCompletePass($interpreter, $interpreted, $actual, $method_context->constructor_exits);
             }
 
             // recorded issues may be discarded (a loop keeps only those of its last pass): check again next time
@@ -2658,6 +2696,164 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 }
             }
         }
+    }
+
+    /**
+     * Which properties are set when the constructor ends, null where the interpretation can't tell, and why a complete
+     * pass is needed, if one is
+     *
+     * @param array<string, PropertyStorage> $uninitialized_properties
+     * @return array{ConstructorInterpreter, array<string, ?bool>, ?string}
+     */
+    private function interpretConstructor(
+        Codebase $codebase,
+        ClassLikeStorage $storage,
+        MethodAnalyzer $constructor_analyzer,
+        string $fq_class_name,
+        string $constructor_appearing_fqcln,
+        array $uninitialized_properties,
+        bool $follows_nonprivate,
+    ): array {
+        $properties = [];
+
+        foreach ($storage->appearing_property_ids as $property_name => $appearing_property_id) {
+            $property_class_name = $codebase->properties->getDeclaringClassForProperty($appearing_property_id, true);
+
+            if ($property_class_name === null) {
+                continue;
+            }
+
+            $property_class_storage = $codebase->classlike_storage_provider->get($property_class_name);
+
+            if (!$property_class_storage->properties[$property_name]->is_static) {
+                $properties[$property_name] = self::startsUninitialized(
+                    $storage,
+                    $property_class_storage->properties[$property_name],
+                    $property_class_name,
+                    $fq_class_name,
+                )
+                    ? (isset($storage->pseudo_property_get_types['$' . $property_name])
+                        ? ConstructorInterpreter::UNSURE
+                        : ConstructorInterpreter::NO)
+                    : ConstructorInterpreter::YES;
+            }
+        }
+
+        $interpreter = new ConstructorInterpreter(
+            $codebase,
+            $storage,
+            $this->class,
+            $properties,
+            $follows_nonprivate,
+        );
+        [$returns, $end] = $interpreter->interpret();
+        $inherits_constructor = strtolower($fq_class_name) !== strtolower($constructor_appearing_fqcln);
+        $interpreted = [];
+        $undecided = null;
+
+        foreach ($uninitialized_properties as $property_id => $property) {
+            $property_name = explode('::$', $property_id)[1];
+            $is_private = $property->visibility === ClassLikeAnalyzer::VISIBILITY_PRIVATE;
+            $exits = [];
+
+            if ($returns !== null) {
+                $exits[] = $returns[$property_name];
+            }
+
+            if ($end !== null) {
+                $exits[] = $end[$property_name];
+            }
+
+            if ($interpreter->doubt !== null || $exits === []) {
+                $is_set = null;
+            } elseif ($is_private
+                && $returns !== null
+                && $returns[$property_name] !== ConstructorInterpreter::YES
+                && isset($this->getPropertiesOnlyReadUnderIsset()[$property_name])
+            ) {
+                $is_set = null;
+            } elseif (in_array(ConstructorInterpreter::NO, $exits, true)) {
+                $is_set = false;
+            } elseif (in_array(ConstructorInterpreter::UNSURE, $exits, true)) {
+                $is_set = null;
+            } else {
+                $is_set = $is_private && $inherits_constructor ? null : true;
+            }
+
+            if ($is_set === null) {
+                $undecided ??= 'undecided ' . $property_name;
+            }
+
+            $interpreted[$property_id] = $is_set;
+        }
+
+        $why = match (true) {
+            $interpreter->doubt !== null => $interpreter->doubt,
+            $undecided !== null => $undecided,
+            !$inherits_constructor && $constructor_analyzer->has_unanalyzed_code => 'unanalyzed code',
+            $inherits_constructor
+                && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
+                    => 'deprecated constructor class',
+            default => $interpreter->getUncovered(),
+        };
+
+        return [$interpreter, $interpreted, $why];
+    }
+
+    /**
+     * @param array<string, ?bool> $interpreted
+     * @param array<string, bool> $actual
+     */
+    private function learnFromCompletePass(
+        ConstructorInterpreter $interpreter,
+        array $interpreted,
+        array $actual,
+        ConstructorExits $exits,
+    ): void {
+        if ($exits->analysis_stopped) {
+            $interpreter->distrust();
+
+            return;
+        }
+
+        foreach ($interpreted as $property_id => $is_set) {
+            if ($is_set !== null && $is_set !== $actual[$property_id]) {
+                $interpreter->distrust();
+
+                return;
+            }
+        }
+
+        $interpreter->cover();
+    }
+
+    /**
+     * Whether nothing has given the property a value before the constructor runs, as far as its type says (see
+     * addContextProperties())
+     */
+    private static function startsUninitialized(
+        ClassLikeStorage $storage,
+        PropertyStorage $property,
+        string $property_class_name,
+        string $fq_class_name,
+    ): bool {
+        if ($property->has_default
+            || ($property->is_promoted
+                && !self::isPromotedByAReplacedConstructor(
+                    $storage,
+                    $property,
+                    $property_class_name,
+                    $fq_class_name,
+                ))
+        ) {
+            return false;
+        }
+
+        return $property->type === null
+            || (!$property->type->isMixed()
+                && !($property->signature_type === null
+                    && $property->type->isNullable()
+                    && $property->type->from_docblock));
     }
 
     /**
