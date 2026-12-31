@@ -1,1 +1,1 @@
-{"sha": "5eb51d4388b4908ee1ecaf41dd0e5f7d98506fa1", "projects": ["laravel","symfony","drupal","wordpress","doctrine-orm","tempest"], "note": "no taints"}
+{"sha": "c6d41e77b8be3a2bc80dec5728414f9772374cfe", "projects": ["drupal","symfony"], "note": "taint: node numbers, closures"}
