@@ -16,6 +16,8 @@ final class StatementRecord
 {
     /** Whether replaying it does all that the analysis did */
     public bool $is_replayable = false;
+    public string $why = '';
+    public float $time = 0.0;
 
     /**
      * What the node data held for the expressions of the statement, once taken out of it: see StatementMemo::detach()
