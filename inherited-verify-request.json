@@ -1,1 +1,1 @@
-{"sha": "b02305842ca1195604296d73cefb55c6a4a0a4b7", "projects": ["pixelfed","laravel","doctrine-orm","part-db"], "note": "why bodies are refused"}
+{"sha": "e0165f8f0afc2068531712938abec9655e12e896", "projects": ["pixelfed","part-db"], "no_replays_expected": ["part-db"], "note": "library traits only"}
