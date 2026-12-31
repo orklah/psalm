@@ -92,52 +92,6 @@ final class StatementMemo
     /** @var list<StatementExit> the exits of the statements being recorded */
     private array $exits = [];
 
-    public static array $bad = []; public static int $checked = 0; private static int $verifying = 0; private static bool $said = false;
-    private static function show(mixed $v): string {
-        return match (true) { $v instanceof Union => $v->getId() . ' {' . implode(',', array_map(static fn($k) => substr((string) $k, -40), array_keys($v->parent_nodes))) . '}',
-            is_array($v) => '[' . implode(', ', array_map(static fn($k, $x) => $k . '=>' . self::show($x), array_keys($v), $v)) . ']', is_object($v) => $v instanceof Clause ? (string) $v : $v::class, default => var_export($v, true) };
-    }
-    private function verify(StatementRecord $record, StatementFootprint $footprint, Context $context, array $state, ?Context $global_context): ?bool {
-        if (!self::$said) { self::$said = true; register_shutdown_function(static function (): void {
-            $o = 'CHECKED ' . self::$checked . "\n"; uasort(self::$bad, static fn($a, $b) => $b[0] <=> $a[0]);
-            foreach (self::$bad as $k => [$n, $ex]) { $o .= "BAD $n $k\n"; foreach ($ex as $e) { $o .= '     ' . strtr(substr($e, 0, 700), "\n", ' ') . "\n"; } }
-            file_put_contents(getenv('LOOPPROBE_OUT') ?: 'php://stderr', $o, FILE_APPEND); }); }
-        $expected = clone $context; $expected->included_files = $context->included_files;
-        $stamp = Context::getLatestRemovalStamp();
-        self::applyChanges($expected, $record->changes, $record->stamps[0], $stamp);
-        $old_data = $record->node_data; self::$checked++; self::$verifying++;
-        $r = $this->record($footprint, $context, $state, $global_context);
-        self::$verifying--;
-        $new = $this->records[spl_object_id($footprint->stmt)];
-        $where = $this->statements_analyzer->getFilePath() . ':' . $footprint->stmt->getStartLine() . ' ' . substr($footprint->stmt::class, 20);
-        $bad = static function (string $k, string $e) use ($where): void { self::$bad[$k] ??= [0, []]; self::$bad[$k][0]++; if (count(self::$bad[$k][1]) < 6) { self::$bad[$k][1][] = $where . ' ' . $e; } };
-        if (!$new->is_replayable) { $bad('not replayable now', ''); return $r; }
-        foreach ($expected->getState() as $name => $value) {
-            $actual = $context->$name;
-            if ($value === $actual || $name === 'arrays_before_item_writes' || self::isSame($value, $actual)) { continue; }
-            if (is_array($value) && is_array($actual)) {
-                $any = false;
-                foreach ($value + $actual as $k => $_) {
-                    $x = $value[$k] ?? null; $y = $actual[$k] ?? null;
-                    if ($x !== $y && !self::isSame($x, $y)) { $any = true;
-                        $kind = $x instanceof Union && $y instanceof Union && $x->getId() === $y->getId() ? (array_keys($x->parent_nodes) === array_keys($y->parent_nodes) ? ' flags/inner' : ' parents') : '';
-                        $bad($name . $kind, "$k: expected " . self::show($x) . ' ACTUAL ' . self::show($y)); break; }
-                }
-                if (!$any) { $bad($name . ' order', substr(implode(',', array_keys($value)), 0, 300) . ' ACTUAL ' . substr(implode(',', array_keys($actual)), 0, 300)); }
-            } else { $bad($name, self::show($value) . ' ACTUAL ' . self::show($actual)); }
-        }
-        $issue = static fn(CodeIssue $i): string => $i::getIssueType() . ':' . $i->code_location->raw_file_start . ':' . $i->message;
-        $a = array_map($issue, $record->issues); $b = array_map($issue, $new->issues);
-        if ($a !== $b) { $bad('issues' . (array_diff($a, $b) || array_diff($b, $a) ? '' : ' order'), 'replayed only: ' . implode(' | ', array_diff($a, $b)) . ' ACTUAL only: ' . implode(' | ', array_diff($b, $a))); }
-        foreach ($old_data[0] ?? [] as $j => $type) { $now = $this->statements_analyzer->node_data->getType($footprint->exprs[$j]);
-            if ($now === null || !self::isSame($type, $now)) { $bad('node type' . ($now && $now->getId() === $type->getId() ? ' same id' : ''), $footprint->exprs[$j]::class . ' ' . self::show($type) . ' ACTUAL ' . self::show($now)); break; } }
-        if ($record->mixed_counts !== $new->mixed_counts) { $bad('mixed counts', self::show($record->mixed_counts) . self::show($new->mixed_counts)); }
-        if ($record->final_actions !== $new->final_actions) { $bad('final actions', self::show($record->final_actions) . self::show($new->final_actions)); }
-        if (count($record->exits) !== count($new->exits)) { $bad('exits', count($record->exits) . ' ' . count($new->exits)); }
-        if ($record->removed_issues !== $new->removed_issues) { $bad('removed issues', ''); }
-        return $r;
-    }
-
     /** How many statements are being recorded */
     private int $depth = 0;
 
@@ -175,7 +129,9 @@ final class StatementMemo
         $record = $this->records[$id] ?? null;
 
         if ($record !== null && $record->is_replayable && $this->startsTheSame($record, $context, $state)) {
-            return $this->verify($record, $footprint, $context, $state, $global_context);
+            $this->replay($record, $context);
+
+            return null;
         }
 
         return $this->record($footprint, $context, $state, $global_context);
