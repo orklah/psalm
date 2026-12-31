@@ -1,1 +1,1 @@
-{"sha": "2938aa9314b4095a26f082928afe2e513b9698db", "projects": ["pixelfed","drupal","symfony","laravel","doctrine-orm"], "note": "members named on other objects"}
+{"sha": "6192ca2570c1f229b16186bd0496c06f42a5fb94", "projects": ["pixelfed","laravel","part-db"], "no_replays_expected": ["laravel","part-db"], "note": "library traits only, clean branch"}

@@ -1,1 +1,1 @@
-{"sha": "91a5beacc9f51fca6c565785454e0920860f96d1", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "summaries of traits and inherited bodies"}
+{"sha": "6192ca2570c1f229b16186bd0496c06f42a5fb94", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "library traits only, clean branch"}
