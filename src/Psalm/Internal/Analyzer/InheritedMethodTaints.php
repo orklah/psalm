@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Variable;
 use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Codebase\Properties;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\IssueBuffer;
@@ -68,6 +69,10 @@ final class InheritedMethodTaints
         $key = strtolower($class_storage->name) . ' ' . (string) $declaring_method_id;
 
         if (array_key_exists($key, self::$bodies)) {
+            if (self::$bodies[$key] !== null) {
+                TaintJournal::setIncomplete();
+            }
+
             return self::$bodies[$key];
         }
 
@@ -105,6 +110,7 @@ final class InheritedMethodTaints
 
         $suffix = ' for ' . $class_storage->name;
         self::$bodies[$key] = $suffix;
+        TaintJournal::setIncomplete();
 
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;

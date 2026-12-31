@@ -1,0 +1,330 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Psalm\Tests;
+
+use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psalm\Internal\Analyzer\TraitBodyReplays;
+use Psalm\IssueBuffer;
+use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
+use Psalm\Plugin\EventHandler\Event\AfterExpressionAnalysisEvent;
+use Psalm\Type\Union;
+
+use function array_combine;
+use function array_filter;
+use function array_map;
+use function getcwd;
+use function serialize;
+use function sort;
+use function str_replace;
+use function str_starts_with;
+
+use const DIRECTORY_SEPARATOR;
+
+/**
+ * The bodies of the traits of a library that aren't analyzed again for each class (see TraitBodyReplays) give the
+ * same taint graph and the same issues
+ */
+final class TraitBodyReplaysTest extends TestCase
+{
+    #[Override]
+    public function tearDown(): void
+    {
+        TraitBodyReplays::$is_enabled = true;
+        parent::tearDown();
+    }
+
+    /**
+     * @param array<string, string> $classes
+     */
+    #[DataProvider('provideClasses')]
+    public function testSameGraph(string $library, array $classes, int $replay_count, int $issue_count): void
+    {
+        [$expected_graph, $expected_issues] = $this->analyzeClasses($library, $classes, false);
+        $this->setUp();
+        TraitBodyReplays::$replay_count = 0;
+        [$graph, $issues] = $this->analyzeClasses($library, $classes, true);
+
+        self::assertSame($expected_issues, $issues);
+        self::assertSame($expected_graph, $graph);
+        self::assertSame($replay_count, TraitBodyReplays::$replay_count);
+        self::assertCount(
+            $issue_count,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, 'TaintedHtml ')),
+        );
+    }
+
+    public function testPluginMayDependOnTheClass(): void
+    {
+        $hook = new class implements AfterExpressionAnalysisInterface {
+            #[Override]
+            public static function afterExpressionAnalysis(AfterExpressionAnalysisEvent $event): ?bool
+            {
+                return null;
+            }
+        };
+        TraitBodyReplays::$replay_count = 0;
+        [$library, $classes] = self::provideClasses()['properties'];
+        $this->analyzeClasses($library, $classes, true, [$hook::class]);
+
+        self::assertSame(0, TraitBodyReplays::$replay_count);
+    }
+
+    /**
+     * @param array<string, string> $classes
+     * @param list<class-string> $hooks
+     * @return array{string, list<string>}
+     */
+    private function analyzeClasses(string $library, array $classes, bool $is_enabled, array $hooks = []): array
+    {
+        TraitBodyReplays::$is_enabled = $is_enabled;
+        $config = $this->project_analyzer->getConfig();
+        $config->throw_exception = false;
+        $config->hide_external_errors = true;
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->code_use_graph->record_edges = false;
+        $codebase->infer_types_from_usage = true;
+        $codebase->plugin_hooks = [...$codebase->plugin_hooks, ...$hooks];
+        $root = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile($root . 'library' . DIRECTORY_SEPARATOR . 'code.php', '<?php namespace Lib; ' . $library);
+        $files = [];
+
+        foreach ($classes as $name => $code) {
+            $file = $root . 'src' . DIRECTORY_SEPARATOR . 'Replayed' . DIRECTORY_SEPARATOR . $name . '.php';
+            $this->addFile($file, '<?php ' . (str_starts_with($code, 'namespace ') ? '' : 'namespace App; ') . $code);
+            $files[$file] = $file;
+        }
+
+        $this->project_analyzer->trackTaintedInputs();
+        $graph = $codebase->taint_flow_graph;
+        self::assertNotNull($graph);
+        $graph->keep_edges = true;
+        $codebase->addFilesToAnalyze($files);
+        $codebase->scanFiles();
+        $codebase->config->visitStubFiles($codebase);
+        $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+
+        $issues = [];
+
+        foreach (IssueBuffer::getIssuesData() as $issues_of_file) {
+            foreach ($issues_of_file as $issue) {
+                $issues[] = $issue->type . ' ' . $issue->file_name . ':' . $issue->line_from . ' ' . $issue->message
+                    . ' ' . serialize($issue->taint_trace);
+            }
+        }
+
+        sort($issues);
+
+        return [
+            serialize($graph) . serialize(array_map(
+                static fn(array $info): array => [...$info, 'location' => $info['location']->getHash()],
+                $codebase->code_use_graph->getMutationInfo(),
+            )) . serialize(array_map(
+                static fn(array $types): array => array_map(static fn(Union $type): string => $type->getId(), $types),
+                $codebase->analyzer->getPossibleMethodParamTypes(),
+            )),
+            $issues,
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, array<string, string>, int, int}>
+     */
+    public static function provideClasses(): array
+    {
+        $trait = 'trait Holds {
+            /** @var mixed */ private $held = "";
+            /** @param mixed $value */ public function hold($value): static { $this->held = $value; return $this; }
+            /** @return mixed */ public function held() { return $this->filter($this->held); }
+            /** @param mixed $value @return mixed */ protected function filter($value) { return $value; }
+        }';
+        $class = static fn(string $name, string $body = '', string $head = ''): string => "final class $name $head {
+            use \\Lib\\Holds;
+            $body
+            public function run(): void { \$this->hold(\$_GET['$name']); echo \$this->held(); }
+        }";
+        $classes = static fn(string ...$names): array => array_map($class, array_combine($names, $names));
+
+        return [
+            'properties' => [$trait, $classes('One', 'Two', 'Three', 'Four'), 6, 4],
+            'aClassOverridesACalledMethod' => [
+                $trait,
+                $classes('One', 'Two', 'Three') + [
+                    'Four' => $class('Four', '/** @param mixed $value */
+                        protected function filter($value) { return (int) $value; }'),
+                ],
+                4,
+                3,
+            ],
+            'aClosureReadsAPropertyOfTheTrait' => [
+                'trait Holds {
+                    /** @var mixed */ private $held = "";
+                    /** @param mixed $value */ public function hold($value): void {
+                        (function () use ($value): void { $this->held = $value; })();
+                    }
+                    /** @return mixed */ public function held() { return (fn() => $this->held)(); }
+                }',
+                [
+                    'One' => $class('One', 'public string $own = "";'),
+                    'Two' => $class('Two', 'public string $own = "";'),
+                    'Three' => $class('Three', 'public int $other = 0;'),
+                    'Four' => $class('Four', 'public readonly string $own;
+                        public function __construct() { $this->own = "a"; }'),
+                ],
+                4,
+                4,
+            ],
+            'classesHaveOtherParents' => [
+                'trait Holds {
+                    /** @var mixed */ protected $held = "";
+                    /** @param mixed $value */ public function hold($value): void { $this->held = $value; $this->own = $value; }
+                    /** @return mixed */ public function held() { return $this->held . $this->own; }
+                }
+                abstract class Base { /** @var mixed */ public $own = ""; }
+                abstract class Middle extends Base {}
+                abstract class OtherMiddle extends Base {}',
+                [
+                    'One' => $class('One', '', 'extends \Lib\Base'),
+                    'Two' => $class('Two', '', 'extends \Lib\Base'),
+                    'Three' => $class('Three', '', 'extends \Lib\Base'),
+                    'Four' => $class('Four', '', 'extends \Lib\Middle'),
+                    'Five' => $class('Five', '', 'extends \Lib\OtherMiddle'),
+                ],
+                2,
+                5,
+            ],
+            'aClassHasASubclass' => [
+                $trait,
+                $classes('One', 'Two', 'Three') + [
+                    'Four' => str_replace('final ', '', $class('Four')) . 'class Child extends Four {
+                        /** @param mixed $value */
+                        protected function filter($value) { return "a"; }
+                    }',
+                ],
+                3,
+                4,
+            ],
+            'theLibraryNamesAClass' => [
+                'trait Holds {
+                    /** @param mixed $value */ public function hold($value): void {
+                        if ($this instanceof \App\Four) { echo "a"; } else { $this->held = $value; }
+                    }
+                    /** @var mixed */ private $held = "";
+                    /** @return mixed */ public function held() { return $this->held; }
+                }',
+                $classes('One', 'Two', 'Three', 'Four'),
+                3,
+                4,
+            ],
+            'aClassImplementsAnInterface' => [
+                'interface Trusted {} trait Holds {
+                    /** @var mixed */ private $held = "";
+                    /** @param mixed $value */ public function hold($value): void {
+                        if ($this instanceof Trusted) { return; }
+                        $this->held = $value;
+                    }
+                    /** @return mixed */ public function held() { return $this->held; }
+                }',
+                $classes('One', 'Two', 'Three') + ['Four' => $class('Four', '', 'implements \Lib\Trusted')],
+                2,
+                4,
+            ],
+            'theBodyReadsAllProperties' => [
+                'trait Holds {
+                    /** @param mixed $value */ public function hold($value): void {}
+                    /** @return mixed */ public function held() { return implode(",", get_object_vars($this)); }
+                }',
+                $classes('One', 'Two', 'Three') + [
+                    'Four' => $class('Four', 'private string $own = ""; public function set(): void {
+                        $this->own = (string) $_GET["own"];
+                    }'),
+                ],
+                2,
+                1,
+            ],
+            'theBodyReadsAnyProperty' => [
+                'trait Holds {
+                    public string $name = "a";
+                    /** @param mixed $value */ public function hold($value): void {}
+                    /** @return mixed */ public function held() { return $this->{$this->name}; }
+                }',
+                $classes('One', 'Two', 'Three') + [
+                    'Four' => $class('Four', 'public string $own = ""; public function set(): void {
+                        $this->own = (string) $_GET["own"];
+                    }'),
+                ],
+                2,
+                1,
+            ],
+            'aClassHasTheConstantTheBodyReads' => [
+                'trait Holds {
+                    /** @var mixed */ private $held = "";
+                    /** @param mixed $value */ public function hold($value): void {
+                        if (static::KIND === "a") { $this->held = $value; }
+                    }
+                    /** @return mixed */ public function held() { return $this->held; }
+                }
+                abstract class Base { public const KIND = "a"; }',
+                [
+                    'One' => $class('One', '', 'extends \Lib\Base'),
+                    'Two' => $class('Two', '', 'extends \Lib\Base'),
+                    'Three' => $class('Three', '', 'extends \Lib\Base'),
+                    'Four' => $class('Four', 'public const KIND = "b";', 'extends \Lib\Base'),
+                ],
+                2,
+                4,
+            ],
+            'theBodyCreatesObjects' => [
+                'trait Holds {
+                    /** @param mixed $value */ public function hold($value): static { return new static($value); }
+                    /** @return mixed */ public function held() { return ""; }
+                }',
+                $classes('One', 'Two', 'Three') + [
+                    'Four' => $class('Four', '/** @param mixed $value */ public function __construct($value = "") {
+                        echo $value;
+                    }'),
+                ],
+                3,
+                1,
+            ],
+            'templates' => [
+                '/** @template T */ trait Holds {
+                    /** @var T|null */ private $held = null;
+                    /** @param T $value */ public function hold($value): void { $this->held = $value; }
+                    /** @return T|null */ public function held() { return $this->held; }
+                }',
+                array_map(
+                    static fn(string $code): string => $code,
+                    [
+                        'One' => str_replace('use \\', '/** @use \Lib\Holds<string> */ use \\', $class('One')),
+                        'Two' => str_replace('use \\', '/** @use \Lib\Holds<string> */ use \\', $class('Two')),
+                        'Three' => str_replace('use \\', '/** @use \Lib\Holds<string> */ use \\', $class('Three')),
+                        'Four' => str_replace('use \\', '/** @use \Lib\Holds<int> */ use \\', $class('Four')),
+                    ],
+                ),
+                2,
+                3,
+            ],
+            'propertyTag' => [
+                'trait Holds {
+                    /** @param mixed $value */ public function hold($value): void { $this->held = $value; }
+                    /** @return mixed */ public function held() { return $this->held; }
+                }
+                /** @property mixed $held */ abstract class Base {
+                    public function __set(string $name, mixed $value): void {}
+                    public function __get(string $name): mixed { return ""; }
+                }',
+                [
+                    'One' => $class('One', '', 'extends \Lib\Base'),
+                    'Two' => $class('Two', '', 'extends \Lib\Base'),
+                    'Three' => $class('Three', '', 'extends \Lib\Base'),
+                    'Four' => '/** @property int $held */ ' . $class('Four', '', 'extends \Lib\Base'),
+                ],
+                0,
+                3,
+            ],
+        ];
+    }
+}

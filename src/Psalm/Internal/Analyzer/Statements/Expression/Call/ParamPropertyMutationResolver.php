@@ -10,6 +10,7 @@ use Psalm\Internal\Analyzer\IncludedBodies;
 use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Codebase\ImpureFunctionsList;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Storage\Capabilities;
 use Psalm\Storage\FunctionLikeParameter;
@@ -519,6 +520,8 @@ final class ParamPropertyMutationResolver
         }
 
         $class_storage = $codebase->classlike_storage_provider->get($storage->defining_fqcln);
+
+        TaintJournal::readsAllMembersOf($class_storage);
 
         foreach ($class_storage->declaring_property_ids as $name => $declaring_class) {
             if (strtolower($name) !== $property_name || !$codebase->classlike_storage_provider->has($declaring_class)) {

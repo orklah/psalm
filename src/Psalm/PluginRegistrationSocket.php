@@ -54,6 +54,7 @@ final readonly class PluginRegistrationSocket implements RegistrationInterface
             throw new InvalidArgumentException('Plugins must be loaded before registration');
         }
 
+        $this->codebase->plugin_hooks[] = $handler;
         $this->config->eventDispatcher->registerClass($handler);
 
         if (is_subclass_of($handler, PropertyExistenceProviderInterface::class)) {
