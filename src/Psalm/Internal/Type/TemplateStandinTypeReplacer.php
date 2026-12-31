@@ -680,6 +680,11 @@ final class TemplateStandinTypeReplacer
         int $depth = 1,
         bool $by_ref = false,
     ): Union {
+        // it holds no template to bind or to replace
+        if (($union_type->flags & Union::STABLE) !== 0) {
+            return $union_type;
+        }
+
         if ($union_type->getRecursiveParts() !== null) {
             return $union_type;
         }
