@@ -367,10 +367,8 @@ class Union implements TypeNode
             $holds_type_variable = false;
 
             foreach ($this->types as $type) {
-                if (!isset(LeafTypes::LEAF_CLASSES[$type::class])
-                    && (new ContainsTypeVariableVisitor())->isIn($type)
-                ) {
-                    $holds_type_variable = true;
+                if (!isset(LeafTypes::LEAF_CLASSES[$type::class])) {
+                    $holds_type_variable = (new ContainsTypeVariableVisitor())->isIn($this);
                     break;
                 }
             }
@@ -379,6 +377,16 @@ class Union implements TypeNode
             $this->holds_type_variable = $holds_type_variable;
         }
 
+        return $this->holds_type_variable;
+    }
+
+    /**
+     * What holdsTypeVariable() returned, null if it was not called
+     *
+     * @internal
+     */
+    public function getKnownTypeVariableUse(): ?bool
+    {
         return $this->holds_type_variable;
     }
 

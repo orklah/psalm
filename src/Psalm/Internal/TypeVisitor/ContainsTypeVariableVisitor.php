@@ -6,7 +6,6 @@ namespace Psalm\Internal\TypeVisitor;
 
 use Override;
 use Psalm\Type\Atomic\TTypeVariable;
-use Psalm\Type\RecursiveUnion;
 use Psalm\Type\TypeNode;
 use Psalm\Type\Union;
 
@@ -33,8 +32,13 @@ final class ContainsTypeVariableVisitor extends TypeFinder
             return self::STOP_TRAVERSAL;
         }
 
-        if ($this->name === null && $type instanceof Union && !$type instanceof RecursiveUnion) {
-            return $type->holdsTypeVariable() ? self::STOP_TRAVERSAL : self::DONT_TRAVERSE_CHILDREN;
+        // a union that was not asked yet is visited here: a visitor of its own would unfold the recursive unions endlessly
+        if ($this->name === null && $type instanceof Union) {
+            return match ($type->getKnownTypeVariableUse()) {
+                true => self::STOP_TRAVERSAL,
+                false => self::DONT_TRAVERSE_CHILDREN,
+                null => null,
+            };
         }
 
         return null;

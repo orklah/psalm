@@ -370,7 +370,10 @@ final class UnionTest extends TestCase
     public static function publicFlags(): iterable
     {
         foreach ((new ReflectionClass(Union::class))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            yield $property->getName() => [$property->getName()];
+            // the types themselves are not a flag
+            if ($property->getName() !== 'types') {
+                yield $property->getName() => [$property->getName()];
+            }
         }
     }
 
