@@ -35,7 +35,7 @@ final class BodyCompiler
     public const READ = 1;
     /** [SET, property]: where the operation runs, a condition shows that the property is set */
     public const SET = 2;
-    /** [MAY_SET, property]: the property may be set after it */
+    /** [MAY_SET, property, whether it is a write, not a condition]: the property may be set after it */
     public const MAY_SET = 3;
     /** [CALL, method name, position, properties given as arguments (see args())] on `$this` */
     public const CALL = 4;
@@ -73,6 +73,8 @@ final class BodyCompiler
     public const UNSET = 20;
     /** [INSTANCE_BRANCH, class name, operations if $this is an instance of it, operations if it is not] */
     public const INSTANCE_BRANCH = 21;
+    /** [READ_UNDER_ISSET, property]: isset() and the like read something in the value of the property */
+    public const READ_UNDER_ISSET = 22;
 
     /** @var list<array<int, mixed>> */
     private array $ops = [];
@@ -409,7 +411,7 @@ final class BodyCompiler
                 $this->mayBeSetBy($cond->expr);
             }
         } elseif (($property = self::thisProperty($cond)) !== null) {
-            $this->ops[] = [$truth ? self::SET : self::MAY_SET, $property];
+            $this->ops[] = [$truth ? self::SET : self::MAY_SET, $property, false];
         } else {
             $this->mayBeSetBy($cond);
         }
@@ -418,7 +420,7 @@ final class BodyCompiler
     private function mayBeSetBy(Expr $cond): void
     {
         foreach (self::propertiesIn($cond) as $property) {
-            $this->ops[] = [self::MAY_SET, $property];
+            $this->ops[] = [self::MAY_SET, $property, false];
         }
     }
 
@@ -454,10 +456,10 @@ final class BodyCompiler
                 return;
             }
 
-            $this->issetExpr($expr->var);
+            $this->issetContainer($expr->var);
             $this->node($expr->name);
         } elseif ($expr instanceof Expr\ArrayDimFetch) {
-            $this->issetExpr($expr->var);
+            $this->issetContainer($expr->var);
 
             if ($expr->dim !== null) {
                 $this->expr($expr->dim);
@@ -467,19 +469,28 @@ final class BodyCompiler
         }
     }
 
+    private function issetContainer(Expr $expr): void
+    {
+        if (($property = self::thisProperty($expr)) !== null) {
+            $this->ops[] = [self::READ_UNDER_ISSET, $property];
+        } else {
+            $this->issetExpr($expr);
+        }
+    }
+
     /**
      * An expression something is written to in another way than by `=`
      */
     private function writeTarget(Expr $expr): void
     {
         if (($property = self::thisProperty($expr)) !== null) {
-            $this->ops[] = [self::MAY_SET, $property];
+            $this->ops[] = [self::MAY_SET, $property, true];
         } elseif ($expr instanceof Expr\ArrayDimFetch) {
             $property = self::thisProperty($expr->var);
 
             if ($property !== null) {
                 $this->ops[] = [self::READ, $property, $expr->var->getStartFilePos()];
-                $this->ops[] = [self::MAY_SET, $property];
+                $this->ops[] = [self::MAY_SET, $property, true];
             } else {
                 $this->writeTarget($expr->var);
             }
@@ -505,7 +516,7 @@ final class BodyCompiler
             && $expr->var instanceof Expr\Variable
         ) {
             if ($expr->name instanceof Identifier) {
-                $this->ops[] = [self::MAY_SET, $expr->name->name];
+                $this->ops[] = [self::MAY_SET, $expr->name->name, true];
             } else {
                 $this->unknown('dynamic property');
             }
@@ -553,7 +564,7 @@ final class BodyCompiler
     private function argsOfUnknownCallee(array $args): void
     {
         foreach ($this->args($args) as [$property]) {
-            $this->ops[] = [self::MAY_SET, $property];
+            $this->ops[] = [self::MAY_SET, $property, true];
         }
     }
 
