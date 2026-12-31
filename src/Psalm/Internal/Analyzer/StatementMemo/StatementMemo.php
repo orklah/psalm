@@ -99,19 +99,23 @@ final class StatementMemo
         'checked' => true,
     ];
 
+    /**
+     * How many analyses of a statement are kept besides the last one: an inner loop starts each pass of the outer one
+     * as it started the previous one, not as it ended it
+     */
+    private const OLDER_RECORDS = 3;
+
     /** False to analyse every statement again: the tests check that it changes nothing */
     public static bool $is_enabled = true;
 
     /** @var array<int, StatementFootprint> by the id of the statement, which the footprint holds */
     private array $footprints = [];
 
-    /**
-     * The last analysis of each statement. An earlier one can't be done again: the data-flow graph has one path between
-     * two nodes, the one the last analysis added.
-     *
-     * @var array<int, StatementRecord>
-     */
+    /** @var array<int, StatementRecord> the last analysis of each statement, the one the node data is about */
     private array $records = [];
+
+    /** @var array<int, list<StatementRecord>> earlier ones, the last first */
+    private array $older_records = [];
 
     /** @var array<string, list<string>> the properties and methods in an id, in lowercase */
     private array $names_by_var_id = [];
@@ -154,22 +158,29 @@ final class StatementMemo
         $footprint = $this->footprints[$id] ?? $this->getFootprint($stmt);
 
         if (!$this->isAllowed($footprint, $context)) {
-            $this->records[$id] = new StatementRecord($footprint);
+            $this->setRecord($id, new StatementRecord($footprint));
 
             return $this->statements_analyzer->analyzeStatement($stmt, $context, $global_context);
         }
 
         $state = $context->getState();
-        $record = $this->records[$id] ?? null;
+        $last_record = $this->records[$id] ?? null;
 
-        if ($record !== null
-            && $record->is_replayable
-            && $record->started_without_node_data === ($record->node_data !== null)
-            && $this->startsTheSame($record, $context, $state)
-        ) {
-            $this->replay($record, $context);
+        if ($last_record !== null) {
+            // an earlier analysis was made with the node data of its time, which is set again
+            $starts_without_node_data = $last_record->node_data !== null;
 
-            return null;
+            foreach ([$last_record, ...$this->older_records[$id] ?? []] as $record) {
+                if ($record->is_replayable
+                    && $record->started_without_node_data === $starts_without_node_data
+                    && $this->startsTheSame($record, $context, $state)
+                    && !self::isNodeDataLost($record)
+                ) {
+                    $this->replay($record, $context);
+
+                    return null;
+                }
+            }
         }
 
         return $this->record($footprint, $context, $state, $global_context);
@@ -200,18 +211,53 @@ final class StatementMemo
 
     private function attach(StatementRecord $record): void
     {
+        $this->setRecord(spl_object_id($record->footprint->stmt), $record);
+
         if ($record->node_data !== null) {
             $this->statements_analyzer->node_data->attach($record->footprint->exprs, $record->node_data);
             $record->node_data = null;
         }
 
-        foreach ($record->footprint->nested as $nested_stmt) {
-            $nested_record = $this->records[spl_object_id($nested_stmt)] ?? null;
+        foreach ($record->nested as $nested_record) {
+            $this->attach($nested_record);
+        }
+    }
 
-            if ($nested_record !== null) {
-                $this->attach($nested_record);
+    private static function isNodeDataLost(StatementRecord $record): bool
+    {
+        return $record->is_node_data_lost || array_any($record->nested, self::isNodeDataLost(...));
+    }
+
+    /**
+     * Makes it the last analysis of the statement
+     */
+    private function setRecord(int $id, StatementRecord $record): void
+    {
+        $last_record = $this->records[$id] ?? null;
+
+        if ($last_record === $record) {
+            return;
+        }
+
+        if ($last_record !== null && $last_record->node_data === null) {
+            $last_record->is_node_data_lost = true;
+        }
+
+        $this->records[$id] = $record;
+        $older_records = [];
+
+        foreach ([$last_record, ...$this->older_records[$id] ?? []] as $older_record) {
+            if ($older_record !== null
+                && $older_record !== $record
+                && $older_record->is_replayable
+                && !$older_record->is_node_data_lost
+                && count($older_records) < self::OLDER_RECORDS
+            ) {
+                $older_records[] = $older_record;
             }
         }
+
+        $this->older_records[$id] = $older_records;
     }
 
     /**
@@ -336,7 +382,16 @@ final class StatementMemo
             $this->exits = [];
         }
 
-        $this->records[spl_object_id($footprint->stmt)] = $record;
+        $this->setRecord(spl_object_id($footprint->stmt), $record);
+
+        foreach ($footprint->nested as $nested_stmt) {
+            $nested_record = $this->records[spl_object_id($nested_stmt)] ?? null;
+
+            // not reached this time when its node data is still out
+            if ($nested_record !== null && $nested_record->node_data === null) {
+                $record->nested[] = $nested_record;
+            }
+        }
 
         $record->final_actions = $loop_scope->final_actions;
         $record->loop_vars_possibly_in_scope = $loop_scope->vars_possibly_in_scope;
