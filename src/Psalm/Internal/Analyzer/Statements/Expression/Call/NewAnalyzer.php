@@ -32,6 +32,7 @@ use Psalm\Internal\Codebase\ConditionalTaintSinks;
 use Psalm\Internal\Codebase\DatabaseTaints;
 use Psalm\Internal\Codebase\ReceiverPropertyTaints;
 use Psalm\Internal\Codebase\TaintFlowGraph;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\Codebase\TaintStore;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
@@ -2331,6 +2332,12 @@ final class NewAnalyzer extends CallAnalyzer
 
         foreach ($storage->template_types ?? [] as $template_name => $_) {
             $unconstrainable[$template_name] = true;
+        }
+
+        if ($unconstrainable !== []) {
+            if (TaintJournal::$current !== null) {
+                TaintJournal::readsAllMembersOf($storage);
+            }
         }
 
         // the members the class inherits constrain its templates through what it passes to the parent's

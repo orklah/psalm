@@ -79,6 +79,10 @@ final class Properties
         $property_id = ltrim($property_id, '\\');
 
         [$fq_class_name, $property_name] = explode('::$', $property_id);
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $fq_class_name, $property_name);
+        }
         $fq_class_name_lc = strtolower($fq_class_name);
 
         if ($this->property_existence_provider->has($fq_class_name)) {
@@ -142,6 +146,10 @@ final class Properties
     ): ?string {
         [$fq_class_name, $property_name] = explode('::$', $property_id);
 
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $fq_class_name, $property_name);
+        }
+
         if ($this->property_existence_provider->has($fq_class_name)) {
             if ($this->property_existence_provider->doesPropertyExist(
                 $fq_class_name,
@@ -169,6 +177,10 @@ final class Properties
     public function getAppearingClassForProperty(string $property_id): ?string
     {
         [$fq_class_name, $property_name] = explode('::$', $property_id);
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $fq_class_name, $property_name);
+        }
 
         if ($this->property_existence_provider->has($fq_class_name)) {
             if ($this->property_existence_provider->doesPropertyExist(
@@ -214,6 +226,10 @@ final class Properties
 
         [$fq_class_name, $property_name] = explode('::$', $property_id);
 
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $fq_class_name, $property_name);
+        }
+
         $class_storage = $this->classlike_storage_provider->get($fq_class_name);
 
         if (!isset($class_storage->declaring_property_ids[$property_name])) {
@@ -248,6 +264,10 @@ final class Properties
         $property_id = ltrim($property_id, '\\');
 
         [$fq_class_name, $property_name] = explode('::$', $property_id);
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $fq_class_name, $property_name);
+        }
 
         if ($this->property_type_provider->has($fq_class_name)) {
             $property_type = $this->property_type_provider->getPropertyType(
@@ -329,6 +349,10 @@ final class Properties
         string $property_name,
         bool $property_set,
     ): ?Union {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('property', $class_storage->name, $property_name);
+        }
+
         $key = '$' . $property_name;
         $pseudo_property_type = self::getPseudoPropertyTypes($class_storage, $property_set)[$key] ?? null;
         $appearing_property_id = $class_storage->appearing_property_ids[$property_name] ?? null;

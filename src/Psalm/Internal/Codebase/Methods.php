@@ -117,6 +117,10 @@ final class Methods
         bool $is_used = false,
         bool $with_pseudo = false,
     ): bool {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
+        }
+
         $fq_class_name = $method_id->fq_class_name;
         $method_name = $method_id->method_name;
 
@@ -1331,6 +1335,10 @@ final class Methods
         MethodIdentifier $method_id,
         bool $with_pseudo = false,
     ): ?MethodIdentifier {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
+        }
+
         $fq_class_name = $this->classlikes->getUnAliasedName($method_id->fq_class_name);
 
         $class_storage = $this->classlike_storage_provider->get($fq_class_name);
@@ -1426,6 +1434,10 @@ final class Methods
     public function getAppearingMethodId(
         MethodIdentifier $method_id,
     ): ?MethodIdentifier {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
+        }
+
         $fq_class_name = $this->classlikes->getUnAliasedName($method_id->fq_class_name);
 
         $class_storage = $this->classlike_storage_provider->get($fq_class_name);
@@ -1588,6 +1600,10 @@ final class Methods
     /** @psalm-mutation-free */
     public function getStorage(MethodIdentifier $method_id, bool $with_pseudo = false): MethodStorage
     {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
+        }
+
         try {
             $class_storage = $this->classlike_storage_provider->get($method_id->fq_class_name);
         } catch (InvalidArgumentException $e) {
@@ -1647,6 +1663,10 @@ final class Methods
      */
     public function hasStorage(MethodIdentifier $method_id): bool
     {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::$current->observe('method', $method_id->fq_class_name, $method_id->method_name);
+        }
+
         try {
             $class_storage = $this->classlike_storage_provider->get($method_id->fq_class_name);
         } catch (InvalidArgumentException) {
