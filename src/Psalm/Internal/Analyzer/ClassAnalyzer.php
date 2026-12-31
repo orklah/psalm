@@ -2547,29 +2547,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 );
             }
 
-            $outer_initialized_class = $codebase->code_use_graph->initialized_class;
-
-            // all the references are wanted when they are looked up or kept for later runs
-            if (!$codebase->diff_methods
-                && !$codebase->collect_locations
-                && !$this->getFileAnalyzer()->project_analyzer->record_references
-            ) {
-                $codebase->code_use_graph->initialized_class = [
-                    $fq_class_name_lc,
-                    $fq_class_name_lc !== strtolower($constructor_appearing_fqcln),
-                ];
-            }
-
-            try {
-                $constructor_analyzer->analyze(
-                    $method_context,
-                    new NodeDataProvider(),
-                    $global_context,
-                    true,
-                );
-            } finally {
-                $codebase->code_use_graph->initialized_class = $outer_initialized_class;
-            }
+            $constructor_analyzer->analyze(
+                $method_context,
+                new NodeDataProvider(),
+                $global_context,
+                true,
+            );
 
             // what the statements that weren't analysed assign isn't known
             if ($method_context->constructor_exits->analysis_stopped) {
@@ -2804,6 +2787,14 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $nullable,
             $follows_nonprivate,
         );
+
+        // the pass also records what the constructor uses
+        if ($codebase->find_unused_code !== null) {
+            $interpreter->doubt = 'looks for unused code';
+
+            return [$interpreter, [], $interpreter->doubt];
+        }
+
         [$returns, $end] = $interpreter->interpret();
         $inherits_constructor = strtolower($fq_class_name) !== strtolower($constructor_appearing_fqcln);
         $interpreted = [];
