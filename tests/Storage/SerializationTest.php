@@ -231,7 +231,7 @@ final class SerializationTest extends TestCase
      */
     public function testSerializeLeavesOutDefaultValues(): void
     {
-        $this->assertSame(["\0" . Union::class . "\0types"], array_keys((new Union([new TString()]))->__serialize()));
+        $this->assertSame(['types'], array_keys((new Union([new TString()]))->__serialize()));
         $this->assertSame(['name'], array_keys((new ClassLikeStorage('Foo'))->__serialize()));
         $this->assertSame(['name'], array_keys((new FunctionLikeParameter('foo', false))->__serialize()));
 

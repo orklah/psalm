@@ -1918,6 +1918,10 @@ trait UnionTrait
      */
     public function hasSameTypesAs(self $other): bool
     {
+        if ($this === $other) {
+            return true;
+        }
+
         $parts = $this->getRecursiveParts();
         $other_parts = $other->getRecursiveParts();
 

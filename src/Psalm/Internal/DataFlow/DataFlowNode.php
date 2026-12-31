@@ -962,7 +962,8 @@ final class DataFlowNode implements Stringable
         foreach ($parent_nodes as $parent_node_id => $_) {
             $base_id = $parent_node_id;
 
-            while (true) {
+            // the prefixes below start with one of these: most ids have none
+            while ($base_id !== '' && ($base_id[0] === 'n' || $base_id[0] === 'k')) {
                 $offset = match (true) {
                     str_starts_with($base_id, self::NARROWED_TO_SCALAR) => strlen(self::NARROWED_TO_SCALAR),
                     str_starts_with($base_id, self::NARROWED_TO_OBJECT) => strlen(self::NARROWED_TO_OBJECT),

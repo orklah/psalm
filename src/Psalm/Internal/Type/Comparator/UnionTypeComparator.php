@@ -8,6 +8,7 @@ use Psalm\Codebase;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\CallableTemplates;
+use Psalm\Internal\Type\LeafTypes;
 use Psalm\Internal\Type\SimpleNegatedAssertionReconciler;
 use Psalm\Internal\Type\TemplateBound;
 use Psalm\Internal\Type\TemplateKeyOrValueOf;
@@ -2276,14 +2277,14 @@ final class UnionTypeComparator
      */
     private static function isExpandable(Codebase $codebase, Atomic $type): bool
     {
-        return $type instanceof TTypeAlias
+        return !isset(LeafTypes::LEAF_CLASSES[$type::class]) && ($type instanceof TTypeAlias
             || $type instanceof TIndexedAccess
             || $type instanceof TKeyOf
             || $type instanceof TValueOf
             || $type instanceof TPropertiesOf
             || $type instanceof TIntMask
             || $type instanceof TIntMaskOf
-            || ConstFetchAnalyzer::isConstantType($codebase, $type);
+            || ConstFetchAnalyzer::isConstantType($codebase, $type));
     }
 
     /**
