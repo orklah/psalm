@@ -249,7 +249,8 @@ final class CodeUseGraph
     public ?array $recorded_targets = null;
 
     /**
-     * The class whose constructor is followed for the properties it sets, and whether it inherits that constructor.
+     * The class whose constructor is followed for the properties it sets, or that an inherited method is analyzed
+     * for, and whether it inherits its constructor.
      * The bodies of its ancestors then run for it alone: they don't make it used, and use its members only if it is.
      *
      * @var array{lowercase-string, bool}|null
