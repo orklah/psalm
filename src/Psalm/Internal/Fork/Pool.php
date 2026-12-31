@@ -29,7 +29,6 @@ use Override;
 use Psalm\Config;
 use Psalm\Internal\Crash\CrashContext;
 use Psalm\Internal\Deadline;
-use Psalm\Internal\Perf;
 use Psalm\Progress\Progress;
 use Revolt\EventLoop;
 use Revolt\EventLoop\Driver\StreamSelectDriver;
@@ -253,7 +252,6 @@ final class Pool
                     // its whole analysis state goes before the parent unpacks the result
                     $worker->kill();
 
-                    Perf\Collector::collectStart();
                     /** @var TFinal $result */
                     $result = self::unserialize($serialized);
                     unset($serialized);
@@ -489,8 +487,6 @@ final class Pool
 
     private static function unserialize(string $serialized): mixed
     {
-        Perf\Collector::payload(strlen($serialized));
-
         return self::createSerializer()->unserialize($serialized);
     }
 }

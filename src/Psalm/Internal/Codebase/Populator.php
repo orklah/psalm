@@ -12,7 +12,6 @@ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\Reflector\FunctionLikeDocblockScanner;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileReferenceProvider;
@@ -137,7 +136,6 @@ final class Populator
     public function populateCodebase(bool $share_equal_values = true): void
     {
         $this->progress->debug('ClassLikeStorage is populating' . "\n");
-        Perf\Collector::step('populate.classlikes');
 
         $this->tracks_taint_sources = ProjectAnalyzer::getInstance()->getCodebase()->mayRunTaintAnalysis();
 
@@ -157,8 +155,6 @@ final class Populator
 
         // a class populated before its parents were scanned is populated again, and bound again
         $this->iteration_purity_bound = [];
-
-        Perf\Collector::step('populate.methods');
 
         $this->addPropertyMutationsOfCalledMethods();
         $this->addStaticPropertyMutationsOfCalledMethods();
@@ -192,8 +188,6 @@ final class Populator
 
         $this->progress->debug('FileStorage is populating' . "\n");
 
-        Perf\Collector::step('populate.files');
-
         $all_file_storage = $this->file_storage_provider->getNew();
 
         foreach ($all_file_storage as $file_storage) {
@@ -201,8 +195,6 @@ final class Populator
         }
 
         $this->type_template_lower_bounds->rebuild();
-
-        Perf\Collector::step('populate.dependents');
 
         // only the taint analysis reads the descendants of a class from dependent_classlikes, which otherwise
         // lists the classes extending or implementing it directly
@@ -243,8 +235,6 @@ final class Populator
         }
 
         $this->progress->debug('FileStorage is populated' . "\n");
-
-        Perf\Collector::step('populate.share_types');
 
         if ($share_equal_values && $this->may_share_equal_values) {
             self::shareEqualTypes(

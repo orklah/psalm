@@ -8,7 +8,6 @@ use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\TypeVisitor\ClassStringMapBoundReplacer;
@@ -1321,7 +1320,6 @@ final class TypeCombiner
                 } elseif (count($combination->floats) < $literal_limit) {
                     $combination->floats[$type_key] = $type;
                 } else {
-                    Perf\Collector::cap('literals.combine.float');
                     $combination->floats = null;
                     $combination->value_types['float'] = new TFloat();
                 }
@@ -2488,7 +2486,6 @@ final class TypeCombiner
                 return;
             }
 
-            Perf\Collector::cap('literals.combine.string');
             $combination->strings = null;
         }
 
@@ -2743,9 +2740,6 @@ final class TypeCombiner
             // a literal already combined adds nothing
             $is_below_limit = $combination->ints !== null
                 && (isset($combination->ints[$type_key]) || count($combination->ints) < $literal_limit);
-            if (!$is_below_limit && $combination->ints !== null) {
-                Perf\Collector::cap('literals.combine.int');
-            }
 
             $combination->ints[$type_key] = $type;
 
@@ -2827,7 +2821,6 @@ final class TypeCombiner
     private static function setIntRanges(TypeCombination $combination, array $ranges): void
     {
         if (count($ranges) > self::MAX_DISJOINT_INT_RANGES) {
-            Perf\Collector::cap('int_ranges.disjoint');
             $ranges = self::closeSmallestIntRangeGaps($ranges);
         }
 
@@ -3020,8 +3013,6 @@ final class TypeCombiner
         $shapes[] = $shape;
 
         if (count($shapes) > Config::getInstance()->max_disjoint_shapes) {
-            Perf\Collector::cap('shapes.disjoint');
-
             return null;
         }
 

@@ -12,7 +12,6 @@ use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Type\AssertionReconciler;
 use Psalm\Internal\Type\AtomicKind;
@@ -255,8 +254,6 @@ final class MatchAnalyzer
         // an array of more values than the config allows is not a shape, and `in_array()` over it
         // says nothing of the values left out by its negation
         if (count($all_conds) > $codebase->config->max_shaped_array_size) {
-            Perf\Collector::cap('match.chain');
-
             // analysed as a whole, each `||` of the chain would narrow the subject by every value before it
             $analyzed_conditions = array_map(
                 static fn(PhpParser\Node\Expr $cond): PhpParser\Node\Expr =>

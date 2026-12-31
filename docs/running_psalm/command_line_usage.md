@@ -50,7 +50,7 @@ All three print the same Markdown page and exit with status `0`. For an unknown 
 
 ## Statistics
 
-At the end of a run Psalm prints (except [for an AI agent](ai_agents.md#what-changes-under-an-agent)) how long it took, how much memory it used and how much of the code it could infer types for, plus the output of `--stats` and [`--debug-performance`](performance.md) if you give them. With any output format other than `console`, `phpstorm` and `github` (`json`, `checkstyle`, `sarif`, …) this goes to stderr, so that stdout stays the report; `--no-progress` leaves stderr empty.
+At the end of a run Psalm prints (except [for an AI agent](ai_agents.md#what-changes-under-an-agent)) how long it took, how much memory it used and how much of the code it could infer types for, plus the output of `--stats` if you give it. With any output format other than `console`, `phpstorm` and `github` (`json`, `checkstyle`, `sarif`, …) this goes to stderr, so that stdout stays the report; `--no-progress` leaves stderr empty.
 
 ## Exit status
 
@@ -264,16 +264,6 @@ Add `--shepherd` to the Psalm command that runs in CI:
 The coverage history and the badges use the runs on the default branch of your repository. Psalm reports to Shepherd from GitHub Actions and other popular CI services, and from any other CI when the checkout has a GitHub remote.
 
 See [Using Shepherd](shepherd.md) for badges, what is sent, and how to send reports to your own endpoint.
-
-## Finding out why Psalm is slow
-
-`--debug-performance` (or `--profile`) prints the stages of a run, the slowest files and the hottest statements and functions. `--debug-performance=PATH` also writes the measurements as JSON (the path needs the `=`):
-
-```bash
-./vendor/bin/psalm --no-cache --debug-performance=psalm-perf.json
-```
-
-See [Finding out why Psalm is slow](performance.md) for how to read the profile.
 
 ## Running Psalm faster
 

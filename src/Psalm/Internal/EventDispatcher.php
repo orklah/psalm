@@ -360,16 +360,7 @@ final class EventDispatcher
     {
         foreach ($this->after_method_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed(
-                        [$handler, 'afterMethodCallAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterMethodCallAnalysis',
-                    );
-                } else {
-                    $handler::afterMethodCallAnalysis($event);
-                }
+                $handler::afterMethodCallAnalysis($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterMethodCallAnalysisInterface::class, $handler);
                 throw $e;
@@ -381,16 +372,7 @@ final class EventDispatcher
     {
         foreach ($this->after_function_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed(
-                        [$handler, 'afterFunctionCallAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterFunctionCallAnalysis',
-                    );
-                } else {
-                    $handler::afterFunctionCallAnalysis($event);
-                }
+                $handler::afterFunctionCallAnalysis($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterFunctionCallAnalysisInterface::class, $handler);
                 throw $e;
@@ -402,16 +384,7 @@ final class EventDispatcher
     {
         foreach ($this->after_every_function_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed(
-                        [$handler, 'afterEveryFunctionCallAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterEveryFunctionCallAnalysis',
-                    );
-                } else {
-                    $handler::afterEveryFunctionCallAnalysis($event);
-                }
+                $handler::afterEveryFunctionCallAnalysis($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterEveryFunctionCallAnalysisInterface::class, $handler);
                 throw $e;
@@ -423,14 +396,7 @@ final class EventDispatcher
     {
         foreach ($this->before_expression_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'beforeExpressionAnalysis'],
-                        $event,
-                        $handler,
-                        'BeforeExpressionAnalysis',
-                    )
-                    : $handler::beforeExpressionAnalysis($event)) === false
+                if (($handler::beforeExpressionAnalysis($event)) === false
                 ) {
                     return false;
                 }
@@ -447,14 +413,7 @@ final class EventDispatcher
     {
         foreach ($this->after_expression_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'afterExpressionAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterExpressionAnalysis',
-                    )
-                    : $handler::afterExpressionAnalysis($event)) === false
+                if (($handler::afterExpressionAnalysis($event)) === false
                 ) {
                     return false;
                 }
@@ -471,14 +430,7 @@ final class EventDispatcher
     {
         foreach ($this->before_statement_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'beforeStatementAnalysis'],
-                        $event,
-                        $handler,
-                        'BeforeStatementAnalysis',
-                    )
-                    : $handler::beforeStatementAnalysis($event)) === false
+                if (($handler::beforeStatementAnalysis($event)) === false
                 ) {
                     return false;
                 }
@@ -494,14 +446,7 @@ final class EventDispatcher
     {
         foreach ($this->after_statement_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'afterStatementAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterStatementAnalysis',
-                    )
-                    : $handler::afterStatementAnalysis($event)) === false
+                if (($handler::afterStatementAnalysis($event)) === false
                 ) {
                     return false;
                 }
@@ -518,9 +463,7 @@ final class EventDispatcher
     {
         foreach ($this->string_interpreters as $handler) {
             try {
-                if ($type = Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'getTypeFromValue'], $event, $handler, 'StringInterpreter')
-                    : $handler::getTypeFromValue($event)
+                if ($type = $handler::getTypeFromValue($event)
                 ) {
                     return $type;
                 }
@@ -537,16 +480,7 @@ final class EventDispatcher
     {
         foreach ($this->after_classlike_exists_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed(
-                        [$handler, 'afterClassLikeExistenceCheck'],
-                        $event,
-                        $handler,
-                        'AfterClassLikeExistenceCheck',
-                    );
-                } else {
-                    $handler::afterClassLikeExistenceCheck($event);
-                }
+                $handler::afterClassLikeExistenceCheck($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterClassLikeExistenceCheckInterface::class, $handler);
                 throw $e;
@@ -558,14 +492,7 @@ final class EventDispatcher
     {
         foreach ($this->after_classlike_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'afterStatementAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterClassLikeAnalysis',
-                    )
-                    : $handler::afterStatementAnalysis($event)) === false
+                if (($handler::afterStatementAnalysis($event)) === false
                 ) {
                     return;
                 }
@@ -580,11 +507,7 @@ final class EventDispatcher
     {
         foreach ($this->after_visit_classlikes as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed([$handler, 'afterClassLikeVisit'], $event, $handler, 'AfterClassLikeVisit');
-                } else {
-                    $handler::afterClassLikeVisit($event);
-                }
+                $handler::afterClassLikeVisit($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterClassLikeVisitInterface::class, $handler);
                 throw $e;
@@ -596,16 +519,7 @@ final class EventDispatcher
     {
         foreach ($this->after_codebase_populated as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed(
-                        [$handler, 'afterCodebasePopulated'],
-                        $event,
-                        $handler,
-                        'AfterCodebasePopulated',
-                    );
-                } else {
-                    $handler::afterCodebasePopulated($event);
-                }
+                $handler::afterCodebasePopulated($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterCodebasePopulatedInterface::class, $handler);
                 throw $e;
@@ -623,9 +537,7 @@ final class EventDispatcher
     {
         foreach ($this->before_add_issue as $handler) {
             try {
-                $result = Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'beforeAddIssue'], $event, $handler, 'BeforeAddIssue')
-                    : $handler::beforeAddIssue($event);
+                $result = $handler::beforeAddIssue($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, BeforeAddIssueInterface::class, $handler);
                 throw $e;
@@ -641,11 +553,7 @@ final class EventDispatcher
     {
         foreach ($this->after_analysis as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed([$handler, 'afterAnalysis'], $event, $handler, 'AfterAnalysis');
-                } else {
-                    $handler::afterAnalysis($event);
-                }
+                $handler::afterAnalysis($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterAnalysisInterface::class, $handler);
                 throw $e;
@@ -657,11 +565,7 @@ final class EventDispatcher
     {
         foreach ($this->after_file_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed([$handler, 'afterAnalyzeFile'], $event, $handler, 'AfterFileAnalysis');
-                } else {
-                    $handler::afterAnalyzeFile($event);
-                }
+                $handler::afterAnalyzeFile($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AfterFileAnalysisInterface::class, $handler);
                 throw $e;
@@ -673,11 +577,7 @@ final class EventDispatcher
     {
         foreach ($this->before_file_checks as $handler) {
             try {
-                if (Perf\Collector::$enabled) {
-                    Perf\Collector::timed([$handler, 'beforeAnalyzeFile'], $event, $handler, 'BeforeFileAnalysis');
-                } else {
-                    $handler::beforeAnalyzeFile($event);
-                }
+                $handler::beforeAnalyzeFile($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, BeforeFileAnalysisInterface::class, $handler);
                 throw $e;
@@ -693,9 +593,7 @@ final class EventDispatcher
         foreach ($this->file_path_provider_interface as $handler) {
             try {
                 /** @psalm-suppress ArgumentTypeCoercion */
-                $file_path = Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'getClassFilePath'], $class, $handler, 'ClassFilePathProvider')
-                    : $handler::getClassFilePath($class);
+                $file_path = $handler::getClassFilePath($class);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, ClassFilePathProviderInterface::class, $handler);
                 throw $e;
@@ -713,14 +611,7 @@ final class EventDispatcher
     {
         foreach ($this->after_functionlike_checks as $handler) {
             try {
-                if ((Perf\Collector::$enabled
-                    ? Perf\Collector::timed(
-                        [$handler, 'afterStatementAnalysis'],
-                        $event,
-                        $handler,
-                        'AfterFunctionLikeAnalysis',
-                    )
-                    : $handler::afterStatementAnalysis($event)) === false
+                if (($handler::afterStatementAnalysis($event)) === false
                 ) {
                     return false;
                 }
@@ -739,9 +630,7 @@ final class EventDispatcher
 
         foreach ($this->add_taints_checks as $handler) {
             try {
-                $added_taints |= Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'addTaints'], $event, $handler, 'AddTaints')
-                    : $handler::addTaints($event);
+                $added_taints |= $handler::addTaints($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AddTaintsInterface::class, $handler);
                 throw $e;
@@ -757,9 +646,7 @@ final class EventDispatcher
 
         foreach ($this->remove_taints_checks as $handler) {
             try {
-                $removed_taints |= Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'removeTaints'], $event, $handler, 'RemoveTaints')
-                    : $handler::removeTaints($event);
+                $removed_taints |= $handler::removeTaints($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, RemoveTaintsInterface::class, $handler);
                 throw $e;
@@ -779,9 +666,7 @@ final class EventDispatcher
         $added_taints = 0;
         foreach ($this->add_call_taints_checks as $handler) {
             try {
-                $added_taints |= Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'addCallTaints'], $event, $handler, 'AddCallTaints')
-                    : $handler::addCallTaints($event);
+                $added_taints |= $handler::addCallTaints($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, AddCallTaintsInterface::class, $handler);
                 throw $e;
@@ -791,9 +676,7 @@ final class EventDispatcher
         $removed_taints = 0;
         foreach ($this->remove_call_taints_checks as $handler) {
             try {
-                $removed_taints |= Perf\Collector::$enabled
-                    ? Perf\Collector::timed([$handler, 'removeCallTaints'], $event, $handler, 'RemoveCallTaints')
-                    : $handler::removeCallTaints($event);
+                $removed_taints |= $handler::removeCallTaints($event);
             } catch (Throwable $e) {
                 CrashContext::recordHook($e, RemoveCallTaintsInterface::class, $handler);
                 throw $e;

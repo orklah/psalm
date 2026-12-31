@@ -1003,8 +1003,6 @@ final class PreloaderList {
         \Psalm\Internal\Overlay\StorageFingerprint::class,
         \Psalm\Internal\Overlay\Strategy::class,
         \Psalm\Internal\Overlay\Worker::class,
-        \Psalm\Internal\Perf\Collector::class,
-        \Psalm\Internal\Perf\DumpWriter::class,
         \Psalm\Internal\PhpVisitor\AssignmentMapVisitor::class,
         \Psalm\Internal\PhpVisitor\CheckTrivialExprVisitor::class,
         \Psalm\Internal\PhpVisitor\ClassReferencesMigrator::class,

@@ -31,7 +31,6 @@ use Psalm\Internal\Codebase\TaintShadows;
 use Psalm\Internal\Codebase\VariableUseGraph;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
@@ -2975,9 +2974,6 @@ final class ArrayFetchAnalyzer
         if (!$stmt->dim && $type->fallback_params === null && $type->is_list) {
             if (count($type->properties) < $codebase->config->max_shaped_array_size) {
                 $key_values = [new TLiteralInt(count($type->properties))];
-            } else {
-                // a list already as long as a shape gets is appended to as any list is
-                Perf\Collector::cap('shaped_array.size');
             }
         }
 

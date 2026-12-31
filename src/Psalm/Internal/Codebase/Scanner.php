@@ -14,7 +14,6 @@ use Psalm\Internal\Fork\InitScannerTask;
 use Psalm\Internal\Fork\Pool;
 use Psalm\Internal\Fork\ScannerTask;
 use Psalm\Internal\Fork\ShutdownScannerTask;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Preloader;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileProvider;
@@ -60,7 +59,6 @@ use function realpath;
 use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
-use function strlen;
 use function strtolower;
 use function substr;
 use function trait_exists;
@@ -102,7 +100,6 @@ use const SORT_STRING;
  *     unresolved_global_constants: array<string, UnresolvedConstantComponent>,
  *     deprecated_global_constants: array<string, true>,
  *     global_functions: array<lowercase-string, FunctionStorage>,
- *     perf?: WorkerPerf,
  * }
  */
 
@@ -111,7 +108,6 @@ use const SORT_STRING;
  *
  * Contains methods that aid in the scanning of Psalm's codebase
  * @psalm-import-type ClassLikesThreadData from ClassLikes
- * @psalm-import-type WorkerPerf from Perf\Collector
  */
 final class Scanner
 {
@@ -732,20 +728,13 @@ final class Scanner
             $this->progress,
         );
 
-        Perf\Collector::poolStart('scan', count($files_to_scan));
         Preloader::preload($this->progress);
         await($pool->runAll(new InitScannerTask));
-        Perf\Collector::poolStep('init_us');
-        $remaining = count($files_to_scan);
         $scanned = $pool->run(
             $files_to_scan,
             ScannerTask::class,
             function () use (&$remaining): void {
                 $this->progress->taskDone(0);
-
-                if (--$remaining === 0) {
-                    Perf\Collector::poolStep('run_us');
-                }
             },
             // Register custom taints a worker discovers in this (parent) process's single registry, so
             // every worker resolves a given taint name to the same bit.
@@ -754,7 +743,6 @@ final class Scanner
             // the results of a worker that has no files left, while the others still scan theirs
             function (array $pool_data) use ($earlier_classlike_storages): void {
                 $this->mergeWorkerData($pool_data, $earlier_classlike_storages);
-                Perf\Collector::mergeDone();
             },
         );
 
@@ -767,10 +755,8 @@ final class Scanner
             $earlier_new_file_storages,
             $files_to_scan,
         );
-        Perf\Collector::mergeDone();
 
         unset($pool, $earlier_file_storages, $earlier_new_file_storages);
-        Perf\Collector::poolEnd();
     }
 
     /**
@@ -779,8 +765,6 @@ final class Scanner
      */
     private function mergeWorkerData(array $pool_data, array $earlier_classlike_storages): void
     {
-        Perf\Collector::addWorkerData($pool_data['perf'] ?? null);
-
         IssueBuffer::addIssues($pool_data['issues']);
         IssueBuffer::addAcceptedIssueFiles($pool_data['accepted_issue_files']);
 
@@ -935,10 +919,6 @@ final class Scanner
         $this->is_current_file_cacheable = true;
         $this->own_constants = [];
 
-        if (Perf\Collector::$enabled) {
-            Perf\Collector::setScan($from_cache ? 'reused' : 'cold', strlen($file_contents));
-        }
-
         if (!$from_cache) {
             $this->file_storage_provider->create($file_path);
         }
@@ -959,10 +939,6 @@ final class Scanner
             $shallow_storage = $file_storage;
             $from_cache = false;
 
-            if (Perf\Collector::$enabled) {
-                Perf\Collector::setScan('rescanned_deep', strlen($file_contents));
-            }
-
             $this->file_storage_provider->cache?->forget($file_path);
 
             foreach ($shallow_storage->classlikes_in_file as $fq_classlike_name_lc => $_) {
@@ -976,10 +952,6 @@ final class Scanner
             // keep the storages of the deep scan in the cache
             $from_cache = false;
             $this->doNotCacheCurrentFile();
-
-            if (Perf\Collector::$enabled) {
-                Perf\Collector::setScan('rescanned_shallow', strlen($file_contents));
-            }
 
             $file_storage = $this->file_storage_provider->create($file_path);
         }
@@ -998,10 +970,6 @@ final class Scanner
         if ($from_cache && !$this->exhumeClassLikes($file_storage)) {
             // the cache has the storage of the file, but not that of a class-like it declares: scan again
             $from_cache = false;
-
-            if (Perf\Collector::$enabled) {
-                Perf\Collector::setScan('reused_then_rescanned', strlen($file_contents));
-            }
 
             $this->file_storage_provider->cache?->forget($file_path);
             $file_storage = $this->file_storage_provider->create($file_path);
@@ -1519,15 +1487,8 @@ final class Scanner
     {
         try {
             $deep = isset($this->files_to_deep_scan[$file_path]);
-            $perf_start = Perf\Collector::$enabled
-                ? Perf\Collector::fileStart($file_path, $this->config->shortenFileName($file_path))
-                : null;
 
             $this->scanFile($file_path, $deep);
-
-            if ($perf_start !== null) {
-                Perf\Collector::scanEnd($perf_start, $deep);
-            }
         } catch (Throwable $e) {
             CrashContext::recordFile($e, 'scanning', $file_path);
             throw $e;

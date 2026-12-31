@@ -6,7 +6,6 @@ namespace Psalm\Internal\Codebase;
 
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\DataFlow\Path;
-use Psalm\Internal\Perf;
 
 use function array_key_last;
 use function array_pop;
@@ -275,8 +274,6 @@ final class ClosureCallSearch
                 }
 
                 if (count($queue) >= self::MAX_STATES) {
-                    Perf\Collector::cap('taint.closure_states');
-
                     break 2;
                 }
 

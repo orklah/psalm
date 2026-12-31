@@ -51,7 +51,6 @@ use Psalm\Internal\Codebase\VariableUseGraph;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\FileManipulation\PropertyWrites;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\StatementsProvider;
 use Psalm\Internal\ReferenceConstraint;
 use Psalm\Internal\Scanner\VarDocblockComment;
@@ -4711,8 +4710,6 @@ final class AssignmentAnalyzer
 
                 // the clauses stay in the context, compared with one another at every condition
                 if (count($cond_clauses) > Algebra::MAX_FORMULA_CLAUSES) {
-                    Perf\Collector::cap('assignment.too_many_clauses');
-
                     return;
                 }
 
@@ -4750,9 +4747,7 @@ final class AssignmentAnalyzer
                         ),
                     );
 
-                    if (count($negated_clauses) > Algebra::MAX_FORMULA_CLAUSES) {
-                        Perf\Collector::cap('assignment.too_many_clauses');
-                    } elseif ($negated_clauses !== []) {
+                    if ($negated_clauses !== [] && count($negated_clauses) <= Algebra::MAX_FORMULA_CLAUSES) {
                         $truthy = new Truthy();
 
                         $assignment_clauses = [

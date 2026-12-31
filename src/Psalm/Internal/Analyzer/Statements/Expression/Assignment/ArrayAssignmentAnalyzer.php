@@ -29,7 +29,6 @@ use Psalm\Internal\Codebase\TaintStore;
 use Psalm\Internal\Codebase\VariableUseGraph;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\PropertyWrites;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Type\AtomicParts;
 use Psalm\Internal\Type\Comparator\ArrayTypeComparator;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
@@ -1402,8 +1401,6 @@ final class ArrayAssignmentAnalyzer
         $key_values = self::getLiteralKeyValues($context->vars_in_scope[$offset]);
 
         if (count($key_values) > self::MAX_KEY_VALUES) {
-            Perf\Collector::cap('array_assignment.key_values');
-
             return [];
         }
 
@@ -2458,7 +2455,6 @@ final class ArrayAssignmentAnalyzer
             }
 
             if (count($key_values) > self::MAX_KEY_VALUES) {
-                Perf\Collector::cap('array_assignment.key_values');
                 $key_values = [];
             }
 

@@ -11,7 +11,6 @@ use Override;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Codebase\Populator;
 use Psalm\Internal\Codebase\Scanner;
-use Psalm\Internal\Perf;
 use Psalm\IssueBuffer;
 
 use const PHP_EOL;
@@ -37,8 +36,6 @@ final class ShutdownScannerTask implements Task
         $class_storages = $codebase->classlike_storage_provider->getAll();
         $file_storages = $codebase->file_storage_provider->getAll();
         Populator::shareEqualTypes($class_storages, $file_storages);
-
-        $perf = Perf\Collector::workerData();
 
         return [
             'classlikes_data' => $codebase->classlikes->getThreadData(),
@@ -67,6 +64,6 @@ final class ShutdownScannerTask implements Task
                 'functions',
                 $codebase->functions->getAllStubbedFunctions(),
             ),
-        ] + ($perf !== null ? ['perf' => $perf] : []);
+        ];
     }
 }

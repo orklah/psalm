@@ -20,7 +20,6 @@ use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\LanguageServer\LanguageServer;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Internal\Overlay\ReferenceIndex;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Preloader;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileProvider;
@@ -402,7 +401,6 @@ final class ProjectAnalyzer
     private function preloadForAnalysisWorkers(int $file_count): void
     {
         if ($this->threads > 1 && $file_count > $this->threads) {
-            Perf\Collector::step('preload');
             Preloader::preload($this->progress);
         }
     }
@@ -425,17 +423,13 @@ final class ProjectAnalyzer
      */
     private function loadSetup(bool $populate = true): void
     {
-        Perf\Collector::step('preload');
         Preloader::preloadParser();
-        Perf\Collector::step('stubs.preloaded');
         $this->config->visitPreloadedStubFiles($this->codebase, $this->progress, $populate);
-        Perf\Collector::step('plugins.init');
         $this->config->initializePlugins($this);
         if ($this->reference_stamps !== null) {
             // the stubs the plugins registered
             $this->reference_stamps += ReferenceIndex::stampFiles(array_values($this->config->getStubFiles()));
         }
-        Perf\Collector::step('autoload');
         $this->visitAutoloadFiles();
 
         $this->codebase->scanner->addFilesToShallowScan($this->extra_files);
@@ -535,8 +529,6 @@ final class ProjectAnalyzer
     {
         $this->progress->write($this->generateAnalysisSetupMessage());
         $this->progress->startPhase(Phase::SCAN, $this->scanThreads);
-        Perf\Collector::stage('scan.setup');
-        Perf\Collector::step('files.list');
     }
 
     private function finishScan(): void
@@ -545,10 +537,8 @@ final class ProjectAnalyzer
             return;
         }
 
-        Perf\Collector::step('stubs');
         $this->config->visitStubFiles($this->codebase, $this->progress);
 
-        Perf\Collector::step('plugins.after_populated');
         $this->config->eventDispatcher->dispatchAfterCodebasePopulated(
             new AfterCodebasePopulatedEvent($this->codebase),
         );
@@ -595,7 +585,6 @@ final class ProjectAnalyzer
             || $this->codebase->collect_locations
             || $this->record_references;
 
-        Perf\Collector::step('reference_cache.load');
         // without a diff, every file is analysed again, which replaces what the cache holds about the previous run
         $reference_cache = $is_diff && $this->file_reference_provider->loadReferenceCache(true);
 
@@ -612,10 +601,6 @@ final class ProjectAnalyzer
 
         $diff_no_files = false;
 
-        if ($diff_files !== null && count($diff_files) > 200) {
-            Perf\Collector::cap('diff.too_many_files');
-        }
-
         if ($diff_files === null
             || $deleted_files === null
             || count($diff_files) > 200
@@ -628,7 +613,7 @@ final class ProjectAnalyzer
             $this->codebase->scanner->addFilesToDeepScan($project_files);
             $this->codebase->analyzer->addFilesToAnalyze($project_files);
 
-            $this->codebase->scanFiles($this->scanThreads, 'scan.project');
+            $this->codebase->scanFiles($this->scanThreads);
 
             $this->codebase->infer_types_from_usage = true;
         } else {
@@ -683,7 +668,7 @@ final class ProjectAnalyzer
                     $this->loadSetup();
                     $this->checkDiffFilesWithConfig($this->config, $file_list);
 
-                    $this->codebase->scanFiles($this->scanThreads, 'scan.project');
+                    $this->codebase->scanFiles($this->scanThreads);
 
                     $redeclared_referencing_nodes = $this->file_reference_provider
                         ->getNodesReferencingRedeclaredClassLikes($this->codebase, $previous_classlikes);
@@ -704,7 +689,7 @@ final class ProjectAnalyzer
                         if ($more_files !== []) {
                             $this->checkDiffFilesWithConfig($this->config, $more_files);
 
-                            $this->codebase->scanFiles($this->scanThreads, 'scan.project');
+                            $this->codebase->scanFiles($this->scanThreads);
                         }
                     }
                 } else {
@@ -743,7 +728,7 @@ final class ProjectAnalyzer
 
         $this->loadSetup(false);
         $this->codebase->scanner->addFilesToDeepScan($project_files);
-        $this->codebase->scanFilesWithoutPopulating($this->scanThreads, 'scan.project');
+        $this->codebase->scanFilesWithoutPopulating($this->scanThreads);
 
         return $project_files;
     }
@@ -1716,10 +1701,9 @@ final class ProjectAnalyzer
 
         $this->codebase->addFilesToAnalyze($files_to_check);
 
-        Perf\Collector::step('reference_cache.load');
         $this->file_reference_provider->loadReferenceCache();
 
-        $this->codebase->scanFiles($this->scanThreads, 'scan.project');
+        $this->codebase->scanFiles($this->scanThreads);
 
         $this->finishScan();
 

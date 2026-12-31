@@ -18,7 +18,6 @@ use Psalm\Internal\Analyzer\Statements\Expression\NullsafeReceiverState;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Codebase\TaintValidations;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Node\Expr\BinaryOp\VirtualBooleanAnd;
 use Psalm\Node\Expr\BinaryOp\VirtualBooleanOr;
@@ -1905,8 +1904,6 @@ final class FormulaGenerator
         if (self::getExpansionCost($ternary->cond, self::MAX_CONDITION_EXPANSION_COST)
             > self::MAX_CONDITION_EXPANSION_COST
         ) {
-            Perf\Collector::cap('formula.expanded_ternary.condition_too_costly');
-
             return null;
         }
 

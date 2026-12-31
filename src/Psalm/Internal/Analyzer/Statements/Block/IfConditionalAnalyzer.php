@@ -24,7 +24,6 @@ use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Scope\IfConditionalScope;
 use Psalm\Internal\Scope\IfScope;
 use Psalm\Internal\Type\AssertionReconciler;
@@ -764,8 +763,6 @@ final class IfConditionalAnalyzer
         );
 
         if (count($cond_clauses) > Algebra::MAX_FORMULA_CLAUSES) {
-            Perf\Collector::cap('if.too_many_clauses');
-
             $cond_clauses = [];
         }
 

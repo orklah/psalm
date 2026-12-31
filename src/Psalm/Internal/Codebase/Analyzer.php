@@ -40,7 +40,6 @@ use Psalm\Internal\Fork\Snapshot;
 use Psalm\Internal\Fork\TaskCrashedException;
 use Psalm\Internal\LanguageServer\Progress as LanguageServerProgress;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Preloader;
 use Psalm\Internal\Provider\FileProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
@@ -120,7 +119,6 @@ use const PHP_INT_MAX;
  *      mutable_classes: array<string, CapabilitySet>,
  *      used_traits: array<lowercase-string, true>,
  *      issue_handlers: array{type: string, index: int, count: int}[],
- *      perf?: WorkerPerf,
  * }
  */
 
@@ -129,7 +127,6 @@ use const PHP_INT_MAX;
  *
  * @internal
  * @psalm-import-type CapabilitySet from Capabilities
- * @psalm-import-type WorkerPerf from Perf\Collector
  */
 final class Analyzer
 {
@@ -347,8 +344,6 @@ final class Analyzer
             return;
         }
 
-        Perf\Collector::stage('analysis.setup');
-
         // files may have changed since the last run
         ConstructorInterpreter::clearCache();
 
@@ -397,7 +392,6 @@ final class Analyzer
             $codebase->code_use_graph->recorded_targets = CliOutput::getPrivateMethodNodes($codebase);
         }
 
-        Perf\Collector::stage('analysis.files');
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
 
         // what follows reads the whole project: the files that weren't analysed would make up issues
@@ -417,7 +411,6 @@ final class Analyzer
         $scanned_files = $codebase->scanner->getScannedFiles();
 
         if ($codebase->taint_flow_graph) {
-            Perf\Collector::stage('taint');
             // the taint resolution, where the run peaks, reads none of what the analysis memoizes, and what runs after
             // it memoizes again what it needs
             TypeTokenizer::clearCache();
@@ -430,20 +423,14 @@ final class Analyzer
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
         }
 
-        Perf\Collector::stage('analysis.finish');
-        Perf\Collector::step('mutation_levels');
         MutationLevelResolver::resolve($project_analyzer);
 
         $this->progress->finish();
-
-        Perf\Collector::step('unused_code');
 
         if ($consolidate_analyzed_data) {
             $this->analyzed_data_consolidated = true;
             $project_analyzer->consolidateAnalyzedData();
         }
-
-        Perf\Collector::step('reference_cache.write');
 
         foreach (IssueBuffer::getAllIssuesData() as $file_path => $file_issues) {
             $codebase->file_reference_provider->clearExistingIssuesForFile($file_path);
@@ -467,8 +454,6 @@ final class Analyzer
                 ? $scanned_files
                 : [],
         );
-
-        Perf\Collector::step('unused_suppressions');
 
         if ($codebase->track_unused_suppressions) {
             IssueBuffer::processUnusedSuppressions($codebase->file_provider);
@@ -532,11 +517,9 @@ final class Analyzer
 
             $this->progress->debug('Forking analysis' . "\n");
 
-            Perf\Collector::poolStart('analysis', count($this->files_to_analyze));
             // a plugin may have added files since ProjectAnalyzer counted them
             Preloader::preload($this->progress);
             await($pool->runAll(new InitAnalyzerTask));
-            Perf\Collector::poolStep('init_us');
             $remaining = count($this->files_to_analyze);
             $merged = 0;
             try {
@@ -554,8 +537,6 @@ final class Analyzer
                         // run() returns only once every worker is merged, so the merge phase starts with the last
                         // file; workers merged before it are not part of it
                         if (--$remaining === 0) {
-                            Perf\Collector::poolStep('run_us');
-                            Perf\Collector::stage('analysis.merge');
                             $this->progress->debug('Collecting forked analysis results' . "\n");
                             $this->progress->startPhase(Phase::MERGING_THREAD_RESULTS);
                             $this->progress->expand($pool->threads - $merged);
@@ -570,8 +551,6 @@ final class Analyzer
                         if ($remaining === 0) {
                             $this->progress->taskDone(0);
                         }
-
-                        Perf\Collector::mergeDone();
                     },
                 );
 
@@ -581,8 +560,6 @@ final class Analyzer
             } catch (TaskCrashedException $e) {
                 $this->throwUnlessFileChanged($codebase, $e);
             }
-
-            Perf\Collector::poolEnd();
         } elseif ($in_copy && Snapshot::isSupported()) {
             $this->analyzeInCopy($codebase);
         } else {
@@ -651,8 +628,6 @@ final class Analyzer
      */
     public function mergeWorkerData(Codebase $codebase, array $pool_data): void
     {
-        Perf\Collector::addWorkerData($pool_data['perf'] ?? null);
-
         IssueBuffer::addIssues($pool_data['issues']);
         IssueBuffer::addFixableIssues($pool_data['fixable_issue_counts']);
 
@@ -2018,8 +1993,6 @@ final class Analyzer
 
         $progress->debug('Analyzing ' . $file_analyzer->getFilePath() . "\n");
 
-        $perf_start = Perf\Collector::$enabled ? Perf\Collector::fileStart($file_path, $file_name) : null;
-
         $codebase = ProjectAnalyzer::getInstance()->getCodebase();
         // packed after the scan: the analysis of the file reads them again and again
         $codebase->statements_provider->unpackStatements($file_path);
@@ -2047,10 +2020,6 @@ final class Analyzer
 
         $has_error = false;
         $has_info = false;
-
-        if ($perf_start !== null) {
-            Perf\Collector::analysisEnd($perf_start, count(IssueBuffer::getIssuesDataForFile($file_path)));
-        }
 
         foreach (IssueBuffer::getIssuesDataForFile($file_path) as $issue) {
             switch ($issue->severity) {

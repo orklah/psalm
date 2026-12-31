@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Psalm\Internal\Provider;
 
 use Closure;
-use Psalm\Internal\Perf;
 
-use function strlen;
 use function strtolower;
-use function substr;
 
 /**
  * The handlers of a provider hook, by the lowercase name of the function or class they are registered for
@@ -28,9 +25,7 @@ trait HookHandlersTrait
      */
     public function registerClosure(string $name, Closure $handler): void
     {
-        $hook = substr(self::class, strlen(__NAMESPACE__) + 1, -strlen('Provider'));
-
-        $this->handlers[strtolower($name)][] = Perf\Collector::wrap($handler, $hook);
+        $this->handlers[strtolower($name)][] = $handler;
     }
 
     /**

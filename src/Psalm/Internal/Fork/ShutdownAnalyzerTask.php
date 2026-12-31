@@ -15,7 +15,6 @@ use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\FileManipulation\FunctionDocblockManipulator;
 use Psalm\Internal\FileManipulation\PropertyDocblockManipulator;
 use Psalm\Internal\FileManipulation\PropertyWrites;
-use Psalm\Internal\Perf;
 use Psalm\IssueBuffer;
 
 /**
@@ -45,8 +44,6 @@ final class ShutdownAnalyzerTask implements Task
         $analyzer                = $codebase->analyzer;
         $file_reference_provider = $codebase->file_reference_provider;
 
-        $perf = Perf\Collector::workerData();
-
         // @codingStandardsIgnoreStart
         return [
             'issues'                                     => IssueBuffer::getAllIssuesData(),
@@ -72,7 +69,7 @@ final class ShutdownAnalyzerTask implements Task
             'mutable_classes'                            => $codebase->analyzer->mutable_classes,
             'used_traits'                                => $analyzer->used_traits,
             'issue_handlers'                             => $codebase->config->getIssueHandlerSuppressions()
-        ] + ($perf !== null ? ['perf' => $perf] : []);
+        ];
         // @codingStandardsIgnoreEnd
     }
 }

@@ -14,7 +14,6 @@ use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\DataFlow\NodeTable;
 use Psalm\Internal\DataFlow\Path;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Issue\TaintedCallable;
 use Psalm\Issue\TaintedCookie;
 use Psalm\Issue\TaintedCustom;
@@ -2021,7 +2020,6 @@ final class TaintFlowGraph extends DataFlowGraph
             }
 
             if (count($closures_in_any_call) > self::MAX_CLOSURES_OF_ARGUMENT) {
-                Perf\Collector::cap('taint.closures_of_argument');
                 $closures_in_any_call = [];
 
                 foreach ($params as $param_id => $_) {
@@ -3152,8 +3150,6 @@ final class TaintFlowGraph extends DataFlowGraph
             $this->stack_trace_arguments = [];
         }
 
-        Perf\Collector::step('taint.prepare.sort');
-
         // the graph is dumped in the same order whichever order the analysis of the files added it in
         ksort($this->forward_edges);
         ksort($this->specializations);
@@ -3161,10 +3157,7 @@ final class TaintFlowGraph extends DataFlowGraph
         $project_analyzer = ProjectAnalyzer::getInstance();
         $codebase = $project_analyzer->getCodebase();
 
-        Perf\Collector::step('taint.prepare.cli_output');
         $this->removeCliOutputTaints($codebase);
-
-        Perf\Collector::step('taint.prepare.property_types');
 
         // Without a class with a property bag, no node is of an element of one (see getTaintsPropertyTypeCantHold()):
         // most code bases have none, and the ids of the nodes of the whole graph needn't be read then
@@ -3176,27 +3169,20 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
-        Perf\Collector::step('taint.prepare.despecialize');
         $this->despecializeImpureCalls($codebase);
 
         if ($this->hasSendFromOutsideGenerators()) {
-            Perf\Collector::step('taint.prepare.reverse_edges');
             $reverse = $this->getReverseEdges();
-            Perf\Collector::step('taint.prepare.generator_sends');
             $this->linkGeneratorSends($reverse);
             unset($reverse);
         }
 
-        Perf\Collector::step('taint.prepare.closure_calls');
         $this->linkClosureCalls();
 
         // the sinks of keys are taken out of the graph, which has no source for them (see HardcodedSecretSearch)
         $this->connectTimingComparisons($codebase, $this->takeKeySinks());
 
-        Perf\Collector::step('taint.prepare.object_arguments');
         $this->separateObjectArguments();
-
-        Perf\Collector::step('taint.prepare.specializations');
 
         // Remove all specializations without an outgoing edge
         foreach ($this->specializations as $k => &$map) {
@@ -3209,14 +3195,6 @@ final class TaintFlowGraph extends DataFlowGraph
                 unset($this->specializations[$k]);
             }
         } unset($map);
-
-        Perf\Collector::step('taint.resolve');
-        Perf\Collector::taint(
-            count($this->nodes),
-            count($this->sources),
-            count($this->sinks),
-            count($this->specializations),
-        );
 
         // Both resolutions take them: building them walks the whole graph, however few nodes the sources of the stack
         // trace sinks reach. An argument whose only path led to one of those sinks keeps its link, which leads nowhere
@@ -3440,7 +3418,6 @@ final class TaintFlowGraph extends DataFlowGraph
     private function connectTimingComparisons(Codebase $codebase, array $key_sinks): void
     {
         $input_taints = $codebase->getInputTaints();
-        Perf\Collector::step('taint.prepare.secrets_reach');
         [$reached, $leaving_paths_of_secrets] = $this->getNodesSecretsMayReach();
 
         // in the same order whichever order the analysis of the files added them in
@@ -3470,16 +3447,13 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
-        Perf\Collector::step('taint.prepare.follow_secrets');
         $compared_hashes = $operands_of_nodes === [] ? [] : $this->followSecrets($operands_of_nodes);
 
-        Perf\Collector::step('taint.hardcoded_secrets');
         $this->reportHardcodedSecrets($key_sinks, $codebase);
         $this->secret_search?->forgetWrittenCode();
 
         // A plain hash compared with user input is a MAC if what it hashes has a string written in the code (see
         // HardcodedSecretSearch::findKeyOfMac()), whatever the time of the comparison
-        Perf\Collector::step('taint.prepare.mac_keys');
         $mac_keys = [];
         foreach ($compared_hashes as $index => [$operand, $hash, $hash_id, $is_direct]) {
             // a MAC is checked for equality, and compared itself, not as what a parameter or a property holds
@@ -3498,16 +3472,13 @@ final class TaintFlowGraph extends DataFlowGraph
             }
         }
 
-        Perf\Collector::step('taint.prepare.incoming_paths');
         $incoming = $compared_hashes !== [] && $this->hasETags()
             ? $this->secret_search?->getOrigins() ?? self::getOrigins($this->forward_edges)
             : null;
         $this->secret_search = null;
 
         // the paths only secrets take were followed above, and the graph hasn't changed since they were found
-        Perf\Collector::step('taint.prepare.secret_paths');
         $this->removePathsOfSecrets($reached, $leaving_paths_of_secrets);
-        Perf\Collector::step('taint.prepare.timing_sinks');
 
         foreach ($compared_hashes as $index => [$operand, $hash, $hash_id]) {
             $is_constant_time = isset($this->constant_time_operands[$operand]);

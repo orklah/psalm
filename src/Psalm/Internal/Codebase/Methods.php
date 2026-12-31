@@ -16,7 +16,6 @@ use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollect
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\MethodIdentifier;
-use Psalm\Internal\Perf;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileReferenceProvider;
 use Psalm\Internal\Provider\MethodCapabilitiesProvider;
@@ -1023,8 +1022,6 @@ final class Methods
 
         // like an array literal, a list instead of a shape past maxShapedArraySize
         if (count($enum_storage->enum_cases) > $codebase->config->max_shaped_array_size) {
-            Perf\Collector::cap('shaped_array.size');
-
             return Type::getNonEmptyList(new Union([new TNamedObject($enum_storage->name)]));
         }
 

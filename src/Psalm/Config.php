@@ -49,7 +49,6 @@ use Psalm\Internal\Fork\ThreadCount;
 use Psalm\Internal\GzipSerializer;
 use Psalm\Internal\IncludeCollector;
 use Psalm\Internal\Lz4Serializer;
-use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionResolver;
 use Psalm\Internal\PluginFileReadSet;
 use Psalm\Internal\Provider\AddRemoveTaints\HtmlFunctionTainter;
@@ -2902,17 +2901,12 @@ final class Config
             }
 
             try {
-                $perf_start = Perf\Collector::$enabled ? Perf\Collector::nowNs() : 0;
                 ErrorHandler::runProjectCode(
                     'initializing the plugin ' . $plugin_class_name,
                     static function () use ($plugin, $socket, $plugin_config): void {
                         $plugin($socket, $plugin_config);
                     },
                 );
-
-                if ($perf_start !== 0) {
-                    Perf\Collector::pluginInit($plugin_class_name, $perf_start);
-                }
             } catch (Throwable $t) {
                 throw new ConfigException(
                     'Failed to invoke plugin ' . $plugin_class_name,
@@ -2934,13 +2928,8 @@ final class Config
 
         foreach ($this->plugin_paths as $path) {
             try {
-                $perf_start = Perf\Collector::$enabled ? Perf\Collector::nowNs() : 0;
                 $plugin = new FileBasedPluginAdapter($path, $this, $codebase);
                 $plugin($socket);
-
-                if ($perf_start !== 0) {
-                    Perf\Collector::pluginInit($this->file_plugin_classes[$path] ?? $path, $perf_start);
-                }
             } catch (Throwable $e) {
                 throw new ConfigException('Failed to load plugin ' . $path, 0, $e);
             }
@@ -3759,7 +3748,7 @@ final class Config
         }
 
         if ($overridden) {
-            $codebase->scanFiles(1, 'scan.stubs');
+            $codebase->scanFiles(1);
         }
 
         self::scanParentsOfStubs($codebase, $classlikes);
@@ -3779,9 +3768,9 @@ final class Config
         $codebase->register_stub_files = true;
 
         if ($populate) {
-            $codebase->scanFiles(1, 'scan.stubs');
+            $codebase->scanFiles(1);
         } else {
-            $codebase->scanFilesWithoutPopulating(1, 'scan.stubs');
+            $codebase->scanFilesWithoutPopulating(1);
         }
 
         $codebase->register_stub_files = false;
@@ -3844,7 +3833,7 @@ final class Config
         }
 
         if ($library_stubs !== []) {
-            $codebase->scanFiles(1, 'scan.stubs');
+            $codebase->scanFiles(1);
         }
 
         $stubsDir = $dir_lvl_2 . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR;
@@ -3971,7 +3960,7 @@ final class Config
 
         $codebase->register_stub_files = true;
 
-        $codebase->scanFiles(1, 'scan.stubs');
+        $codebase->scanFiles(1);
 
         $progress->debug('Finished registering stub files' . "\n");
 
@@ -4172,7 +4161,7 @@ final class Config
         if ($queued) {
             // the functions and constants of these files are known in every file, like those of the stubs
             $codebase->register_autoload_files = true;
-            $codebase->scanFilesWithoutPopulating(1, 'scan.stubs');
+            $codebase->scanFilesWithoutPopulating(1);
             $codebase->register_autoload_files = false;
         }
     }
