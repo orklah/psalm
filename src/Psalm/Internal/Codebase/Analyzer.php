@@ -67,7 +67,11 @@ use function array_unique;
 use function array_values;
 use function count;
 use function explode;
+use function file_put_contents;
+use function getenv;
 use function implode;
+use function is_string;
+use function json_encode;
 use function ksort;
 use function number_format;
 use function pathinfo;
@@ -390,6 +394,13 @@ final class Analyzer
             && CliOutput::declaresCliOnlyMethods($codebase)
         ) {
             $codebase->code_use_graph->recorded_targets = CliOutput::getPrivateMethodNodes($codebase);
+        }
+
+        if (is_string($stats = getenv('PSALM_DIFF_STATS'))) {
+            file_put_contents($stats, (string) json_encode([
+                'analysed' => count($this->files_to_analyze),
+                'total' => count($this->files_with_analysis_results),
+            ]));
         }
 
         Perf\Collector::stage('analysis.files');

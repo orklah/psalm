@@ -446,7 +446,7 @@ final class Psalm
 
         $show_info = self::initShowInfo($options);
 
-        $is_diff = false; // self::initIsDiff($options);
+        $is_diff = isset($options['diff']) && self::initIsDiff($options);
 
         $find_references_to = isset($options['find-references-to']) && is_string($options['find-references-to'])
             ? $options['find-references-to']
@@ -1026,12 +1026,12 @@ final class Psalm
             && in_array($options['show-info'], [false, 'true', '1'], true);
     }
 
-    /*private static function initIsDiff(array $options): bool
+    private static function initIsDiff(array $options): bool
     {
         return !isset($options['no-diff'])
             && !isset($options['set-baseline'])
             && !isset($options['update-baseline']);
-    }*/
+    }
 
     /**
      * Whether an option that takes no value was given one, once or among others
