@@ -1,0 +1,83 @@
+name: Time with one and four threads
+on:
+  push:
+    branches: [condition-operands-ci]
+    paths: [.github/workflows/cond-time.yml]
+permissions:
+  contents: read
+env:
+  BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
+  HEAD_SHA: 080dcb19af96fbeceb23843533fecde73b41bc2a
+  PSALM_ALLOW_XDEBUG: "1"
+defaults:
+  run:
+    shell: bash
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ["1", "4"]
+        project: [laravel, symfony, drupal, wordpress, pixelfed]
+    steps:
+      - &harness
+        uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - &base
+        uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: "${{ env.BASE }}", path: psalm-base, persist-credentials: false}
+      - &head
+        uses: actions/checkout@v4
+        with: {ref: "${{ env.HEAD_SHA }}", path: psalm-head, persist-credentials: false}
+      - &php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - &deps
+        name: Dependencies
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -R psalm-base/vendor psalm-head/vendor
+      - name: Project
+        run: |
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q)
+          fi
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          if [ '${{ matrix.mode }}' = unused ]; then sed -i 's/findUnusedCode="false"/findUnusedCode="true"/' project/psalm-perf.xml; fi
+          grep -oE '(findUnusedCode|runTaintAnalysis)="[a-z]*"' project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          mkdir out
+      - name: Analyse
+        run: |
+          mapfile -t flags < php-flags.txt
+          run() { # <base|head> <name> <threads>
+            local rc=0
+            (cd project && php -d memory_limit=-1 "${flags[@]}" ../psalm-$1/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+              --ignore-baseline --threads=$3 --show-info=true --output-format=compact --report="../out/$2.json" --memory-limit=14G) > out/$2.log 2>&1 < /dev/null || rc=$?
+            [ $rc = 0 ] || [ $rc = 2 ] || { echo "$2 exit $rc"; tail -n 20 out/$2.log; return 1; }
+          }
+          t=${{ matrix.mode }}
+          run base warm $t
+          for v in base head head base base head; do
+            s=$(date +%s.%N); run $v $v $t; e=$(date +%s.%N); echo "TIME $v $t $(echo "$e - $s" | bc)" | tee -a out/time.txt
+          done
+          rm -f out/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "time-${{ matrix.mode }}-${{ matrix.project }}", path: out, retention-days: 14}
