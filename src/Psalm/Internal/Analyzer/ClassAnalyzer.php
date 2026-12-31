@@ -3148,9 +3148,21 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                             $storage,
                         );
 
+                    $trait_probe_start = \Psalm\Internal\TraitProbe::now();
                     $trait_method_analyzer = $has_nodes_of_its_own
                         ? InheritedMethodTaints::analyzeTraitBody($storage->name, $analyze_trait_method)
                         : $analyze_trait_method();
+
+                    if (getenv('PSALM_INIT_PROBE') !== false) {
+                        \Psalm\Internal\TraitProbe::record(
+                            $fq_trait_name_resolved,
+                            $trait_stmt,
+                            TraitMethodClassDependence::dependsOnClass($trait_stmt, $trait_node, $trait_storage, $storage),
+                            $codebase->config->isInProjectDirs($trait_analyzer->getFilePath()),
+                            \Psalm\Internal\TraitProbe::now() - $trait_probe_start,
+                            $storage,
+                        );
+                    }
 
                     if ($trait_stmt->name->name === '__construct') {
                         // the class doesn't have this one when it has another constructor, and a constructor it has
