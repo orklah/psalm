@@ -90,7 +90,6 @@ final class TypeTable
         'offset_start' => true,
         'offset_end' => true,
         'text' => true,
-        'projections' => true,
         // in the first part of the content
         'from_docblock' => true,
         'from_type_variable' => true,
