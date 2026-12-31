@@ -8,6 +8,10 @@ use Override;
 use Psalm\Storage\Assertion;
 use Psalm\Storage\UnserializeMemoryUsageSuppressionTrait;
 use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\TEnumCase;
+use Psalm\Type\Atomic\TLiteralFloat;
+use Psalm\Type\Atomic\TLiteralInt;
+use Psalm\Type\Atomic\TLiteralString;
 
 /**
  * @psalm-immutable
@@ -26,6 +30,20 @@ final class IsNotLooselyEqual extends Assertion
         public readonly ?string $comparand = null,
         public readonly bool $is_negatable = true,
     ) {
+    }
+
+    /**
+     * Whether it only says that the value is not a given one: it tells nothing of a `mixed`
+     *
+     * @internal
+     * @psalm-mutation-free
+     */
+    public function isAboutALiteral(): bool
+    {
+        return $this->type instanceof TLiteralString
+            || $this->type instanceof TLiteralInt
+            || $this->type instanceof TLiteralFloat
+            || $this->type instanceof TEnumCase;
     }
 
     /**

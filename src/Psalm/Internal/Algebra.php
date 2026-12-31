@@ -27,6 +27,7 @@ use Psalm\Storage\Assertion\IsLessThan;
 use Psalm\Storage\Assertion\IsLessThanOrEqualTo;
 use Psalm\Storage\Assertion\IsNotIdentical;
 use Psalm\Storage\Assertion\IsNotIsset;
+use Psalm\Storage\Assertion\IsNotLooselyEqual;
 use Psalm\Storage\Assertion\IsNotType;
 use Psalm\Storage\Assertion\IsType;
 use Psalm\Storage\Assertion\NonEmpty;
@@ -678,6 +679,7 @@ final class Algebra
 
         // not being a value only rules out that value
         if ($only_type instanceof IsNotIdentical
+            || $only_type instanceof IsNotLooselyEqual
             || ($only_type instanceof IsNotType && !$only_type->type instanceof TNull)
         ) {
             return $impossible_types;
