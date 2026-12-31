@@ -2025,7 +2025,7 @@ final class ProjectAnalyzer
     /**
      * @return list<Stmt>
      */
-    private function getStatementsForMutations(string $file_path): array
+    public function getStatementsForMutations(string $file_path): array
     {
         if ($this->codebase->server_mode || $this->codebase->language_server) {
             // files can change under us
