@@ -33,6 +33,9 @@ use function strtolower;
  */
 final class TypeHintResolver
 {
+    /** @var array<int, array<string, Union>> The types of the keywords (`int`, `?array`), by version of PHP */
+    private static array $keyword_types = [];
+
     /**
      * The keys by which a member of a native union duplicates another one, each with the name PHP reports. PHP never
      * resolves `static`, and resolves `self` and `parent` to the class name only from PHP 8.5 on, in a class that is
@@ -207,9 +210,15 @@ final class TypeHintResolver
         }
 
         $type_string = null;
+        $keyword = null;
 
         if ($hint instanceof PhpParser\Node\Identifier) {
             $fq_type_string = $hint->name;
+            $keyword = ($is_nullable ? '?' : '') . $fq_type_string;
+
+            if (isset(self::$keyword_types[$analysis_php_version_id][$keyword])) {
+                return self::$keyword_types[$analysis_php_version_id][$keyword];
+            }
         } elseif ($hint instanceof PhpParser\Node\Name\FullyQualified) {
             $fq_type_string = (string)$hint;
 
@@ -253,6 +262,10 @@ final class TypeHintResolver
 
         if ($is_nullable) {
             $type = $type->getBuilder()->addType(new TNull)->freeze();
+        }
+
+        if ($keyword !== null) {
+            self::$keyword_types[$analysis_php_version_id][$keyword] = $type;
         }
 
         return $type;
