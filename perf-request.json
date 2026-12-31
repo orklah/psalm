@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "164243c972430222c2cbe220db326484178ccab9", "rounds": 2, "jobs": [], "note": "v5 alone, 15 projects, final"}
+{"base": "07780201e6ba4d03048d1d4d9b92b92346596822", "head": "3cd0ef156932fde98771c8e3e2f3166aee4b0c95", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "loopfix2 mixed fix against 07780201e6"}
