@@ -1,1 +1,1 @@
-{"sha": "686547966f4c22e52fc6cc9774f8cf39071866b6", "unused_code": true, "projects": ["pixelfed"], "note": "library traits with findUnusedCode"}
+{"sha": "2beddd838614f3aca6fd93d0b2ab6f5faa03b330", "unused_code": true, "projects": ["pixelfed"], "note": "library traits with findUnusedCode, with the hook of the Laravel plugin"}
