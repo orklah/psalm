@@ -49,7 +49,6 @@ use Psalm\Internal\Codebase\VariableUseGraph;
 use Psalm\Internal\Crash\CrashContext;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
-use Psalm\Internal\LoopProbe;
 use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\ReadVariablesVisitor;
 use Psalm\Internal\Provider\NodeDataProvider;
@@ -551,7 +550,6 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 }
 
                 try {
-                    $probe = LoopProbe::before($stmt, $context);
                     if (Perf\Collector::$enabled) {
                         $perf_start = Perf\Collector::statementStart();
                         $analysis_result = $this->analyzeStatement($stmt, $context, $global_context);
@@ -559,8 +557,6 @@ final class StatementsAnalyzer extends SourceAnalyzer
                     } else {
                         $analysis_result = $this->analyzeStatement($stmt, $context, $global_context);
                     }
-
-                    LoopProbe::after($probe);
 
                     if ($this->stopsAt($stmt, $analysis_result === false || $this->analysis_stopped)) {
                         $this->analysis_stopped = true;

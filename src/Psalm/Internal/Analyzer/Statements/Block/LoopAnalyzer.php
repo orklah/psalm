@@ -24,7 +24,6 @@ use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
-use Psalm\Internal\LoopProbe;
 use Psalm\Internal\Perf;
 use Psalm\Internal\PhpVisitor\AssignmentMapVisitor;
 use Psalm\Internal\PhpVisitor\NodeCleanerVisitor;
@@ -262,7 +261,6 @@ final class LoopAnalyzer
                 $loop_scope->addReferencesAtPassEnd($continue_context);
             }
         } else {
-            LoopProbe::$loops++;
             $original_parent_context = clone $loop_parent_context;
             $original_protected_var_ids = $loop_parent_context->protected_var_ids;
 
@@ -404,9 +402,6 @@ final class LoopAnalyzer
 
             // what the post-expressions (`$i++`) assign starts the next iteration, after the continues
             $post_expression_var_ids = self::getAssignedVarIds($post_expressions, $continue_context->self);
-
-            $probe_start = hrtime(true) / 1e6;
-            $probe_overhead = LoopProbe::$overhead;
 
             for ($i = 0; $i < $max_passes; ++$i) {
                 $vars_to_remove = [];
@@ -923,11 +918,6 @@ final class LoopAnalyzer
                     $force_pass = true;
                 }
             }
-
-            if (LoopProbe::$loops === 1) {
-                LoopProbe::time('outermost loops: after first pass', $probe_start, $probe_overhead);
-            }
-            LoopProbe::$loops--;
 
             // the check before a pass adds what the previous one possibly defined: the last pass has none after it
             $loop_parent_context->vars_possibly_in_scope += $continue_context->vars_possibly_in_scope;
