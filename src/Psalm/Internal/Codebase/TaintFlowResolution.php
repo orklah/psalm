@@ -86,6 +86,16 @@ use const SORT_STRING;
  */
 final class TaintFlowResolution
 {
+    /** @var array<string, int> */
+    public static array $probe = [
+        'MAX_CONVERGENCE_KEYS' => 8,
+        'CONVERGING_STATES' => 12,
+        'MAX_FILTERS' => 64,
+        'WIDENING_STATES' => 16,
+        'FORGETTING_STATES' => 256,
+        'CONVERGENCE_LEVELS' => 12,
+    ];
+
     /**
      * The expression types whose assignments and fetches shouldIgnoreFetch() matches, in the order
      * applyPathType() matches a fetch against them. The assignments and fetches of array keys are those of
@@ -3085,11 +3095,11 @@ final class TaintFlowResolution
 
         if (!$is_empty
             && isset($this->state_ids[$node])
-            && count($this->state_ids[$node]) >= self::WIDENING_STATES
+            && count($this->state_ids[$node]) >= self::$probe['WIDENING_STATES']
         ) {
             $open_assignments = $this->widenOpenAssignments($open_assignments);
 
-            if (count($this->state_ids[$node]) >= self::FORGETTING_STATES) {
+            if (count($this->state_ids[$node]) >= self::$probe['FORGETTING_STATES']) {
                 $open_assignments = $this->forgetOpenAssignments($open_assignments);
             }
         }
@@ -3230,7 +3240,7 @@ final class TaintFlowResolution
         }
 
         if ($has_edges) {
-            if (count($this->state_ids[$node]) >= self::CONVERGING_STATES
+            if (count($this->state_ids[$node]) >= self::$probe['CONVERGING_STATES']
                 && !$this->isRoot($state)
                 && ($function_id === null
                     || $this->isPastFilterStates($this->entry_bases[$context], $state)
@@ -3305,7 +3315,7 @@ final class TaintFlowResolution
         // of any specialized call, else through those of the calls the flow's body was entered through (see
         // addEntryExit()). The call sites of despecialized calls are all exited, keeping the context.
         if ($outside_of_calls) {
-            if (count($this->state_ids[$node]) >= self::CONVERGING_STATES && !$this->isRoot($state)) {
+            if (count($this->state_ids[$node]) >= self::$probe['CONVERGING_STATES'] && !$this->isRoot($state)) {
                 // like any node many flows reach (see enterConvergence()): else each would leave through all its call
                 // sites, a function-like's return reached from many convergences through a property its class sets
                 if (!$this->revealHiddenTaints($state)) {
@@ -4010,7 +4020,7 @@ final class TaintFlowResolution
         $open_assignments = $this->truncateOpenAssignments($known, $id);
 
         if (!isset($this->convergence_open_assignments[$id][$open_assignments])) {
-            if (count($this->convergence_open_assignments[$id] ?? []) >= self::MAX_CONVERGENCE_KEYS) {
+            if (count($this->convergence_open_assignments[$id] ?? []) >= self::$probe['MAX_CONVERGENCE_KEYS']) {
                 Perf\Collector::cap('taint.convergence_keys');
 
                 $class = $this->convergence_class_starts[$known]
@@ -4286,7 +4296,7 @@ final class TaintFlowResolution
             return false;
         }
 
-        return ($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) < self::MAX_FILTERS;
+        return ($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) < self::$probe['MAX_FILTERS'];
     }
 
     /**
@@ -4465,7 +4475,7 @@ final class TaintFlowResolution
         foreach ($this->entry_filters[$entry] ?? [] as [$filter, $family, $depth, $fetched_key]) {
             if ($as_copy) {
                 $this->addFilterCopy($filter, $family, $depth, $fetched_key, $caller, $specialization_key);
-            } elseif ($this->passesFetch($caller, $family, $depth, $fetched_key, self::CONVERGENCE_LEVELS) === true) {
+            } elseif ($this->passesFetch($caller, $family, $depth, $fetched_key, self::$probe['CONVERGENCE_LEVELS']) === true) {
                 $this->addEntryCaller($filter, $caller, $specialization_key);
             }
         }
@@ -4523,7 +4533,7 @@ final class TaintFlowResolution
             return $this->entry_filters[$entry][$filter_key][0];
         }
 
-        if (($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::MAX_FILTERS) {
+        if (($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::$probe['MAX_FILTERS']) {
             Perf\Collector::cap('taint.filters');
 
             return $entry;
@@ -4576,7 +4586,7 @@ final class TaintFlowResolution
         $this->entry_filters[$entry][$filter_key] = [$filter, $family, $depth, $fetched_key];
 
         foreach ($this->getCallerStates($entry) as $caller) {
-            if ($this->passesFetch($caller, $family, $depth, $fetched_key, self::CONVERGENCE_LEVELS) === true) {
+            if ($this->passesFetch($caller, $family, $depth, $fetched_key, self::$probe['CONVERGENCE_LEVELS']) === true) {
                 $this->addEntryCaller($filter, $caller, $this->getSpecializationKey($entry, $caller));
             }
         }
@@ -4643,7 +4653,7 @@ final class TaintFlowResolution
     ): void {
         $is_copied_for = $this->isCopiedFor($copy, $family, $depth, $fetched_key);
 
-        if ($this->passesFetch($copy, $family, $depth, $fetched_key, self::CONVERGENCE_LEVELS, $is_copied_for)
+        if ($this->passesFetch($copy, $family, $depth, $fetched_key, self::$probe['CONVERGENCE_LEVELS'], $is_copied_for)
             === true
         ) {
             $this->addEntryCaller($filter, $copy, $specialization_key, !$is_copied_for);
@@ -4718,7 +4728,7 @@ final class TaintFlowResolution
             return $this->entry_condition_filters[$entry][$filter_key][0];
         }
 
-        if (($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::MAX_FILTERS) {
+        if (($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::$probe['MAX_FILTERS']) {
             Perf\Collector::cap('taint.filters');
 
             return $entry;
@@ -5158,7 +5168,7 @@ final class TaintFlowResolution
         }
 
         if (!isset($this->entry_class_filters[$entry][$position][$class])
-            && ($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::MAX_FILTERS
+            && ($this->entry_filter_counts[$this->entry_bases[$entry]] ?? 0) >= self::$probe['MAX_FILTERS']
         ) {
             Perf\Collector::cap('taint.filters');
 

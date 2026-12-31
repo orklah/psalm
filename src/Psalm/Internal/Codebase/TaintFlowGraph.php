@@ -3093,7 +3093,25 @@ final class TaintFlowGraph extends DataFlowGraph
         }
         self::$probed = true;
         $this->encodeNodes();
-        foreach (['none', 'stats', 'dead', 'contract', 'none'] as $variant) {
+        $file = \sys_get_temp_dir() . '/probe-places.json';
+        $variants = [
+            'none' => [],
+            'keys 4' => ['MAX_CONVERGENCE_KEYS' => 4],
+            'keys 1' => ['MAX_CONVERGENCE_KEYS' => 1],
+            'converging 6' => ['CONVERGING_STATES' => 6],
+            'converging 3' => ['CONVERGING_STATES' => 3],
+            'filters 16' => ['MAX_FILTERS' => 16],
+            'filters 4' => ['MAX_FILTERS' => 4],
+            'filter states 5000' => ['MAX_FILTER_STATES' => 5_000],
+            'filter states 500' => ['MAX_FILTER_STATES' => 500],
+            'widening 8' => ['WIDENING_STATES' => 8],
+            'forgetting 64' => ['FORGETTING_STATES' => 64],
+            'levels 4' => ['CONVERGENCE_LEVELS' => 4],
+            'all' => ['MAX_CONVERGENCE_KEYS' => 4, 'CONVERGING_STATES' => 6, 'MAX_FILTERS' => 16,
+                'MAX_FILTER_STATES' => 5_000, 'WIDENING_STATES' => 8, 'FORGETTING_STATES' => 64],
+            'none again' => [],
+        ];
+        foreach ($variants as $variant => $limits) {
             $pid = \pcntl_fork();
             if ($pid !== 0) {
                 \pcntl_waitpid($pid, $status);
@@ -3101,13 +3119,10 @@ final class TaintFlowGraph extends DataFlowGraph
                 continue;
             }
             try {
-                if ($variant === 'stats') {
-                    $this->probeStats();
-                } else {
+                {
+                    $max_filter_states = $limits['MAX_FILTER_STATES'] ?? $max_filter_states;
+                    TaintFlowResolution::$probe = $limits + TaintFlowResolution::$probe;
                     $before = self::probeMb();
-                    if ($variant !== 'none') {
-                        $this->probeShrink($variant === 'contract');
-                    }
                     $after = self::probeMb();
                     \memory_reset_peak_usage();
                     $t = \hrtime(true);
@@ -3124,6 +3139,14 @@ final class TaintFlowGraph extends DataFlowGraph
                         }
                     }
                     \ksort($places);
+                    if ($variant === 'none') {
+                        \file_put_contents($file, \json_encode($places));
+                    }
+                    $known = \json_decode((string) \file_get_contents($file), true);
+                    $new = \array_keys(\array_diff_key($places, $known));
+                    $lost = \array_keys(\array_diff_key($known, $places));
+                    self::probeLine("$variant new " . \count($new) . ' ' . \json_encode(\array_slice($new, 0, 8))
+                        . ' lost ' . \count($lost) . ' ' . \json_encode(\array_slice($lost, 0, 20)));
                     self::probeLine(\sprintf(
                         '%s MB %.0f -> %.0f, peak %.0f, prepare %.2f s resolve %.2f s, nodes %d taints %d places %d %s',
                         $variant,
