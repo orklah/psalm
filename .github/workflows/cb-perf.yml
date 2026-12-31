@@ -4,7 +4,7 @@ name: Carte blanche perf report
 # "rounds": how many times each project is analysed by each side; the report keeps the fastest of each.
 on:
   push:
-    branches: [carte-blanche-ci]
+    branches: ['carte-blanche-ci**']
     paths: [perf-request.json, .github/workflows/cb-perf.yml]
 
 permissions:

@@ -3,7 +3,7 @@ name: Carte blanche profile
 # Excimer profile (per function, per line, call stacks) of the commit named in profile-request.json.
 on:
   push:
-    branches: [carte-blanche-ci]
+    branches: ['carte-blanche-ci**']
     paths: [profile-request.json, .github/workflows/cb-profile.yml]
 permissions:
   contents: read
