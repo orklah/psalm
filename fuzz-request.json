@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "c646d4f39996bfd3467637757868370b73e6f678", "from": 20000, "note": "v2: v1 and known first passes of inner loops"}
+{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "2b11725ee8b00c890c858eba405433bd88e3bd05", "from": 1000, "note": "v3: known first passes with references and lists of keys"}
