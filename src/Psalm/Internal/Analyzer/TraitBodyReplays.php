@@ -18,6 +18,7 @@ use ReflectionClass;
 use Throwable;
 
 use function array_all;
+use function array_any;
 use function array_diff_key;
 use function array_fill_keys;
 use function array_intersect_key;
@@ -76,8 +77,15 @@ final class TraitBodyReplays
     /** The methods a body calls, directly or not, at most, to look for the members it sees in them */
     private const MAX_CALLED_METHODS = 300;
 
-    /** The hooks of plugins whose result only depends on the class of an expression through its type and members */
-    private const CLASS_INDEPENDENT_HOOKS = 'Psalm\\LaravelPlugin\\';
+    /**
+     * The start of the names of the hooks whose result only depends on the class of an expression through its type and
+     * members
+     */
+    private const CLASS_INDEPENDENT_HOOKS = [
+        'Psalm\\Internal\\Provider\\AddRemoveTaints\\',
+        'Psalm\\LaravelPlugin\\',
+        'Psalm\\Plugin\\Shepherd',
+    ];
 
     /**
      * What isn't compared between two classes: where they are, and what follows from the rest
@@ -272,7 +280,6 @@ final class TraitBodyReplays
             || $codebase->code_use_graph->record_edges
             || $codebase->collect_locations
             || $codebase->store_node_types
-            || $codebase->infer_types_from_usage
             || $codebase->alter_code
             || $codebase->diff_methods
             || $codebase->diff_run
@@ -341,7 +348,10 @@ final class TraitBodyReplays
     {
         return array_all(
             $codebase->plugin_hooks,
-            static fn(string $hook): bool => str_starts_with($hook, self::CLASS_INDEPENDENT_HOOKS),
+            static fn(string $hook): bool => array_any(
+                self::CLASS_INDEPENDENT_HOOKS,
+                static fn(string $start): bool => str_starts_with($hook, $start),
+            ),
         );
     }
 

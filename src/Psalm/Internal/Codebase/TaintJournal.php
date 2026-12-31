@@ -7,6 +7,7 @@ namespace Psalm\Internal\Codebase;
 use Psalm\CodeLocation;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Storage\ClassLikeStorage;
+use Psalm\Type\Union;
 
 use function hash;
 use function is_array;
@@ -51,6 +52,16 @@ final class TaintJournal
     public function add(TaintFlowGraph|CodeUseGraph $graph, string $method, array $arguments): void
     {
         $this->changes[] = [$graph, $method, $arguments];
+    }
+
+    /**
+     * A value of the type is given to an untyped param: the same type for another class changes nothing
+     */
+    public static function addTypeOfParam(Union $type): void
+    {
+        if (self::$current !== null && str_contains($type->getId(), self::$current->class)) {
+            self::$current->is_incomplete = true;
+        }
     }
 
     /**

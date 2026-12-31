@@ -10,6 +10,7 @@ use Psalm\Internal\Analyzer\TraitBodyReplays;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
 use Psalm\Plugin\EventHandler\Event\AfterExpressionAnalysisEvent;
+use Psalm\Type\Union;
 
 use function array_combine;
 use function array_filter;
@@ -84,7 +85,8 @@ final class TraitBodyReplaysTest extends TestCase
         $config->hide_external_errors = true;
         $codebase = $this->project_analyzer->getCodebase();
         $codebase->code_use_graph->record_edges = false;
-        $codebase->plugin_hooks = $hooks;
+        $codebase->infer_types_from_usage = true;
+        $codebase->plugin_hooks = [...$codebase->plugin_hooks, ...$hooks];
         $root = (string) getcwd() . DIRECTORY_SEPARATOR;
         $this->addFile($root . 'library' . DIRECTORY_SEPARATOR . 'code.php', '<?php namespace Lib; ' . $library);
         $files = [];
@@ -119,6 +121,9 @@ final class TraitBodyReplaysTest extends TestCase
             serialize($graph) . serialize(array_map(
                 static fn(array $info): array => [...$info, 'location' => $info['location']->getHash()],
                 $codebase->code_use_graph->getMutationInfo(),
+            )) . serialize(array_map(
+                static fn(array $types): array => array_map(static fn(Union $type): string => $type->getId(), $types),
+                $codebase->analyzer->getPossibleMethodParamTypes(),
             )),
             $issues,
         ];
