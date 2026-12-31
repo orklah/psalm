@@ -68,6 +68,9 @@ final class TypeVariableTracker
     /** Changes whenever a variable or a bound is added or dropped */
     public int $version = 0;
 
+    /** Grows with each call whose type has a type variable, an earlier one or not */
+    public int $call_variable_count = 0;
+
     public function __construct(private readonly Codebase $codebase)
     {
     }

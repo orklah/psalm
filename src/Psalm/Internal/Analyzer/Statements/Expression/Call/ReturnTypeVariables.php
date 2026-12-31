@@ -382,6 +382,8 @@ final class ReturnTypeVariables
             . ':' . implode('&', $bound_ids)
             . ':' . ($arg_upper_bound?->type->getId() ?? '') . ':' . $constraint->getId();
 
+        ++$statements_analyzer->type_variable_tracker->call_variable_count;
+
         return $statements_analyzer->type_variable_tracker->call_variables[$key] ??= NewAnalyzer::mintTypeVariable(
             $statements_analyzer,
             $stmt,

@@ -12,6 +12,7 @@ use Psalm\Internal\Analyzer\Statements\ReturnAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Issue\CodeIssue;
 use Psalm\IssueBuffer;
 use Psalm\Node\VirtualNode;
@@ -21,6 +22,7 @@ use Psalm\Type\Union;
 use function array_diff_key;
 use function array_filter;
 use function array_key_exists;
+use function array_map;
 use function array_slice;
 use function array_unique;
 use function array_values;
@@ -30,9 +32,12 @@ use function is_array;
 use function is_object;
 use function ksort;
 use function preg_match;
+use function preg_match_all;
 use function spl_object_id;
 use function str_contains;
+use function str_starts_with;
 use function strcspn;
+use function strtolower;
 use function substr;
 
 /**
@@ -228,7 +233,6 @@ final class StatementMemo
             && $context->loop_scope !== null
             && $context->try_scope === null
             && $context->finally_scope === null
-            && $context->captured_by_ref === []
             && $context->getUnsealed() === null
             && $this->statements_analyzer->canRepeatStatements();
     }
@@ -293,6 +297,9 @@ final class StatementMemo
         $stamp = Context::getLatestRemovalStamp();
         $mixed_counts = $analyzer->getMixedCountsForFile($file_path);
         $type_variable_version = $statements_analyzer->type_variable_tracker->version;
+        $call_variable_count = $statements_analyzer->type_variable_tracker->call_variable_count;
+        $property_assertion_count = $statements_analyzer->node_data->property_assertion_count;
+        $record->captured_by_reference = $statements_analyzer->getVarsCapturedByReference();
         $outer_mixed_assignments = $statements_analyzer->getOuterMixedAssignments();
         $recording_level = IssueBuffer::getRecordingLevel();
         $issues = IssueBuffer::getRecordedIssues();
@@ -329,6 +336,7 @@ final class StatementMemo
             || $context->getSharedSlots() !== $record->shared_slots
             || $type_variable_version !== $statements_analyzer->type_variable_tracker->version
             || !$statements_analyzer->canRepeatStatements()
+            || $record->captured_by_reference !== $statements_analyzer->getVarsCapturedByReference()
         ) {
             return $result;
         }
@@ -380,6 +388,10 @@ final class StatementMemo
         $record->issues = self::getNewIssues($issues, IssueBuffer::getRecordedIssues());
         $record->stamps = [$stamp, Context::getLatestRemovalStamp()];
         $record->type_variable_version = $type_variable_version;
+        $record->uses_type_variables
+            = $call_variable_count !== $statements_analyzer->type_variable_tracker->call_variable_count;
+        $record->asserts_property
+            = $property_assertion_count !== $statements_analyzer->node_data->property_assertion_count;
         $record->assignment_count = count($statements_analyzer->getUnusedVarLocations());
         $record->after = $context->getState();
         $record->is_replayable = true;
@@ -461,18 +473,24 @@ final class StatementMemo
         $loop_scope = $context->loop_scope;
 
         if ($loop_scope === null
-            || $record->type_variable_version !== $this->statements_analyzer->type_variable_tracker->version
             || $record->vars_with_type_read !== Context::getVarsWithTypeReadCount()
             || $record->assigned_root_var_ids !== $loop_scope->assigned_root_var_ids
             || $record->written_root_var_ids !== $loop_scope->written_root_var_ids
             || ($record->footprint->has_try && $record->final_actions_before !== $loop_scope->final_actions)
             || $record->shared_slots !== $context->getSharedSlots()
+            || $record->captured_by_reference !== $this->statements_analyzer->getVarsCapturedByReference()
         ) {
             return false;
         }
 
         if (!$record->is_prepared) {
             self::prepare($record);
+        }
+
+        if ($record->type_variable_version !== $this->statements_analyzer->type_variable_tracker->version
+            && self::usesTypeVariables($record)
+        ) {
+            return false;
         }
 
         foreach ($state as $name => $value) {
@@ -526,6 +544,27 @@ final class StatementMemo
     }
 
     /**
+     * Whether the bounds of a type variable, which may have changed since, may change its analysis
+     */
+    private static function usesTypeVariables(StatementRecord $record): bool
+    {
+        if ($record->uses_type_variables) {
+            return true;
+        }
+
+        /** @var array<string, Union> $vars_in_scope */
+        $vars_in_scope = $record->before['vars_in_scope'];
+
+        foreach ($vars_in_scope as $var_id => $type) {
+            if (self::isRelevant($record, $var_id) && (new ContainsTypeVariableVisitor())->isIn($type)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Finds what the statement depends on and what it changed
      */
     private static function prepare(StatementRecord $record): void
@@ -536,13 +575,45 @@ final class StatementMemo
         $record->var_ids = $record->footprint->var_ids;
 
         foreach (['bound_globals', 'referenced_globals', 'references_to_external_scope', 'by_ref_param_out_nodes',
-            'byref_constraints'] as $name
+            'byref_constraints', 'captured_by_ref'] as $name
         ) {
             /** @var array<string, mixed> $vars */
             $vars = $before[$name];
 
             foreach ($vars as $var_id => $_) {
                 $record->var_ids[self::getRoot($var_id)] = true;
+            }
+        }
+
+        foreach ($record->captured_by_reference as $var_id => $_) {
+            $record->var_ids[self::getRoot($var_id)] = true;
+        }
+
+        $record->needs_all_properties = $record->footprint->needs_all_properties
+            || $record->asserts_property
+            || $before['collect_initializations'] === true
+            || $before['collect_mutations'] === true
+            || $before['captured_by_ref'] !== []
+            || $record->captured_by_reference !== []
+            || $before['references_in_scope'] !== []
+            || $before['inside_conditional'] === true;
+
+        foreach ([$record->after, ...array_map(
+            static fn(StatementExit $exit): array => $exit->state ?? [],
+            $record->exits,
+        )] as $state) {
+            /** @var array<string, int> $stamps */
+            $stamps = $state['parent_remove_vars'] ?? [];
+
+            foreach ($stamps as $var_id => $stamp) {
+                if ($stamp > $record->stamps[0]) {
+                    if (str_starts_with($var_id, '#')) {
+                        $record->forgets_properties = true;
+                    } elseif (!self::isOfProperty($var_id) || isset($state['vars_in_scope'][$var_id])) {
+                        // the other ones were forgotten
+                        $record->written_var_ids[$var_id] = true;
+                    }
+                }
             }
         }
 
@@ -627,7 +698,7 @@ final class StatementMemo
                     }
 
                     if (!self::isRelevant($record, $key)) {
-                        if (self::isSame($old_value[$key], $item)) {
+                        if (!self::isOfProperty($key) && self::isSame($old_value[$key], $item)) {
                             continue;
                         }
 
@@ -663,19 +734,61 @@ final class StatementMemo
         return substr($var_id, 0, strcspn($var_id, '[-:('));
     }
 
+    /** @psalm-pure */
+    private static function isOfProperty(string $var_id): bool
+    {
+        return str_contains($var_id, '->') || str_contains($var_id, '::') || str_contains($var_id, '(');
+    }
+
     /**
-     * Whether what the context holds for the variable may change the analysis of the statement: a call in it may read
-     * or change any property
+     * Whether the statement names a property or a method of the id
+     */
+    private static function namesPropertyOf(StatementRecord $record, string $var_id): bool
+    {
+        if (preg_match_all('/(?:->|::\$?)(\w*)/', $var_id, $matches) === 0) {
+            return true;
+        }
+
+        foreach ($matches[1] as $name) {
+            if ($name === '' || isset($record->footprint->property_names[strtolower($name)])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the statement does the same to a property it doesn't name whatever it holds: it leaves it as it is, or a
+     * call in it makes it forget the property
+     */
+    private static function isTreatedTheSame(StatementRecord $record, string $var_id, mixed $a, mixed $b): bool
+    {
+        if (!$record->forgets_properties && !isset($record->written_var_ids[self::getRoot($var_id)])) {
+            return true;
+        }
+
+        return $a instanceof Union
+            && $b instanceof Union
+            && $a->has_mutations === $b->has_mutations
+            && !isset($a->getAtomicTypes()['object'])
+            && !isset($b->getAtomicTypes()['object']);
+    }
+
+    /**
+     * Whether what the context holds for the variable may change the analysis of the statement. For the properties it
+     * doesn't name, see isTreatedTheSame().
      */
     private static function isRelevant(StatementRecord $record, string $var_id): bool
     {
         return $record->needs_all_vars
             || $var_id === ''
-            || $var_id[0] !== '$'
-            || isset($record->var_ids[self::getRoot($var_id)])
-            || str_contains($var_id, '->')
-            || str_contains($var_id, '::')
-            || str_contains($var_id, '(');
+            || ($var_id[0] !== '$' && !self::isOfProperty($var_id))
+            || (self::isOfProperty($var_id)
+                ? $record->needs_all_properties
+                    || isset($record->written_var_ids[$var_id])
+                    || self::namesPropertyOf($record, $var_id)
+                : isset($record->var_ids[self::getRoot($var_id)]));
     }
 
     /**
@@ -722,10 +835,20 @@ final class StatementMemo
             ) {
                 return false;
             }
+
+            if (self::isOfProperty((string) $key)
+                && !self::isTreatedTheSame($record, (string) $key, $old_value[$key] ?? null, $item)
+            ) {
+                return false;
+            }
         }
 
         foreach (array_diff_key($old_value, $value) as $key => $_) {
-            if (isset($changed_keys[$key]) || self::isRelevant($record, (string) $key)) {
+            if (isset($changed_keys[$key])
+                || self::isRelevant($record, (string) $key)
+                || (self::isOfProperty((string) $key)
+                    && !self::isTreatedTheSame($record, (string) $key, $old_value[$key], null))
+            ) {
                 return false;
             }
         }
@@ -817,6 +940,14 @@ final class StatementMemo
 
         if ($loop_scope === null) {
             return;
+        }
+
+        if ($record->uses_type_variables) {
+            ++$statements_analyzer->type_variable_tracker->call_variable_count;
+        }
+
+        if ($record->asserts_property) {
+            ++$statements_analyzer->node_data->property_assertion_count;
         }
 
         $old_stamps = $record->before['parent_remove_vars'];

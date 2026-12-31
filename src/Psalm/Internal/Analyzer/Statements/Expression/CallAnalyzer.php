@@ -3127,6 +3127,10 @@ abstract class CallAnalyzer
         $type_assertions = [];
         $assert_clauses = [];
 
+        if (NodeDataProvider::areAboutProperties($var_assertions)) {
+            ++$statements_analyzer->node_data->property_assertion_count;
+        }
+
         foreach ($var_assertions as $var_possibilities) {
             $var_id = $var_possibilities->var_id;
             $assertion_var_id = null;

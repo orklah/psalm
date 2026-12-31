@@ -60,6 +60,15 @@ final class StatementRecord
 
     public int $type_variable_version = 0;
 
+    /** Whether it uses the variables of the type variable tracker, whatever the types it starts with */
+    public bool $uses_type_variables = false;
+
+    /** Whether a call in it asserts something of a property */
+    public bool $asserts_property = false;
+
+    /** @var array<string, bool> see StatementsAnalyzer::$vars_captured_by_reference */
+    public array $captured_by_reference = [];
+
     public int $vars_with_type_read = 0;
 
     public int $assignment_count = 0;
@@ -99,6 +108,15 @@ final class StatementRecord
 
     /** @var array<string, true> the variables it depends on */
     public array $var_ids = [];
+
+    /** Whether it may read what the context holds for any property */
+    public bool $needs_all_properties = false;
+
+    /** @var array<string, true> the ids it wrote to, items and properties too */
+    public array $written_var_ids = [];
+
+    /** Whether a call in it may have changed any property */
+    public bool $forgets_properties = false;
 
     /** @var array<string, array<string, true>> the other keys it changed, by property */
     public array $changed_keys = [];

@@ -30,12 +30,17 @@ use function array_any;
 use function array_pop;
 use function count;
 use function in_array;
+use function is_string;
+use function str_contains;
 
 /**
  * @internal
  */
 final class NodeDataProvider implements NodeTypeProvider
 {
+    /** Grows with each call that asserts something of a property: the analysis of the call reads what it holds */
+    public int $property_assertion_count = 0;
+
     /** @var SplObjectStorage<Node, Union> */
     private SplObjectStorage $node_types;
 
@@ -358,6 +363,8 @@ final class NodeDataProvider implements NodeTypeProvider
      */
     public function setIfTrueAssertions(Expr $node, array $assertions): void
     {
+        $this->property_assertion_count += self::areAboutProperties($assertions) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->node_if_true_assertions, $node);
         }
@@ -381,6 +388,8 @@ final class NodeDataProvider implements NodeTypeProvider
      */
     public function setIfFalseAssertions(Expr $node, array $assertions): void
     {
+        $this->property_assertion_count += self::areAboutProperties($assertions) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->node_if_false_assertions, $node);
         }
@@ -410,6 +419,9 @@ final class NodeDataProvider implements NodeTypeProvider
         array $if_true_assertions,
         array $if_false_assertions,
     ): void {
+        $this->property_assertion_count
+            += self::areAboutProperties([...$if_true_assertions, ...$if_false_assertions]) ? 1 : 0;
+
         if ($this->trial_log !== null) {
             $this->logWrite($this->assertions_of_some_targets, $node);
         }
@@ -635,6 +647,21 @@ final class NodeDataProvider implements NodeTypeProvider
                 $storage[$nodes[$j]] = $value;
             }
         }
+    }
+
+    /**
+     * Whether they name a property the caller doesn't
+     *
+     * @param array<int, Possibilities> $assertions
+     * @psalm-capabilities read-props
+     */
+    public static function areAboutProperties(array $assertions): bool
+    {
+        return array_any(
+            $assertions,
+            static fn(Possibilities $assertion): bool => is_string($assertion->var_id)
+                && (str_contains($assertion->var_id, '->') || str_contains($assertion->var_id, '::')),
+        );
     }
 
     /**

@@ -31,6 +31,15 @@ final class StatementFootprint
         'func_get_arg',
     ];
 
+    /** The functions that may use properties they don't name */
+    private const PROPERTY_FUNCTIONS = [
+        'property_exists',
+        'get_object_vars',
+        'method_exists',
+        'call_user_func',
+        'call_user_func_array',
+    ];
+
     /**
      * The statements in its blocks, analysed one by one
      *
@@ -51,6 +60,16 @@ final class StatementFootprint
      * @var array<string, true>
      */
     public array $var_ids = ['$this' => true];
+
+    /**
+     * The properties and methods named in it, in its comments too
+     *
+     * @var array<string, true>
+     */
+    public array $property_names = [];
+
+    /** Whether it may use properties it doesn't name */
+    public bool $needs_all_properties = false;
 
     /** Whether it may use or define variables it doesn't name, or declares something */
     public bool $is_dynamic = false;
@@ -78,6 +97,8 @@ final class StatementFootprint
     public function addNested(self $nested): void
     {
         $this->var_ids += $nested->var_ids;
+        $this->property_names += $nested->property_names;
+        $this->needs_all_properties = $this->needs_all_properties || $nested->needs_all_properties;
         $this->is_dynamic = $this->is_dynamic || $nested->is_dynamic;
         $this->has_try = $this->has_try || $nested->has_try;
         $this->has_return = $this->has_return || $nested->has_return;
@@ -116,6 +137,12 @@ final class StatementFootprint
                 }
             }
 
+            if (preg_match_all('/(?:->|::\$?)(\w+)/', $text, $matches)) {
+                foreach ($matches[1] as $name) {
+                    $this->property_names[strtolower($name)] = true;
+                }
+            }
+
             if (str_contains($text, '@psalm-scope-this')) {
                 $this->is_dynamic = true;
             }
@@ -140,6 +167,25 @@ final class StatementFootprint
                 && in_array(strtolower($node->name->getLast()), self::DYNAMIC_FUNCTIONS, true)
             ) {
                 $this->is_dynamic = true;
+            } elseif ($node instanceof Node\Expr\FuncCall
+                && (!$node->name instanceof Node\Name
+                    || in_array(strtolower($node->name->getLast()), self::PROPERTY_FUNCTIONS, true))
+            ) {
+                $this->needs_all_properties = true;
+            } elseif ($node instanceof Node\Expr\PropertyFetch
+                || $node instanceof Node\Expr\NullsafePropertyFetch
+                || $node instanceof Node\Expr\StaticPropertyFetch
+                || $node instanceof Node\Expr\MethodCall
+                || $node instanceof Node\Expr\NullsafeMethodCall
+                || $node instanceof Node\Expr\StaticCall
+            ) {
+                if ($node->name instanceof Node\Expr) {
+                    $this->needs_all_properties = true;
+                } else {
+                    $this->property_names[strtolower($node->name->toString())] = true;
+                }
+            } elseif ($node instanceof Node\Expr\Closure || $node instanceof Node\Expr\ArrowFunction) {
+                $this->needs_all_properties = true;
             }
         } elseif ($node instanceof Node\ClosureUse) {
             $this->is_dynamic = $this->is_dynamic || $node->byRef;

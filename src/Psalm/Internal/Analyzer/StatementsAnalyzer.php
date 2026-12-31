@@ -2225,8 +2225,16 @@ final class StatementsAnalyzer extends SourceAnalyzer
     {
         return !$this->has_jumps_back
             && !$this->analysis_stopped
-            && !$this->included_unanalyzed_file
-            && $this->vars_captured_by_reference === [];
+            && !$this->included_unanalyzed_file;
+    }
+
+    /**
+     * @return array<string, bool> whether a closure that captured the variable by reference reads it
+     * @psalm-mutation-free
+     */
+    public function getVarsCapturedByReference(): array
+    {
+        return $this->vars_captured_by_reference;
     }
 
     /**
