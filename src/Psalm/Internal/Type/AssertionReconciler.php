@@ -381,6 +381,18 @@ final class AssertionReconciler extends Reconciler
         ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
         bool $negated = false,
     ): Union {
+        // a long switch asserts this for each of the cases above
+        if ($assertion instanceof IsNotIdentical
+            && $existing_var_type !== null
+            && !$existing_var_type->from_array_key
+            && $existing_var_type->isVanillaMixed()
+            && $assertion->isAboutALiteral()
+        ) {
+            $failed_reconciliation = Reconciler::RECONCILIATION_OK;
+
+            return $existing_var_type;
+        }
+
         if ($assertion instanceof PassesCtype) {
             if ($existing_var_type !== null && !$existing_var_type->hasMixed()) {
                 return self::reconcileCtype(
