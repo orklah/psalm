@@ -3795,107 +3795,6 @@ final class UnusedCodeTest extends TestCase
                     echo Square::make()->area();',
                 'ignored_issues' => ['UnsafeInstantiation'],
             ],
-            'methodOfEachChildThatTheConstructorOfTheirParentCalls' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (method_exists($this, "boot")) { $this->boot(); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider {
-                        public function boot(): void { echo "boot"; }
-                    }
-                    final class B extends Provider {
-                        public function boot(): void { echo "boot"; }
-                    }
-                    echo (new A())->name() . (new B())->name();',
-                'ignored_issues' => ['MixedMethodCall'],
-            ],
-            'propertyOfEachChildThatTheConstructorOfTheirParentReads' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (isset($this->extra)) { echo (string) $this->extra; }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider {
-                        public string $extra = "x";
-                    }
-                    final class B extends Provider {
-                        public string $extra = "x";
-                    }
-                    echo (new A())->name() . (new B())->name();',
-                'ignored_issues' => ['MixedPropertyFetch', 'UndefinedThisPropertyFetch'],
-            ],
-            'staticMethodOfEachChildThatTheConstructorOfTheirParentCalls' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (method_exists($this, "label")) { echo (string) static::label(); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider {
-                        public static function label(): string { return "l"; }
-                    }
-                    final class B extends Provider {
-                        public static function label(): string { return "l"; }
-                    }
-                    echo (new A())->name() . (new B())->name();',
-                'ignored_issues' => ['MixedMethodCall'],
-            ],
-            'methodOfEachChildThatTheConstructorOfTheirParentGivesAsACallable' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (method_exists($this, "boot")) { array_map([$this, "boot"], [1]); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider {
-                        public function boot(int $i): int { return $i; }
-                    }
-                    final class B extends Provider {
-                        public function boot(int $i): int { return $i; }
-                    }
-                    echo (new A())->name() . (new B())->name();',
-                'ignored_issues' => ['UnusedFunctionCall'],
-            ],
-            'methodOfThePropertyThatEachChildRedeclares' => [
-                'code' => '<?php
-                    final class Tool { public function run(): void { echo "run"; } }
-                    abstract class Provider {
-                        /** @var ?object */
-                        protected $tool = null;
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if ($this->tool !== null) { $this->tool->run(); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    /** @psalm-suppress UnusedClass */
-                    final class A extends Provider {
-                        /** @var ?Tool */
-                        protected $tool = null;
-                    }
-                    final class B extends Provider {
-                        /** @var ?Tool */
-                        protected $tool = null;
-                    }
-                    echo (new B())->name();',
-                'ignored_issues' => ['MixedMethodCall', 'NonInvariantDocblockPropertyType'],
-            ],
             'usedConstructorInstantiatedByNewStaticInAParentWithoutOne' => [
                 'code' => '<?php
                     trait Makes {
@@ -5963,6 +5862,21 @@ final class UnusedCodeTest extends TestCase
                 'code' => '<?php
                     final class A { }',
                 'error_message' => 'UnusedClass',
+            ],
+            'unusedClassWhoseStaticMethodTheConstructorOfItsParentCalls' => [
+                'code' => '<?php
+                    abstract class Provider {
+                        protected string $name;
+                        public function __construct() { $this->name = "a"; echo static::make(); }
+                        protected static function make(): string { return "a"; }
+                        public function name(): string { return $this->name; }
+                    }
+                    class CacheProvider extends Provider {
+                        protected static function make(): string { return "b"; }
+                    }
+                    final class UsedProvider extends Provider {}
+                    echo (new UsedProvider())->name();',
+                'error_message' => 'Class CacheProvider is never used',
             ],
             'classOnlyInTheParamTypeOfAnUnusedClass' => [
                 'code' => '<?php

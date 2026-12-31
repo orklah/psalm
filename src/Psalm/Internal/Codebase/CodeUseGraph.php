@@ -240,6 +240,14 @@ final class CodeUseGraph
     public ?array $recorded_targets = null;
 
     /**
+     * The class whose constructor is followed for the properties it sets, and whether it inherits that constructor.
+     * The bodies of its ancestors then run for it alone, which doesn't make it used by them.
+     *
+     * @var array{lowercase-string, bool}|null
+     */
+    public ?array $initialized_class = null;
+
+    /**
      * @psalm-mutation-free
      */
     public function __construct(
@@ -572,6 +580,17 @@ final class CodeUseGraph
         }
 
         TaintJournal::$current?->add($this, __FUNCTION__, [$source_node, $target_node, $type]);
+
+        if ($this->initialized_class !== null) {
+            [$class, $inherits_constructor] = $this->initialized_class;
+
+            if ($source_node === self::functionLikeNode($class . '::__construct')
+                ? $inherits_constructor
+                : self::getOwnerClass($target_node) === $class && self::getOwnerClass($source_node) !== $class
+            ) {
+                return;
+            }
+        }
 
         if (isset($this->forward_edges[$source_node][$target_node])) {
             $existing_type = $this->forward_edges[$source_node][$target_node];
