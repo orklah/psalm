@@ -1,0 +1,22 @@
+[
+    [
+        "src/Psalm/Internal/Type/TypeCombiner.php",
+        "            return self::$combinations[$key][0];",
+        "            \\Psalm\\MemoStats::hit('combine hit'); return self::$combinations[$key][0];"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeCombiner.php",
+        "        $combined = self::combineAnew(\n",
+        "        $memo_start = hrtime(true); $combined = self::combineAnew(\n"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeCombiner.php",
+        "        if (TypeExpander::isUnfoldingAny()) {\n            return $combined;",
+        "        \\Psalm\\MemoStats::time('combine miss', $memo_start); if (TypeExpander::isUnfoldingAny()) {\n            return $combined;"
+    ],
+    [
+        "src/Psalm/Internal/Type/TypeCombiner.php",
+        "        if (count(self::$combinations) >= self::MAX_COMBINATIONS) {",
+        "        \\Psalm\\MemoStats::hit('combine stored'); if (count(self::$combinations) >= self::MAX_COMBINATIONS) { \\Psalm\\MemoStats::hit('combine reset');"
+    ]
+]

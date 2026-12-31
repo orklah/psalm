@@ -70,7 +70,11 @@ jobs:
           o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"; rc=0
           args=(../psalm/psalm --root="$GITHUB_WORKSPACE/project" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --output-format=compact --report="$o/report.json" --memory-limit=14G)
           cd project
-          if [ "$TOOL" = xhprof ]; then
+          if [ "$TOOL" = stats ]; then
+            php ../harness/snippets/stats-apply.php ../psalm
+            /usr/bin/time -v -o "$o/time.txt" php -d memory_limit=-1 "${flags[@]}" "${args[@]}" > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+            grep STAT "$o/psalm.stderr"; grep -E "Maximum|User" "$o/time.txt"
+          elif [ "$TOOL" = xhprof ]; then
             XHPROF_OUT="$o/xhprof.ser" /usr/bin/time -v -o "$o/time.txt" php -d memory_limit=-1 "${flags[@]}" -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/xhprof-prepend.php" "${args[@]}" > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
             php -d memory_limit=-1 ../harness/snippets/xhprof-summary.php "$o/xhprof.ser" "$o/xhprof.json" > "$o/summary.md"; rm "$o/xhprof.ser"
             head -130 "$o/summary.md"
