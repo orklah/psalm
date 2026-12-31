@@ -1,1 +1,1 @@
-{"sha": "0a531da0098fcced6626d830dadec3ba088833cf", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "strip: with the string starts removed"}
+{"sha": "6b9a1be83aabe466f0f2bdd7108116732cde0576", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "strip-final"}
