@@ -261,9 +261,8 @@ final class ClosureCallSearch
                 $end = count($steps);
             }
 
-            for ($i_step = $steps === null ? $this->first_steps[$number] : 0; $i_step < $end; $i_step++) {
-                $j = $steps[$i_step] ?? $i_step;
-                $step = $this->steps[$j];
+            for ($j = $steps === null ? $this->first_steps[$number] : 0; $j < $end; $j++) {
+                $step = $this->steps[$steps[$j] ?? $j];
                 $to_number = $step >> 32;
                 // most steps do nothing to the context
                 $to_context = ($step & 0xFFFFFFFF) === 0 && !isset($this->shared[$to_number])

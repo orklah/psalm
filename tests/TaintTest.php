@@ -23685,6 +23685,29 @@ final class TaintTest extends TestCase
                     })("ls");
                     same(function (string $_data): void {})((string) $_GET["x"]);',
             ],
+            'dontTaintAClosureAFunctionReturnsToOneOfItsManyOtherCalls' => [
+                'code' => '<?php
+                    /**
+                     * @param Closure(string): void $run
+                     * @return Closure(string): void
+                     */
+                    function same(Closure $run): Closure {
+                        return $run;
+                    }
+
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $data): void {
+                        exec($data);
+                    })("ls");
+                    same(function (string $_data): void {})((string) $_GET["x"]);',
+            ],
             'dontTaintTheClosureOfAnotherTaintSpecializedObject' => [
                 'code' => '<?php
                     /** @psalm-taint-specialize */
@@ -54894,6 +54917,29 @@ final class TaintTest extends TestCase
                         return $run;
                     }
 
+                    same(function (string $data): void {
+                        exec($data);
+                    })((string) $_GET["x"]);',
+                'error_message' => 'TaintedShell',
+            ],
+            'taintPassedToAClosureAFunctionReturnsToOneOfItsManyCalls' => [
+                'code' => '<?php
+                    /**
+                     * @param Closure(string): void $run
+                     * @return Closure(string): void
+                     */
+                    function same(Closure $run): Closure {
+                        return $run;
+                    }
+
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
+                    same(function (string $_data): void {})("ls");
                     same(function (string $data): void {
                         exec($data);
                     })((string) $_GET["x"]);',
