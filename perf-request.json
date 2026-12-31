@@ -1,1 +1,1 @@
-{"base":"99b081e8972a899b2a51a6399148818d2dc3d70f","head":"03d3bad94b6d187f67b4b804c4c3ad216368ffc5","rounds":2,"threads":2,"jobs":["drupal","symfony","wordpress","laravel"],"note":"Small taint graph change, two threads"}
+{"base":"99b081e8972a899b2a51a6399148818d2dc3d70f","head":"03d3bad94b6d187f67b4b804c4c3ad216368ffc5","rounds":4,"threads":2,"jobs":["drupal","symfony","wordpress","laravel"],"note":"Small taint graph change, two threads, four rounds"}
