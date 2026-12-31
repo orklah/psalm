@@ -44,6 +44,10 @@ abstract class FastParser extends ParserAbstract
     protected const UNIT_RULES = [];
 
     protected const UNKNOWN_SYMBOL = -9;
+
+    /** see getAction() */
+    protected const RENAMING = -1_048_576;
+
     private const DROPPED = -1;
     private const COMMENT = -2;
     private const AMPERSAND = -3;
@@ -60,6 +64,9 @@ abstract class FastParser extends ParserAbstract
 
     /** @var array<int, int> see getGoto() */
     protected array $gotos = [];
+
+    /** @var array<int, int> see getRenaming() */
+    protected array $renamings = [];
 
     /** @var list<int> the positions of the comments in the tokens */
     private array $comment_positions = [];
@@ -150,15 +157,36 @@ abstract class FastParser extends ParserAbstract
 
     /**
      * What a state does when it reads a symbol: the code of the state it goes to (see getStateCode()) when it takes the
-     * symbol, the opposite of the rule it reduces by otherwise
+     * symbol, RENAMING when it reduces by a rule that only renames a symbol, and the opposite of the rule otherwise
      */
     protected function getAction(int $state, int $symbol): int
     {
-        $action = $this->findAction($state, $symbol);
+        $action = $this->findAction($state, $symbol) ?? -$this->actionDefault[$state];
+        if ($action > 0) {
+            return $this->getStateCode($state, $action);
+        }
 
-        return $action > 0
-            ? $this->getStateCode($state, $action)
-            : -($action === null ? $this->actionDefault[$state] : -$action);
+        return isset(static::UNIT_RULES[-$action]) ? self::RENAMING : $action;
+    }
+
+    /**
+     * Where the rules that only rename the last symbol lead, one after the other, before the given one is read: to a
+     * state, and in the bits above the lower 12 what it does then, as getAction() gives it
+     */
+    protected function getRenaming(int $previous_state, int $state, int $symbol): int
+    {
+        while (($code = $this->getAction($state, $symbol)) === self::RENAMING) {
+            $rule = -($this->findAction($state, $symbol) ?? -$this->actionDefault[$state]);
+            $code = $this->getGoto($rule, $previous_state);
+            $state = $code & 4095;
+            if ($code >= 4096) {
+                $code = 1 - ($code >> 12);
+
+                break;
+            }
+        }
+
+        return $code << 12 | $state;
     }
 
     /**
