@@ -880,7 +880,8 @@ final class TaintFlowGraph extends DataFlowGraph
                     $this->addNode($next_node);
 
                     if ($step_node->id !== $next_node->id) {
-                        $this->forward_edges[$step_node->id][$next_node->id] = $this->getPath($step, 0);
+                        $this->forward_edges[$step_node->id][$next_node->id] =
+                            $this->plain_paths[$step] ??= $this->getPath($step, 0);
                     }
 
                     $step_node = $next_node;
@@ -2613,7 +2614,12 @@ final class TaintFlowGraph extends DataFlowGraph
 
         $paths = [];
         foreach ($data['paths'] as [$type, $length, $added_taints, $removed_taints, $restored_taints]) {
-            $paths[] = $this->getPath($type, $length, $added_taints, $removed_taints, $restored_taints);
+            $path = $this->getPath($type, $length, $added_taints, $removed_taints, $restored_taints);
+            $paths[] = $path;
+
+            if ($length === 0 && ($added_taints | $removed_taints | $restored_taints) === 0) {
+                $this->plain_paths[$type] = $path;
+            }
         }
 
         $forward_edges = [];

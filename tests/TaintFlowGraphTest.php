@@ -1100,7 +1100,29 @@ final class TaintFlowGraphTest extends TestCase
         $actual = new TaintFlowGraph();
         $actual->addGraph($unserialized);
 
-        $this->assertEquals($expected, $actual);
+        $this->assertEquals(self::withEncodedNodes($expected), $actual);
+    }
+
+    /**
+     * The graph $graph with its nodes, sources and sinks as the rows a serialized graph has: a graph keeps those of its
+     * own analysis as they are
+     */
+    private static function withEncodedNodes(TaintFlowGraph $graph): TaintFlowGraph
+    {
+        $graph = clone $graph;
+
+        (function (): void {
+            foreach (['nodes', 'sources', 'sinks'] as $property) {
+                $this->{$property} = array_map(
+                    fn(string|DataFlowNode $row): string|DataFlowNode => $row instanceof DataFlowNode
+                        ? $this->table->encode($row)
+                        : $row,
+                    $this->{$property},
+                );
+            }
+        })->call($graph);
+
+        return $graph;
     }
 
     /**
@@ -1429,7 +1451,7 @@ final class TaintFlowGraphTest extends TestCase
 
         /** @var TaintFlowGraph $unserialized */
         $unserialized = unserialize($serialized);
-        $this->assertEquals($graph, $unserialized);
+        $this->assertEquals(self::withEncodedNodes($graph), $unserialized);
     }
 
     /**
@@ -1518,7 +1540,7 @@ final class TaintFlowGraphTest extends TestCase
 
         /** @var TaintFlowGraph $unserialized */
         $unserialized = unserialize($serialized);
-        $this->assertEquals($graph, $unserialized);
+        $this->assertEquals(self::withEncodedNodes($graph), $unserialized);
 
         $read = fn(string $property): array => (array) (fn(): mixed => $this->{$property})->call($unserialized);
         $nodes = $read('nodes');
