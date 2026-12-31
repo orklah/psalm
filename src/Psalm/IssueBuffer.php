@@ -235,9 +235,7 @@ final class IssueBuffer
     {
         ++self::$accepted_issue_count;
 
-        if (TaintJournal::$current !== null && Config::getInstance()->mayReportIssuesOfFile($e->getFilePath())) {
-            TaintJournal::setIncomplete();
-        }
+        TaintJournal::addIssue($e->getFilePath());
 
         $e->group_key ??= self::$issue_group;
         if ($e->note === null && self::$issue_note !== null) {

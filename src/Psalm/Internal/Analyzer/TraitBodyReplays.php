@@ -10,7 +10,9 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\MethodIdentifier;
 use Psalm\IssueBuffer;
+use Psalm\Storage\AttributeStorage;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
 use Psalm\Storage\MethodStorage;
@@ -23,6 +25,7 @@ use function array_diff_key;
 use function array_fill_keys;
 use function array_intersect_key;
 use function array_key_exists;
+use function array_map;
 use function get_object_vars;
 use function hash;
 use function in_array;
@@ -35,6 +38,7 @@ use function str_contains;
 use function str_replace;
 use function str_starts_with;
 use function strrpos;
+use function strstr;
 use function strtolower;
 use function substr;
 use function trim;
@@ -44,10 +48,14 @@ use const T_COMMENT;
 use const T_CONSTANT_ENCAPSED_STRING;
 use const T_DOC_COMMENT;
 use const T_DOUBLE_COLON;
+use const T_ENCAPSED_AND_WHITESPACE;
 use const T_EVAL;
 use const T_GLOBAL;
 use const T_INCLUDE;
 use const T_INCLUDE_ONCE;
+use const T_NAME_FULLY_QUALIFIED;
+use const T_NAME_QUALIFIED;
+use const T_NAME_RELATIVE;
 use const T_NEW;
 use const T_NULLSAFE_OBJECT_OPERATOR;
 use const T_OBJECT_OPERATOR;
@@ -67,7 +75,7 @@ use const T_WHITESPACE;
  * What is done for them is only copied after the analysis of the body for two classes gave the same.
  *
  * @internal
- * @psalm-type Names = array{method: array<string, true>, property: array<string, true>, constant: array<string, true>, file: array<string, true>}
+ * @psalm-type Names = array{method: array<string, true>, property: array<string, true>, constant: array<string, true>, class: array<string, true>, import: array<string, true>}
  */
 final class TraitBodyReplays
 {
@@ -184,7 +192,7 @@ final class TraitBodyReplays
      * What the analyses of the bodies did, by body and what they see of the class: the journal of the last one, how
      * many there were, and whether the last two did the same
      *
-     * @var array<string, array{TaintJournal, int, bool}>
+     * @var array<string, array{?TaintJournal, int, bool}>
      */
     private static array $journals = [];
 
@@ -196,9 +204,6 @@ final class TraitBodyReplays
 
     /** @var array<string, Names|null> */
     private static array $names_of_methods = [];
-
-    /** @var array<string, array<array-key, true>> lowercase */
-    private static array $words_of_files = [];
 
     /**
      * Runs the analysis of a method of a trait for $class_storage, or does what it would
@@ -213,21 +218,79 @@ final class TraitBodyReplays
         Context $context,
         Closure $analyze,
     ): void {
-        $codebase = $source->getCodebase();
-        $key = TaintJournal::$current === null
-            ? self::getKey($codebase, $source, $method_storage, $class_storage, $method_id, $context)
-            : null;
-
-        if ($key === null) {
+        // in the body of a class in the one being analyzed, whose journal has it
+        if (TaintJournal::$current !== null) {
             $analyze();
 
             return;
         }
 
+        $codebase = $source->getCodebase();
+
+        self::run(
+            self::getKeyOfTraitMethod($codebase, $source, $method_storage, $class_storage, $method_id, $context),
+            $class_storage->name,
+            null,
+            $analyze,
+        );
+    }
+
+    /**
+     * Runs the analysis of the inherited method $method_id for $class_storage, or does what it would
+     *
+     * @param Closure(): void $analyze
+     */
+    public static function analyzeInherited(
+        StatementsAnalyzer $statements_analyzer,
+        MethodIdentifier $method_id,
+        ClassLikeStorage $class_storage,
+        Closure $analyze,
+    ): void {
+        self::run(
+            self::getKeyOfInheritedMethod($statements_analyzer->codebase, $method_id, $class_storage),
+            $class_storage->name,
+            $statements_analyzer,
+            $analyze,
+        );
+    }
+
+    /**
+     * @param ?StatementsAnalyzer $statements_analyzer the code calling the method, for an inherited one
+     * @param Closure(): void $analyze
+     */
+    private static function run(
+        ?string $key,
+        string $class,
+        ?StatementsAnalyzer $statements_analyzer,
+        Closure $analyze,
+    ): void {
+        $outer_journal = TaintJournal::$current;
+        TaintJournal::$current = null;
+
+        try {
+            if ($key === null) {
+                $analyze();
+            } else {
+                self::runOrReplay($key, $class, $statements_analyzer, $analyze);
+            }
+        } finally {
+            TaintJournal::$current = $outer_journal;
+        }
+    }
+
+    /**
+     * @param Closure(): void $analyze
+     */
+    private static function runOrReplay(
+        string $key,
+        string $class,
+        ?StatementsAnalyzer $statements_analyzer,
+        Closure $analyze,
+    ): void {
         [$known, $count, $is_confirmed] = self::$journals[$key] ?? [null, 0, false];
 
         if ($known !== null && $is_confirmed) {
-            if ($known->replayFor($class_storage->name)) {
+            if ($known->replayFor($class, $statements_analyzer)) {
                 ++self::$replay_count;
             } else {
                 $analyze();
@@ -242,7 +305,7 @@ final class TraitBodyReplays
             return;
         }
 
-        $journal = new TaintJournal($class_storage->name);
+        $journal = new TaintJournal($class, $statements_analyzer !== null);
         TaintJournal::$current = $journal;
 
         try {
@@ -251,32 +314,25 @@ final class TraitBodyReplays
             TaintJournal::$current = null;
         }
 
-        if ($journal->is_incomplete) {
-            self::$journals[$key] = [$journal, self::MAX_ANALYSES, false];
+        ++$count;
+        $is_confirmed = $known !== null && !$journal->is_incomplete && $journal->isSameAs($known);
 
-            return;
+        if ($journal->is_incomplete) {
+            $count = self::MAX_ANALYSES;
         }
 
-        self::$journals[$key] = [$journal, $count + 1, $known !== null && $journal->isSameAs($known)];
+        self::$journals[$key] = [$is_confirmed || $count < self::MAX_ANALYSES ? $journal : null, $count, $is_confirmed];
     }
 
-    private static function getKey(
-        Codebase $codebase,
-        TraitAnalyzer $source,
-        MethodStorage $method_storage,
-        ClassLikeStorage $class_storage,
-        string $method_id,
-        Context $context,
-    ): ?string {
+    /**
+     * Whether this run needs nothing else of the bodies than what the journals have
+     */
+    private static function isAvailable(Codebase $codebase, ClassLikeStorage $class_storage): bool
+    {
         $graph = $codebase->taint_flow_graph;
-        $location = $method_storage->location;
 
         if (!self::$is_enabled
             || $graph === null
-            || $location === null
-            || $method_storage->cased_name === '__construct'
-            || $codebase->config->isInProjectDirs($location->file_path)
-            || $codebase->config->mayReportIssuesOfFile($location->file_path)
             || $codebase->code_use_graph->record_edges
             || $codebase->collect_locations
             || $codebase->store_node_types
@@ -285,20 +341,91 @@ final class TraitBodyReplays
             || $codebase->diff_run
             || $codebase->server_mode
             || $codebase->language_server
-            || IssueBuffer::isRecording()
-            || DataFlowNode::$body_suffix !== null
-            || DataFlowNode::$method_suffixes !== []
-            || $source->getSuppressedIssues() !== []
             // a name another string can have by chance
             || !str_contains($class_storage->name, '\\')
             || !self::arePluginsClassIndependent($codebase)
         ) {
-            return null;
+            return false;
         }
 
         if (self::$graph_id !== spl_object_id($graph)) {
             self::clearCache();
             self::$graph_id = spl_object_id($graph);
+        }
+
+        return true;
+    }
+
+    private static function getKeyOfInheritedMethod(
+        Codebase $codebase,
+        MethodIdentifier $method_id,
+        ClassLikeStorage $class_storage,
+    ): ?string {
+        $class_key = self::isAvailable($codebase, $class_storage)
+            ? self::getClassKey($codebase, $class_storage)
+            : null;
+
+        if ($class_key === null) {
+            return null;
+        }
+
+        $key = $class_key . ' ' . (string) $method_id;
+
+        // the bodies this one is called from
+        foreach (DataFlowNode::$method_suffixes as $method => $suffix) {
+            $key .= ' ' . $method . ($suffix === ' for ' . $class_storage->name ? '' : $suffix);
+        }
+
+        return self::seesOwnMembers(
+            $codebase,
+            $class_key . ' ' . (string) $method_id,
+            $codebase->methods->getStorage($method_id),
+            $class_storage,
+        ) === false ? $key : null;
+    }
+
+    /**
+     * Whether the body may see that $class_storage isn't another class of the same key, or null if that isn't known
+     */
+    private static function seesOwnMembers(
+        Codebase $codebase,
+        string $key,
+        MethodStorage $method_storage,
+        ClassLikeStorage $class_storage,
+    ): ?bool {
+        if (!array_key_exists($key, self::$names_of_bodies)) {
+            self::$names_of_bodies[$key] = self::getNamesSeen($codebase, $method_storage, $class_storage);
+        }
+
+        $names = self::$names_of_bodies[$key];
+
+        return $names === null
+            ? null
+            : self::hasOneOf($class_storage, $names) || self::isNamedIn($class_storage, $names);
+    }
+
+    private static function getKeyOfTraitMethod(
+        Codebase $codebase,
+        TraitAnalyzer $source,
+        MethodStorage $method_storage,
+        ClassLikeStorage $class_storage,
+        string $method_id,
+        Context $context,
+    ): ?string {
+        $location = $method_storage->location;
+
+        if ($location === null
+            || $method_storage->cased_name === '__construct'
+            || $codebase->config->isInProjectDirs($location->file_path)
+            || $codebase->config->mayReportIssuesOfFile($location->file_path)
+            || IssueBuffer::isRecording()
+            || DataFlowNode::$body_suffix !== null
+            || DataFlowNode::$method_suffixes !== []
+            || $source->getSuppressedIssues() !== []
+            || !self::isAvailable($codebase, $class_storage)
+            || !self::hasFileOfItsOwn($codebase, $class_storage)
+        ) {
+            return null;
         }
 
         $class_key = self::getClassKey($codebase, $class_storage);
@@ -316,20 +443,11 @@ final class TraitBodyReplays
             // the bodies that don't depend on the class have no suffix
             . (DataFlowNode::$location_suffix === '' ? '' : ' with nodes of the class');
 
-        if (!array_key_exists($key, self::$names_of_bodies)) {
-            self::$names_of_bodies[$key] = self::getNamesSeen($codebase, $method_storage, $class_storage);
-        }
-
-        $names = self::$names_of_bodies[$key];
-
-        if ($names === null
-            || self::hasOneOf($class_storage, $names)
-            || self::isNamedIn($codebase, $class_storage, $names['file'])
-        ) {
+        if (self::seesOwnMembers($codebase, $key, $method_storage, $class_storage) !== false) {
             return null;
         }
 
-        foreach ($names['property'] as $name => $_) {
+        foreach (self::$names_of_bodies[$key]['property'] ?? [] as $name => $_) {
             $type = $context->vars_in_scope['$this->' . $name] ?? null;
 
             if ($type !== null) {
@@ -388,17 +506,6 @@ final class TraitBodyReplays
             return null;
         }
 
-        // the functions and constants the file of the class makes known to it
-        $file_storage = $codebase->file_storage_provider->get($storage->location->file_path);
-
-        if ($file_storage->functions !== []
-            || $file_storage->constants !== []
-            || $file_storage->required_file_paths !== []
-            || $file_storage->required_by_file_paths !== []
-        ) {
-            return null;
-        }
-
         $fields = [];
 
         foreach ((new ReflectionClass(ClassLikeStorage::class))->getProperties() as $property) {
@@ -407,6 +514,12 @@ final class TraitBodyReplays
                 $fields[$property->getName()] = $property->getValue($storage);
             }
         }
+
+        // where they are written doesn't matter
+        $fields['attributes'] = array_map(
+            static fn(AttributeStorage $attribute): string => $attribute->fq_class_name,
+            $storage->attributes,
+        );
 
         try {
             $serialized = serialize($fields);
@@ -419,6 +532,23 @@ final class TraitBodyReplays
             'static',
             $serialized,
         ));
+    }
+
+    /**
+     * Whether the file of the class makes no function or constant known to it
+     */
+    private static function hasFileOfItsOwn(Codebase $codebase, ClassLikeStorage $storage): bool
+    {
+        if ($storage->location === null) {
+            return false;
+        }
+
+        $file_storage = $codebase->file_storage_provider->get($storage->location->file_path);
+
+        return $file_storage->functions === []
+            && $file_storage->constants === []
+            && $file_storage->required_file_paths === []
+            && $file_storage->required_by_file_paths === [];
     }
 
     /**
@@ -481,30 +611,17 @@ final class TraitBodyReplays
     }
 
     /**
-     * Whether one of the files may name the class
+     * Whether the code that has the names may name the class
      *
-     * @param array<string, true> $files
+     * @param Names $names
+     * @psalm-mutation-free
      */
-    private static function isNamedIn(Codebase $codebase, ClassLikeStorage $storage, array $files): bool
+    private static function isNamedIn(ClassLikeStorage $storage, array $names): bool
     {
-        $short_name = strtolower(substr($storage->name, (int) strrpos($storage->name, '\\') + 1));
+        $name_lc = strtolower($storage->name);
 
-        foreach ($files as $file_path => $_) {
-            if (!isset(self::$words_of_files[$file_path])) {
-                preg_match_all(
-                    '/[\w\x80-\xff]+/',
-                    strtolower($codebase->file_provider->getContents($file_path)),
-                    $matches,
-                );
-                self::$words_of_files[$file_path] = array_fill_keys($matches[0], true);
-            }
-
-            if (isset(self::$words_of_files[$file_path][$short_name])) {
-                return true;
-            }
-        }
-
-        return false;
+        return isset($names['import'][$name_lc])
+            || isset($names['class'][substr($name_lc, (int) strrpos($name_lc, '\\') + 1)]);
     }
 
     /**
@@ -552,7 +669,8 @@ final class TraitBodyReplays
                 $names['method'] += $names_of_method['method'];
                 $names['property'] += $names_of_method['property'];
                 $names['constant'] += $names_of_method['constant'];
-                $names['file'] += $names_of_method['file'];
+                $names['class'] += $names_of_method['class'];
+                $names['import'] += $names_of_method['import'];
             }
 
             $pending = $new_methods;
@@ -576,7 +694,16 @@ final class TraitBodyReplays
         $id = $location->file_path . ':' . $location->raw_file_start . ($is_called ? ' called' : '');
 
         if (!array_key_exists($id, self::$names_of_methods)) {
-            self::$names_of_methods[$id] = self::getNames(
+            $aliases = $storage->defining_fqcln !== null
+                && $codebase->classlike_storage_provider->has($storage->defining_fqcln)
+                ? $codebase->classlike_storage_provider->get($storage->defining_fqcln)->aliases
+                : null;
+
+            if ($aliases === null) {
+                return self::$names_of_methods[$id] = null;
+            }
+
+            $names = self::getNames(
                 substr(
                     $codebase->file_provider->getContents($location->file_path),
                     $location->raw_file_start,
@@ -585,15 +712,15 @@ final class TraitBodyReplays
                 $types,
                 $is_called,
             );
+
+            foreach ($names === null ? [] : $aliases->uses as $class) {
+                $names['import'][strtolower($class)] = true;
+            }
+
+            self::$names_of_methods[$id] = $names;
         }
 
-        $names = self::$names_of_methods[$id];
-
-        if ($names !== null) {
-            $names['file'][$location->file_path] = true;
-        }
-
-        return $names;
+        return self::$names_of_methods[$id];
     }
 
     /**
@@ -618,7 +745,7 @@ final class TraitBodyReplays
      */
     private static function getNames(string $code, string $types, bool $is_called): ?array
     {
-        $names = ['method' => [], 'property' => [], 'constant' => [], 'file' => []];
+        $names = ['method' => [], 'property' => [], 'constant' => [], 'class' => [], 'import' => []];
         $documents = [$types];
         $tokens = [];
 
@@ -636,6 +763,19 @@ final class TraitBodyReplays
         foreach ($tokens as $i => $token) {
             $next = $tokens[$i + 1] ?? null;
             $after_next = $tokens[$i + 2] ?? null;
+
+            if ($token->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE])
+                && !($tokens[$i - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON])
+                && (!$next?->is('(') || ($tokens[$i - 1] ?? null)?->is(T_NEW))
+            ) {
+                self::addClasses($names, $token->text);
+            }
+
+            if ($token->is([T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE])
+                && str_contains($token->text, '\\')
+            ) {
+                self::addClasses($names, $token->text);
+            }
 
             if ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
                 if (preg_match('/^(?:.*::)?\$?(\w+)$/sD', trim($token->text, '\'"'), $matches) === 1) {
@@ -703,6 +843,8 @@ final class TraitBodyReplays
         }
 
         foreach ($documents as $document) {
+            // the types are in its tags
+            self::addClasses($names, $document === $types ? $types : (string) strstr($document, '@'));
             preg_match_all('/(?:->|::)\s*\$?(\w+)/', $document, $matches);
 
             foreach ($matches[1] as $name) {
@@ -711,6 +853,18 @@ final class TraitBodyReplays
         }
 
         return $names;
+    }
+
+    /**
+     * Adds the last part of the names of $code
+     *
+     * @param Names $names
+     * @psalm-external-mutation-free
+     */
+    private static function addClasses(array &$names, string $code): void
+    {
+        preg_match_all('/[\w\x80-\xff]+(?!\\\\*[\w\x80-\xff])/', strtolower($code), $matches);
+        $names['class'] += array_fill_keys($matches[0], true);
     }
 
     /**
@@ -734,6 +888,5 @@ final class TraitBodyReplays
         self::$class_keys = [];
         self::$names_of_bodies = [];
         self::$names_of_methods = [];
-        self::$words_of_files = [];
     }
 }

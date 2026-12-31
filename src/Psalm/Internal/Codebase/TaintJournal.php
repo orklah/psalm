@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Codebase;
 
+use Closure;
 use Psalm\CodeLocation;
+use Psalm\Config;
+use Psalm\Internal\Analyzer\InheritedMethodTaints;
+use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\MethodIdentifier;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
 
@@ -13,12 +18,15 @@ use function hash;
 use function is_array;
 use function is_scalar;
 use function is_string;
+use function preg_match;
+use function preg_quote;
+use function preg_replace;
 use function str_contains;
 use function str_replace;
 use function strtolower;
 
 /**
- * What the analysis of the body of a trait for a class using it changes in the taint graph and in the levels of
+ * What the analysis of the body of a trait, or of an inherited method, for a class changes in the taint graph and in the levels of
  * mutation of the function-likes: enough to give another class, for which the body does the same, its own nodes
  * without analyzing it again (see TraitBodyReplays)
  *
@@ -35,14 +43,23 @@ final class TaintJournal
     /** Whether the analysis did something the journal doesn't have, or that depends on all the members of the class */
     public bool $is_incomplete = false;
 
-    /** @var list<array{TaintFlowGraph|CodeUseGraph, string, array<array-key, mixed>}> */
+    /**
+     * The graph, its method and the arguments given to it, or without a graph the body another inherited method was
+     * given for a class (see InheritedMethodTaints::getBodySuffix())
+     *
+     * @var list<array{TaintFlowGraph|CodeUseGraph|null, string, array<array-key, mixed>}>
+     */
     private array $changes = [];
 
     /**
+     * @param bool $is_inherited whether it is the body of an inherited method, which reports no issue and is given the
+     *                           bodies of others, or that of the method of a trait
      * @psalm-mutation-free
      */
-    public function __construct(private readonly string $class)
-    {
+    public function __construct(
+        private readonly string $class,
+        private readonly bool $is_inherited,
+    ) {
     }
 
     /**
@@ -55,11 +72,46 @@ final class TaintJournal
     }
 
     /**
+     * The code being analyzed calls $method_id on an object of $class, which has a body of its own or not
+     */
+    public static function addBody(string $class, MethodIdentifier $method_id, bool $has_body): void
+    {
+        if (self::$current === null) {
+            return;
+        }
+
+        if (self::$current->is_inherited) {
+            self::$current->changes[] = [null, '', [
+                $class,
+                (string) $method_id,
+                $has_body,
+                // the bodies it is called from
+                DataFlowNode::$method_suffixes,
+            ]];
+        } elseif ($has_body) {
+            self::$current->is_incomplete = true;
+        }
+    }
+
+    /**
      * A value of the type is given to an untyped param: the same type for another class changes nothing
      */
     public static function addTypeOfParam(Union $type): void
     {
-        if (self::$current !== null && str_contains($type->getId(), self::$current->class)) {
+        if (self::$current !== null && self::isNamed($type->getId(), self::getForms(self::$current->class))) {
+            self::$current->is_incomplete = true;
+        }
+    }
+
+    /**
+     * An issue is found in the file
+     */
+    public static function addIssue(string $file_path): void
+    {
+        if (self::$current !== null
+            && !self::$current->is_inherited
+            && Config::getInstance()->mayReportIssuesOfFile($file_path)
+        ) {
             self::$current->is_incomplete = true;
         }
     }
@@ -82,15 +134,55 @@ final class TaintJournal
     }
 
     /**
-     * The forms of the name of a class in ids and labels: str_replace() can tell it from the start of a longer name
-     * only by comparing the journals of two classes (see isSameAs())
+     * The name of a class in the three forms it has in ids and labels
      *
-     * @return list{string, string, string}
+     * @return array{list{string, string, string}, list{string, string, string}} the forms, and what matches each one
      * @psalm-pure
      */
     private static function getForms(string $class): array
     {
-        return [$class, strtolower($class), hash('crc32b', $class)];
+        $hash = hash('crc32b', $class);
+        $class_lc = strtolower($class);
+
+        return [
+            [$class, $class_lc, $hash],
+            [
+                '/(?<![\w\\\\\x80-\xff])' . preg_quote($class, '/') . '(?![\w\\\\\x80-\xff])/',
+                '/(?<![\w\\\\\x80-\xff])' . preg_quote($class_lc, '/') . '(?![\w\\\\\x80-\xff])/',
+                '/\b' . $hash . '\b/',
+            ],
+        ];
+    }
+
+    /**
+     * @param array{list{string, string, string}, list{string, string, string}} $forms
+     * @psalm-pure
+     */
+    private static function isNamed(string $string, array $forms): bool
+    {
+        foreach ($forms[0] as $i => $form) {
+            if (str_contains($string, $form) && preg_match($forms[1][$i], $string) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array{list{string, string, string}, list{string, string, string}} $from
+     * @param list{string, string, string} $to
+     * @psalm-pure
+     */
+    private static function replaceName(string $string, array $from, array $to): string
+    {
+        foreach ($from[0] as $i => $form) {
+            if (str_contains($string, $form)) {
+                $string = (string) preg_replace($from[1][$i], str_replace('\\', '\\\\', $to[$i]), $string);
+            }
+        }
+
+        return $string;
     }
 
     /**
@@ -112,16 +204,17 @@ final class TaintJournal
     private function getNormalized(): ?array
     {
         $forms = self::getForms($this->class);
+        $rename = static fn(string $name): string => self::replaceName($name, $forms, self::PLACEHOLDERS);
         $changes = [];
 
         foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::normalize($arguments, $forms);
+            $arguments = self::normalize($arguments, $rename);
 
             if ($arguments === null) {
                 return null;
             }
 
-            $changes[] = [$graph::class, $method, $arguments];
+            $changes[] = [$graph === null ? null : $graph::class, $method, $arguments];
         }
 
         return $changes;
@@ -129,78 +222,112 @@ final class TaintJournal
 
     /**
      * @param array<array-key, mixed> $values
-     * @param list{string, string, string} $forms
-     * @return array<array-key, mixed>|null null if it has something else than what replay() can copy
+     * @param pure-Closure(string): string $rename
+     * @return array<array-key, mixed>|null null if it has something else than what replayFor() can copy
      * @psalm-pure
      */
-    private static function normalize(array $values, array $forms): ?array
+    private static function normalize(array $values, Closure $rename): ?array
     {
         $normalized = [];
 
         foreach ($values as $key => $value) {
             if (is_string($key)) {
-                $key = str_replace($forms, self::PLACEHOLDERS, $key);
+                $key = DataFlowNode::renameId($key, $rename);
+
+                if ($key === null) {
+                    return null;
+                }
             }
 
             if (is_string($value)) {
-                $normalized[$key] = str_replace($forms, self::PLACEHOLDERS, $value);
+                $value = DataFlowNode::renameId($value, $rename);
             } elseif ($value === null || is_scalar($value)) {
                 $normalized[$key] = $value;
+                continue;
             } elseif ($value instanceof CodeLocation) {
-                $normalized[$key] = [$value->file_path, $value->raw_file_start, $value->raw_file_end];
+                $value = [$value->file_path, $value->raw_file_start, $value->raw_file_end];
+            } elseif ($value instanceof DataFlowNode) {
+                $value = $value->taintSource === null ? $value->withNames($rename) : null;
+                $value = $value === null ? null : [
+                    $value->id,
+                    $value->unspecialized_id,
+                    $value->specialization_key,
+                    $value->label,
+                    $value->code_location?->file_path,
+                    $value->code_location?->raw_file_start,
+                    $value->code_location?->raw_file_end,
+                    $value->taints,
+                    $value->path_types,
+                ];
             } else {
-                if ($value instanceof DataFlowNode) {
-                    if ($value->taintSource !== null || DataFlowNode::hasLengthOfId($value->id)) {
-                        return null;
-                    }
-
-                    $value = [
-                        $value->id,
-                        $value->unspecialized_id,
-                        $value->specialization_key,
-                        $value->label,
-                        $value->code_location,
-                        $value->taints,
-                        $value->path_types,
-                    ];
-                }
-
-                $value = is_array($value) ? self::normalize($value, $forms) : null;
-
-                if ($value === null) {
-                    return null;
-                }
-
-                $normalized[$key] = $value;
+                $value = is_array($value) ? self::normalize($value, $rename) : null;
             }
+
+            if ($value === null) {
+                return null;
+            }
+
+            $normalized[$key] = $value;
         }
 
         return $normalized;
     }
 
     /**
-     * Does to the graphs what the analysis of the body for $class would, and returns true, or does nothing if the
-     * journal names that class
+     * Does to the graphs what the analysis of the body for $class would, and returns true, or does nothing if that
+     * can't be told from the journal
      */
-    public function replayFor(string $class): bool
+    public function replayFor(string $class, ?StatementsAnalyzer $statements_analyzer): bool
     {
         $forms = self::getForms($this->class);
         $forms_of_class = self::getForms($class);
+        $is_named = false;
+        $rename = static function (string $name) use ($forms, $forms_of_class, &$is_named): string {
+            $is_named = $is_named || self::isNamed($name, $forms_of_class);
+
+            return self::replaceName($name, $forms, $forms_of_class[0]);
+        };
         $nodes = [];
         $changes = [];
 
         foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::rename($arguments, $forms, $forms_of_class, $nodes);
+            $arguments = self::rename($arguments, $rename, $nodes);
 
-            if ($arguments === null) {
+            if ($arguments === null || $is_named) {
                 return false;
+            }
+
+            if ($graph === null) {
+                [$body_class, $method_id, $has_body] = $arguments;
+
+                if ($statements_analyzer === null
+                    || InheritedMethodTaints::hasBody($statements_analyzer->codebase, $body_class, $method_id)
+                        !== $has_body
+                ) {
+                    return false;
+                }
             }
 
             $changes[] = [$graph, $method, $arguments];
         }
 
         foreach ($changes as [$graph, $method, $arguments]) {
-            $graph->replay($method, $arguments);
+            if ($graph !== null) {
+                $graph->replay($method, $arguments);
+            } elseif ($statements_analyzer !== null) {
+                $method_suffixes = DataFlowNode::$method_suffixes;
+                DataFlowNode::$method_suffixes = $arguments[3];
+
+                try {
+                    InheritedMethodTaints::getBodySuffix(
+                        $statements_analyzer,
+                        $arguments[0],
+                        MethodIdentifier::wrap($arguments[1]),
+                    );
+                } finally {
+                    DataFlowNode::$method_suffixes = $method_suffixes;
+                }
+            }
         }
 
         return true;
@@ -208,65 +335,47 @@ final class TaintJournal
 
     /**
      * @param array<array-key, mixed> $values
-     * @param list{string, string, string} $from
-     * @param list{string, string, string} $to
-     * @param array<string, DataFlowNode> $nodes those already renamed, by id, taints and path types
+     * @param Closure(string): string $rename
+     * @param array<string, DataFlowNode> $nodes those already renamed, by id, taints and label
      * @return array<array-key, mixed>|null
-     * @psalm-external-mutation-free
      */
-    private static function rename(array $values, array $from, array $to, array &$nodes): ?array
+    private static function rename(array $values, Closure $rename, array &$nodes): ?array
     {
         $renamed = [];
 
         foreach ($values as $key => $value) {
             if (is_string($key)) {
-                if (self::hasForm($key, $to)) {
+                $key = DataFlowNode::renameId($key, $rename);
+
+                if ($key === null) {
                     return null;
                 }
-
-                $key = str_replace($from, $to, $key);
             }
 
             if (is_string($value)) {
-                if (self::hasForm($value, $to)) {
-                    return null;
-                }
-
-                $value = str_replace($from, $to, $value);
+                $value = DataFlowNode::renameId($value, $rename);
             } elseif ($value instanceof DataFlowNode) {
                 $node_key = $value->taints . ' ' . $value->label . ' ' . $value->id;
+                $node = $value->path_types === [] ? $nodes[$node_key] ?? null : null;
+                $value = $node ?? $value->withNames($rename);
 
-                if ($value->path_types !== [] || !isset($nodes[$node_key])) {
-                    if (self::hasForm($value->id, $to) || self::hasForm($value->label, $to)) {
-                        return null;
-                    }
-
-                    $nodes[$node_key] = $value->withNames(
-                        static fn(string $name): string => str_replace($from, $to, $name),
-                    );
+                if ($value !== null) {
+                    $nodes[$node_key] = $value;
                 }
-
-                $value = $nodes[$node_key];
             } elseif (is_array($value)) {
-                $value = self::rename($value, $from, $to, $nodes);
+                $value = self::rename($value, $rename, $nodes);
+            } else {
+                $renamed[$key] = $value;
+                continue;
+            }
 
-                if ($value === null) {
-                    return null;
-                }
+            if ($value === null) {
+                return null;
             }
 
             $renamed[$key] = $value;
         }
 
         return $renamed;
-    }
-
-    /**
-     * @param list{string, string, string} $forms
-     * @psalm-pure
-     */
-    private static function hasForm(string $string, array $forms): bool
-    {
-        return str_contains($string, $forms[0]) || str_contains($string, $forms[1]) || str_contains($string, $forms[2]);
     }
 }

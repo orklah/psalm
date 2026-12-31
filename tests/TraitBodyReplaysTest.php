@@ -16,6 +16,7 @@ use function array_combine;
 use function array_filter;
 use function array_map;
 use function getcwd;
+use function preg_replace;
 use function serialize;
 use function sort;
 use function str_replace;
@@ -56,6 +57,20 @@ final class TraitBodyReplaysTest extends TestCase
         );
     }
 
+    #[DataProvider('provideInheritedBodies')]
+    public function testSameGraphOfInheritedBodies(string $code, int $replay_count): void
+    {
+        $classes = ['Code' => $code];
+        [$expected_graph, $expected_issues] = $this->analyzeClasses('', $classes, false);
+        $this->setUp();
+        TraitBodyReplays::$replay_count = 0;
+        [$graph, $issues] = $this->analyzeClasses('', $classes, true);
+
+        self::assertSame($expected_issues, $issues);
+        self::assertSame($expected_graph, $graph);
+        self::assertSame($replay_count, TraitBodyReplays::$replay_count);
+    }
+
     public function testPluginMayDependOnTheClass(): void
     {
         $hook = new class implements AfterExpressionAnalysisInterface {
@@ -93,7 +108,7 @@ final class TraitBodyReplaysTest extends TestCase
 
         foreach ($classes as $name => $code) {
             $file = $root . 'src' . DIRECTORY_SEPARATOR . 'Replayed' . DIRECTORY_SEPARATOR . $name . '.php';
-            $this->addFile($file, '<?php namespace App; ' . $code);
+            $this->addFile($file, '<?php ' . (str_starts_with($code, 'namespace ') ? '' : 'namespace App; ') . $code);
             $files[$file] = $file;
         }
 
@@ -178,7 +193,7 @@ final class TraitBodyReplaysTest extends TestCase
                     /** @return mixed */ public function held() { return $this->held; }
                 }',
                 $classes('One', 'Two', 'Three', 'Four'),
-                2,
+                3,
                 4,
             ],
             'aClassImplementsAnInterface' => [
@@ -289,5 +304,84 @@ final class TraitBodyReplaysTest extends TestCase
                 3,
             ],
         ];
+    }
+
+    /**
+     * Four classes inherit a method that a tainted value is given to on each; in the first cases its body names one of
+     * them, T, which is each of them in turn
+     *
+     * @return array<string, array{string, int}>
+     */
+    public static function provideInheritedBodies(): array
+    {
+        $bodies = [
+            'staticProperty' => ['T::$last = $v;', 16],
+            'staticCall' => ['T::keep($v);', 16],
+            'typeOfCalledMethod' => ['$this->make()->put($v);', 24],
+            'new' => ['(new T)->put($v);', 20],
+            'typeOfFunction' => ['make()->put($v);', 20],
+            'dispatch' => ['other()->put($v);', 17],
+            'classString' => ['$c = "App\\\\InT\\\\T"; $c::keep($v);', 16],
+            'typeOfProperty' => ['$this->peer->put($v);', 20],
+            'classConstant' => ['foreach ([T::class] as $c) { $c::keep($v); }', 16],
+            'instanceofOther' => ['$o = other(); if ($o instanceof T) { $o->put($v); }', 20],
+            'instanceofThis' => ['if ($this instanceof T) { echo $v; } else { $this->text = $v; }', 20],
+            'variableOfClass' => ['$name = get_class(make()); if ($this::class === $name) { echo $v; }', 24],
+            'removedKey' => [
+                '$a = ["k" => $v, "l" => $this->text]; unset($a["l"]); $this->text = implode("", $a);',
+                24,
+            ],
+            'callable' => ['array_map([T::class, "keep"], [$v]);', 16],
+            'propertyOfOther' => ['$o = make(); $o->own = $v; echo $o->own;', 19],
+            'parameter' => ['take(make(), $v);', 24],
+            'otherBodies' => ['$this->store($v); echo $this->get();', 32],
+            'recursion' => ['if (rand()) { $this->run($v . $this->text); } $this->text = $v; $this->store($v);', 32],
+            'allProperties' => ['$this->text = $v; echo implode("", get_object_vars($this));', 16],
+            'untypedParameters' => ['$this->guess($v . '.'\'a\''.'); $this->guess(12);', 32],
+            'untypedParameterOfTheClass' => ['$this->guess($v); $this->guess($this);', 24],
+            'closure' => ['$f = function (string $w): void { $this->text = $w; }; $f($v);', 24],
+        ];
+        $cases = [];
+
+        foreach ($bodies as $name => [$body, $replay_count]) {
+            $code = '';
+
+            foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $named) {
+                $code .= 'namespace App\InT {
+                    class Base {
+                        protected string $text = "";
+                        public string $own = "";
+                        protected T $peer;
+                        public function __construct() { $this->peer = make(); }
+                        protected function make(): T { return make(); }
+                        public function run(string $v): void { ' . $body . ' }
+                        public function get(): string { return $this->text; }
+                        public function store(string $v): void { $this->text .= $v; }
+                        public function put(string $v): void {}
+                        public function guess($v): void { $this->own = is_string($v) ? $v : ""; }
+                    }
+                    function make(): T { return new T; }
+                    function other(): Base { return rand() ? new Alpha : new Gamma; }
+                    function take(T $o, string $v): void { $o->put($v); }
+                ';
+
+                foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $class) {
+                    $code .= "class $class extends Base {
+                        public static string \$last = '';
+                        public static function keep(string \$v): void { " . ($class === $named ? 'echo $v;' : '') . '}
+                        ' . ($class === $named ? 'public function put(string $v): void { echo $v; }' : '') . "
+                    }
+                    (new $class)->run((string) \$_GET['$class']);
+                    echo (new $class)->get();
+                    ";
+                }
+
+                $code = (string) preg_replace('/\bT\b/', $named, str_replace('InT', "In$named", $code)) . '}';
+            }
+
+            $cases[$name] = [$code, $replay_count];
+        }
+
+        return $cases;
     }
 }

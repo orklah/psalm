@@ -69,25 +69,70 @@ final class InheritedMethodTaints
         $key = strtolower($class_storage->name) . ' ' . (string) $declaring_method_id;
 
         if (array_key_exists($key, self::$bodies)) {
-            if (self::$bodies[$key] !== null) {
-                TaintJournal::setIncomplete();
-            }
+            TaintJournal::addBody($class_storage->name, $declaring_method_id, self::$bodies[$key] !== null);
 
             return self::$bodies[$key];
         }
 
-        self::$bodies[$key] = null;
+        $has_body = self::hasBody($codebase, $class_storage->name, (string) $declaring_method_id);
+        TaintJournal::addBody($class_storage->name, $declaring_method_id, $has_body);
+
+        if (!$has_body) {
+            return self::$bodies[$key] = null;
+        }
+
+        $suffix = ' for ' . $class_storage->name;
+        self::$bodies[$key] = $suffix;
+
+        $class = $class_storage->name;
+        $declaring_class = $codebase->classlike_storage_provider->get($declaring_method_id->fq_class_name)->name;
+
+        TraitBodyReplays::analyzeInherited(
+            $statements_analyzer,
+            $declaring_method_id,
+            $class_storage,
+            static fn() => ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
+                $declaring_class,
+                $statements_analyzer->getRootFilePath(),
+                $statements_analyzer->getRootFileName(),
+                static function (FileAnalyzer $file_analyzer) use (
+                    $class,
+                    $declaring_class,
+                    $declaring_method_id,
+                    $suffix,
+                ): void {
+                    self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
+                },
+            ),
+        );
+
+        return $suffix;
+    }
+
+    /**
+     * Whether the body of $declaring_method_id is analyzed for objects of $class
+     */
+    public static function hasBody(Codebase $codebase, string $class, string $declaring_method_id): bool
+    {
+        $declaring_method_id = MethodIdentifier::wrap($declaring_method_id);
+
+        if (!$codebase->classlike_storage_provider->has($class)
+            || !$codebase->classlike_storage_provider->has($declaring_method_id->fq_class_name)
+        ) {
+            return false;
+        }
 
         try {
             $method_storage = $codebase->methods->getStorage($declaring_method_id);
         } catch (InvalidArgumentException) {
-            return null;
+            return false;
         }
 
+        $class_storage = $codebase->classlike_storage_provider->get($class);
         $declaring_class_storage = $codebase->classlike_storage_provider->get($declaring_method_id->fq_class_name);
 
         // the taints of an object of a class specialized per instance already travel with the object
-        if ($method_storage->is_static
+        return !($method_storage->is_static
             || $declaring_class_storage->specialize_instance
             || $class_storage->specialize_instance
             || $method_storage->abstract
@@ -103,34 +148,7 @@ final class InheritedMethodTaints
             // Scanner::queueFilesOfInheritedMethods()), but the body of a file only shallow-scanned (e.g. through a
             // class only a body analyzed again names) may name a class that wasn't scanned, e.g. narrowing `$this`
             || !($codebase->scanner->getScannedFiles()[$method_storage->location->file_path] ?? false)
-            || !$codebase->classExtends($class_storage->name, $declaring_class_storage->name)
-        ) {
-            return null;
-        }
-
-        $suffix = ' for ' . $class_storage->name;
-        self::$bodies[$key] = $suffix;
-        // the journal of the body of a trait has the nodes of that body only
-        TaintJournal::setIncomplete();
-
-        $class = $class_storage->name;
-        $declaring_class = $declaring_class_storage->name;
-
-        ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
-            $declaring_class,
-            $statements_analyzer->getRootFilePath(),
-            $statements_analyzer->getRootFileName(),
-            static function (FileAnalyzer $file_analyzer) use (
-                $class,
-                $declaring_class,
-                $declaring_method_id,
-                $suffix,
-            ): void {
-                self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
-            },
-        );
-
-        return $suffix;
+            || !$codebase->classExtends($class_storage->name, $declaring_class_storage->name));
     }
 
     private static function analyzeBody(
