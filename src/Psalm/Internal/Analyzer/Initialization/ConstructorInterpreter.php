@@ -327,11 +327,20 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::MAY_SET:
-                    $this->writers[$op[1]] = $frame->id;
+                    if ($op[2]) {
+                        $this->writers[$op[1]] = $frame->id;
+                    }
 
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] === self::NO) {
                         $state['props'][$op[1]] = self::UNSURE;
                         $this->written[$op[1]] = true;
+                    }
+
+                    break;
+
+                case BodyCompiler::READ_UNDER_ISSET:
+                    if ($frame->self === $this->class_storage->name) {
+                        $this->checkRead($op[1], $frame);
                     }
 
                     break;
