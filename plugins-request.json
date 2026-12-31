@@ -1,14 +1,60 @@
 {
-  "psalm": [
-    {"name": "base", "sha": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f"},
-    {"name": "assembly", "sha": "54d8ef31ff3e332f8cd96a953b0733ed23087765"},
-    {"name": "compat", "sha": "7154d49bf44bdaf4d698d926992eb2913b1bf324"}
-  ],
-  "suites": [
-    {"name": "laravel-unit", "repo": "psalm/psalm-plugin-laravel", "ref": "v4.39.0", "root": "4.39.0"},
-    {"name": "laravel-type", "repo": "psalm/psalm-plugin-laravel", "ref": "v4.39.0", "root": "4.39.0"},
-    {"name": "symfony", "repo": "psalm/psalm-plugin-symfony", "ref": "v5.20.1", "root": "5.20.1"},
-    {"name": "phpunit", "repo": "psalm/psalm-plugin-phpunit", "ref": "1.7.1", "root": "1.7.1"},
-    {"name": "wordpress", "repo": "psalm/psalm-plugin-wordpress", "ref": "4.0.0", "root": "4.0.0"}
-  ]
+    "psalm": [
+        {
+            "name": "base",
+            "sha": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f"
+        },
+        {
+            "name": "assembly",
+            "sha": "54d8ef31ff3e332f8cd96a953b0733ed23087765"
+        },
+        {
+            "name": "compat",
+            "sha": "7154d49bf44bdaf4d698d926992eb2913b1bf324"
+        }
+    ],
+    "suites": [
+        {
+            "name": "laravel-unit-438",
+            "ref": "v4.38.1",
+            "root": "4.38.1",
+            "repo": "psalm/psalm-plugin-laravel"
+        },
+        {
+            "name": "laravel-unit",
+            "repo": "psalm/psalm-plugin-laravel",
+            "ref": "v4.39.0",
+            "root": "4.39.0"
+        },
+        {
+            "name": "laravel-type-438",
+            "ref": "v4.38.1",
+            "root": "4.38.1",
+            "repo": "psalm/psalm-plugin-laravel"
+        },
+        {
+            "name": "laravel-type",
+            "repo": "psalm/psalm-plugin-laravel",
+            "ref": "v4.39.0",
+            "root": "4.39.0"
+        },
+        {
+            "name": "phpunit",
+            "repo": "psalm/psalm-plugin-phpunit",
+            "ref": "1.7.1",
+            "root": "1.7.1"
+        },
+        {
+            "name": "wordpress-b4",
+            "ref": "4.0.0-beta4",
+            "root": "4.0.0-beta4",
+            "repo": "psalm/psalm-plugin-wordpress"
+        },
+        {
+            "name": "wordpress",
+            "repo": "psalm/psalm-plugin-wordpress",
+            "ref": "4.0.0",
+            "root": "4.0.0"
+        }
+    ]
 }

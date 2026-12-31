@@ -22,7 +22,7 @@ foreach (glob($argv[1] . '/plugin-*', GLOB_ONLYDIR) as $dir) {
         }
     }
     $log = @file_get_contents("$dir/tests.log") ?: '';
-    if ($suite === 'phpunit') {
+    if ($suite === 'phpunit' && $all === []) {
         preg_match_all('~^(ok|FAIL)\s+(\S+)~m', $log, $lines, PREG_SET_ORDER);
         foreach ($lines as [, $state, $name]) {
             $name = basename($name);

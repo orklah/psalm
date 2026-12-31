@@ -52,6 +52,9 @@ jobs:
         working-directory: plugin
         run: |
           rm -f composer.lock
+          # 0.5.11 came with the release after these commits of Psalm
+          sed -i 's/"psalm\/psalm-plugin-api": "0.5.10"/"psalm\/psalm-plugin-api": "0.5.10 || 0.5.11"/' ../psalm/composer.json
+          { cat composer.json; ls -R tests | head -150; cat phpunit.xml* .github/workflows/*.y*ml; } > ../out/config.txt
           composer config repositories.psalm '{"type": "path", "url": "../psalm", "options": {"symlink": false, "versions": {"vimeo/psalm": "7.61.99"}}}'
           composer update --no-interaction --no-progress --prefer-dist --prefer-stable --no-audit --no-security-blocking
           composer show | grep -iE 'psalm|phpunit|laravel/framework|php-parser' | tee ../out/versions.txt
@@ -65,12 +68,12 @@ jobs:
         run: |
           set +e
           case "$SUITE" in
-            laravel-unit) vendor/bin/paratest --processes=auto --testsuite=unit --log-junit="$OUT/junit.xml" ;;
-            laravel-type) vendor/bin/paratest --functional --processes=auto --testsuite=type --log-junit="$OUT/junit.xml" ;;
+            laravel-unit*) vendor/bin/paratest --processes=auto --testsuite=unit --log-junit="$OUT/junit.xml" ;;
+            laravel-type*) vendor/bin/paratest --functional --processes=auto --testsuite=type --log-junit="$OUT/junit.xml" ;;
             symfony) vendor/bin/phpunit --configuration=phpunit.xml --log-junit="$OUT/junit.xml"
               vendor/bin/codecept build && vendor/bin/codecept run -g symfony-common --xml="$OUT/junit2.xml" ;;
-            phpunit) (cd tools/behat && composer install --no-interaction --no-progress --no-audit --no-security-blocking --ignore-platform-reqs) && tools/behat/behat-parallel.sh ;;
-            wordpress) vendor/bin/phpunit --log-junit="$OUT/junit.xml" ;;
+            phpunit*) if [ -d tools/behat ]; then (cd tools/behat && composer install --no-interaction --no-progress --no-audit --no-security-blocking --ignore-platform-reqs) && tools/behat/behat-parallel.sh; else vendor/bin/phpunit --log-junit="$OUT/junit.xml"; fi ;;
+            wordpress*) vendor/bin/phpunit --log-junit="$OUT/junit.xml" ;;
           esac > "$OUT/tests.log" 2>&1
           echo "exit $?" >> "$OUT/tests.log"; tail -60 "$OUT/tests.log" | cut -c1-300
       - if: always()
