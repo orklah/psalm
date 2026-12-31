@@ -369,7 +369,13 @@ final class LoopAnalyzer
 
             if ($known_first_pass !== null
                 && ($known_first_pass[4] !== $loop_context->references_in_scope
-                    || $known_first_pass[5] !== $loop_context->references_to_external_scope)
+                    || $known_first_pass[5] !== $loop_context->references_to_external_scope
+                    // `++$i` would keep the `mixed` it started from
+                    || array_any(
+                        $known_first_pass[6],
+                        static fn(string $var_id): bool
+                            => ($loop_context->vars_in_scope[$var_id] ?? null)?->hasMixed() !== true,
+                    ))
             ) {
                 $known_first_pass = null;
             }
@@ -2820,6 +2826,7 @@ final class LoopAnalyzer
         }
 
         $types_left = [];
+        $mixed_var_ids = [];
         $is_assigned_before = array_flip($always_assigned_before_loop_body_vars);
         // another analysis of what is before the loop gives other type variables to the objects it creates
         $contains_type_variable = $statements_analyzer->type_variable_tracker->hasVariables()
@@ -2839,6 +2846,10 @@ final class LoopAnalyzer
                 }
 
                 $types_left[$var_id] = $type;
+
+                if ($type_before?->hasMixed() === true) {
+                    $mixed_var_ids[] = $var_id;
+                }
             }
         }
 
@@ -2863,6 +2874,7 @@ final class LoopAnalyzer
             $continue_context->list_key_bound_lists,
             $pre_loop_context->references_in_scope,
             $pre_loop_context->references_to_external_scope,
+            $mixed_var_ids,
         ];
     }
 
