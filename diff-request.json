@@ -1,1 +1,1 @@
-{"sha":"337e719ecf383eb09b012c35f4d214062407ae06","projects":["php-parser","amphp-amp","webmozarts-assert","monolog"],"modes":["plain","taint","unused"],"commits":25,"mutations":34,"seed":2,"threads":4,"note":"v3, other projects, 4 threads"}
+{"sha":"cfb30c1d0854ab77e0a80d4acfe05b57ac225b3a","projects":["laravel","symfony","part-db","tempest","wordpress","psl","doctrine-orm"],"modes":["plain","taint","unused"],"commits":20,"mutations":34,"seed":3,"threads":4,"note":"v4, large projects"}
