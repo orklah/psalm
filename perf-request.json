@@ -1,1 +1,1 @@
-{"base":"99b081e8972a899b2a51a6399148818d2dc3d70f","head":"03d3bad94b6d187f67b4b804c4c3ad216368ffc5","rounds":2,"threads":1,"jobs":[],"note":"Small taint graph change, all projects"}
+{"base":"41318238c1201963de6cfaaefe8f4f5f3dd4b840","head":"03d3bad94b6d187f67b4b804c4c3ad216368ffc5","rounds":2,"threads":1,"jobs":["drupal","symfony","wordpress","laravel"],"note":"Only the encoding of nodes once per file"}
