@@ -1083,7 +1083,6 @@ final class TaintFlowGraph extends DataFlowGraph
         }
 
         $this->sources[$node->id] = $this->table->encode($node);
-        TaintProbe::$on && TaintProbe::mark('source', $node->id);
     }
 
     /**
@@ -1129,7 +1128,6 @@ final class TaintFlowGraph extends DataFlowGraph
      */
     private function setSink(DataFlowNode $node): void
     {
-        TaintProbe::$on && TaintProbe::mark('sink', $node->id);
         $row = $this->table->encode($node);
         $this->sinks[$node->id] = $row;
         // in the rare case the sink is the _next_ node, this is necessary
@@ -3019,8 +3017,6 @@ final class TaintFlowGraph extends DataFlowGraph
         int $max_filter_states = TaintFlowResolution::MAX_FILTER_STATES,
     ): void {
         $progress->startPhase(Phase::TAINT_GRAPH_RESOLUTION);
-        $probe_sinks = array_map($this->table->getTaints(...), $this->sinks);
-        $probe_sources = array_map($this->table->getTaints(...), $this->sources);
 
         // The sinks of the parameters stack traces print (see addStackTraceSink()) are on every parameter and take only
         // secrets and personal data: resolved with the others, the walk would record them in every function-like any
@@ -3092,26 +3088,6 @@ final class TaintFlowGraph extends DataFlowGraph
                 unset($this->specializations[$k]);
             }
         } unset($map);
-
-        if (TaintProbe::$on) {
-            $probe_sinks += array_map($this->table->getTaints(...), $this->sinks);
-            $unspecialized = [];
-            foreach ($this->specializations as $u => $map) {
-                foreach ($map as $s) {
-                    $unspecialized[$s] = $u;
-                }
-            }
-            TaintProbe::dump($this->forward_edges, $probe_sources, $probe_sinks, $unspecialized, [
-                'comparison_operands' => array_keys($this->comparison_operands),
-                'stack_trace_sinks' => array_map($this->table->getTaints(...), $this->stack_trace_sinks),
-                'hashes' => array_keys($this->hashes),
-                'shared_state' => array_keys($this->shared_state),
-                'closures' => $this->closures,
-                'impure_functions' => array_keys($this->impure_functions),
-                'despecialized_calls' => count($this->despecialized_calls),
-                'specialized_calls' => count($this->specialized_calls),
-            ]);
-        }
 
         Perf\Collector::step('taint.resolve');
         Perf\Collector::taint(

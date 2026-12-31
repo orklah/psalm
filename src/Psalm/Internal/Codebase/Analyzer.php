@@ -392,7 +392,6 @@ final class Analyzer
             $codebase->code_use_graph->recorded_targets = CliOutput::getPrivateMethodNodes($codebase);
         }
 
-        TaintProbe::$on = getenv('PROBE_OUT') !== false;
         Perf\Collector::stage('analysis.files');
         $this->doAnalysis($project_analyzer, $pool_size, $in_copy);
 

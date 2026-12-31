@@ -10,7 +10,6 @@ use PhpParser\Node\Expr\Variable;
 use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Codebase\Properties;
-use Psalm\Internal\Codebase\TaintProbe;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\IssueBuffer;
@@ -68,10 +67,6 @@ final class InheritedMethodTaints
         $class_storage = $codebase->classlike_storage_provider->get($class);
         $key = strtolower($class_storage->name) . ' ' . (string) $declaring_method_id;
 
-        if (TaintProbe::$on) {
-            TaintProbe::$requests[TaintProbe::$owner][$key] = 1;
-        }
-
         if (array_key_exists($key, self::$bodies)) {
             return self::$bodies[$key];
         }
@@ -114,11 +109,6 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
-        if (TaintProbe::$on) {
-            TaintProbe::$bodies[$key] = [0.0, 0.0, (string) $declaring_method_id];
-        }
-
-        TaintProbe::enter($key);
         ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
             $declaring_class,
             $statements_analyzer->getRootFilePath(),
@@ -132,7 +122,6 @@ final class InheritedMethodTaints
                 self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
             },
         );
-        TaintProbe::leave();
 
         return $suffix;
     }
