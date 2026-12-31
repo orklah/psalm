@@ -10,6 +10,7 @@ use Psalm\Internal\Analyzer\TraitBodyReplays;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
 use Psalm\Plugin\EventHandler\Event\AfterExpressionAnalysisEvent;
+use Psalm\Progress\VoidProgress;
 use Psalm\Type\Union;
 
 use function array_combine;
@@ -56,6 +57,36 @@ final class TraitBodyReplaysTest extends TestCase
         );
     }
 
+    public function testSameUsesOfTheCode(): void
+    {
+        $library = 'trait Calls {
+            /** @var mixed */ private $held = "";
+            /** @param mixed $value @param mixed $unused */
+            public function hold($value, $unused = null): void { $this->held = $value; $value->called(); }
+            public function show(): void { echo $this->held; $this->hook(); new \App\Used(); }
+            protected function hook(): void {}
+        }';
+        $class = static fn(string $name, string $body = ''): string => "final class $name {
+            use \\Lib\\Calls; $body public function run(): void { \$this->hold(\$_GET['$name']); \$this->show(); }
+        }";
+        $classes = [
+            'Used' => 'class Used { public function called(): void {} public function never(): void {} }',
+            'One' => $class('One'),
+            'Two' => $class('Two'),
+            'Three' => $class('Three'),
+            'Four' => $class('Four'),
+            'Hooked' => $class('Hooked', 'protected function hook(): void { echo 1; }'),
+        ];
+        [$expected_uses, $expected_issues] = $this->analyzeClasses($library, $classes, false, [], true);
+        $this->setUp();
+        TraitBodyReplays::$replay_count = 0;
+        [$uses, $issues] = $this->analyzeClasses($library, $classes, true, [], true);
+
+        self::assertSame($expected_issues, $issues);
+        self::assertSame($expected_uses, $uses);
+        self::assertSame(7, TraitBodyReplays::$replay_count);
+    }
+
     public function testPluginMayDependOnTheClass(): void
     {
         $hook = new class implements AfterExpressionAnalysisInterface {
@@ -77,14 +108,25 @@ final class TraitBodyReplaysTest extends TestCase
      * @param list<class-string> $hooks
      * @return array{string, list<string>}
      */
-    private function analyzeClasses(string $library, array $classes, bool $is_enabled, array $hooks = []): array
-    {
+    private function analyzeClasses(
+        string $library,
+        array $classes,
+        bool $is_enabled,
+        array $hooks = [],
+        bool $find_unused_code = false,
+    ): array {
         TraitBodyReplays::$is_enabled = $is_enabled;
         $config = $this->project_analyzer->getConfig();
         $config->throw_exception = false;
         $config->hide_external_errors = true;
         $codebase = $this->project_analyzer->getCodebase();
-        $codebase->code_use_graph->record_edges = false;
+        $codebase->code_use_graph->record_edges = $find_unused_code;
+
+        if ($find_unused_code) {
+            $codebase->reportUnusedCode();
+            $codebase->file_reference_provider->setMethodParamUses([]);
+        }
+
         $codebase->infer_types_from_usage = true;
         $codebase->plugin_hooks = [...$codebase->plugin_hooks, ...$hooks];
         $root = (string) getcwd() . DIRECTORY_SEPARATOR;
@@ -105,6 +147,17 @@ final class TraitBodyReplaysTest extends TestCase
         $codebase->scanFiles();
         $codebase->config->visitStubFiles($codebase);
         $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+        $uses = '';
+
+        if ($find_unused_code) {
+            $uses = serialize([
+                $codebase->code_use_graph->getCacheData()['edges'],
+                $codebase->code_use_graph->getCacheData()['node_files'],
+                $codebase->analyzer->getMixedMemberNames(),
+                $codebase->file_reference_provider->getAllMethodParamUses(),
+            ]);
+            $codebase->classlikes->consolidateAnalyzedData($codebase->methods, new VoidProgress(), true);
+        }
 
         $issues = [];
 
@@ -118,7 +171,7 @@ final class TraitBodyReplaysTest extends TestCase
         sort($issues);
 
         return [
-            serialize($graph) . serialize(array_map(
+            $uses . serialize($graph) . serialize(array_map(
                 static fn(array $info): array => [...$info, 'location' => $info['location']->getHash()],
                 $codebase->code_use_graph->getMutationInfo(),
             )) . serialize(array_map(
