@@ -113,9 +113,14 @@ final class MethodAnalyzer extends FunctionLikeAnalyzer
             return parent::analyze($context, $type_provider, $global_context, $add_mutations, $byref_vars);
         }
 
-        \Psalm\Internal\Codebase\TaintProbe::enter(
-            'M ' . strtolower($context->self . '::' . $this->function->name),
-        );
+        $probe_owner = 'M ' . strtolower($context->self . '::' . $this->function->name);
+        if ($this->source instanceof TraitAnalyzer) {
+            $probe_owner = 'T ' . strtolower($context->self . '::' . $this->function->name)
+                . ' ' . strtolower((string) $this->source->getFQCLN())
+                . ($this->codebase->config->isInProjectDirs($this->getFilePath()) ? ' own' : ' vendor')
+                . (\Psalm\Internal\DataFlow\DataFlowNode::$location_suffix === '' ? ' shared' : ' dep');
+        }
+        \Psalm\Internal\Codebase\TaintProbe::enter($probe_owner);
 
         try {
             return parent::analyze($context, $type_provider, $global_context, $add_mutations, $byref_vars);
