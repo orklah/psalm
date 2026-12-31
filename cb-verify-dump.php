@@ -12,6 +12,12 @@
         static fn(array $t): array => array_map(static fn($u): string => $u->getId(), $t),
         $codebase->analyzer->getPossibleMethodParamTypes(),
     );
+    $sections['uses'] = [
+        $codebase->code_use_graph->getCacheData()['edges'],
+        $codebase->code_use_graph->getCacheData()['node_files'],
+        $codebase->analyzer->getMixedMemberNames(),
+        $codebase->file_reference_provider->getAllMethodParamUses(),
+    ];
     $sections['mixed'] = $codebase->analyzer->getMixedCounts();
     foreach ($sections as $name => $v) {
         $s = serialize($v);

@@ -63,6 +63,8 @@ jobs:
         env:
           PSALM_ALLOW_XDEBUG: "1"
         run: |
+          if jq -e .unused_code harness/inherited-verify-request.json > /dev/null; then sed -i 's/findUnusedCode="false"/findUnusedCode="true"/' project/psalm-perf.xml; fi
+          grep -o 'findUnusedCode="[a-z]*"' project/psalm-perf.xml
           php "harness/cb-$(jq -r '.patch // "verify"' harness/inherited-verify-request.json)-patch.php" psalm
           mapfile -t flags < php-flags.txt
           o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"
