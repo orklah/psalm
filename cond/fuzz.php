@@ -7,7 +7,7 @@ $vars = ['$a', '$b', '$c', '$n', '$o', '$l', '$g'];
 $depth_of_closure = 0;
 $leaf = function () use ($r, $pick, $vars, &$cond, &$depth_of_closure): string {
     $v = $pick($vars); $w = $pick($vars);
-    switch ($r(46)) {
+    switch ($r(60)) {
         case 0: return "$v === null"; case 1: return "$v !== null"; case 2: return $v; case 3: return "is_string($v)";
         case 4: return "is_int($v)"; case 5: return "isset($v)"; case 6: return "isset(\$l['k'])"; case 7: return "empty($v)";
         case 8: return "($v = src())"; case 9: return "($v = src()) !== null"; case 10: return "($v = strOrNull())"; case 11: return "($v = 5) > \$n";
@@ -20,6 +20,9 @@ $leaf = function () use ($r, $pick, $vars, &$cond, &$depth_of_closure): string {
         case 34: return "strlen((string) $v) > 0"; case 35: return "\$_GET['x']"; case 36: return "($v = \$_GET['y'])"; case 37: return "$v === $w"; case 38: return "\$l !== []";
         case 39: return "method_exists(\$o, 'gone')"; case 40: return "is_callable($v)"; case 41: return "file_exists('/missing" . $r(2) . ".php')";
         case 42: return "ctype_digit((string) \$g)"; case 43: return "(bool) $v"; case 44: return "count(\$l) > 1"; case 45: return "\$undef$w[1]";
+        case 46: return "++\$i"; case 47: return "--\$i"; case 48: return "\$i-- > 1"; case 49: return "(\$i += 2)"; case 50: return "(\$l[++\$i] ?? null)";
+        case 51: return "(\$b .= 'x')"; case 52: return "!++\$i"; case 53: return "(\$o->p = strOrNull())"; case 54: return "(\$b ??= src())";
+        case 55: return "([\$a, \$b] = [strOrNull(), src()])"; case 56: return "\$o->get()"; case 57: return "strlen(\$this->q ?? '')"; case 58: return "(\$v2 = src())"; case 59: return "++\$n";
     }
     throw new LogicException;
 };

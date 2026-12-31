@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
-  HEAD_SHA: 080dcb19af96fbeceb23843533fecde73b41bc2a
+  HEAD_SHA: 1ae19c3d7f5f433a6f7cb902043a60ad609faa48
   PSALM_ALLOW_XDEBUG: "1"
 defaults:
   run:
