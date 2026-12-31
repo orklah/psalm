@@ -1,0 +1,112 @@
+name: Operands of a condition analysed once, same results
+on:
+  push:
+    branches: [condition-operands-ci]
+permissions:
+  contents: read
+env:
+  BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
+  HEAD_SHA: 080dcb19af96fbeceb23843533fecde73b41bc2a
+  PSALM_ALLOW_XDEBUG: "1"
+defaults:
+  run:
+    shell: bash
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - &harness
+        uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - &base
+        uses: actions/checkout@v4
+        with: {repository: vimeo/psalm, ref: "${{ env.BASE }}", path: psalm-base, persist-credentials: false}
+      - &head
+        uses: actions/checkout@v4
+        with: {ref: "${{ env.HEAD_SHA }}", path: psalm-head, persist-credentials: false}
+      - &php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - &deps
+        name: Dependencies
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm-base --no-dev --no-scripts --no-interaction --no-progress -q
+          cp -R psalm-base/vendor psalm-head/vendor
+      - name: Fuzz
+        run: |
+          mkdir out
+          for i in $(seq 1 8); do
+            seed=$((${{ matrix.shard }} * 1000 + i)); mkdir -p p$seed
+            echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="true"><projectFiles><file name="a.php"/></projectFiles></psalm>' > p$seed/psalm.xml
+            php harness/cond/fuzz.php $seed 60 p$seed/a.php; cp p$seed/a.php out/$seed.php
+            for v in base head; do
+              (cd p$seed && timeout 240 php -d memory_limit=6G -d opcache.enable_cli=1 ../psalm-$v/psalm -c psalm.xml --no-cache --no-progress --threads=1 --show-info=true --report=$v.json > $v.log 2>&1) &
+            done; wait
+            echo "== $seed"; php harness/cond/cmp.php p$seed/a.php p$seed/base.json p$seed/head.json | tee out/$seed.txt | tail -n 15
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "fuzz-${{ matrix.shard }}", path: out, retention-days: 14}
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [unused, threads]
+        project: [laravel, symfony, drupal, wordpress, pixelfed, part-db, doctrine-orm, psl, phpunit, php-parser, tempest, amphp-amp, webmozarts-assert, guzzle-promises, monolog]
+    steps:
+      - *harness
+      - *base
+      - *head
+      - *php
+      - *deps
+      - name: Project
+        run: |
+          yq -o=json psalm-base/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q)
+          fi
+          php psalm-base/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          if [ '${{ matrix.mode }}' = unused ]; then sed -i 's/findUnusedCode="false"/findUnusedCode="true"/' project/psalm-perf.xml; fi
+          grep -oE '(findUnusedCode|runTaintAnalysis)="[a-z]*"' project/psalm-perf.xml
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+          mkdir out
+      - name: Analyse
+        run: |
+          mapfile -t flags < php-flags.txt
+          run() { # <base|head> <name> <threads>
+            local rc=0
+            (cd project && php -d memory_limit=-1 "${flags[@]}" ../psalm-$1/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress \
+              --ignore-baseline --threads=$3 --show-info=true --output-format=compact --report="../out/$2.json" --memory-limit=14G) > out/$2.log 2>&1 < /dev/null || rc=$?
+            [ $rc = 0 ] || [ $rc = 2 ] || { echo "$2 exit $rc"; tail -n 20 out/$2.log; return 1; }
+          }
+          if [ '${{ matrix.mode }}' = unused ]; then
+            run base base 1 & a=$!; run head head 1 & b=$!; wait $a; wait $b
+          else
+            run base base 4; run head head 4; run base base2 4
+            echo CONTROL; php -d memory_limit=-1 harness/cond/report-cmp.php out/base.json out/base2.json
+          fi
+          echo COMPARISON; php -d memory_limit=-1 harness/cond/report-cmp.php out/base.json out/head.json
+          gzip out/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.mode }}-${{ matrix.project }}", path: out, retention-days: 14}
