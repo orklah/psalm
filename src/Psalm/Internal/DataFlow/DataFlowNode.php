@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\DataFlow;
 
+use Closure;
 use InvalidArgumentException;
 use Override;
 use Psalm\CodeLocation;
@@ -1271,6 +1272,36 @@ final class DataFlowNode implements Stringable
             $this->taintSource,
             $this->path_types,
         );
+    }
+
+    /**
+     * The same node of the body of a trait, for another class: at the same location
+     *
+     * @param pure-Closure(string): string $rename
+     * @psalm-mutation-free
+     */
+    public function withNames(Closure $rename): self
+    {
+        return new self(
+            $rename($this->id),
+            $this->unspecialized_id === null ? null : $rename($this->unspecialized_id),
+            $this->specialization_key === null ? null : $rename($this->specialization_key),
+            $rename($this->label),
+            $this->code_location,
+            $this->taints,
+            $this->taintSource,
+            $this->path_types,
+        );
+    }
+
+    /**
+     * Whether $id has the length of another id in it (see getForKeyRemoval())
+     *
+     * @psalm-pure
+     */
+    public static function hasLengthOfId(string $id): bool
+    {
+        return str_contains($id, self::KEY_REMOVED);
     }
 
     /**

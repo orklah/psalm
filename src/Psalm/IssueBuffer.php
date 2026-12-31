@@ -12,6 +12,7 @@ use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\BaselineMatcher;
 use Psalm\Internal\Codebase\ClassLikes;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\Deadline;
 use Psalm\Internal\ExecutionEnvironment\BuildInfoCollector;
 use Psalm\Internal\ExecutionEnvironment\GitInfoCollector;
@@ -233,6 +234,11 @@ final class IssueBuffer
     public static function accepts(CodeIssue $e, array $suppressed_issues = [], bool $is_fixable = false): bool
     {
         ++self::$accepted_issue_count;
+
+        if (TaintJournal::$current !== null && Config::getInstance()->mayReportIssuesOfFile($e->getFilePath())) {
+            TaintJournal::setIncomplete();
+        }
+
         $e->group_key ??= self::$issue_group;
         if ($e->note === null && self::$issue_note !== null) {
             $e->note = (self::$issue_note)();

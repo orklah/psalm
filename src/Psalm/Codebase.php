@@ -266,6 +266,14 @@ final class Codebase
     public ?TaintFlowGraph $taint_flow_graph = null;
 
     /**
+     * The classes of the hooks plugins registered
+     *
+     * @internal
+     * @var list<class-string>
+     */
+    public array $plugin_hooks = [];
+
+    /**
      * Whether the scan records the string starts of the taint analysis (see StringStartScanner) even if the config
      * doesn't run it, for a server that may run it later
      *

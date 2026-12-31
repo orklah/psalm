@@ -3792,6 +3792,18 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             }
         };
 
+        if ($source instanceof TraitAnalyzer && $method_storage instanceof MethodStorage) {
+            $analyze_body = $analyze;
+            $analyze = static fn() => TraitBodyReplays::analyze(
+                $source,
+                $method_storage,
+                $class_storage,
+                $trait_safe_method_id,
+                $method_context,
+                $analyze_body,
+            );
+        }
+
         IncludedBodies::analyze(
             $included_file_path . "\0" . $trait_safe_method_id . "\0" . $start,
             $source,

@@ -3117,10 +3117,7 @@ final class Config
             return false;
         }
 
-        if (!self::canReportIssuesOfFile($project_analyzer, $file_path)
-            && ($this->hide_external_errors
-                || !$this->isRequiredByReportedFile($project_analyzer, $file_path))
-        ) {
+        if (!$this->mayReportIssuesOfFile($file_path)) {
             return false;
         }
 
@@ -3134,6 +3131,19 @@ final class Config
     /**
      * @psalm-capabilities read-props
      */
+    /**
+     * Whether an issue of some type can be reported in the file, unless it is ignored
+     *
+     * @internal
+     */
+    public function mayReportIssuesOfFile(string $file_path): bool
+    {
+        $project_analyzer = ProjectAnalyzer::getInstance();
+
+        return self::canReportIssuesOfFile($project_analyzer, $file_path)
+            || (!$this->hide_external_errors && $this->isRequiredByReportedFile($project_analyzer, $file_path));
+    }
+
     private static function canReportIssuesOfFile(ProjectAnalyzer $project_analyzer, string $file_path): bool
     {
         return (!$project_analyzer->full_run

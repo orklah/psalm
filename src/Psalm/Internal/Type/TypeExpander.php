@@ -14,6 +14,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ClassConstAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\AtomicPropertyFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TypeAlias\ClassTypeAlias;
 use Psalm\Internal\TypeVisitor\ContainsParentNodesVisitor;
@@ -2544,6 +2545,8 @@ final class TypeExpander
      */
     private function expandPropertiesOf(TPropertiesOf $return_type): array
     {
+        TaintJournal::setIncomplete();
+
         $return_type = $this->replaceSelfAndParent($return_type);
         $is_static = strtolower($return_type->classlike_type->value) === 'static';
 
