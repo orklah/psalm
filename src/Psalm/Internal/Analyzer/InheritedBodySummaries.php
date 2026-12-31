@@ -202,16 +202,9 @@ final class InheritedBodySummaries
             break;
         }
 
-        $own = ['method' => [], 'property' => [], 'constant' => []] + $names;
-
-        foreach ($names['own'] as $name => $_) {
-            $own['method'][strtolower($name)] = true;
-            $own['property'][$name] = true;
-            $own['constant'][$name] = true;
-        }
-
+        // a body calling a method on another object may call the one the class has
         if (count(self::$summaries[$key] ?? []) >= self::MAX_SUMMARIES
-            || self::isOneWritten($codebase, $class_storage, $own)
+            || self::isOneWritten($codebase, $class_storage, $names)
         ) {
             $analyze();
 
@@ -220,9 +213,11 @@ final class InheritedBodySummaries
 
         $journal = new TaintJournal($class_storage->name, $statements_analyzer !== null);
 
-        $journal->observed['method'] = $own['method'];
-        $journal->observed['property'] = $own['property'];
-        $journal->observed['constant'] = $own['constant'];
+        foreach ($names['own'] as $name => $_) {
+            $journal->observed['method'][strtolower($name)] = true;
+            $journal->observed['property'][$name] = true;
+            $journal->observed['constant'][$name] = true;
+        }
 
         TaintJournal::$current = $journal;
 
@@ -251,12 +246,7 @@ final class InheritedBodySummaries
             return;
         }
 
-        self::$summaries[$key][] = [
-            $journal,
-            $answers,
-            // a method called on another object may be the one the class has
-            !self::isNamedElsewhere($class_storage) && !self::isOneWritten($codebase, $class_storage, $names),
-        ];
+        self::$summaries[$key][] = [$journal, $answers, !self::isNamedElsewhere($class_storage)];
     }
 
     /**
