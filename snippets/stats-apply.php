@@ -10,3 +10,8 @@ register_shutdown_function(static function (): void { if (MemoStats::$n===[]) re
 ');
 $edits = json_decode(file_get_contents(__DIR__.'/stats-edits.json'), true);
 foreach ($edits as [$f,$a,$b]) { $s=file_get_contents("$d/$f"); $n=substr_count($s,$a); echo "$f: $n\n"; if ($n) file_put_contents("$d/$f",str_replace($a,$b,$s)); }
+$f="$d/src/Psalm/MemoStats.php"; $s=file_get_contents($f);
+file_put_contents($f,str_replace("public static function hit(","private static bool \$inside=false;
+ public static function enter(bool \$b): int { if (!\$b || self::\$inside) return 0; self::\$inside=true; return hrtime(true); }
+ public static function leave(string \$k, int \$s): void { if (\$s===0) return; self::\$inside=false; self::time(\$k,\$s); }
+ public static function hit(",$s));

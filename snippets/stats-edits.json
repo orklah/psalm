@@ -38,5 +38,15 @@
         "src/Psalm/Internal/Type/TypeExpander.php",
         "            if (count(self::$expanded) >= self::MAX_EXPANDED) {",
         "            \\Psalm\\MemoStats::hit('expand stored'); if (count(self::$expanded) >= self::MAX_EXPANDED) { \\Psalm\\MemoStats::hit('expand reset');"
+    ],
+    [
+        "src/Psalm/Internal/Analyzer/Statements/Block/IfConditionalAnalyzer.php",
+        "        if (ExpressionAnalyzer::analyze(\n            $statements_analyzer,\n            $externally_applied_if_cond_expr,\n            $outer_context,\n        ) === false) {\n            throw new ScopeAnalysisException();\n        }\n",
+        "        $memo_t=\\Psalm\\MemoStats::enter($externally_applied_if_cond_expr !== $cond);\n        if (ExpressionAnalyzer::analyze(\n            $statements_analyzer,\n            $externally_applied_if_cond_expr,\n            $outer_context,\n        ) === false) {\n            throw new ScopeAnalysisException();\n        }\n        \\Psalm\\MemoStats::leave('cond: first operand twice', $memo_t);\n"
+    ],
+    [
+        "src/Psalm/Internal/Analyzer/Statements/Block/IfConditionalAnalyzer.php",
+        "            if (ExpressionAnalyzer::analyze($statements_analyzer, $cond, $if_conditional_context) === false) {\n                throw new ScopeAnalysisException();\n            }\n",
+        "            $memo_t=\\Psalm\\MemoStats::enter($externally_applied_if_cond_expr === $cond);\n            if (ExpressionAnalyzer::analyze($statements_analyzer, $cond, $if_conditional_context) === false) {\n                throw new ScopeAnalysisException();\n            }\n            \\Psalm\\MemoStats::leave('cond: or twice', $memo_t);\n"
     ]
 ]
