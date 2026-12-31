@@ -29,5 +29,9 @@
     foreach ($GLOBALS['cb_no_key'] ?? [] as $k => $n) {
         $l .= "nokey $n $k\n";
     }
+    foreach ($GLOBALS['cb_why'] ?? [] as $k => $n) {
+        $l .= "why $n $k\n";
+    }
+    $l .= 'hooks ' . implode(' ', $codebase->plugin_hooks) . "\n";
     file_put_contents("$o/stats.txt", $l);
 })($codebase);
