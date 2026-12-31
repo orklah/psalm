@@ -116,10 +116,23 @@ $run = static function (string $label, string $options) use ($dir, $psalm, $php_
         sort($issues);
     }
 
+    $counts = is_file($stats) ? json_decode((string) file_get_contents($stats), true) : null;
+    if (isset($counts['reasons'])) {
+        // the first change found for each file, by what changed
+        $changes = array_count_values($counts['reasons']);
+        arsort($changes);
+        $kinds = [];
+        foreach ($changes as $key => $count) {
+            $kinds[$key === 'itself' ? 'itself' : $key[0]] = ($kinds[$key === 'itself' ? 'itself' : $key[0]] ?? 0) + $count;
+        }
+        $counts['reasons'] = $kinds;
+        $counts['top'] = array_slice($changes, 0, 6);
+    }
+
     return [
         'wall' => round($wall, 2),
         'issues' => $issues,
-        'stats' => is_file($stats) ? json_decode((string) file_get_contents($stats), true) : null,
+        'stats' => $counts,
         'log' => $issues === null ? substr($log, -4000) : '',
     ];
 };
