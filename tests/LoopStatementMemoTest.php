@@ -553,6 +553,363 @@ final class LoopStatementMemoTest extends TestCase
             f(["a"], $z);
             echo (string) $z;'];
 
+        $cases['conditionsAnalysedWithNodeData'] = ['
+            final class Holder
+            {
+                public null|bool|int|string|array $p = null;
+            }
+            /** @param list<int|string> $l */
+            function conditions(array $l): void
+            {
+                $a = rand(0, 1) ? 1 : null;
+                $b = src();
+                $c = 0;
+                $d = src();
+                $x = rand(0, 1) ? 1 : null;
+                $y = 0;
+                $s = "";
+                $n = 0;
+                $m = [];
+                $q = ["id" => null];
+                $w = new Holder();
+                $w->p = null;
+                foreach ($l as $k0) {
+                    foreach ($l as $k233) {
+                        take($y);
+                        if (isset($a)) {
+                            $m[] = $y;
+                        }
+                        $q = ["id" => $d];
+                        do {
+                            $y = $w->p;
+                            if (isset($b)) {
+                                $q["id"] = null;
+                                $x = $a;
+                                continue;
+                            }
+                        } while ($a === "s");
+                    }
+                    foreach ($l as $k236) {
+                        $s .= is_string($d) ? $d : "z";
+                        $b = $y;
+                        $d = rand(0, 9);
+                        do {
+                            take($b);
+                            if ($x === "s") {
+                                if (rand(0, 1) === 1) {
+                                    echo is_string($x) ? $x : 1;
+                                    echo is_string($b) ? $b : 1;
+                                }
+                            }
+                            if ($q["id"] !== null) {
+                                $d = $q["id"];
+                            }
+                            $a = null;
+                        } while (rand(0, 1) === 1);
+                        $s .= is_string($x) ? $x : "z";
+                    }
+                    $b = true;
+                    /** @psalm-trace $a, $b, $c, $d, $x, $y, $s, $n, $m */
+                    take($k0);
+                }
+                /** @psalm-trace $a, $b, $c, $d, $x, $y, $s, $n, $m */
+                take([$a, $b, $c, $d, $x, $y, $s, $n, $m]);
+            }'];
+
+        $cases['referencesAndGlobals'] = ['
+            /** @param list<string> $l
+             * @param array<string, int|null> $m */
+            function refs(array $l, array $m, ?int $z): void
+            {
+                global $wp, $conf;
+                $a = null;
+                $b = 0;
+                $n = 0;
+                $r =& $b;
+                $t = [];
+                foreach ($l as $k => $v) {
+                    if ($n > 3) {
+                        $r = "x";
+                        $wp = $v;
+                    }
+                    if (is_string($b)) {
+                        echo $b;
+                        $conf["x"] = $k;
+                    }
+                    while (rand(0, 1)) {
+                        $r = $a;
+                        if ($r === null) {
+                            $a = $v;
+                            continue;
+                        }
+                        if (is_int($b)) {
+                            echo "never";
+                        }
+                        $t[] =& $a;
+                        foreach ($m as $i => &$item) {
+                            if ($item === null) {
+                                $item = 1;
+                            }
+                            $a = $item;
+                        }
+                        unset($item);
+                    }
+                    if ($conf) {
+                        echo $wp;
+                    }
+                    switch (true) {
+                        case $a === null:
+                            $n++;
+                            break;
+                        case is_int($a):
+                            $z = $a;
+                            break;
+                        default:
+                            $r = $z;
+                    }
+                    $n++;
+                }
+                /** @psalm-trace $a, $b, $r, $t, $z, $m, $wp, $conf */
+                echo $_GET["q"] . (string) $b;
+            }
+            /** @param list<string> $l */
+            function shut(array $l): void
+            {
+                $x = null;
+                $y = "";
+                $c =& $y;
+                for ($i = 0; $i < 9; $i++) {
+                    foreach ($l as $v) {
+                        try {
+                            if ($x === null) {
+                                $x = $_GET["a"];
+                                throw new Exception($v);
+                            }
+                            $c = $x;
+                        } catch (Exception $e) {
+                            $x = $e->getMessage();
+                            $y .= $x;
+                            break;
+                        }
+                        if ($x === "a") {
+                            return;
+                        }
+                        echo $c;
+                    }
+                    echo $y;
+                }
+                /** @psalm-trace $x, $y, $c */
+                echo $y;
+            }'];
+
+        $cases['propertiesOfOtherObjects'] = ['
+            class N
+            {
+                public ?string $v = null;
+                public ?N $next = null;
+                public int $n = 0;
+                public function getV(): ?string
+                {
+                    return $this->v;
+                }
+                /** @psalm-assert-if-true !null $this->v */
+                public function hasV(): bool
+                {
+                    return $this->v !== null;
+                }
+                /** @psalm-assert !null $this->v */
+                public function need(): void
+                {
+                    if ($this->v === null) {
+                        throw new Exception();
+                    }
+                }
+                public function set(): void
+                {
+                    $this->v = rand(0, 1) ? null : "a";
+                }
+                /** @psalm-mutation-free */
+                public function pure(): int
+                {
+                    return 1;
+                }
+            }
+            class T extends N
+            {
+                private ?string $p = null;
+                private ?int $q = null;
+                private static ?string $s = null;
+                /** @var array<string, int> */
+                private array $r = [];
+                /** @param list<string> $l */
+                public function a(array $l, N $o, N $o2): string
+                {
+                    $this->p = null;
+                    $x = null;
+                    $o->v = null;
+                    foreach ($l as $v) {
+                        $z = $o->pure();
+                        if ($this->p !== null) {
+                            echo strlen($this->p);
+                        }
+                        foreach ($l as $w) {
+                            echo $w;
+                            echo $o->pure();
+                            if ($o->hasV()) {
+                                echo strlen($o->v);
+                            }
+                            $o2->set();
+                            if ($this->q === null) {
+                                $this->q = strlen($w);
+                                continue;
+                            }
+                            $this->r[$w] = $this->q;
+                            if (self::$s === null) {
+                                self::$s = $v;
+                            } else {
+                                self::$s = null;
+                            }
+                            $o->need();
+                            echo strlen($o->v);
+                        }
+                        echo strlen((string) $x);
+                        $o->v = $x;
+                        $x = $this->p;
+                        $this->p = $v;
+                        $o2->next = $o;
+                        if ($o2->next->v === null) {
+                            $o->set();
+                        }
+                        echo $o->getV();
+                        echo $this->q;
+                        if (rand(0, 1)) {
+                            return self::$s;
+                        }
+                    }
+                    /** @psalm-trace $x, $o, $o2 */
+                    if ($this->p === null) {
+                        return "a";
+                    }
+                    return $o->v . $this->q;
+                }
+                /** @param list<string> $l */
+                public function b(array $l): Closure
+                {
+                    $c = 0;
+                    $d = null;
+                    $e = null;
+                    $f = function () use (&$c, &$d): void {
+                        $c++;
+                        if ($d === null) {
+                            $d = "x";
+                        }
+                    };
+                    foreach ($l as $v) {
+                        foreach ($l as $w) {
+                            $f();
+                            if ($d !== null) {
+                                $e = $d;
+                            }
+                            if ($e === "x") {
+                                $d = null;
+                            }
+                            if ($c > 3) {
+                                $c = "x";
+                            }
+                        }
+                        echo $e . $v;
+                    }
+                    /** @psalm-trace $c, $d, $e */
+                    return function (array $m) use (&$c, $l): int {
+                        foreach ($m as $k) {
+                            foreach ($l as $v) {
+                                if ($c === 1) {
+                                    $c = $v;
+                                } elseif (is_string($c)) {
+                                    $c = 2;
+                                    return 1;
+                                }
+                                echo $k;
+                            }
+                        }
+                        return $c;
+                    };
+                }
+                /** @param list<string> $l */
+                public function g(array $l): void
+                {
+                    $a = new ArrayObject([]);
+                    $b = new SplObjectStorage();
+                    $n = null;
+                    foreach ($l as $v) {
+                        echo $v;
+                        $n = $v;
+                        while (rand(0, 1)) {
+                            $a->append($v);
+                            foreach ($a as $i) {
+                                echo $i;
+                            }
+                            $b->offsetSet($this, $v);
+                            echo $n;
+                        }
+                        $a->append(1);
+                    }
+                    $t = $a->getArrayCopy();
+                    /** @psalm-trace $t, $a, $b */
+                    echo count($t);
+                }
+            }'];
+
+        $cases['itemsWithAVariableKey'] = ['
+            class P
+            {
+                public ?string $a = null;
+                /** @var array<string, ?string> */
+                public array $l = [];
+            }
+            /** @param list<string> $l */
+            function idx(string $json, array $l, P $p): void
+            {
+                $m = [];
+                $k = "";
+                $i = 0;
+                $n = null;
+                foreach ($l as $v) {
+                    while (rand(0, 1)) {
+                        ++$i;
+                        if ($json[$i] === "q") {
+                            echo $json[$i];
+                        }
+                        if (isset($m[$k])) {
+                            echo $m[$k];
+                        }
+                        $k = $v;
+                        if ($p->l[$k] !== null) {
+                            echo strlen($p->l[$k]);
+                        }
+                        echo $m[$k] ?? "x";
+                        if ($n !== null) {
+                            $m[$k] = $n;
+                            continue;
+                        }
+                        if (in_array($v, $l, true)) {
+                            echo $v;
+                        }
+                        $p->l[$k] = $v;
+                        $i += 2;
+                    }
+                    $n = $v;
+                    if (preg_match("/a/", $v, $matches)) {
+                        echo $matches[0];
+                    }
+                    if ($json[$i] === "a") {
+                        $i = 3;
+                    }
+                }
+                /** @psalm-trace $m, $k, $i, $n */
+                echo $_GET["b"] . $k;
+            }'];
+
         return $cases;
     }
 }

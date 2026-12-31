@@ -37,9 +37,9 @@ use function preg_match_all;
 use function spl_object_id;
 use function str_contains;
 use function str_starts_with;
+use function strcspn;
 use function strpos;
 use function strtolower;
-use function strcspn;
 use function substr;
 
 /**
