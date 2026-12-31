@@ -39,7 +39,7 @@ final class GlobalStateAnalyzer
     public static function resetCall(Expr\CallLike $stmt): void
     {
         // a call that never had the attribute is not written: it may be in memory shared by the forked workers
-        if ($stmt->getAttribute(self::ATTRIBUTE) === true) {
+        if (($stmt->attributes[self::ATTRIBUTE] ?? null) === true) {
             $stmt->setAttribute(self::ATTRIBUTE, false);
         }
     }
@@ -49,7 +49,7 @@ final class GlobalStateAnalyzer
      */
     public static function forwardCall(Expr\CallLike $analyzed_call, Expr\CallLike $stmt): void
     {
-        if ($analyzed_call->getAttribute(self::ATTRIBUTE) === true) {
+        if (($analyzed_call->attributes[self::ATTRIBUTE] ?? null) === true) {
             $stmt->setAttribute(self::ATTRIBUTE, true);
         }
     }
@@ -96,7 +96,7 @@ final class GlobalStateAnalyzer
             }
         }
 
-        if ($stmt->getAttribute(self::ATTRIBUTE) === true) {
+        if (($stmt->attributes[self::ATTRIBUTE] ?? null) === true) {
             self::mark($statements_analyzer, $stmt, $context);
         }
     }

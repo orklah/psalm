@@ -29,8 +29,9 @@ use const T_VARIABLE;
 use const T_WHITESPACE;
 
 /**
- * The parsers of nikic/php-parser, which make the same nodes and find the same errors, but faster: bin/parser/generate.php
- * writes their semantic actions in the loop of the parser, which finds what a state does with a symbol in one read.
+ * The parsers of nikic/php-parser, which make the same nodes and find the same errors, but faster:
+ * bin/parser/generate.php writes their semantic actions in the loop of the parser, which finds what a state does with
+ * a symbol in one read.
  *
  * It does the work the parser does around the loop too: the tokens are read once, for their symbols, the kind of their
  * `&` and the comments.

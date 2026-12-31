@@ -654,8 +654,8 @@ final class StatementsAnalyzer extends SourceAnalyzer
         ?array $reassigned_var_ids = null,
     ): bool {
         $jumps_back = false;
-        $start = $stmt->getStartFilePos();
-        $end = $stmt->getEndFilePos();
+        $start = $stmt->attributes['startFilePos'] ?? -1;
+        $end = $stmt->attributes['endFilePos'] ?? -1;
 
         foreach ($this->jumps_back as $offset => [$label_offset, $jump_context]) {
             if ($offset < $start || $offset > $end || $label_offset > $start) {
@@ -1483,7 +1483,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             // do nothing
         } elseif ($stmt instanceof PhpParser\Node\Stmt\Goto_) {
             /** @var int|null $label_offset */
-            $label_offset = $stmt->getAttribute(ScopeAnalyzer::LABEL_OFFSET_ATTRIBUTE);
+            $label_offset = $stmt->attributes[ScopeAnalyzer::LABEL_OFFSET_ATTRIBUTE] ?? null;
 
             if ($label_offset !== null) {
                 $this->jumps_back[$stmt->getStartFilePos()] = [$label_offset, clone $context];
@@ -1623,7 +1623,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
 
         if (!$is_unevaluated) {
             $enclosing_statement_start = $this->statement_start;
-            $this->statement_start = (int) $stmt->getAttribute('startFilePos');
+            $this->statement_start = (int) ($stmt->attributes['startFilePos'] ?? 0);
             $analysis_result = $this->analyzeStatementOfItsKind($stmt, $context, $global_context);
             $this->statement_start = $enclosing_statement_start;
         } elseif ($this->codebase->reportsUselessCode()) {

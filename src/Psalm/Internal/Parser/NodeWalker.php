@@ -6,6 +6,8 @@ namespace Psalm\Internal\Parser;
 
 use LogicException;
 use PhpParser\Node;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\NodeVisitor;
 
 use function array_splice;
@@ -13,10 +15,11 @@ use function count;
 use function get_debug_type;
 use function is_array;
 use function is_object;
+use function is_string;
 
 /**
- * Does what PhpParser\NodeTraverser does, for one visitor that has nothing to do for the names and the identifiers,
- * except for those with a comment when $visits_commented_names is true
+ * Does what PhpParser\NodeTraverser does, for one visitor that has nothing to do for the names and the identifiers, nor
+ * for some other nodes: the visitor is not called for them, unless they have a comment and it reads the comments
  *
  * @internal
  */
@@ -24,9 +27,13 @@ final class NodeWalker
 {
     private bool $stopped = false;
 
+    /**
+     * @param array<class-string<Node>, NodeChildren::*> $ignored_classes the nodes $visitor has nothing to do for
+     */
     public function __construct(
         private readonly NodeVisitor $visitor,
-        private readonly bool $visits_commented_names = false,
+        private readonly array $ignored_classes = NodeChildren::NAMES,
+        private readonly bool $reads_comments = false,
     ) {
     }
 
@@ -50,13 +57,27 @@ final class NodeWalker
             $child = $node->$name;
 
             if (is_object($child)) {
-                if (isset(NodeChildren::NAMES[$child::class])
-                    && (!$this->visits_commented_names || $child->getAttribute('comments') === null)
-                ) {
-                    continue;
+                /** @var Node $child */
+                $ignored = $this->ignored_classes[$child::class] ?? null;
+                if ($ignored !== null && (!$this->reads_comments || !isset($child->attributes['comments']))) {
+                    if ($ignored === NodeChildren::NAME) {
+                        continue;
+                    }
+
+                    if ($ignored === NodeChildren::NAMED_VARIABLE) {
+                        if (is_string($child->name)) {
+                            continue;
+                        }
+                    } elseif ($ignored === NodeChildren::CHILDREN || self::isPlainItem($child)) {
+                        $this->walkChildren($child);
+                        if ($this->stopped) {
+                            return;
+                        }
+
+                        continue;
+                    }
                 }
 
-                /** @var Node $child */
                 $result = $this->visitor->enterNode($child);
                 $walks_children = true;
                 $leaves = true;
@@ -124,11 +145,28 @@ final class NodeWalker
     {
         $replaced = [];
         foreach ($nodes as $i => $node) {
-            if (!is_object($node)
-                || (isset(NodeChildren::NAMES[$node::class])
-                    && (!$this->visits_commented_names || $node->getAttribute('comments') === null))
-            ) {
+            if (!is_object($node)) {
                 continue;
+            }
+
+            $ignored = $this->ignored_classes[$node::class] ?? null;
+            if ($ignored !== null && (!$this->reads_comments || !isset($node->attributes['comments']))) {
+                if ($ignored === NodeChildren::NAME) {
+                    continue;
+                }
+
+                if ($ignored === NodeChildren::NAMED_VARIABLE) {
+                    if (is_string($node->name)) {
+                        continue;
+                    }
+                } elseif ($ignored === NodeChildren::CHILDREN || self::isPlainItem($node)) {
+                    $this->walkChildren($node);
+                    if ($this->stopped) {
+                        break;
+                    }
+
+                    continue;
+                }
             }
 
             $result = $this->visitor->enterNode($node);
@@ -187,5 +225,16 @@ final class NodeWalker
         }
 
         return $nodes;
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private static function isPlainItem(Node $item): bool
+    {
+        return !$item->byRef
+            && !$item->unpack
+            && !$item->value instanceof Closure
+            && !$item->value instanceof ArrowFunction;
     }
 }

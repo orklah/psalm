@@ -204,7 +204,7 @@ final class ExpressionIdentifier
             } else {
                 $fq_class_name = $source
                     ? ClassLikeAnalyzer::getFQCLNFromNameObject($stmt->class, $source->getAliases())
-                    : $stmt->class->getAttribute('resolvedName') ?? $stmt->class->toString();
+                    : $stmt->class->attributes['resolvedName'] ?? $stmt->class->toString();
             }
 
             return $fq_class_name . '::$' . $prop_name;
@@ -496,7 +496,7 @@ final class ExpressionIdentifier
         if ($stmt instanceof PhpParser\Node\Expr\ClassConstFetch
             && $stmt->name instanceof PhpParser\Node\Identifier
         ) {
-            $resolved_name = $stmt->class->getAttribute('resolvedName');
+            $resolved_name = $stmt->class->attributes['resolvedName'] ?? null;
 
             if ($resolved_name) {
                 // `static::C` keeps its name: the constant of the called class may differ from the one of `self`
@@ -508,9 +508,9 @@ final class ExpressionIdentifier
             }
         }
 
-        if ($stmt instanceof PhpParser\Node\Expr\FuncCall && $stmt->getAttribute('function_call_id') !== null) {
+        if ($stmt instanceof PhpParser\Node\Expr\FuncCall && isset($stmt->attributes['function_call_id'])) {
             /** @var non-falsy-string */
-            return $stmt->getAttribute('function_call_id');
+            return $stmt->attributes['function_call_id'] ?? null;
         }
 
         if ($stmt instanceof PhpParser\Node\Expr\MethodCall
@@ -521,7 +521,7 @@ final class ExpressionIdentifier
             $args = $stmt->getArgs();
 
             // what a call given arguments returns is remembered only when they keep their values
-            if (($args === [] && $config->memoize_method_calls) || $stmt->getAttribute('memoizable', false)) {
+            if (($args === [] && $config->memoize_method_calls) || ($stmt->attributes['memoizable'] ?? false)) {
                 $lhs_var_name = self::getExtendedVarId(
                     $stmt->var,
                     $this_class_name,
@@ -714,7 +714,7 @@ final class ExpressionIdentifier
      */
     public static function getPositionId(PhpParser\Node $node): string
     {
-        return '*' . (int) $node->getAttribute('startFilePos') . ':' . (int) $node->getAttribute('endFilePos');
+        return '*' . ($node->attributes['startFilePos'] ?? 0) . ':' . ($node->attributes['endFilePos'] ?? 0);
     }
 
     /**
@@ -870,7 +870,7 @@ final class ExpressionIdentifier
             return null;
         }
 
-        $resolved_name = $stmt->name->getAttribute('resolvedName');
+        $resolved_name = $stmt->name->attributes['resolvedName'] ?? null;
 
         return strtolower($resolved_name ?? $stmt->name->toString()) . $arguments;
     }

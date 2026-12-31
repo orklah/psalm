@@ -61,7 +61,7 @@ final class CommentAnnotator
 
     private function annotateNode(Node $node): void
     {
-        $attributes = $node->getAttributes();
+        $attributes = $node->attributes;
         $previous = $this->position;
         /** @var int */
         $position = $attributes['startTokenPos'];

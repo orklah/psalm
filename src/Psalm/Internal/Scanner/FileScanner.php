@@ -87,7 +87,11 @@ class FileScanner implements FileSource
         $contents = $codebase->file_provider->getContents($file_storage->file_path);
         $this->may_call_func_get_args = preg_match('/func_(?:get_arg|num_args)/i', $contents) === 1;
 
-        (new NodeWalker(new ReflectorVisitor($codebase, $this, $file_storage), true))->traverse($stmts);
+        (new NodeWalker(
+            new ReflectorVisitor($codebase, $this, $file_storage),
+            ReflectorVisitor::IGNORED_NODES,
+            reads_comments: true,
+        ))->traverse($stmts);
 
         // the scan skips the bodies of the function-likes of the files it doesn't analyze, and the code of the
         // conditions it decides are false

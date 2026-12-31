@@ -17,6 +17,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitorAbstract;
+use Psalm\Internal\Parser\NodeChildren;
 use Psalm\Internal\Parser\NodeWalker;
 
 use function spl_object_id;
@@ -67,7 +68,7 @@ final class StringStartVisitor extends NodeVisitorAbstract
             }
         }
 
-        (new NodeWalker($visitor))->traverse($nodes);
+        (new NodeWalker($visitor, NodeChildren::PLAIN))->traverse($nodes);
 
         return $visitor;
     }
