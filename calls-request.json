@@ -1,1 +1,1 @@
-{"sha":"f8e546d836e0983dc0da746da15749c339ce510b","projects":["laravel","symfony","wordpress","drupal"],"tools":["stats"],"note":"conditions analysed twice: time 17:15:29"}
+{"sha":"0ce1370604dc2a2c492f849f50c28c488e3c9134","projects":["drupal","symfony","wordpress","laravel"],"tools":["stats"],"note":"where nodes are analysed again 17:39:10"}
