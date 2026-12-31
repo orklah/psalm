@@ -20,21 +20,16 @@
         gzwrite($h, $s);
         gzclose($h);
     }
-    $r = \Psalm\Internal\Analyzer\TraitBodyReplays::class;
-    $j = (new ReflectionProperty($r, 'journals'))->getValue();
     $q = \Psalm\Internal\Analyzer\InheritedBodySummaries::class;
-    $l = "replays " . ($r::$replay_count + (class_exists($q) ? $q::$replay_count : 0)) . "\n";
-    foreach ($j as $k => [$journal, $count, $confirmed]) {
-        $l .= "journal $count " . (int) $confirmed . ' ' . (int) $journal?->is_incomplete . " $k\n";
-    }
-    foreach ($GLOBALS['cb_no_key'] ?? [] as $k => $n) {
-        $l .= "nokey $n $k\n";
-    }
-    foreach ($GLOBALS['cb_why'] ?? [] as $k => $n) {
-        $l .= "why $n $k\n";
-    }
-    foreach ($GLOBALS['cb_seconds'] ?? [] as $k => $n) {
-        $l .= sprintf("seconds %.2f %s\n", $n / 1e9, $k);
+    $l = 'replays ' . $q::$replay_count . "\n";
+    $why = $GLOBALS['cb_why'] ?? [];
+    uasort($why, static fn(array $a, array $b): int => $b[1] <=> $a[1]);
+    foreach ($why as $k => [$n, $ns, $methods]) {
+        arsort($methods);
+        $l .= sprintf("why %7.2f s %6d bodies  %s\n", $ns / 1e9, $n, $k);
+        foreach (array_slice($methods, 0, 12) as $m => $t) {
+            $l .= sprintf("      %7.2f s  %s\n", $t / 1e9, $m);
+        }
     }
     $l .= 'hooks ' . implode(' ', $codebase->plugin_hooks) . "\n";
     file_put_contents("$o/stats.txt", $l);
