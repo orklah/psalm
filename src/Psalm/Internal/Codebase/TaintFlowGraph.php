@@ -2442,16 +2442,27 @@ final class TaintFlowGraph extends DataFlowGraph
      * The graph of a forked worker goes back to the main process serialized: hundreds of thousands of nodes and
      * paths on a large code base. Each id is written once, in a list of them, and the nodes, sources, sinks and
      * paths refer to it by its index there, so that after unserialize() the keys of all those arrays share one
-     * string per id. The rows of the nodes (see NodeTable) go as they are, with the table of their strings. The
-     * paths go as a string of integers: for each node with paths from it, its index, the number of its paths, and
-     * for each, the index of the node it goes to and that of its Path in a list of the distinct ones. A source or
-     * sink with the row of the node of its id is written as null.
+     * string per id. The nodes go as rows (see NodeTable), with the table of their strings: the graph keeps the rows
+     * in place of its nodes, which frees them before the string is built. The paths go as a string of integers: for
+     * each node with paths from it, its index, the number of its paths, and for each, the index of the node it goes to
+     * and that of its Path in a list of the distinct ones. A source or sink with the row of the node of its id is
+     * written as null.
      *
      * @return array<string, mixed>
-     * @psalm-capabilities read-props
+     * @psalm-external-mutation-free
      */
     public function __serialize(): array
     {
+        foreach ([&$this->nodes, &$this->sources, &$this->sinks] as &$rows) {
+            foreach ($rows as $id => $row) {
+                if ($row instanceof DataFlowNode) {
+                    $rows[$id] = $this->table->encode($row);
+                }
+            }
+        }
+
+        unset($rows);
+
         $data = get_object_vars($this);
         unset(
             $data['table'],
@@ -2484,7 +2495,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
         foreach ($this->nodes as $id => $row) {
             $ids[] = $id;
-            $node_rows[] = is_string($row) ? $row : $this->table->encode($row);
+            $node_rows[] = $row;
         }
 
         /** @var array<string, int> $indexes */
@@ -2573,9 +2584,7 @@ final class TaintFlowGraph extends DataFlowGraph
 
         foreach ($rows as $id => $row) {
             $id_indexes[] = $indexes[$id] ??= self::addId($ids, $id);
-            $list[] = ($this->nodes[$id] ?? null) === $row
-                ? null
-                : (is_string($row) ? $row : $this->table->encode($row));
+            $list[] = ($this->nodes[$id] ?? null) === $row ? null : $row;
         }
 
         return [pack('V*', ...$id_indexes), $list];
