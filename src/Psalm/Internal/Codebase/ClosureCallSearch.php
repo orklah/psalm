@@ -15,6 +15,7 @@ use function array_values;
 use function count;
 use function implode;
 use function ksort;
+use function sort;
 use function str_starts_with;
 use function strlen;
 use function substr;
@@ -44,6 +45,9 @@ final class ClosureCallSearch
      * graph. Its calls in the states left aren't found, even near ones if it is read in more places than that.
      */
     private const MAX_STATES = 2_000;
+
+    /** From how many steps those of a node leaving a call are found by the call */
+    private const MANY_STEPS = 8;
 
     /** The context of a closure in nothing and in no call */
     private const NO_CONTEXT = 0;
@@ -77,6 +81,17 @@ final class ClosureCallSearch
 
     /** @var list<int> the number of a node => the offset of its first step, up to the one of the next node */
     private array $first_steps = [];
+
+    /**
+     * The number of a node left through many calls => the call => the offset of the step leaving through it: in a call,
+     * the closure only takes that one
+     *
+     * @var array<int, array<string, int>>
+     */
+    private array $leaving_steps = [];
+
+    /** @var array<int, list<int>> the numbers of these nodes => the offsets of their other steps */
+    private array $other_steps = [];
 
     /** @var list<string> what the steps do to the context */
     private array $effects = [self::NOTHING];
@@ -143,9 +158,39 @@ final class ClosureCallSearch
 
                 $this->steps[] = $this->numbers[$to_id] << 32 | $effect_ids[$effect];
             }
+
+            $first_step = $this->first_steps[$number];
+
+            if (count($this->steps) - $first_step >= self::MANY_STEPS) {
+                $this->indexLeavingSteps($number, $first_step);
+            }
         }
 
         $this->first_steps[] = count($this->steps);
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    private function indexLeavingSteps(int $number, int $first_step): void
+    {
+        $leaving_steps = [];
+        $other_steps = [];
+
+        for ($i = $first_step, $end = count($this->steps); $i < $end; $i++) {
+            $effect = $this->effects[$this->steps[$i] & 0xFFFFFFFF];
+
+            if (str_starts_with($effect, self::LEAVE)) {
+                $leaving_steps[substr($effect, strlen(self::LEAVE))] = $i;
+            } else {
+                $other_steps[] = $i;
+            }
+        }
+
+        if ($leaving_steps !== []) {
+            $this->leaving_steps[$number] = $leaving_steps;
+            $this->other_steps[$number] = $other_steps;
+        }
     }
 
     /**
@@ -201,8 +246,23 @@ final class ClosureCallSearch
             [$number, $context] = $queue[$i];
 
             $end = $this->first_steps[$number + 1];
+            $calls = isset($this->leaving_steps[$number]) ? $this->contexts[$context][1] : [];
+            $steps = null;
 
-            for ($j = $this->first_steps[$number]; $j < $end; $j++) {
+            if ($calls !== []) {
+                $steps = $this->other_steps[$number];
+                $leaving_step = $this->leaving_steps[$number][$calls[array_key_last($calls)]] ?? null;
+
+                if ($leaving_step !== null) {
+                    $steps[] = $leaving_step;
+                    sort($steps);
+                }
+
+                $end = count($steps);
+            }
+
+            for ($i_step = $steps === null ? $this->first_steps[$number] : 0; $i_step < $end; $i_step++) {
+                $j = $steps[$i_step] ?? $i_step;
                 $step = $this->steps[$j];
                 $to_number = $step >> 32;
                 // most steps do nothing to the context

@@ -571,6 +571,14 @@ final class TaintFlowResolution
     private array $convergence_starts = [];
 
     /**
+     * The open assignments of a convergence => those it starts with past MAX_CONVERGENCE_KEYS of them at its node (see
+     * getConvergenceOpenAssignmentClass())
+     *
+     * @var array<int, int>
+     */
+    private array $convergence_class_starts = [];
+
+    /**
      * Open assignments key => the open assignments forgotten (see forgetOpenAssignments())
      *
      * @var array<int, int>
@@ -1416,6 +1424,7 @@ final class TaintFlowResolution
         $this->open_assignment_forgettings = [];
         $this->empty_open_assignments = [];
         $this->convergence_starts = [];
+        $this->convergence_class_starts = [];
 
         $this->reportFlows();
     }
@@ -1510,6 +1519,10 @@ final class TaintFlowResolution
         /** @var array<int, list<int>> $reverse node => the nodes with an edge to it */
         $reverse = [];
 
+        // node => the types of the paths of these edges, null for those no flow can take
+        /** @var array<int, list<?string>> $reverse_path_types */
+        $reverse_path_types = [];
+
         foreach ($sink_reachable === [] ? [] : $this->forward_edges as $from_id => $destinations) {
             $from = $this->node_numbers[$from_id] ?? null;
 
@@ -1534,6 +1547,9 @@ final class TaintFlowResolution
 
                 if (isset($this->nodes[$to_id])) {
                     $kept[$to] = $path;
+                    $reverse_path_types[$to][] = $path->type;
+                } else {
+                    $reverse_path_types[$to][] = null;
                 }
             }
 
@@ -1550,7 +1566,7 @@ final class TaintFlowResolution
             }
         }
 
-        $this->computeObservableDepths($reverse);
+        $this->computeObservableDepths($reverse, $reverse_path_types);
         $this->computeTaintAddingReachable($reverse);
     }
 
@@ -1605,8 +1621,8 @@ final class TaintFlowResolution
     }
 
     /**
-     * The number of the node of id $id, made if it has none: the walk also goes through nodes linked by a specialization
-     * only
+     * The number of the node of id $id, made if it has none: the walk also goes through nodes only linked by a
+     * specialization
      *
      * @psalm-external-mutation-free
      */
@@ -2066,9 +2082,10 @@ final class TaintFlowResolution
      * The depths are capped at MAX_OPEN_ASSIGNMENT_DEPTH, which also bounds a cycle of fetches.
      *
      * @param array<int, list<int>> $reverse
+     * @param array<int, list<?string>> $reverse_path_types
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function computeObservableDepths(array $reverse): void
+    private function computeObservableDepths(array $reverse, array $reverse_path_types): void
     {
         // the nodes to go through, each once whatever the times its depths grew since
         /** @var array<int, true> $queue */
@@ -2100,18 +2117,16 @@ final class TaintFlowResolution
             unset($queue[$id]);
             $depths = $this->observable_depths[$id];
 
-            foreach ($reverse[$id] ?? [] as $from_id) {
-                $path = $this->edges[$from_id][$id] ?? null;
+            foreach ($reverse[$id] ?? [] as $i => $from_id) {
+                $path_type = $reverse_path_types[$id][$i];
 
-                if ($path !== null) {
-                    $this->raiseObservableDepths(
-                        $queue,
-                        $from_id,
-                        $observed_depths[$depths][$path->type] ??= $this->getObservedDepths(
-                            $depths,
-                            $this->getPathTypeId($path->type),
-                        ),
-                    );
+                if ($path_type !== null) {
+                    $depths_before = $observed_depths[$depths][$path_type]
+                        ??= $this->getObservedDepths($depths, $this->getPathTypeId($path_type));
+
+                    if ($depths_before !== ($this->observable_depths[$from_id] ?? 0)) {
+                        $this->raiseObservableDepths($queue, $from_id, $depths_before);
+                    }
                 }
             }
 
@@ -3998,7 +4013,10 @@ final class TaintFlowResolution
             if (count($this->convergence_open_assignments[$id] ?? []) >= self::MAX_CONVERGENCE_KEYS) {
                 Perf\Collector::cap('taint.convergence_keys');
 
-                return $this->getConvergenceOpenAssignmentClass($this->open_assignments[$known][0], $id);
+                $class = $this->convergence_class_starts[$known]
+                    ??= $this->getConvergenceOpenAssignmentClass($this->open_assignments[$known][0]);
+
+                return $class === self::CALL_OPEN_ASSIGNMENTS ? $class : $this->truncateOpenAssignments($class, $id);
             }
 
             $this->convergence_open_assignments[$id][$open_assignments] = true;
@@ -4008,7 +4026,7 @@ final class TaintFlowResolution
     }
 
     /**
-     * The open assignments the walk of the convergence of node $id starts with for flows with innermost open
+     * The open assignments the walks of the convergences of a node start with for flows with innermost open
      * assignments $known, past MAX_CONVERGENCE_KEYS of them: a value assigned under a key becomes one under a key
      * not known (UNKEYED_VALUE_CLASS), which a fetch of a value under any key takes but a fetch of a key doesn't, as
      * the flows did; an assignment of a key or a serialization stays, and the others are forgotten. E.g. the arrays
@@ -4018,7 +4036,7 @@ final class TaintFlowResolution
      * @param array{list<int>, list<int>} $known
      * @psalm-external-mutation-free
      */
-    private function getConvergenceOpenAssignmentClass(array $known, int $id): int
+    private function getConvergenceOpenAssignmentClass(array $known): int
     {
         $array_assignments = [];
 
@@ -4032,17 +4050,9 @@ final class TaintFlowResolution
             }
         }
 
-        if ($array_assignments === []) {
-            return self::CALL_OPEN_ASSIGNMENTS;
-        }
-
-        return $this->truncateOpenAssignments(
-            $this->internOpenAssignments(
-                [$array_assignments, []],
-                [count($array_assignments), 0],
-            ),
-            $id,
-        );
+        return $array_assignments === []
+            ? self::CALL_OPEN_ASSIGNMENTS
+            : $this->internOpenAssignments([$array_assignments, []], [count($array_assignments), 0]);
     }
 
     /**
