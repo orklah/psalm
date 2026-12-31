@@ -121,7 +121,7 @@ final class TypeExpander
      */
     private static array $expanded = [];
 
-    private const MAX_EXPANDED = 50_000;
+    private const MAX_EXPANDED = 10_000;
 
     private ?string $context_key = null;
 

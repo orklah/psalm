@@ -118,7 +118,7 @@ final class TypeCombiner
      */
     private static array $combinations = [];
 
-    private const MAX_COMBINATIONS = 50_000;
+    private const MAX_COMBINATIONS = 5_000;
 
     /**
      * Any greater number of types is combined each time

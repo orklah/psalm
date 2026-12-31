@@ -1771,7 +1771,9 @@ final class Context
 
         foreach ($clauses as $clause) {
             foreach ($clause->possibilities as $var_id => $_) {
-                if (ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
+                if (str_contains($var_id, $remove_var_id)
+                    && ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)
+                ) {
                     continue 2;
                 }
             }
@@ -2755,7 +2757,7 @@ final class Context
                 continue;
             }
 
-            if (ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
+            if (str_contains($var_id, $remove_var_id) && ExpressionIdentifier::dependsOnVar($var_id, $remove_var_id)) {
                 $this->remove($var_id, false);
                 $removed_any = true;
             }
@@ -3279,7 +3281,7 @@ final class Context
 
         foreach ($this->vars_in_scope as $var_id => $_) {
             // `$a[$this->p]` too
-            if (ExpressionIdentifier::dependsOnVar($var_id, $property_id)) {
+            if (str_contains($var_id, $property_id) && ExpressionIdentifier::dependsOnVar($var_id, $property_id)) {
                 $this->forgetWrittenVar($var_id);
             }
         }
@@ -3297,7 +3299,8 @@ final class Context
             $this->removeVarFromConflictingClauses($bound_var_id);
 
             foreach ($this->vars_in_scope as $var_id => $_) {
-                if (ExpressionIdentifier::dependsOnVar($var_id, $bound_var_id)
+                if (str_contains($var_id, $bound_var_id)
+                    && ExpressionIdentifier::dependsOnVar($var_id, $bound_var_id)
                     && !isset($this->references_in_scope[$var_id])
                     && !in_array($var_id, $this->references_in_scope, true)
                 ) {

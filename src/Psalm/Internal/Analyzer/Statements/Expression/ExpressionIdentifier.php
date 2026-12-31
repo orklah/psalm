@@ -703,7 +703,7 @@ final class ExpressionIdentifier
      */
     public static function isFunctionCallId(string $key): bool
     {
-        return preg_match('/^[\w\\\\]+\\(.*\\)$/s', $key) === 1;
+        return str_contains($key, '(') && preg_match('/^[\w\\\\]+\\(.*\\)$/s', $key) === 1;
     }
 
     /**
