@@ -2485,6 +2485,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             }
 
             $actual = [];
+            ConstructorInterpreter::startPass();
             $method_context = clone $class_context;
             $method_context->collect_initializations = true;
             $method_context->collect_nonprivate_initializations = !$uninitialized_private_properties;
@@ -2649,7 +2650,13 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             }
 
             if ($interpreter->doubt === null) {
-                $this->learnFromCompletePass($interpreter, $interpreted, $actual, $method_context->constructor_exits);
+                $this->learnFromCompletePass(
+                    $interpreter,
+                    $interpreted,
+                    $actual,
+                    $method_context->constructor_exits,
+                    $why === 'unanalyzed code',
+                );
             }
 
             // recorded issues may be discarded (a loop keeps only those of its last pass): check again next time
@@ -2715,6 +2722,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         bool $follows_nonprivate,
     ): array {
         $properties = [];
+        $nullable = [];
 
         foreach ($storage->appearing_property_ids as $property_name => $appearing_property_id) {
             $property_class_name = $codebase->properties->getDeclaringClassForProperty($appearing_property_id, true);
@@ -2736,6 +2744,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                         ? ConstructorInterpreter::UNSURE
                         : ConstructorInterpreter::NO)
                     : ConstructorInterpreter::YES;
+                $nullable[$property_name]
+                    = $property_class_storage->properties[$property_name]->type?->isNullable() === true;
             }
         }
 
@@ -2744,6 +2754,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $storage,
             $this->class,
             $properties,
+            $nullable,
             $follows_nonprivate,
         );
         [$returns, $end] = $interpreter->interpret();
@@ -2809,9 +2820,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         array $interpreted,
         array $actual,
         ConstructorExits $exits,
+        bool $stops_itself,
     ): void {
         if ($exits->analysis_stopped) {
-            $interpreter->distrust();
+            if (!$stops_itself) {
+                $interpreter->distrust();
+            }
 
             return;
         }

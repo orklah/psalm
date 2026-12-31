@@ -11,6 +11,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeFinder;
 
+use function count;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -25,7 +26,10 @@ use function strtolower;
  */
 final class BodyCompiler
 {
-    /** [ASSIGN, property, position, properties the value reads, whether the value reads a local variable] */
+    /**
+     * [ASSIGN, property, position, properties the value reads, whether the value reads a local variable, whether it
+     * reads a static property]
+     */
     public const ASSIGN = 0;
     /** [READ, property, position] */
     public const READ = 1;
@@ -37,7 +41,7 @@ final class BodyCompiler
     public const CALL = 4;
     /** [STATIC_CALL, class name, method name, position, properties given as arguments] */
     public const STATIC_CALL = 5;
-    /** [BRANCH, list of operation lists, whether the types may decide which run] */
+    /** [BRANCH, list of operation lists], one of which runs */
     public const BRANCH = 6;
     /** [LOOP, operations] */
     public const LOOP = 7;
@@ -63,9 +67,18 @@ final class BodyCompiler
     public const DYNAMIC_WRITE = 17;
     /** [FUNCTION_CALL, function name, name without its namespace, properties given as arguments] */
     public const FUNCTION_CALL = 18;
+    /** [NOT_SET, property]: where the operation runs, isset() shows that the property is not set */
+    public const NOT_SET = 19;
+    /** [UNSET, property] */
+    public const UNSET = 20;
+    /** [INSTANCE_BRANCH, class name, operations if $this is an instance of it, operations if it is not] */
+    public const INSTANCE_BRANCH = 21;
 
     /** @var list<array<int, mixed>> */
     private array $ops = [];
+
+    /** Whether a variable of the body holds `$this` too */
+    private bool $has_alias = false;
 
     private function __construct()
     {
@@ -78,6 +91,12 @@ final class BodyCompiler
     public static function compile(array $stmts): array
     {
         $compiler = new self();
+        $compiler->has_alias = (new NodeFinder())->findFirst(
+            $stmts,
+            static fn(Node $node): bool => $node instanceof Expr\Assign
+                && self::isThis($node->expr)
+                && $node->var instanceof Expr\Variable,
+        ) !== null;
         $compiler->nodes($stmts);
 
         return $compiler->ops;
@@ -247,7 +266,9 @@ final class BodyCompiler
             }
         } elseif ($stmt instanceof Stmt\Unset_) {
             foreach ($stmt->vars as $var) {
-                if (self::thisProperty($var) !== null || self::isThis($var)) {
+                if (($property = self::thisProperty($var)) !== null) {
+                    $this->ops[] = [self::UNSET, $property];
+                } elseif (self::isThis($var)) {
                     $this->unknown('unset');
                 } elseif ($var instanceof Expr\PropertyFetch && self::isThis($var->var)) {
                     $this->unknown('unset');
@@ -296,34 +317,53 @@ final class BodyCompiler
         $ifs = [...$ifs];
 
         $this->expr($cond);
+        $branches = [
+            $this->sub(function () use ($cond, $stmts): void {
+                $this->assume($cond, true, true);
+                $this->nodes($stmts);
+            }),
+            $this->sub(function () use ($cond, $ifs, $else): void {
+                $this->assume($cond, false, true);
+
+                if ($ifs !== []) {
+                    $this->ifs($ifs, $else);
+                } else {
+                    $this->nodes($else);
+                }
+            }),
+        ];
+
+        $negated = $cond instanceof Expr\BooleanNot;
+        $instanceof = $negated ? $cond->expr : $cond;
+
+        if ($instanceof instanceof Expr\Instanceof_
+            && self::isThis($instanceof->expr)
+            && $instanceof->class instanceof Name
+            && !$instanceof->class->isSpecialClassName()
+        ) {
+            $this->ops[] = [
+                self::INSTANCE_BRANCH,
+                $instanceof->class->getAttribute('resolvedName') ?? $instanceof->class->toString(),
+                $branches[$negated ? 1 : 0],
+                $branches[$negated ? 0 : 1],
+            ];
+
+            return;
+        }
+
         $this->ops[] = [
             self::BRANCH,
-            [
-                $this->sub(function () use ($cond, $stmts): void {
-                    $this->assume($cond, true);
-                    $this->nodes($stmts);
-                }),
-                $this->sub(function () use ($cond, $ifs, $else): void {
-                    $this->assume($cond, false);
-
-                    if ($ifs !== []) {
-                        $this->ifs($ifs, $else);
-                    } else {
-                        $this->nodes($else);
-                    }
-                }),
-            ],
-            $cond instanceof Expr\ConstFetch || $cond instanceof Node\Scalar,
+            $branches,
         ];
     }
 
     /**
      * What the condition says of the properties where it is $truth
      */
-    private function assume(Expr $cond, bool $truth): void
+    private function assume(Expr $cond, bool $truth, bool $in_if = false): void
     {
         if ($cond instanceof Expr\BooleanNot) {
-            $this->assume($cond->expr, !$truth);
+            $this->assume($cond->expr, !$truth, $in_if);
         } elseif ($cond instanceof Expr\BinaryOp\BooleanAnd || $cond instanceof Expr\BinaryOp\LogicalAnd) {
             if ($truth) {
                 $this->assume($cond->left, true);
@@ -333,13 +373,19 @@ final class BodyCompiler
             }
         } elseif ($cond instanceof Expr\BinaryOp\BooleanOr || $cond instanceof Expr\BinaryOp\LogicalOr) {
             if (!$truth) {
-                $this->assume($cond->left, false);
-                $this->assume($cond->right, false);
+                $this->assume($cond->left, false, $in_if);
+                $this->assume($cond->right, false, $in_if);
             } else {
                 $this->mayBeSetBy($cond);
             }
         } elseif ($cond instanceof Expr\Isset_) {
             if (!$truth) {
+                if ($in_if && count($cond->vars) === 1 && ($property = self::thisProperty($cond->vars[0])) !== null) {
+                    $this->ops[] = [self::NOT_SET, $property];
+                } else {
+                    $this->mayBeSetBy($cond);
+                }
+
                 return;
             }
 
@@ -356,18 +402,14 @@ final class BodyCompiler
             $property = self::thisProperty($cond->expr);
 
             if ($truth) {
-                return;
-            }
-
-            if ($property !== null) {
+                $this->mayBeSetBy($cond->expr);
+            } elseif ($property !== null) {
                 $this->ops[] = [self::SET, $property];
             } else {
                 $this->mayBeSetBy($cond->expr);
             }
         } elseif (($property = self::thisProperty($cond)) !== null) {
-            if ($truth) {
-                $this->ops[] = [self::SET, $property];
-            }
+            $this->ops[] = [$truth ? self::SET : self::MAY_SET, $property];
         } else {
             $this->mayBeSetBy($cond);
         }
@@ -458,6 +500,15 @@ final class BodyCompiler
         } elseif ($expr instanceof Expr\PropertyFetch && self::isThis($expr->var)) {
             $this->node($expr->name);
             $this->ops[] = [self::DYNAMIC_WRITE, $expr->getStartFilePos()];
+        } elseif ($this->has_alias
+            && $expr instanceof Expr\PropertyFetch
+            && $expr->var instanceof Expr\Variable
+        ) {
+            if ($expr->name instanceof Identifier) {
+                $this->ops[] = [self::MAY_SET, $expr->name->name];
+            } else {
+                $this->unknown('dynamic property');
+            }
         } elseif ($expr instanceof Expr\Variable) {
             if (!is_string($expr->name) || $expr->name === 'this') {
                 $this->unknown('variable variable');
@@ -548,7 +599,6 @@ final class BodyCompiler
                         }
                     }),
                 ],
-                true,
             ];
         } elseif ($expr instanceof Expr\AssignOp) {
             $this->expr($expr->var);
@@ -569,7 +619,7 @@ final class BodyCompiler
             $this->issetExpr($expr->expr);
         } elseif ($expr instanceof Expr\BinaryOp\Coalesce) {
             $this->issetExpr($expr->left);
-            $this->ops[] = [self::BRANCH, [[], $this->sub(fn() => $this->expr($expr->right))], true];
+            $this->ops[] = [self::BRANCH, [[], $this->sub(fn() => $this->expr($expr->right))]];
         } elseif ($expr instanceof Expr\BinaryOp\BooleanAnd || $expr instanceof Expr\BinaryOp\LogicalAnd) {
             $this->shortCircuit($expr->left, $expr->right, true);
         } elseif ($expr instanceof Expr\BinaryOp\BooleanOr || $expr instanceof Expr\BinaryOp\LogicalOr) {
@@ -591,7 +641,6 @@ final class BodyCompiler
                         $this->expr($expr->else);
                     }),
                 ],
-                true,
             ];
         } elseif ($expr instanceof Expr\Match_) {
             $this->expr($expr->cond);
@@ -604,7 +653,7 @@ final class BodyCompiler
                 });
             }
 
-            $this->ops[] = [self::BRANCH, $arms, true];
+            $this->ops[] = [self::BRANCH, $arms];
         } elseif ($expr instanceof Expr\Throw_) {
             $this->expr($expr->expr);
             $this->ops[] = [self::THROW];
@@ -657,6 +706,17 @@ final class BodyCompiler
                 ];
             }
         } elseif ($expr instanceof Expr\FuncCall) {
+            if ((new NodeFinder())->findFirst(
+                [$expr->name, ...($expr->name instanceof Name
+                    && in_array($expr->name->toLowerString(), ['call_user_func', 'call_user_func_array'], true)
+                        ? $expr->args
+                        : [])],
+                static fn(Node $node): bool => $node instanceof Expr\Array_
+                    && self::isThis(($node->items[0] ?? null)?->value),
+            ) !== null) {
+                $this->unknown('callable of $this');
+            }
+
             $this->node($expr->name);
 
             if (!$expr->name instanceof Name) {
@@ -687,6 +747,20 @@ final class BodyCompiler
             }
 
             $this->argsOfUnknownCallee($expr->args);
+        } elseif ($expr instanceof Expr\Array_) {
+            foreach ($expr->items as $item) {
+                if ($item->key !== null) {
+                    $this->expr($item->key);
+                }
+
+                if (!$item->byRef) {
+                    $this->expr($item->value);
+                } elseif (self::isThis($item->value)) {
+                    $this->unknown('reference to $this');
+                } else {
+                    $this->writeTarget($item->value);
+                }
+            }
         } else {
             $this->children($expr);
         }
@@ -701,7 +775,7 @@ final class BodyCompiler
         });
 
         if ($right_ops !== []) {
-            $this->ops[] = [self::BRANCH, [$right_ops, []], true];
+            $this->ops[] = [self::BRANCH, [$right_ops, []]];
         }
     }
 
@@ -714,10 +788,6 @@ final class BodyCompiler
             $this->assignment($property, $expr->var, $expr->expr);
 
             return;
-        }
-
-        if (self::isThis($expr->expr)) {
-            $this->unknown('alias of $this');
         }
 
         $this->expr($expr->expr);
@@ -735,6 +805,8 @@ final class BodyCompiler
                 [$value],
                 static fn(Node $node): bool => $node instanceof Expr\Variable && $node->name !== 'this',
             ) !== null,
+            // it may not be set either
+            (new NodeFinder())->findFirstInstanceOf([$value], Expr\StaticPropertyFetch::class) !== null,
         ];
     }
 }

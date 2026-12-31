@@ -7,6 +7,8 @@ namespace Psalm\Internal\Analyzer\Initialization;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use Psalm\Codebase;
+use Psalm\Context;
+use Psalm\Internal\Analyzer\ClassAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
 use Psalm\Internal\MethodIdentifier;
@@ -15,12 +17,15 @@ use Psalm\Storage\FunctionLikeStorage;
 use Psalm\Storage\MethodStorage;
 use UnexpectedValueException;
 
+use function array_key_exists;
 use function count;
+use function implode;
 use function is_int;
 use function ksort;
 use function serialize;
 use function str_starts_with;
 use function strtolower;
+use function substr;
 
 /**
  * Follows a constructor, and the methods it calls on `$this`, to know which properties of the class are set when it
@@ -63,6 +68,21 @@ final class ConstructorInterpreter
     /** @var array<string, true> */
     public array $dynamic_writes = [];
 
+    /** @var array<string, true> the properties something was written to */
+    private array $written = [];
+
+    /** @var list<string> what the class decided while the methods ran */
+    private array $decisions = [];
+
+    /** @var array<string, string|null> the key of the run of each constructor of an ancestor, null if several ran */
+    private array $runs = [];
+
+    /** @var array<string, array<string, bool>|null> the same, with what a complete pass found set after it */
+    private static array $recorded_runs = [];
+
+    /** @var array<string, array<string, bool>> what complete passes found set after the constructor of an ancestor */
+    private static array $learned = [];
+
     private int $operations = 0;
     private bool $wrote_dynamically = false;
 
@@ -70,13 +90,16 @@ final class ConstructorInterpreter
     private array $takes_assignment = [];
 
     /**
-     * @param array<string, self::NO|self::YES> $properties whether each property is set when the constructor starts
+     * @param array<string, self::NO|self::YES|self::UNSURE> $properties whether each property is set when the
+     *                                                                    constructor starts
+     * @param array<string, bool> $nullable whether the type of each property has null
      */
     public function __construct(
         private readonly Codebase $codebase,
         private readonly ClassLikeStorage $class_storage,
         private readonly ?ClassLike $class,
         private readonly array $properties,
+        private readonly array $nullable,
         private readonly bool $follows_nonprivate,
     ) {
     }
@@ -88,6 +111,35 @@ final class ConstructorInterpreter
         self::$inert_writes = [];
         self::$covered = [];
         self::$distrusted = [];
+        self::$recorded_runs = [];
+        self::$learned = [];
+    }
+
+    public static function startPass(): void
+    {
+        self::$recorded_runs = [];
+    }
+
+    /** What the complete pass knows of the properties after it followed the constructor of an ancestor */
+    public static function recordRun(MethodIdentifier $method_id, Context $context): void
+    {
+        $id = (string) $method_id;
+
+        if (array_key_exists($id, self::$recorded_runs)) {
+            self::$recorded_runs[$id] = null;
+
+            return;
+        }
+
+        $are_set = [];
+
+        foreach ($context->vars_in_scope as $var_id => $type) {
+            if (str_starts_with($var_id, '$this->')) {
+                $are_set[substr($var_id, 7)] = $type->initialized;
+            }
+        }
+
+        self::$recorded_runs[$id] = $are_set;
     }
 
     /**
@@ -198,6 +250,7 @@ final class ConstructorInterpreter
                 case BodyCompiler::ASSIGN:
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
                         $state['props'][$op[1]] = $this->assign($op, $state, $frame);
+                        $this->written[$op[1]] = true;
                     }
 
                     break;
@@ -205,6 +258,7 @@ final class ConstructorInterpreter
                 case BodyCompiler::READ:
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
                         $this->read($op[1] . $op[2], $state['props'][$op[1]], $frame);
+                        $state['props'][$op[1]] = self::UNSURE;
                     }
 
                     break;
@@ -219,6 +273,39 @@ final class ConstructorInterpreter
                 case BodyCompiler::MAY_SET:
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] === self::NO) {
                         $state['props'][$op[1]] = self::UNSURE;
+                        $this->written[$op[1]] = true;
+                    }
+
+                    break;
+
+                case BodyCompiler::NOT_SET:
+                    // where isset() is false, a property that can't be null has no value
+                    if (($state['props'][$op[1]] ?? null) === self::NO
+                        && $frame->is_constructor
+                        && !($this->nullable[$op[1]] ?? false)
+                    ) {
+                        $state['props'][$op[1]] = self::YES;
+                    }
+
+                    break;
+
+                case BodyCompiler::UNSET:
+                    if (($this->properties[$op[1]] ?? self::YES) !== self::YES) {
+                        $state['props'][$op[1]] = self::UNSURE;
+                    }
+
+                    break;
+
+                case BodyCompiler::INSTANCE_BRANCH:
+                    $is_instance = $this->isInstance($op[1]);
+
+                    if ($is_instance === null) {
+                        $state = $this->merge(
+                            $this->run($op[2], $state, $frame),
+                            $this->run($op[3], $state, $frame),
+                        );
+                    } else {
+                        $state = $this->run($op[$is_instance ? 2 : 3], $state, $frame);
                     }
 
                     break;
@@ -242,7 +329,7 @@ final class ConstructorInterpreter
                     $ends = null;
 
                     foreach ($op[1] as $branch) {
-                        $ends = $this->merge($ends, $this->run($branch, $state, $frame), $op[2]);
+                        $ends = $this->merge($ends, $this->run($branch, $state, $frame));
                     }
 
                     $state = $ends;
@@ -253,9 +340,9 @@ final class ConstructorInterpreter
                     [$breaks, $continues] = [$frame->breaks, $frame->continues];
                     $frame->breaks = $frame->continues = null;
                     $end = $this->run($op[1], $state, $frame);
-                    $end = $this->merge($end, $frame->continues, true);
-                    $end = $this->merge($end, $frame->breaks, true);
-                    $state = $this->merge($state, $end, true);
+                    $end = $this->merge($end, $frame->continues);
+                    $end = $this->merge($end, $frame->breaks);
+                    $state = $this->merge($state, $end);
                     [$frame->breaks, $frame->continues] = [$breaks, $continues];
 
                     break;
@@ -272,7 +359,7 @@ final class ConstructorInterpreter
 
                 case BodyCompiler::CLOSURE:
                     $closure_frame = $frame->forClosure();
-                    $end = $this->merge($this->run($op[1], $state, $closure_frame), $closure_frame->returns, false);
+                    $end = $this->merge($this->run($op[1], $state, $closure_frame), $closure_frame->returns);
 
                     // what a closure sets is not followed out of it
                     foreach ($end['props'] ?? [] as $name => $set) {
@@ -284,7 +371,7 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::RETURN:
-                    $frame->returns = $this->merge($frame->returns, $state, false);
+                    $frame->returns = $this->merge($frame->returns, $state);
                     $state = null;
 
                     break;
@@ -295,13 +382,13 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::BREAK:
-                    $frame->breaks = $this->merge($frame->breaks, $state, true);
+                    $frame->breaks = $this->merge($frame->breaks, $state);
                     $state = null;
 
                     break;
 
                 case BodyCompiler::CONTINUE:
-                    $frame->continues = $this->merge($frame->continues, $state, true);
+                    $frame->continues = $this->merge($frame->continues, $state);
                     $state = null;
 
                     break;
@@ -358,7 +445,7 @@ final class ConstructorInterpreter
             }
         }
 
-        if ($op[4] && isset($this->reads[$frame->id])) {
+        if ($op[5] || ($op[4] && $frame->has_read_unset)) {
             return self::UNSURE;
         }
 
@@ -387,34 +474,40 @@ final class ConstructorInterpreter
             return false;
         }
 
-        return strtolower($declaring_class) === strtolower($code_declaring_class)
-            || $property->visibility !== ClassLikeAnalyzer::VISIBILITY_PRIVATE;
+        if (strtolower($declaring_class) === strtolower($code_declaring_class)) {
+            return true;
+        }
+
+        // the names are all that the complete pass looks at, except for a private property
+        return $this->codebase->classlike_storage_provider->get($declaring_class)->properties[$name]->visibility
+            !== ClassLikeAnalyzer::VISIBILITY_PRIVATE;
     }
 
     private function read(string $read, int $set, Frame $frame): void
     {
-        $this->reads[$frame->id][$read . ':' . $set . ($this->wrote_dynamically ? '*' : '')] = true;
+        $frame->has_read_unset = true;
+
+        // only a constructor reports it
+        if ($frame->is_constructor) {
+            $this->reads[$frame->id][$read . ':' . $set . ($this->wrote_dynamically ? '*' : '')] = true;
+        }
     }
 
     /**
      * @param State|null $a
      * @param State|null $b
-     * @param bool $uncertain whether one of them may never happen
      * @return State|null
      */
-    private function merge(?array $a, ?array $b, bool $uncertain): ?array
+    private function merge(?array $a, ?array $b): ?array
     {
         if ($a === null || $b === null) {
             return $a ?? $b;
         }
 
         foreach ($b['props'] as $name => $set) {
-            $other = $a['props'][$name];
-
-            if ($other !== $set) {
-                $a['props'][$name] = !$uncertain && ($other === self::NO || $set === self::NO)
-                    ? self::NO
-                    : self::UNSURE;
+            // the types may tell that one of them never happens
+            if ($a['props'][$name] !== $set) {
+                $a['props'][$name] = self::UNSURE;
             }
         }
 
@@ -444,15 +537,15 @@ final class ConstructorInterpreter
 
         foreach ($cases as [$condition, $stmts]) {
             $start = $this->run($condition, $state, $frame) ?? $state;
-            $fallthrough = $this->run($stmts, $this->merge($start, $fallthrough, false) ?? $start, $frame);
+            $fallthrough = $this->run($stmts, $this->merge($start, $fallthrough) ?? $start, $frame);
         }
 
-        $end = $this->merge($fallthrough, $frame->breaks, false);
-        $end = $this->merge($end, $frame->continues, false);
+        $end = $this->merge($fallthrough, $frame->breaks);
+        $end = $this->merge($end, $frame->continues);
         $frame->breaks = $breaks;
         $frame->continues = $continues;
 
-        return $has_default ? $end : $this->merge($state, $end, true);
+        return $has_default ? $end : $this->merge($state, $end);
     }
 
     /**
@@ -471,8 +564,8 @@ final class ConstructorInterpreter
         $end = $this->run($op[1], $state, $frame);
 
         // what the block set, or not, when it throws
-        $thrown = $this->merge($state, $end, true);
-        $thrown = $this->merge($thrown, $frame->returns, true);
+        $thrown = $this->merge($state, $end);
+        $thrown = $this->merge($thrown, $frame->returns);
 
         if ($op[2] !== [] && $thrown !== null) {
             foreach (self::getAssigned($op[1]) as $name => $_) {
@@ -483,7 +576,7 @@ final class ConstructorInterpreter
         }
 
         foreach ($op[2] as $catch) {
-            $end = $this->merge($end, $this->run($catch, $thrown ?? $state, $frame), true);
+            $end = $this->merge($end, $this->run($catch, $thrown ?? $state, $frame));
         }
 
         if ($op[3] === null) {
@@ -502,11 +595,11 @@ final class ConstructorInterpreter
             $exit = $this->run($op[3], $exit, $frame);
 
             if ($i === 0) {
-                $frame->returns = $this->merge($frame->returns, $exit, false);
+                $frame->returns = $this->merge($frame->returns, $exit);
             } elseif ($i === 1) {
-                $frame->breaks = $this->merge($frame->breaks, $exit, true);
+                $frame->breaks = $this->merge($frame->breaks, $exit);
             } else {
-                $frame->continues = $this->merge($frame->continues, $exit, true);
+                $frame->continues = $this->merge($frame->continues, $exit);
             }
         }
 
@@ -592,6 +685,7 @@ final class ConstructorInterpreter
 
         $storage = $methods->getStorage($declaring_method_id);
         $state = $this->passArguments($storage, $arguments, $state);
+        $this->decisions[] = $declaring_method_id . (isset($state['visited'][(string) $declaring_method_id]) ? '' : '*');
         $follows = !$frame->is_closure
             && $frame->method_name !== $name
             && ($frame->self === $frame->code_class
@@ -642,11 +736,11 @@ final class ConstructorInterpreter
             $state,
         );
 
-        if ($end === null && self::neverReturns($storage)) {
+        if (self::neverReturns($storage)) {
             return null;
         }
 
-        return $maybe_visited ? $this->merge($state, $end, true) : $end;
+        return $maybe_visited ? $this->merge($state, $end) : $end;
     }
 
     /**
@@ -663,12 +757,20 @@ final class ConstructorInterpreter
         $methods = $this->codebase->methods;
         $storages = $this->codebase->classlike_storage_provider;
 
+        $is_static = $class === 'static';
+
         if ($class === 'self') {
             $class = $frame->self;
         } elseif ($class === 'static') {
             $class = $this->class_storage->name;
         } elseif ($class === 'parent') {
             $class = $storages->get($frame->self)->parent_class;
+        }
+
+        if ($name_lc !== '__construct' && $class !== null && strtolower($class) === strtolower($frame->self)) {
+            $is_own_call = true;
+        } else {
+            $is_own_call = $is_static && $name_lc !== '__construct';
         }
 
         if ($class === null || !$storages->has(strtolower($classlikes->getUnAliasedName($class)))) {
@@ -701,16 +803,18 @@ final class ConstructorInterpreter
             return $state;
         }
 
+        if ($is_own_call && !$storage->is_static) {
+            // it runs as a call on `$this`
+            $this->doubt = 'static call of an instance method';
+
+            return $state;
+        }
+
         $state = $this->passArguments($storage, $arguments, $state);
+        $this->decisions[] = '::' . $declaring_method_id;
 
         if ($name === '__construct' && $classlikes->classExtends($frame->self, $class_storage->name)) {
             $constructor_storage = $storages->get($declaring_method_id->fq_class_name);
-
-            if ($constructor_storage->stubbed) {
-                $this->doubt = 'stubbed constructor';
-
-                return $state;
-            }
 
             $self_storage = $storages->get($frame->self);
 
@@ -722,6 +826,10 @@ final class ConstructorInterpreter
                     $state['props'][$property_name] = self::YES;
                 }
             }
+        }
+
+        if ($name === '__construct' && $storages->get($declaring_method_id->fq_class_name)->stubbed) {
+            return $this->runStubbedConstructor($declaring_method_id->fq_class_name, $frame, $state);
         }
 
         $appearing_method_id = $methods->getAppearingMethodId($method_id);
@@ -739,9 +847,122 @@ final class ConstructorInterpreter
         $maybe_visited = isset($state['visited'][$id]);
         $state['visited'][$id] = true;
 
+        $decisions = $this->decisions;
+        $this->decisions = [];
         $end = $this->follow($appearing_method_id, $appearing_method_id->fq_class_name, false, $frame, $state);
 
-        return $maybe_visited ? $this->merge($state, $end, true) : $end;
+        if ($name === '__construct' && $end !== null) {
+            $key = $id . ' ' . $this->describeProperties($appearing_method_id->fq_class_name, $state) . ' '
+                . implode(' ', $this->decisions);
+            $this->runs[$id] = array_key_exists($id, $this->runs) ? null : $key;
+
+            foreach (self::$learned[$key] ?? [] as $property_name => $is_set) {
+                if (($end['props'][$property_name] ?? null) === self::UNSURE) {
+                    $end['props'][$property_name] = $is_set ? self::YES : self::NO;
+                }
+            }
+        }
+
+        $this->decisions = [...$decisions, ...$this->decisions];
+
+        return $maybe_visited ? $this->merge($state, $end) : $end;
+    }
+
+    /**
+     * The constructor of a built-in class, which sets the properties of its class and of those it extends (see
+     * StaticCallAnalyzer::markInitializedByAncestorConstructor())
+     *
+     * @param State $state
+     * @return State
+     */
+    private function runStubbedConstructor(string $class, Frame $frame, array $state): array
+    {
+        $storages = $this->codebase->classlike_storage_provider;
+        $constructor_storage = $storages->get($class);
+
+        if ($constructor_storage->location !== null
+            && ClassAnalyzer::hasStubbedUserlandConstructor($constructor_storage, $this->codebase->config)
+        ) {
+            $this->doubt = 'stubbed constructor';
+
+            return $state;
+        }
+
+        $self_storage = $storages->get($frame->self);
+
+        foreach ([$constructor_storage->name, ...$constructor_storage->parent_classes] as $class_name) {
+            $ancestor_storage = $storages->get($class_name);
+
+            if (!$ancestor_storage->stubbed) {
+                break;
+            }
+
+            foreach (ClassAnalyzer::getWithUsedTraits($this->codebase, $ancestor_storage) as $declaring_storage) {
+                foreach ($declaring_storage->properties as $name => $property) {
+                    if (!$property->is_static
+                        && isset($state['props'][$name])
+                        && StaticCallAnalyzer::isPropertyOf($self_storage, $name, $declaring_storage)
+                    ) {
+                        $state['props'][$name] = self::YES;
+                    }
+                }
+            }
+        }
+
+        return $state;
+    }
+
+    /**
+     * All that the code of the class can see of the properties
+     *
+     * @param State $state
+     */
+    private function describeProperties(string $class, array $state): string
+    {
+        $storages = $this->codebase->classlike_storage_provider;
+        $description = '';
+
+        foreach ($storages->get($class)->appearing_property_ids as $name => $_) {
+            $declaring_class = $this->class_storage->declaring_property_ids[$name] ?? null;
+
+            if ($declaring_class === null || !isset($state['props'][$name])) {
+                continue;
+            }
+
+            $property = $storages->get($declaring_class)->properties[$name];
+            $description .= $name . ':' . $state['props'][$name] . ':' . $property->visibility . ':'
+                . ($property->type?->getId() ?? '') . ($property->type?->from_docblock === true ? 'd' : '') . ';';
+        }
+
+        return $description;
+    }
+
+    /** Whether `$this` is an instance of the class, null if it may be one in a subclass */
+    private function isInstance(string $class): ?bool
+    {
+        $is_instance = $this->findIsInstance($class);
+        $this->decisions[] = $class . '=' . ($is_instance === null ? '?' : (int) $is_instance);
+
+        return $is_instance;
+    }
+
+    private function findIsInstance(string $class): ?bool
+    {
+        $class = $this->codebase->classlikes->getUnAliasedName($class);
+
+        if (!$this->codebase->classlike_storage_provider->has(strtolower($class))) {
+            $this->doubt = 'unknown class ' . $class;
+
+            return null;
+        }
+
+        if (strtolower($class) === strtolower($this->class_storage->name)
+            || $this->codebase->classExtendsOrImplements($this->class_storage->name, $class)
+        ) {
+            return true;
+        }
+
+        return $this->class_storage->final ? false : null;
     }
 
     /**
@@ -806,8 +1027,21 @@ final class ConstructorInterpreter
         $is_own = strtolower($self) === strtolower($this->class_storage->name);
         $this->followed[$body_frame->id] = ($this->followed[$body_frame->id] ?? true) && $is_own;
         $visited = $state['visited'];
+        $written = $this->written;
+        $this->written = [];
         $end = $this->run($body[1], $state, $body_frame);
-        $end = $end === null ? $body_frame->returns : $this->merge($end, $body_frame->returns, false);
+        $end = $end === null ? $body_frame->returns : $this->merge($end, $body_frame->returns);
+
+        if ($end === null) {
+            // the code after the call isn't dead unless the method is declared to never return
+            $end = $state;
+
+            foreach ($is_own_context ? $this->written : $end['props'] as $name => $_) {
+                $end['props'][$name] = self::UNSURE;
+            }
+        }
+
+        $this->written += $written;
 
         if ($end !== null && !$is_own_context) {
             $end['visited'] = $visited;
@@ -940,6 +1174,14 @@ final class ConstructorInterpreter
 
     public function cover(): void
     {
+        foreach ($this->runs as $id => $key) {
+            $are_set = self::$recorded_runs[$id] ?? null;
+
+            if ($key !== null && $are_set !== null) {
+                self::$learned[$key] = $are_set;
+            }
+        }
+
         foreach ($this->followed as $id => $_) {
             self::$covered[$id][self::getReadsKey($this->reads[$id] ?? [])] = true;
         }
