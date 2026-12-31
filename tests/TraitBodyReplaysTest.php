@@ -34,6 +34,7 @@ final class TraitBodyReplaysTest extends TestCase
     public function tearDown(): void
     {
         TraitBodyReplays::$is_enabled = true;
+        TraitBodyReplays::$is_enabled_for_inherited = false;
         parent::tearDown();
     }
 
@@ -100,6 +101,7 @@ final class TraitBodyReplaysTest extends TestCase
     private function analyzeClasses(string $library, array $classes, bool $is_enabled, array $hooks = []): array
     {
         TraitBodyReplays::$is_enabled = $is_enabled;
+        TraitBodyReplays::$is_enabled_for_inherited = true;
         $config = $this->project_analyzer->getConfig();
         $config->throw_exception = false;
         $config->hide_external_errors = true;

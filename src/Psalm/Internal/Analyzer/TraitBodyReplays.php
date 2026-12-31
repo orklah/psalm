@@ -214,6 +214,9 @@ final class TraitBodyReplays
     /** Tests turn it off to compare */
     public static bool $is_enabled = true;
 
+    /** The methods of the traits of libraries are the only ones by default */
+    public static bool $is_enabled_for_inherited = false;
+
     /** How many bodies weren't analyzed again */
     public static int $replay_count = 0;
 
@@ -278,7 +281,9 @@ final class TraitBodyReplays
         Closure $analyze,
     ): void {
         self::run(
-            self::getKeyOfInheritedMethod($statements_analyzer->codebase, $method_id, $class_storage),
+            self::$is_enabled_for_inherited
+                ? self::getKeyOfInheritedMethod($statements_analyzer->codebase, $method_id, $class_storage)
+                : null,
             $class_storage->name,
             $statements_analyzer,
             $analyze,
