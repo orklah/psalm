@@ -393,6 +393,25 @@ final class TraitBodyReplaysTest extends TestCase
                 'public function __construct(string $own = "", public string $other = "") { parent::__construct($own); }',
             ],
             'specializedInstances' => ['$this->text = $v;', 14, '', '', '/** @psalm-taint-specialize */'],
+            'intermediateParents' => [
+                '$this->text = $v; echo $this->text;',
+                0,
+                '',
+                '',
+                '',
+                '',
+                '',
+                ['Gamma' => 'Middle', 'Delta' => 'OtherMiddle'],
+                'abstract class Middle extends Base {} abstract class OtherMiddle extends Base {}',
+            ],
+            'subclassesOfAll' => ['$this->store($v);', 28, '', '', '', '', '', [], '', [
+                'Alpha' => 'class ChildOfAlpha extends Alpha {}',
+                'Beta' => 'class ChildOfBeta extends Beta {}',
+                'Gamma' => 'class ChildOfGamma extends Gamma {} class GrandchildOfGamma extends ChildOfGamma {
+                    public function store(string $v): void { echo $v; }
+                }',
+                'Delta' => 'class ChildOfDelta extends Delta {}',
+            ]],
             'subclass' => ['$this->store($v);', 19, '', '', '', 'class Child extends T {
                 public function store(string $v): void { echo $v; }
             }'],
@@ -419,6 +438,7 @@ final class TraitBodyReplaysTest extends TestCase
                         public function guess($v): void { $this->own = is_string($v) ? $v : ""; }
                     }
                     interface Shown {}
+                    ' . ($case[8] ?? '') . '
                     function make(): T { return new T; }
                     function other(): Base { return rand() ? new Alpha : new Gamma; }
                     function take(T $o, string $v): void { $o->put($v); }
@@ -427,7 +447,7 @@ final class TraitBodyReplaysTest extends TestCase
 
                 foreach (['Alpha', 'Beta', 'Gamma', 'Delta'] as $class) {
                     $is_named = $class === $named;
-                    $codes[$class] = 'namespace App\InT { ' . ($is_named ? $case[4] ?? '' : '') . " class $class extends Base"
+                    $codes[$class] = 'namespace App\InT { ' . ($is_named ? $case[4] ?? '' : '') . " class $class extends " . ($case[7][$class] ?? 'Base')
                         . ($is_named ? $case[2] ?? '' : '') . " {
                         " . ($is_named ? $case[3] ?? '' : $case[6] ?? '') . "
                         public static string \$last = '';
@@ -436,7 +456,7 @@ final class TraitBodyReplaysTest extends TestCase
                     }
                     (new $class)->run((string) \$_GET['$class']);
                     echo (new $class)->get();
-                    " . ($is_named ? $case[5] ?? '' : '');
+                    " . ($is_named ? $case[5] ?? '' : '') . ($case[9][$class] ?? '');
                 }
 
                 foreach ($codes as $file => $code) {

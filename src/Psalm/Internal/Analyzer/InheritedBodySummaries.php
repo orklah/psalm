@@ -6,6 +6,7 @@ namespace Psalm\Internal\Analyzer;
 
 use Closure;
 use Psalm\Codebase;
+use Psalm\Internal\Analyzer\Statements\Expression\Assignment\InstancePropertyAssignmentAnalyzer;
 use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\MethodIdentifier;
@@ -21,6 +22,7 @@ use function array_keys;
 use function count;
 use function explode;
 use function hash;
+use function implode;
 use function ksort;
 use function serialize;
 use function str_replace;
@@ -43,6 +45,7 @@ final class InheritedBodySummaries
 
     /** What a body may see of a class without naming it */
     private const FIELDS = [
+        'has_children',
         'abstract',
         'final',
         'final_from_docblock',
@@ -79,6 +82,9 @@ final class InheritedBodySummaries
         '__call' => true,
         '__callstatic' => true,
     ];
+
+    /** @var array<string, array<lowercase-string, ClassLikeStorage>> */
+    private static array $descendants = [];
 
     /** For tests */
     public static int $replay_count = 0;
@@ -178,7 +184,7 @@ final class InheritedBodySummaries
         $same_answers = null;
 
         foreach (self::$summaries[$key] ?? [] as $i => [$journal, $answers, $is_usable]) {
-            if (self::getAnswers($class_storage, $journal) !== $answers) {
+            if (self::getAnswers($codebase, $class_storage, $journal) !== $answers) {
                 continue;
             }
 
@@ -198,7 +204,7 @@ final class InheritedBodySummaries
 
         // a body calling a method on another object may call the one the class has
         if (count(self::$summaries[$key] ?? []) >= self::MAX_SUMMARIES
-            || TraitBodyReplays::hasOneOf($class_storage, $names)
+            || self::isOneWritten($codebase, $class_storage, $names)
         ) {
             $analyze();
 
@@ -222,7 +228,7 @@ final class InheritedBodySummaries
         }
 
         $journal->observeNodes();
-        $answers = $journal->is_incomplete ? null : self::getAnswers($class_storage, $journal);
+        $answers = $journal->is_incomplete ? null : self::getAnswers($codebase, $class_storage, $journal);
 
         if ($answers === null) {
             return;
@@ -247,12 +253,15 @@ final class InheritedBodySummaries
      * What $class_storage answers to the lookups of the journal, or null if one gives a member of its own, which is
      * where it is written
      */
-    private static function getAnswers(ClassLikeStorage $class_storage, TaintJournal $journal): ?string
-    {
+    private static function getAnswers(
+        Codebase $codebase,
+        ClassLikeStorage $class_storage,
+        TaintJournal $journal,
+    ): ?string {
         $observed = $journal->observed;
         $observed['method'] += self::MAGIC_METHODS;
 
-        if (TraitBodyReplays::hasOneOf($class_storage, $observed)) {
+        if (self::isOneWritten($codebase, $class_storage, $observed)) {
             return null;
         }
 
@@ -267,7 +276,12 @@ final class InheritedBodySummaries
                         . '/' . (string) ($class_storage->appearing_method_ids[$name] ?? ''),
                     'property' => ($class_storage->declaring_property_ids[$name] ?? '')
                         . '/' . ($class_storage->appearing_property_ids[$name] ?? '')
-                        . (isset($class_storage->property_taint_sources[$name]) ? '!' : ''),
+                        . (isset($class_storage->property_taint_sources[$name]) ? '!' : '')
+                        . ' ' . implode(' ', InstancePropertyAssignmentAnalyzer::getPropertyAncestors(
+                            $codebase,
+                            $class_storage->name,
+                            (string) $name,
+                        )),
                     'constant' => isset($class_storage->constants[$name]) ? '1' : '',
                     'ancestor' => isset(self::getAncestors($class_storage)[$name]) ? '1' : '',
                 } . ' ';
@@ -279,6 +293,32 @@ final class InheritedBodySummaries
             'static',
             $answers,
         );
+    }
+
+    /**
+     * Whether the class or one extending it writes a member of the names
+     *
+     * @param Names $names
+     */
+    private static function isOneWritten(Codebase $codebase, ClassLikeStorage $class_storage, array $names): bool
+    {
+        if (TraitBodyReplays::hasOneOf($class_storage, $names)) {
+            return true;
+        }
+
+        if (!$class_storage->has_children) {
+            return false;
+        }
+
+        self::$descendants[$class_storage->name] ??= $codebase->classlikes->getDescendants($class_storage->name);
+
+        foreach (self::$descendants[$class_storage->name] as $descendant) {
+            if (TraitBodyReplays::hasOneOf($descendant, $names)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -323,7 +363,7 @@ final class InheritedBodySummaries
 
         self::$class_keys[$storage->name] = null;
 
-        if ($storage->has_children || TraitBodyReplays::isSpecial($codebase, $storage)) {
+        if (TraitBodyReplays::isSpecial($codebase, $storage)) {
             return null;
         }
 
@@ -381,6 +421,7 @@ final class InheritedBodySummaries
     {
         self::$summaries = [];
         self::$class_keys = [];
+        self::$descendants = [];
         self::$named_classes = null;
     }
 }
