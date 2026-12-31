@@ -1549,4 +1549,9 @@ final class CodeUseGraph
         $this->mutation_info += $data['mutation_info'] ?? [];
         $this->mutation_levels = null;
     }
+
+    public function dumpForProbe(): array
+    {
+        return ['edges' => $this->forward_edges, 'used' => $this->used, 'possibly' => $this->possibly_used];
+    }
 }
