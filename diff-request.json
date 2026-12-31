@@ -1,0 +1,1 @@
+{"sha":"a37e8ebe2e53ae47f63a009be6ba4aef3de9c4dc","projects":["monolog","guzzle-promises","psl","phpunit","doctrine-orm"],"modes":["plain","taint","unused"],"commits":25,"mutations":34,"seed":1,"note":"before: the former --diff"}
