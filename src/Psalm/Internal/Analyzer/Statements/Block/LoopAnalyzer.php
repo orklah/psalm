@@ -321,7 +321,9 @@ final class LoopAnalyzer
 
             // the outermost loop with several passes keeps what the statements do for all the loops in it
             $statement_memo = $statements_analyzer->statement_memo;
-            $starts_statement_memo = $statement_memo === null && !$codebase->alter_code;
+            $starts_statement_memo = $statement_memo === null
+                && StatementMemo::$is_enabled
+                && !$codebase->alter_code;
 
             if ($starts_statement_memo) {
                 $statement_memo = $statements_analyzer->statement_memo = new StatementMemo($statements_analyzer);

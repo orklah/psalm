@@ -80,6 +80,9 @@ final class StatementMemo
         'checked' => true,
     ];
 
+    /** False to analyse every statement again: the tests check that it changes nothing */
+    public static bool $is_enabled = true;
+
     /** @var array<int, StatementFootprint> by the id of the statement, which the footprint holds */
     private array $footprints = [];
 
