@@ -1930,6 +1930,9 @@ final class ReceiverPropertyTaints
         array $subclasses,
         bool $of_bag,
     ): array {
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($class_storage);
+        }
         $names = [];
 
         foreach ($of_bag ? [] : [$class_storage, ...$subclasses] as $storage) {

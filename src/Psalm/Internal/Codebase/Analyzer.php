@@ -21,6 +21,7 @@ use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\CoalesceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\NullsafeAnalyzer;
+use Psalm\Internal\Analyzer\TraitBodyReplays;
 use Psalm\Internal\Crash\CrashContext;
 use Psalm\Internal\Deadline;
 use Psalm\Internal\Diff\FileStatementsDiffer;
@@ -424,6 +425,7 @@ final class Analyzer
             InternalCallMapHandler::clearCache();
             Reconciler::clearCache();
             InheritedMethodTaints::clearCache();
+            TraitBodyReplays::clearCache();
 
             $codebase->taint_flow_graph->connectSinksAndSources($codebase->progress);
         }
@@ -1838,6 +1840,10 @@ final class Analyzer
             ??= $this->isParamTypeInferenceTarget($codebase, $declaring_method_id))
         ) {
             return;
+        }
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::addTypeOfParam($type);
         }
 
         $this->possible_method_param_types[$method_id_lc][$offset] = self::combinePossibleParamTypes(

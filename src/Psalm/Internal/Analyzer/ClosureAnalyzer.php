@@ -15,6 +15,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
 use Psalm\Internal\Codebase\CodeUseGraph;
 use Psalm\Internal\Codebase\TaintFlowGraph;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\PhpVisitor\ReadVariablesVisitor;
 use Psalm\Internal\PhpVisitor\SharedVariableVisitor;
@@ -1115,7 +1116,13 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
                 );
             }
         } elseif (!$rebound instanceof ReboundClosureScope) {
-            $closure_analyzer->bindEnclosingThis($statements_analyzer, $context, $use_context);
+            if (TaintJournal::$current === null) {
+                $closure_analyzer->bindEnclosingThis($statements_analyzer, $context, $use_context);
+            } else {
+                TaintJournal::withoutObserving(
+                    static fn() => $closure_analyzer->bindEnclosingThis($statements_analyzer, $context, $use_context),
+                );
+            }
         }
 
         if ($stmt instanceof PhpParser\Node\Expr\Closure) {

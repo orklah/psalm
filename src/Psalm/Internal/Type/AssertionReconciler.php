@@ -14,6 +14,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\Fetch\VariableFetchAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Analyzer\TraitAnalyzer;
 use Psalm\Internal\Codebase\Methods;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Internal\Type\Comparator\AtomicTypeComparator;
 use Psalm\Internal\Type\Comparator\CallableTypeComparator;
@@ -2724,6 +2725,9 @@ final class AssertionReconciler extends Reconciler
         }
 
         $storage = $codebase->classlike_storage_provider->get($object->value);
+        if (TaintJournal::$current !== null) {
+            TaintJournal::readsAllMembersOf($storage);
+        }
 
         // a final class has the public members it declares, unless it takes others through __call(), __callStatic(),
         // __get() or dynamic properties

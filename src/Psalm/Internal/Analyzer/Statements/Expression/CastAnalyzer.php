@@ -19,6 +19,7 @@ use Psalm\Internal\Codebase\CombinedFlowGraph;
 use Psalm\Internal\Codebase\PhpDeprecations;
 use Psalm\Internal\Codebase\ReceiverPropertyTaints;
 use Psalm\Internal\Codebase\TaintFlowGraph;
+use Psalm\Internal\Codebase\TaintJournal;
 use Psalm\Internal\Codebase\UrlHosts;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
@@ -1511,6 +1512,10 @@ final class CastAnalyzer
 
                 // its stub may leave properties out
                 $has_unknown_properties = true;
+            }
+
+            if (TaintJournal::$current !== null) {
+                TaintJournal::readsAllMembersOf($storage);
             }
 
             foreach ($storage->appearing_property_ids as $name => $property_id) {
