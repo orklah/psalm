@@ -30,6 +30,35 @@ final class DoTest extends TestCase
     public static function providerValidCodeParse(): iterable
     {
         return [
+            'typeAtTheEndOfAnIterationWithABreakAndAConditionNeverTrue' => [
+                'code' => '<?php
+                    function f(?int $d, string $c): void {
+                        do {
+                            if ($c === "stop") {
+                                break;
+                            }
+                            $d = $c;
+                        } while ($d === true);
+                        /** @psalm-check-type-exact $d = int|null|string */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['TypeDoesNotContainType'],
+            ],
+            'itemAtTheEndOfAnIterationWithABreakAndAConditionNeverTrue' => [
+                'code' => '<?php
+                    function f(string $c): void {
+                        $a = ["k" => 5];
+                        do {
+                            if ($c === "stop") {
+                                break;
+                            }
+                            $a["k"] = $c;
+                        } while ($a["k"] === 7);
+                        /** @psalm-check-type-exact $a = array{k: 5|string} */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['TypeDoesNotContainType'],
+            ],
             'doWhileOnlyLeftByABreakAfterAnAssignmentDropsTheTypeBeforeTheLoop' => [
                 'code' => '<?php
                     $a = 1;
