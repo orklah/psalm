@@ -3071,6 +3071,336 @@ final class TaintFlowGraph extends DataFlowGraph
         return self::getPredecessorPath($previous_source) . ' -> ' . self::describe($source);
     }
 
+    private static bool $probed = false;
+    private static float $resolve_start = 0.0;
+
+    private static function probeLine(string $line): void
+    {
+        \fwrite(\STDERR, 'PROBE ' . $line . "\n");
+    }
+
+    private static function probeMb(): float
+    {
+        \gc_mem_caches();
+        return \round(\memory_get_usage() / 1048576, 1);
+    }
+
+    /** Runs the resolution in a child for each variant of the graph, then goes on */
+    private function probe(Progress $progress, int $max_filter_states): void
+    {
+        if (self::$probed || \count($this->nodes) < 1000) {
+            return;
+        }
+        self::$probed = true;
+        $this->encodeNodes();
+        foreach (['none', 'stats', 'dead', 'contract', 'none'] as $variant) {
+            $pid = \pcntl_fork();
+            if ($pid !== 0) {
+                \pcntl_waitpid($pid, $status);
+                self::probeLine("$variant status $status");
+                continue;
+            }
+            try {
+                if ($variant === 'stats') {
+                    $this->probeStats();
+                } else {
+                    $before = self::probeMb();
+                    if ($variant !== 'none') {
+                        $this->probeShrink($variant === 'contract');
+                    }
+                    $after = self::probeMb();
+                    \memory_reset_peak_usage();
+                    $t = \hrtime(true);
+                    $this->connectSinksAndSources($progress, $max_filter_states);
+                    $end = \hrtime(true);
+                    $taints = 0;
+                    $places = [];
+                    foreach (\Psalm\IssueBuffer::getIssuesData() as $issues) {
+                        foreach ($issues as $issue) {
+                            if (\str_starts_with($issue->type, 'Tainted')) {
+                                $taints++;
+                                $places["$issue->type $issue->file_name $issue->line_from"] = true;
+                            }
+                        }
+                    }
+                    \ksort($places);
+                    self::probeLine(\sprintf(
+                        '%s MB %.0f -> %.0f, peak %.0f, prepare %.2f s resolve %.2f s, nodes %d taints %d places %d %s',
+                        $variant,
+                        $before,
+                        $after,
+                        \memory_get_peak_usage() / 1048576,
+                        (self::$resolve_start - $t) / 1e9,
+                        ($end - self::$resolve_start) / 1e9,
+                        \count($this->nodes),
+                        $taints,
+                        \count($places),
+                        \md5(\implode("\n", \array_keys($places))),
+                    ));
+                }
+            } catch (\Throwable $e) {
+                self::probeLine("$variant failed: " . $e->getMessage() . ' ' . $e->getFile() . ':' . $e->getLine());
+            }
+            \posix_kill((int) \getmypid(), 9);
+        }
+    }
+
+    private function probeStats(): void
+    {
+        $degrees = $types = [];
+        $edges = 0;
+        foreach ($this->forward_edges as $to) {
+            $edges += \count($to);
+            $d = \min(4, \count($to));
+            $degrees[$d] = ($degrees[$d] ?? 0) + 1;
+            foreach ($to as $path) {
+                $type = \explode('-', $path->type)[0];
+                $types[$type] = ($types[$type] ?? 0) + 1;
+            }
+        }
+        \ksort($degrees);
+        \arsort($types);
+        self::probeLine('nodes ' . \count($this->nodes) . ' from-nodes ' . \count($this->forward_edges)
+            . " edges $edges sources " . \count($this->sources) . ' sinks ' . \count($this->sinks)
+            . ' out-degrees ' . \json_encode($degrees) . ' types ' . \json_encode(\array_slice($types, 0, 12)));
+
+        $m = self::probeMb();
+        $copy = [];
+        foreach ($this->forward_edges as $from => $to) {
+            $new = [];
+            foreach ($to as $id => $path) {
+                $new[$id] = $path;
+            }
+            $copy[$from] = $new;
+        }
+        self::probeLine('edges as now MB ' . (self::probeMb() - $m));
+        unset($copy, $new);
+        $m = self::probeMb();
+        $one_to = $one_path = $several = [];
+        foreach ($this->forward_edges as $from => $to) {
+            if (\count($to) === 1) {
+                $id = \array_key_first($to);
+                $one_to[$from] = $id;
+                $one_path[$from] = $to[$id];
+            } else {
+                $new = [];
+                foreach ($to as $id => $path) {
+                    $new[$id] = $path;
+                }
+                $several[$from] = $new;
+            }
+        }
+        self::probeLine('edges, single ones apart MB ' . (self::probeMb() - $m));
+        unset($one_to, $one_path, $several, $new);
+        $m = self::probeMb();
+        $copy = [];
+        foreach ($this->nodes as $id => $row) {
+            $copy['x' . $id] = \is_string($row) ? $row . 'x' : $row;
+        }
+        self::probeLine('ids and rows MB ' . (self::probeMb() - $m));
+        unset($copy);
+        foreach (\get_object_vars($this) as $name => $value) {
+            if (\is_array($value) && \count($value) > 5000) {
+                self::probeLine("property $name " . \count($value));
+            }
+        }
+    }
+
+    /** @param array<string, true> $ids */
+    private function probeIds(mixed $value, array &$ids): void
+    {
+        if (\is_string($value)) {
+            $ids[$value] = true;
+        } elseif ($value instanceof DataFlowNode) {
+            $ids[$value->id] = true;
+        } elseif (\is_array($value)) {
+            foreach ($value as $k => $v) {
+                if (\is_string($k)) {
+                    $ids[$k] = true;
+                }
+                $this->probeIds($v, $ids);
+            }
+        }
+    }
+
+    private function probeShrink(bool $contract): void
+    {
+        $kept = [];
+        foreach (\get_object_vars($this) as $name => $value) {
+            if (!\in_array($name, ['nodes', 'forward_edges', 'table', 'suppressions', 'paths', 'plain_paths'], true)) {
+                $this->probeIds($value, $kept);
+            }
+        }
+        unset($value);
+        $t = \hrtime(true);
+        $names = \array_map(\strval(...), \array_keys($this->nodes));
+        $numbers = \array_flip($names);
+        $internal = [];
+        foreach ($names as $n => $id) {
+            $row = $this->nodes[$id];
+            $internal[$n] = \is_string($row)
+                && !isset($kept[$id])
+                && !\str_contains($id, self::SPECIALIZATION_SEPARATOR)
+                && \str_contains($id, ':')
+                && $this->table->hasLocation($row)
+                && !DataFlowNode::isPropertyOrGlobal($id)
+                && !DataFlowNode::isGivenToBody($id);
+        }
+        $out = $in = [];
+        $unregistered = 0;
+        foreach ($this->forward_edges as $from => $to) {
+            $a = $numbers[$from] ?? null;
+            foreach ($to as $id => $path) {
+                $b = $numbers[$id] ?? null;
+                if ($a === null || $b === null) {
+                    $unregistered++;
+                    if ($a !== null) {
+                        $internal[$a] = false;
+                    }
+                    if ($b !== null) {
+                        $internal[$b] = false;
+                    }
+                    continue;
+                }
+                $out[$a][$b] = $path;
+                $in[$b][$a] = true;
+            }
+        }
+        $number = \hrtime(true);
+        $one_one = $one_in = $one_out = $no_in = $no_out = 0;
+        foreach ($internal as $n => $is) {
+            if ($is) {
+                $i = \count($in[$n] ?? []);
+                $o = \count($out[$n] ?? []);
+                $one_one += (int) ($i === 1 && $o === 1);
+                $one_in += (int) ($i === 1 && $o > 1);
+                $one_out += (int) ($o === 1 && $i > 1);
+                $no_in += (int) ($i === 0);
+                $no_out += (int) ($o === 0);
+            }
+        }
+        $t1 = \hrtime(true);
+        $queue = [];
+        foreach ($internal as $n => $is) {
+            if ($is && !isset($out[$n])) {
+                $queue[] = $n;
+            }
+        }
+        $dead = [];
+        while (($n = \array_pop($queue)) !== null) {
+            $dead[$n] = true;
+            foreach ($in[$n] ?? [] as $a => $_) {
+                unset($out[$a][$n]);
+                if ($out[$a] === []) {
+                    unset($out[$a]);
+                    if ($internal[$a] && !isset($dead[$a])) {
+                        $queue[] = $a;
+                    }
+                }
+            }
+            unset($in[$n]);
+        }
+        $t2 = \hrtime(true);
+        $by = ['1-1' => 0, '1-n' => 0, 'n-1' => 0, 'n-m' => 0];
+        $parallel = $neutral = $made = 0;
+        $gone = [];
+        if ($contract) {
+            foreach ($internal as $n => $is) {
+                if (!$is || isset($dead[$n]) || isset($out[$n][$n])) {
+                    continue;
+                }
+                $i = \count($in[$n] ?? []);
+                $o = \count($out[$n] ?? []);
+                if ($i === 0 || $i * $o > $i + $o) {
+                    continue;
+                }
+                $by[$i === 1 ? ($o === 1 ? '1-1' : '1-n') : ($o === 1 ? 'n-1' : 'n-m')]++;
+                $gone[$n] = true;
+                foreach ($in[$n] as $a => $_) {
+                    $first = $out[$a][$n];
+                    unset($out[$a][$n]);
+                    foreach ($out[$n] as $b => $second) {
+                        $made++;
+                        $neutral += (int) ($first->type === '=' || $second->type === '=');
+                        if (isset($out[$a][$b])) {
+                            $parallel++;
+                            continue;
+                        }
+                        // approximate where both sides open or close assignments: this only measures the cost
+                        $out[$a][$b] = $this->getPath(
+                            $first->type === '=' ? $second->type : $first->type,
+                            0,
+                            ($first->added_taints & ~$second->removed_taints) | $second->added_taints,
+                            $first->removed_taints | $second->removed_taints,
+                            $second->restored_taints,
+                        );
+                        $in[$b][$a] = true;
+                    }
+                }
+                foreach ($out[$n] as $b => $_) {
+                    unset($in[$b][$n]);
+                }
+                unset($out[$n], $in[$n]);
+            }
+        }
+        $t3 = \hrtime(true);
+        $edges = 0;
+        foreach ($out as $to) {
+            $edges += \count($to);
+        }
+        self::probeLine(\sprintf(
+            '%s nodes %d internal %d (1 in 1 out %d, 1 in n out %d, n in 1 out %d, no in %d, no out %d) unregistered %d'
+            . ' | dead %d in %.2f s | contracted %d %s in %.2f s, edges made %d, one side plain %d, parallel %d'
+            . ' | left nodes %d edges %d | numbering %.2f s',
+            $contract ? 'contract' : 'dead',
+            \count($names),
+            \count(\array_filter($internal)),
+            $one_one,
+            $one_in,
+            $one_out,
+            $no_in,
+            $no_out,
+            $unregistered,
+            \count($dead),
+            ($t2 - $t1) / 1e9,
+            \count($gone),
+            \json_encode($by),
+            ($t3 - $t2) / 1e9,
+            $made,
+            $neutral,
+            $parallel,
+            \count($names) - \count($dead) - \count($gone),
+            $edges,
+            ($number - $t) / 1e9,
+        ));
+        $forward = [];
+        foreach ($this->forward_edges as $from => $to) {
+            $a = $numbers[$from] ?? null;
+            $new = [];
+            foreach ($to as $id => $path) {
+                if ($a === null || !isset($numbers[$id])) {
+                    $new[$id] = $path;
+                }
+            }
+            if ($a !== null) {
+                foreach ($out[$a] ?? [] as $b => $path) {
+                    $new[$names[$b]] = $path;
+                }
+            }
+            if ($new !== []) {
+                $forward[$from] = $new;
+            }
+        }
+        $this->forward_edges = $forward;
+        $nodes = [];
+        foreach ($names as $n => $id) {
+            if (!isset($dead[$n]) && !isset($gone[$n])) {
+                $nodes[$id] = $this->nodes[$id];
+            }
+        }
+        $this->nodes = $nodes;
+    }
+
     /**
      * @return list<array{location: ?CodeLocation, label: string, entry_path_type: string}>
      * @psalm-mutation-free
@@ -3096,6 +3426,7 @@ final class TaintFlowGraph extends DataFlowGraph
         int $max_filter_states = TaintFlowResolution::MAX_FILTER_STATES,
     ): void {
         $progress->startPhase(Phase::TAINT_GRAPH_RESOLUTION);
+        $this->probe($progress, $max_filter_states);
 
         // The sinks of the parameters stack traces print (see addStackTraceSink()) are on every parameter and take only
         // secrets and personal data: resolved with the others, the walk would record them in every function-like any
@@ -3169,6 +3500,7 @@ final class TaintFlowGraph extends DataFlowGraph
         } unset($map);
 
         Perf\Collector::step('taint.resolve');
+        self::$resolve_start = (float) \hrtime(true);
         Perf\Collector::taint(
             count($this->nodes),
             count($this->sources),
