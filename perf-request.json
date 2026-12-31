@@ -1,1 +1,1 @@
-{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "87ef63c64686edebddb6e40d93d37ec740dedca7", "rounds": 1, "jobs": [], "note": "init final, findUnusedCode=true"}
+{"base": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "head": "87ef63c64686edebddb6e40d93d37ec740dedca7", "rounds": 1, "jobs": ["laravel","symfony","applications"], "note": "init, findUnusedCode=true"}
