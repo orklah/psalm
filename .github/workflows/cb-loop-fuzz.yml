@@ -1,0 +1,60 @@
+name: Carte blanche loop fuzz
+
+# Random functions with nested loops, analysed by the base and the head of fuzz-request.json, and run (oracle.php).
+on:
+  push:
+    branches: ['carte-blanche-ci**']
+    paths: [fuzz-request.json, .github/workflows/cb-loop-fuzz.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - id: p
+        run: |
+          { echo "head=$(jq -r .head harness/fuzz-request.json)"; echo "base=$(jq -r .base harness/fuzz-request.json)"
+            echo "from=$(jq -r .from harness/fuzz-request.json)"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: {ref: "${{ steps.p.outputs.base }}", path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ steps.p.outputs.head }}", path: head, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Fuzz
+        run: |
+          for v in base head; do
+            COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=$v --no-dev --no-scripts --no-interaction --no-progress -q
+          done
+          mkdir -p p out
+          echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="false" findUnusedVariables="true"><projectFiles><file name="a.php"/></projectFiles></psalm>' > p/psalm.xml
+          for i in $(seq 1 8); do
+            seed=$((${{ steps.p.outputs.from }} + ${{ matrix.shard }} * 100 + i))
+            args=(); [ $((i % 3)) = 0 ] || args=(items)
+            php harness/snippets/loops/fuzz.php $seed 80 p/a.php "${args[@]}"; cp p/a.php out/$seed.php
+            for v in base head; do
+              (cd p && timeout 240 php -d memory_limit=-1 -d opcache.enable_cli=1 ../$v/psalm --no-cache --no-progress --threads=1 --show-info=true --report=../out/$v.json) > out/$seed-$v.log 2>&1 &
+            done; wait
+            for v in base head; do [ -s out/$v.json ] || tail -n 15 out/$seed-$v.log; done
+            echo "== $seed"; php harness/snippets/loops/fuzz-cmp.php p/a.php out/base.json out/head.json | tee out/$seed.txt | tail -n 40
+            php harness/snippets/loops/oracle.php p/a.php out/base.json out/head.json | tee out/$seed-oracle.txt
+            rm -f out/base.json out/head.json
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "fuzz-${{ matrix.shard }}", path: "out/*.[pt][hx][pt]", retention-days: 14}
