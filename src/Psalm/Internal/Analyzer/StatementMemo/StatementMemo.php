@@ -38,8 +38,8 @@ use function spl_object_id;
 use function str_contains;
 use function str_starts_with;
 use function strpos;
-use function strcspn;
 use function strtolower;
+use function strcspn;
 use function substr;
 
 /**
@@ -69,6 +69,14 @@ final class StatementMemo
         'referenced_counts' => true,
         'arrays_before_item_writes' => true,
         'parent_remove_vars' => true,
+    ];
+
+    /** What an assignment gives the variable it overwrites, whatever these held for it */
+    private const SET_BY_ASSIGNMENT = [
+        'vars_in_scope' => true,
+        'vars_possibly_in_scope' => true,
+        'assigned_var_ids' => true,
+        'possibly_assigned_var_ids' => true,
     ];
 
     /**
@@ -106,6 +114,9 @@ final class StatementMemo
 
     /** @var array<int, list<StatementRecord>> earlier ones, the last first */
     private array $older_records = [];
+
+    /** @var array<string, list<string>> the properties and methods in an id, in lowercase */
+    private array $names_by_var_id = [];
 
     /** @var list<StatementExit> the exits of the statements being recorded */
     private array $exits = [];
@@ -545,8 +556,30 @@ final class StatementMemo
             return false;
         }
 
+        $overwritten_var_id = $this->getOverwrittenVarId($record, $context);
+        /** @var array<string, Union> $old_vars_in_scope */
+        $old_vars_in_scope = $record->before['vars_in_scope'];
+
+        // most of the statements that don't start the same way differ there
+        foreach ($record->footprint->var_ids as $var_id => $_) {
+            $type = $context->vars_in_scope[$var_id] ?? null;
+            $old_type = $old_vars_in_scope[$var_id] ?? null;
+
+            if ($var_id !== $overwritten_var_id
+                && (!self::isSame($old_type, $type)
+                    || isset($record->holds_pass_assigned[$var_id])
+                        !== ($type !== null && $type === ($loop_scope->pass_assigned_types[$var_id] ?? null)))
+            ) {
+                return false;
+            }
+        }
+
+        if (!self::isSame($record->before['clauses'], $context->clauses)) {
+            return false;
+        }
+
         if (!$record->is_prepared) {
-            self::prepare($record);
+            $this->prepare($record);
 
             if (!$record->is_replayable) {
                 return false;
@@ -554,7 +587,7 @@ final class StatementMemo
         }
 
         if ($record->type_variable_version !== $this->statements_analyzer->type_variable_tracker->version
-            && self::usesTypeVariables($record)
+            && $this->usesTypeVariables($record)
         ) {
             return false;
         }
@@ -577,7 +610,11 @@ final class StatementMemo
                     $value = self::getWritesWithChanges($value, $state['parent_remove_vars']);
                 }
 
-                if (!self::isSameForVars($record, $name, $old_value, $value)) {
+                if ($overwritten_var_id !== null && isset(self::SET_BY_ASSIGNMENT[$name])) {
+                    unset($old_value[$overwritten_var_id], $value[$overwritten_var_id]);
+                }
+
+                if (!$this->isSameForVars($record, $name, $old_value, $value)) {
                     return false;
                 }
             } elseif (!self::isSame($old_value, $value)) {
@@ -585,20 +622,11 @@ final class StatementMemo
             }
         }
 
-        foreach ($record->footprint->var_ids as $var_id => $_) {
-            $type = $context->vars_in_scope[$var_id] ?? null;
-
-            if (isset($record->holds_pass_assigned[$var_id])
-                !== ($type !== null && $type === ($loop_scope->pass_assigned_types[$var_id] ?? null))
-            ) {
-                return false;
-            }
-        }
-
         // the assignments a possibly undefined variable may come from
         if ($record->assignment_count !== count($this->statements_analyzer->getUnusedVarLocations())) {
             foreach ($record->var_ids as $var_id => $_) {
-                if (isset($context->vars_possibly_in_scope[$var_id])
+                if ($var_id !== $overwritten_var_id
+                    && isset($context->vars_possibly_in_scope[$var_id])
                     && ($context->vars_in_scope[$var_id]->possibly_undefined ?? true)
                 ) {
                     return false;
@@ -610,9 +638,49 @@ final class StatementMemo
     }
 
     /**
+     * The variable the statement overwrites, when nothing tells more of it than its type: a write forgets the clauses,
+     * the items and the properties it doesn't fit
+     */
+    private function getOverwrittenVarId(StatementRecord $record, Context $context): ?string
+    {
+        $overwritten_var_id = $record->footprint->overwritten_var_id;
+
+        if ($overwritten_var_id === null
+            || $context->references_in_scope !== []
+            || $context->captured_by_ref !== []
+            || $record->captured_by_reference !== []
+        ) {
+            return null;
+        }
+
+        $overwritten = [$overwritten_var_id => true];
+
+        foreach ($context->clauses as $clause) {
+            foreach ($clause->possibilities as $var_id => $_) {
+                if (self::dependsOnAnyOf((string) $var_id, $overwritten)) {
+                    return null;
+                }
+            }
+        }
+
+        foreach ([$record->before['vars_in_scope'], $context->vars_in_scope] as $vars_in_scope) {
+            /** @var array<string, Union> $vars_in_scope */
+            foreach ($vars_in_scope as $var_id => $_) {
+                if ($var_id !== $overwritten_var_id
+                    && ($var_id[0] === '#' || self::dependsOnAnyOf($var_id, $overwritten))
+                ) {
+                    return null;
+                }
+            }
+        }
+
+        return $overwritten_var_id;
+    }
+
+    /**
      * Whether the bounds of a type variable, which may have changed since, may change its analysis
      */
-    private static function usesTypeVariables(StatementRecord $record): bool
+    private function usesTypeVariables(StatementRecord $record): bool
     {
         if ($record->uses_type_variables) {
             return true;
@@ -622,7 +690,7 @@ final class StatementMemo
         $vars_in_scope = $record->before['vars_in_scope'];
 
         foreach ($vars_in_scope as $var_id => $type) {
-            if (self::isRelevant($record, $var_id) && (new ContainsTypeVariableVisitor())->isIn($type)) {
+            if ($this->isRelevant($record, $var_id) && (new ContainsTypeVariableVisitor())->isIn($type)) {
                 return true;
             }
         }
@@ -633,7 +701,7 @@ final class StatementMemo
     /**
      * Finds what the statement depends on and what it changed
      */
-    private static function prepare(StatementRecord $record): void
+    private function prepare(StatementRecord $record): void
     {
         $record->is_prepared = true;
         $before = $record->before;
@@ -705,7 +773,7 @@ final class StatementMemo
 
                 foreach ($clause->possibilities as $var_id => $_) {
                     $var_ids[self::getRoot((string) $var_id)] = true;
-                    $is_about_statement = $is_about_statement || self::isRelevant($record, (string) $var_id);
+                    $is_about_statement = $is_about_statement || $this->isRelevant($record, (string) $var_id);
                 }
 
                 if ($is_about_statement) {
@@ -719,11 +787,11 @@ final class StatementMemo
             }
         } while ($var_added);
 
-        $record->changes = self::getChanges($record, $record->after);
+        $record->changes = $this->getChanges($record, $record->after);
 
         foreach ($record->exits as $exit) {
             if ($exit->state !== null) {
-                $exit->changes = self::getChanges($record, $exit->state);
+                $exit->changes = $this->getChanges($record, $exit->state);
             }
         }
     }
@@ -733,7 +801,7 @@ final class StatementMemo
      * @return array{array<string, mixed>, array<string, array{array<string, mixed>, list<string>}>} the properties
      *         that changed, and what changed in the ones keyed by variable: what was set and unset
      */
-    private static function getChanges(StatementRecord $record, array $after): array
+    private function getChanges(StatementRecord $record, array $after): array
     {
         $changes = [];
         $keyed_changes = [];
@@ -741,7 +809,9 @@ final class StatementMemo
         foreach ($after as $name => $value) {
             $old_value = $record->before[$name] ?? null;
 
-            if ($value === $old_value) {
+            if ($value === $old_value
+                && ($record->footprint->overwritten_var_id === null || !isset(self::SET_BY_ASSIGNMENT[$name]))
+            ) {
                 continue;
             }
 
@@ -759,18 +829,21 @@ final class StatementMemo
                 $key = (string) $key;
 
                 if (array_key_exists($key, $old_value)) {
-                    if ($item === $old_value[$key]) {
+                    if ($item === $old_value[$key]
+                        && ($key !== $record->footprint->overwritten_var_id
+                            || !isset(self::SET_BY_ASSIGNMENT[$name]))
+                    ) {
                         continue;
                     }
 
-                    if (!self::isRelevant($record, $key)) {
+                    if (!$this->isRelevant($record, $key)) {
                         if (!self::isOfProperty($key) && self::isSame($old_value[$key], $item)) {
                             continue;
                         }
 
                         $record->changed_keys[$name][$key] = true;
                     }
-                } elseif (!self::isRelevant($record, $key)) {
+                } elseif (!$this->isRelevant($record, $key)) {
                     $record->changed_keys[$name][$key] = true;
                 }
 
@@ -786,7 +859,7 @@ final class StatementMemo
                 $key = (string) $key;
                 $unset[] = $key;
 
-                if (!self::isRelevant($record, $key)) {
+                if (!$this->isRelevant($record, $key)) {
                     $record->changed_keys[$name][$key] = true;
                 }
             }
@@ -834,14 +907,15 @@ final class StatementMemo
     /**
      * Whether the statement names a property or a method of the id
      */
-    private static function namesPropertyOf(StatementRecord $record, string $var_id): bool
+    private function namesPropertyOf(StatementRecord $record, string $var_id): bool
     {
-        if (preg_match_all('/(?:->|::\$?)(\w*)/', $var_id, $matches) === 0) {
-            return true;
+        if (!isset($this->names_by_var_id[$var_id])) {
+            preg_match_all('/(?:->|::\$?)(\w*)/', strtolower($var_id), $matches);
+            $this->names_by_var_id[$var_id] = $matches[1] === [] ? [''] : $matches[1];
         }
 
-        foreach ($matches[1] as $name) {
-            if ($name === '' || isset($record->footprint->property_names[strtolower($name)])) {
+        foreach ($this->names_by_var_id[$var_id] as $name) {
+            if ($name === '' || isset($record->footprint->property_names[$name])) {
                 return true;
             }
         }
@@ -874,7 +948,7 @@ final class StatementMemo
      * Whether what the context holds for the variable may change the analysis of the statement. For the properties it
      * doesn't name, see isTreatedTheSame().
      */
-    private static function isRelevant(StatementRecord $record, string $var_id): bool
+    private function isRelevant(StatementRecord $record, string $var_id): bool
     {
         return $record->needs_all_vars
             || $var_id === ''
@@ -882,7 +956,7 @@ final class StatementMemo
             || (self::isOfProperty($var_id)
                 ? $record->needs_all_properties
                     || isset($record->written_var_ids[$var_id])
-                    || self::namesPropertyOf($record, $var_id)
+                    || $this->namesPropertyOf($record, $var_id)
                 : self::dependsOnAnyOf($var_id, $record->var_ids));
     }
 
@@ -913,7 +987,7 @@ final class StatementMemo
         return $writes;
     }
 
-    private static function isSameForVars(StatementRecord $record, string $name, array $old_value, array $value): bool
+    private function isSameForVars(StatementRecord $record, string $name, array $old_value, array $value): bool
     {
         $changed_keys = $record->changed_keys[$name] ?? [];
 
@@ -925,7 +999,7 @@ final class StatementMemo
                 continue;
             }
 
-            if ((isset($changed_keys[$key]) || self::isRelevant($record, (string) $key))
+            if ((isset($changed_keys[$key]) || $this->isRelevant($record, (string) $key))
                 && (!$is_known || !self::isSame($old_value[$key], $item))
             ) {
                 return false;
@@ -940,7 +1014,7 @@ final class StatementMemo
 
         foreach (array_diff_key($old_value, $value) as $key => $_) {
             if (isset($changed_keys[$key])
-                || self::isRelevant($record, (string) $key)
+                || $this->isRelevant($record, (string) $key)
                 || (self::isOfProperty((string) $key)
                     && !self::isTreatedTheSame($record, (string) $key, $old_value[$key], null))
             ) {
@@ -1093,7 +1167,7 @@ final class StatementMemo
 
         foreach ($record->loop_vars_possibly_in_scope as $var_id => $_) {
             if (!isset($vars_possibly_in_scope[$var_id])
-                && !self::isRelevant($record, $var_id)
+                && !$this->isRelevant($record, $var_id)
                 && !isset($record->changed_keys['vars_possibly_in_scope'][$var_id])
             ) {
                 unset($loop_scope->vars_possibly_in_scope[$var_id]);

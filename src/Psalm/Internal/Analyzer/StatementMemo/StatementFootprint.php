@@ -71,6 +71,11 @@ final class StatementFootprint
     /** Whether it may use properties it doesn't name */
     public bool $needs_all_properties = false;
 
+    /**
+     * The variable it assigns whatever the variable held: `$a = foo($b);`
+     */
+    public readonly ?string $overwritten_var_id;
+
     /** Whether it may use or define variables it doesn't name, or declares something */
     public bool $is_dynamic = false;
 
@@ -91,6 +96,25 @@ final class StatementFootprint
 
     public function __construct(public readonly Node\Stmt $stmt)
     {
+        $overwritten_var_id = null;
+
+        if ($stmt instanceof Node\Stmt\Expression
+            && $stmt->expr instanceof Node\Expr\Assign
+            && $stmt->expr->var instanceof Node\Expr\Variable
+            && is_string($stmt->expr->var->name)
+            && $stmt->expr->var->name !== 'this'
+        ) {
+            $this->addNode($stmt->expr->expr, true);
+            $var_id = '$' . $stmt->expr->var->name;
+
+            if (!isset($this->var_ids[$var_id]) && !$this->needs_all_properties) {
+                $overwritten_var_id = $var_id;
+            }
+
+            $this->exprs = [];
+        }
+
+        $this->overwritten_var_id = $overwritten_var_id;
         $this->addNode($stmt, false);
     }
 
