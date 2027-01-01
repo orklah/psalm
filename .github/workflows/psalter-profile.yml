@@ -1,4 +1,4 @@
-name: Profile psalter on slow projects
+name: Psalter with and without the repeated work
 on:
   push:
     branches: [all-1000/psalter-profile]
@@ -10,14 +10,14 @@ defaults:
   run:
     shell: bash
 jobs:
-  profile:
+  ab:
     name: ${{ matrix.id }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        id: ["132", "752", "351", "843", "399", "211", "202", "057", "041", "265", "249", "301"]
+        id: ["132", "752", "351", "843", "399", "265", "249", "273", "049", "478", "422", "029"]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -27,21 +27,21 @@ jobs:
           ini-file: production
           tools: composer:v2
           coverage: none
-          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: |
           git init -q psalm
           git -C psalm fetch -q --depth 1 https://github.com/vimeo/psalm "$PSALM_REF"
           git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
-          php instrument.php psalm
+          cp -r psalm psalm-fix; php patch.php psalm-fix
       - env:
           ID: ${{ matrix.id }}
         run: |
           read -r repo sha < <(jq -r --arg i "$ID" '.[] | select(.id[0:3] == $i) | "\(.repo) \(.sha)"' projects.json)
-          bash profile.sh "$repo" "$sha"
+          bash ab.sh "$repo" "$sha"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: profile-${{ matrix.id }}
+          name: ab-${{ matrix.id }}
           path: out
           retention-days: 30
