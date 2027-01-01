@@ -680,6 +680,24 @@ final class TemplateStandinTypeReplacer
         int $depth = 1,
         bool $by_ref = false,
     ): Union {
+        return \Psalm\Internal\TypeProbe::run('standin', ['object' => fn() => spl_object_id($union_type) . ',' . spl_object_id($template_result) . ',' . ($input_type === null ? 0 : spl_object_id($input_type))], [$union_type, $template_result, $input_type], static function () use ($union_type, $template_result, $codebase, $statements_analyzer, $input_type, $input_arg_offset, $calling_class, $calling_function, $replace, $add_lower_bound, $bound_equality_classlike, $depth, $by_ref) { return self::replaceMeasured($union_type, $template_result, $codebase, $statements_analyzer, $input_type, $input_arg_offset, $calling_class, $calling_function, $replace, $add_lower_bound, $bound_equality_classlike, $depth, $by_ref); });
+    }
+
+    private static function replaceMeasured(
+        Union $union_type,
+        TemplateResult $template_result,
+        Codebase $codebase,
+        ?StatementsAnalyzer $statements_analyzer,
+        ?Union $input_type,
+        ?int $input_arg_offset = null,
+        ?string $calling_class = null,
+        ?string $calling_function = null,
+        bool $replace = true,
+        bool $add_lower_bound = false,
+        ?string $bound_equality_classlike = null,
+        int $depth = 1,
+        bool $by_ref = false,
+    ): Union {
         // it holds no template to bind or to replace
         if (($union_type->flags & Union::STABLE) !== 0) {
             return $union_type;

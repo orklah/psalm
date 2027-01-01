@@ -296,6 +296,20 @@ final class UnionTypeComparator
         bool $allow_interface_equality,
         bool $allow_float_int_equality,
     ): bool {
+        return \Psalm\Internal\TypeProbe::run('isContainedBy', ['object' => fn() => spl_object_id($input_type) . ',' . spl_object_id($container_type) . ',' . ($ignore_null ? 1 : 0) . ($ignore_false ? 1 : 0) . ($union_comparison_result ? 1 : 0) . ($allow_interface_equality ? 1 : 0) . ($allow_float_int_equality ? 1 : 0),
+     'text' => fn() => ($input_type === null ? '' : ($input_type)->getId() . ';' . ($input_type)->flags . ';') . ($container_type === null ? '' : ($container_type)->getId() . ';' . ($container_type)->flags . ';') . ($ignore_null ? 1 : 0) . ($ignore_false ? 1 : 0) . ($union_comparison_result ? 1 : 0) . ($allow_interface_equality ? 1 : 0) . ($allow_float_int_equality ? 1 : 0)], [$input_type, $container_type], static function () use ($codebase, $input_type, $container_type, $ignore_null, $ignore_false, $union_comparison_result, $allow_interface_equality, $allow_float_int_equality) { return self::isUnfoldedContainedByMeasured($codebase, $input_type, $container_type, $ignore_null, $ignore_false, $union_comparison_result, $allow_interface_equality, $allow_float_int_equality); });
+    }
+
+    private static function isUnfoldedContainedByMeasured(
+        Codebase $codebase,
+        Union $input_type,
+        Union $container_type,
+        bool $ignore_null,
+        bool $ignore_false,
+        ?TypeComparisonResult $union_comparison_result,
+        bool $allow_interface_equality,
+        bool $allow_float_int_equality,
+    ): bool {
         if ($union_comparison_result) {
             $union_comparison_result->scalar_type_match_found = true;
         }

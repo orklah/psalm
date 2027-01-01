@@ -535,6 +535,40 @@ final class TypeExpander
             return $return_type;
         }
 
+        return self::expandUnstable($codebase, $return_type, $self_class, $static_class_type, $parent_class, $evaluate_class_constants, $evaluate_conditional_types, $final, $expand_generic, $expand_templates, $throw_on_unresolvable_constant);
+    }
+
+    private static function expandUnstable(
+        Codebase $codebase,
+        Union $return_type,
+        ?string $self_class,
+        string|TNamedObject|TTemplateParam|null $static_class_type,
+        ?string $parent_class,
+        bool $evaluate_class_constants,
+        bool $evaluate_conditional_types,
+        bool $final,
+        bool $expand_generic,
+        bool $expand_templates,
+        bool $throw_on_unresolvable_constant,
+    ): Union {
+        return \Psalm\Internal\TypeProbe::run('expandUnion', ['object' => fn() => spl_object_id($return_type) . ',' . ($self_class ?? '') . ',' . (is_object($static_class_type) ? spl_object_id($static_class_type) : (string) $static_class_type) . ',' . ($parent_class ?? '') . ',' . ($evaluate_class_constants ? 1 : 0) . ($evaluate_conditional_types ? 1 : 0) . ($final ? 1 : 0) . ($expand_generic ? 1 : 0) . ($expand_templates ? 1 : 0) . ($throw_on_unresolvable_constant ? 1 : 0),
+     'last' => fn() => \Psalm\Internal\TypeProbe::site() . '#' . spl_object_id($return_type) . ',' . ($self_class ?? '') . ',' . (is_object($static_class_type) ? spl_object_id($static_class_type) : (string) $static_class_type) . ',' . ($parent_class ?? '') . ',' . ($evaluate_class_constants ? 1 : 0) . ($evaluate_conditional_types ? 1 : 0) . ($final ? 1 : 0) . ($expand_generic ? 1 : 0) . ($expand_templates ? 1 : 0) . ($throw_on_unresolvable_constant ? 1 : 0),
+     'text' => fn() => ($return_type === null ? '' : ($return_type)->getId() . ';' . ($return_type)->flags . ';') . ($self_class ?? '') . ',' . (is_object($static_class_type) ? spl_object_id($static_class_type) : (string) $static_class_type) . ',' . ($parent_class ?? '') . ',' . ($evaluate_class_constants ? 1 : 0) . ($evaluate_conditional_types ? 1 : 0) . ($final ? 1 : 0) . ($expand_generic ? 1 : 0) . ($expand_templates ? 1 : 0) . ($throw_on_unresolvable_constant ? 1 : 0)], [$return_type, $static_class_type], static function () use ($codebase, $return_type, $self_class, $static_class_type, $parent_class, $evaluate_class_constants, $evaluate_conditional_types, $final, $expand_generic, $expand_templates, $throw_on_unresolvable_constant) { return self::expandUnstableMeasured($codebase, $return_type, $self_class, $static_class_type, $parent_class, $evaluate_class_constants, $evaluate_conditional_types, $final, $expand_generic, $expand_templates, $throw_on_unresolvable_constant); });
+    }
+
+    private static function expandUnstableMeasured(
+        Codebase $codebase,
+        Union $return_type,
+        ?string $self_class,
+        string|TNamedObject|TTemplateParam|null $static_class_type,
+        ?string $parent_class,
+        bool $evaluate_class_constants,
+        bool $evaluate_conditional_types,
+        bool $final,
+        bool $expand_generic,
+        bool $expand_templates,
+        bool $throw_on_unresolvable_constant,
+    ): Union {
         return (new self(
             $codebase,
             $self_class,

@@ -198,6 +198,22 @@ class Reconciler
         ?CodeLocation $code_location = null,
         bool $negated = false,
     ): array {
+        return \Psalm\Internal\TypeProbe::run('reconcileKeyedTypes', [], [], static function () use ($new_types, $active_new_types, $existing_types, $existing_references, &$changed_var_ids, $referenced_var_ids, $statements_analyzer, $template_type_map, $inside_loop, $code_location, $negated) { return self::reconcileKeyedTypesMeasured($new_types, $active_new_types, $existing_types, $existing_references, $changed_var_ids, $referenced_var_ids, $statements_analyzer, $template_type_map, $inside_loop, $code_location, $negated); });
+    }
+
+    private static function reconcileKeyedTypesMeasured(
+        array $new_types,
+        array $active_new_types,
+        array $existing_types,
+        array $existing_references,
+        array &$changed_var_ids,
+        array $referenced_var_ids,
+        StatementsAnalyzer $statements_analyzer,
+        array $template_type_map = [],
+        bool $inside_loop = false,
+        ?CodeLocation $code_location = null,
+        bool $negated = false,
+    ): array {
         if ($new_types === []) {
             return [$existing_types, $existing_references];
         }

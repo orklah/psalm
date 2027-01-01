@@ -382,6 +382,22 @@ final class AssertionReconciler extends Reconciler
         ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
         bool $negated = false,
     ): Union {
+        return \Psalm\Internal\TypeProbe::run('reconcileOne', ['object' => fn() => $assertion . ',' . ($existing_var_type === null ? 0 : spl_object_id($existing_var_type)) . ',' . $key . ',' . ($inside_loop ? 1 : 0) . ($negated ? 1 : 0) . ($code_location ? 1 : 0),
+     'text' => fn() => $assertion . ',' . ($existing_var_type === null ? '' : ($existing_var_type)->getId() . ';' . ($existing_var_type)->flags . ';') . ',' . ($inside_loop ? 1 : 0) . ($negated ? 1 : 0) . ($code_location ? 1 : 0)], [$existing_var_type], static function () use ($assertion, $existing_var_type, $key, $statements_analyzer, $inside_loop, $template_type_map, $code_location, $suppressed_issues, &$failed_reconciliation, $negated) { return self::reconcileMeasured($assertion, $existing_var_type, $key, $statements_analyzer, $inside_loop, $template_type_map, $code_location, $suppressed_issues, $failed_reconciliation, $negated); });
+    }
+
+    private static function reconcileMeasured(
+        Assertion $assertion,
+        ?Union $existing_var_type,
+        ?string $key,
+        StatementsAnalyzer $statements_analyzer,
+        bool $inside_loop,
+        array $template_type_map,
+        ?CodeLocation $code_location = null,
+        array $suppressed_issues = [],
+        ?int &$failed_reconciliation = Reconciler::RECONCILIATION_OK,
+        bool $negated = false,
+    ): Union {
         if ($assertion instanceof PassesCtype) {
             if ($existing_var_type !== null && !$existing_var_type->hasMixed()) {
                 return self::reconcileCtype(

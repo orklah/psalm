@@ -217,6 +217,19 @@ final class TypeCombiner
         int $literal_limit = self::LITERAL_LIMIT,
         bool $overwrite_array_values = true,
     ): Union {
+        return \Psalm\Internal\TypeProbe::run('combine', ['atoms' => fn() => \Psalm\Internal\TypeProbe::ids($types) . ($codebase ? 1 : 0) . ($overwrite_empty_array ? 1 : 0) . ($allow_mixed_union ? 1 : 0) . ($overwrite_array_values ? 1 : 0) . $literal_limit,
+     'last' => fn() => \Psalm\Internal\TypeProbe::site() . '#' . \Psalm\Internal\TypeProbe::texts($types),
+     'text' => fn() => \Psalm\Internal\TypeProbe::texts($types) . ($codebase ? 1 : 0) . ($overwrite_empty_array ? 1 : 0) . ($allow_mixed_union ? 1 : 0) . ($overwrite_array_values ? 1 : 0) . $literal_limit], [$types], static function () use ($types, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $overwrite_array_values) { return self::combineMeasured($types, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $overwrite_array_values); });
+    }
+
+    private static function combineMeasured(
+        array $types,
+        ?Codebase $codebase = null,
+        bool $overwrite_empty_array = false,
+        bool $allow_mixed_union = true,
+        int $literal_limit = self::LITERAL_LIMIT,
+        bool $overwrite_array_values = true,
+    ): Union {
         if (count($types) === 1) {
             return new Union([$types[0]]);
         }
