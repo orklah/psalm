@@ -1,1 +1,1 @@
-{"sha": "60c0fcbfd39cbde39c043c19f0a2b2036561297b", "projects": ["laravel","symfony","drupal","wordpress"], "note": "probe of the type operations"}
+{"sha": "41971d94e92dd1f860522063e3c493c3f8d025db", "projects": ["laravel","symfony","drupal","wordpress"], "note": "probe 2: keys without the data flow"}
