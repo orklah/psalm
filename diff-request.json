@@ -1,10 +1,7 @@
 {
-    "sha": "09f41bb64d49574d1a25e7d2021eceff81145134",
+    "sha": "479c80969bc4848a27331d58184a860841b2b86b",
     "projects": [
-        "laravel",
-        "lexik-jwt",
-        "monolog-tests",
-        "orm-tests"
+        "lexik-jwt"
     ],
     "modes": [
         "plain",
@@ -29,8 +26,8 @@
             "plugins": [
                 "Psalm\\SymfonyPsalmPlugin\\Plugin"
             ],
-            "commits": 3,
-            "mutations": 3
+            "commits": 1,
+            "mutations": 0
         },
         "monolog-tests": {
             "modes": [
