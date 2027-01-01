@@ -143,7 +143,8 @@ final class ConstructorInitializationTest extends TestCase
                     /** @param array<string, int> $values */
                     public function __construct(array $values) { foreach ($values as $k => $v) { $this->$k = $v; } }
                 }',
-            ['ByUnknownName::$p'],
+            // the types would tell the name
+            ['ByName::$p', 'ByUnknownName::$p'],
         ];
         yield 'privatePropertiesOfTheSameName' => [
             '<?php
@@ -234,7 +235,8 @@ final class ConstructorInitializationTest extends TestCase
                     public function __construct(int $x) { if ($x) { $this->p = 1; } else { $this->fail(); } }
                     private function fail(): void { throw new Exception(); }
                 }',
-            ['A4::$p'],
+            // the types would tell that A3 calls a method that never returns
+            ['A3::$p', 'A4::$p'],
         ];
         yield 'waysToCallAMethodOfThis' => [
             '<?php

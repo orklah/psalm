@@ -77,14 +77,12 @@ final class ConstructorInterpreter
     /**
      * @param array<string, self::NO|self::YES|self::UNSURE> $properties whether each property is set when the
      *                                                                    constructor starts
-     * @param array<string, bool> $nullable whether the type of each property has null
      */
     public function __construct(
         private readonly Codebase $codebase,
         private readonly ClassLikeStorage $class_storage,
         private readonly ?ClassLike $class,
         private readonly array $properties,
-        private readonly array $nullable,
         private readonly bool $follows_nonprivate,
     ) {
     }
@@ -219,8 +217,12 @@ final class ConstructorInterpreter
                     $this->writers[$op[1]] = $frame->id;
 
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
-                        $state['props'][$op[1]] = $this->assign($op, $state, $frame);
-                        $this->written[$op[1]] = true;
+                        if ($this->takes_assignment[$frame->self . '$' . $op[1]]
+                            ??= $this->takesAssignment($op[1], $frame->self)
+                        ) {
+                            $state['props'][$op[1]] = self::YES;
+                            $this->written[$op[1]] = true;
+                        }
                     }
 
                     break;
@@ -232,7 +234,6 @@ final class ConstructorInterpreter
 
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] !== self::YES) {
                         $this->readUnset($frame);
-                        $state['props'][$op[1]] = self::UNSURE;
                     }
 
                     break;
@@ -245,9 +246,7 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::MAY_SET:
-                    if ($op[2]) {
-                        $this->writers[$op[1]] = $frame->id;
-                    }
+                    $this->writers[$op[1]] = $frame->id;
 
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] === self::NO) {
                         $state['props'][$op[1]] = self::UNSURE;
@@ -263,20 +262,9 @@ final class ConstructorInterpreter
 
                     break;
 
-                case BodyCompiler::NOT_SET:
-                    // where isset() is false, a property that can't be null has no value
-                    if (($state['props'][$op[1]] ?? null) === self::NO
-                        && $frame->is_constructor
-                        && !($this->nullable[$op[1]] ?? false)
-                    ) {
-                        $state['props'][$op[1]] = self::YES;
-                    }
-
-                    break;
-
                 case BodyCompiler::UNSET:
                     if (($this->properties[$op[1]] ?? self::YES) !== self::YES) {
-                        $state['props'][$op[1]] = self::UNSURE;
+                        $state['props'][$op[1]] = self::NO;
                     }
 
                     break;
@@ -306,7 +294,7 @@ final class ConstructorInterpreter
                     break;
 
                 case BodyCompiler::FUNCTION_CALL:
-                    $state = $this->callFunction($op[1], $op[2], $op[3], $state);
+                    $state = $this->callFunction($op[1], $op[2], $op[3], $frame, $state);
 
                     break;
 
@@ -344,14 +332,8 @@ final class ConstructorInterpreter
 
                 case BodyCompiler::CLOSURE:
                     $closure_frame = $frame->forClosure();
-                    $end = $this->merge($this->run($op[1], $state, $closure_frame), $closure_frame->returns);
-
                     // what a closure sets is not followed out of it
-                    foreach ($end['props'] ?? [] as $name => $set) {
-                        if ($set !== $state['props'][$name]) {
-                            $state['props'][$name] = self::UNSURE;
-                        }
-                    }
+                    $this->run($op[1], $state, $closure_frame);
 
                     break;
 
@@ -387,15 +369,6 @@ final class ConstructorInterpreter
 
                     break;
 
-                case BodyCompiler::DYNAMIC_WRITE:
-                    foreach ($state['props'] as $name => $set) {
-                        if ($set === self::NO) {
-                            $state['props'][$name] = self::UNSURE;
-                        }
-                    }
-
-                    break;
-
                 default:
                     $this->doubt = (string) $op[1];
 
@@ -411,30 +384,6 @@ final class ConstructorInterpreter
     }
 
     /**
-     * @param array<int, mixed> $op
-     * @param State $state
-     * @return self::YES|self::UNSURE
-     */
-    private function assign(array $op, array $state, Frame $frame): int
-    {
-        // the value may be that of a property that is not set
-        foreach ($op[3] as $name) {
-            if (($state['props'][$name] ?? self::YES) !== self::YES) {
-                return self::UNSURE;
-            }
-        }
-
-        if ($op[5] || ($op[4] && $frame->has_read_unset)) {
-            return self::UNSURE;
-        }
-
-        return $this->takes_assignment[$frame->self . '$' . $op[1]]
-            ??= $this->takesAssignment($op[1], $frame->self)
-                ? self::YES
-                : self::UNSURE;
-    }
-
-    /**
      * Whether `$this->property = ...` in the code of the class writes the property that the constructor has to set
      */
     private function takesAssignment(string $name, string $code_class): bool
@@ -443,21 +392,13 @@ final class ConstructorInterpreter
         $code_storage = $this->codebase->classlike_storage_provider->get($code_class);
         $code_declaring_class = $code_storage->declaring_property_ids[$name] ?? null;
 
-        if ($declaring_class === null || $code_declaring_class === null) {
-            return false;
-        }
-
-        $property = $this->codebase->classlike_storage_provider->get($code_declaring_class)->properties[$name] ?? null;
-
-        if ($property === null || $property->hook_get !== null || $property->hook_set !== null) {
-            return false;
-        }
-
-        if (strtolower($declaring_class) === strtolower($code_declaring_class)) {
+        if ($declaring_class === null
+            || strtolower($declaring_class) === strtolower($code_declaring_class ?? '')
+        ) {
             return true;
         }
 
-        // the names are all that the complete pass looks at, except for a private property
+        // the class and the code each have their own if it is private
         return $this->codebase->classlike_storage_provider->get($declaring_class)->properties[$name]->visibility
             !== ClassLikeAnalyzer::VISIBILITY_PRIVATE;
     }
@@ -476,8 +417,6 @@ final class ConstructorInterpreter
 
     private function readUnset(Frame $frame): void
     {
-        $frame->has_read_unset = true;
-
         // only a constructor reports it
         $this->reads_unset = $this->reads_unset
             || ($frame->is_constructor && $frame->self === $this->class_storage->name);
@@ -495,8 +434,10 @@ final class ConstructorInterpreter
         }
 
         foreach ($b['props'] as $name => $set) {
-            // the types may tell that one of them never happens
-            if ($a['props'][$name] !== $set) {
+            // it has to be set on both
+            if ($set === self::NO) {
+                $a['props'][$name] = self::NO;
+            } elseif ($set === self::UNSURE && $a['props'][$name] === self::YES) {
                 $a['props'][$name] = self::UNSURE;
             }
         }
@@ -557,14 +498,6 @@ final class ConstructorInterpreter
         $thrown = $this->merge($state, $end);
         $thrown = $this->merge($thrown, $frame->returns);
 
-        if ($op[2] !== [] && $thrown !== null) {
-            foreach (self::getAssigned($op[1]) as $name => $_) {
-                if (($thrown['props'][$name] ?? null) === self::NO) {
-                    $thrown['props'][$name] = self::UNSURE;
-                }
-            }
-        }
-
         foreach ($op[2] as $catch) {
             $end = $this->merge($end, $this->run($catch, $thrown ?? $state, $frame));
         }
@@ -600,41 +533,6 @@ final class ConstructorInterpreter
         }
 
         return $this->run($op[3], $end, $frame);
-    }
-
-    /**
-     * @param list<array<int, mixed>> $ops
-     * @return array<string, true>
-     */
-    private static function getAssigned(array $ops): array
-    {
-        $assigned = [];
-
-        foreach ($ops as $op) {
-            if ($op[0] === BodyCompiler::ASSIGN) {
-                $assigned[$op[1]] = true;
-            } elseif ($op[0] === BodyCompiler::BRANCH) {
-                foreach ($op[1] as $branch) {
-                    $assigned += self::getAssigned($branch);
-                }
-            } elseif ($op[0] === BodyCompiler::LOOP) {
-                $assigned += self::getAssigned($op[1]);
-            } elseif ($op[0] === BodyCompiler::SWITCH) {
-                foreach ($op[1] as [, $stmts]) {
-                    $assigned += self::getAssigned($stmts);
-                }
-            } elseif ($op[0] === BodyCompiler::TRY) {
-                $assigned += self::getAssigned($op[1]);
-
-                foreach ($op[2] as $catch) {
-                    $assigned += self::getAssigned($catch);
-                }
-
-                $assigned += self::getAssigned($op[3] ?? []);
-            }
-        }
-
-        return $assigned;
     }
 
     /**
@@ -1055,9 +953,10 @@ final class ConstructorInterpreter
      * @param State $state
      * @return State|null
      */
-    private function callFunction(string $name, string $short_name, array $arguments, array $state): ?array
+    private function callFunction(string $name, string $short_name, array $arguments, Frame $frame, array $state): ?array
     {
         $storage = null;
+        $file_path = $this->codebase->classlike_storage_provider->get($frame->code_class)->location?->file_path;
 
         foreach ([$name, $short_name] as $function_id) {
             if ($function_id === '') {
@@ -1065,7 +964,7 @@ final class ConstructorInterpreter
             }
 
             try {
-                $storage = $this->codebase->functions->getStorageForSymbolLookup($function_id, null);
+                $storage = $this->codebase->functions->getStorageForSymbolLookup($function_id, $file_path);
 
                 break;
             } catch (UnexpectedValueException) {

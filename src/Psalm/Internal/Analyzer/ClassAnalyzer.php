@@ -2737,7 +2737,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         bool $follows_nonprivate,
     ): array {
         $properties = [];
-        $nullable = [];
 
         foreach ($storage->appearing_property_ids as $property_name => $appearing_property_id) {
             $property_class_name = $codebase->properties->getDeclaringClassForProperty($appearing_property_id, true);
@@ -2759,8 +2758,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                         ? ConstructorInterpreter::UNSURE
                         : ConstructorInterpreter::NO)
                     : ConstructorInterpreter::YES;
-                $nullable[$property_name]
-                    = $property_class_storage->properties[$property_name]->type?->isNullable() === true;
             }
         }
 
@@ -2769,50 +2766,21 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $storage,
             $this->class,
             $properties,
-            $nullable,
             $follows_nonprivate,
         );
         [$returns, $end] = $interpreter->interpret();
         $inherits_constructor = strtolower($fq_class_name) !== strtolower($constructor_appearing_fqcln);
         $interpreted = [];
-        $undecided = null;
 
-        foreach ($uninitialized_properties as $property_id => $property) {
+        foreach ($uninitialized_properties as $property_id => $_) {
             $property_name = explode('::$', $property_id)[1];
-            $is_private = $property->visibility === ClassLikeAnalyzer::VISIBILITY_PRIVATE;
-            $exits = [];
-
-            if ($returns !== null) {
-                $exits[] = $returns[$property_name];
-            }
-
-            if ($end !== null) {
-                $exits[] = $end[$property_name];
-            }
-
-            if ($interpreter->doubt !== null || $exits === []) {
-                $is_set = null;
-            } elseif (array_unique($exits) === [ConstructorInterpreter::NO]) {
-                $is_set = false;
-            } elseif (array_unique($exits) === [ConstructorInterpreter::YES]
-                && !($is_private && $inherits_constructor)
-            ) {
-                $is_set = true;
-            } else {
-                // the types may tell that one of the exits is never reached
-                $is_set = null;
-            }
-
-            if ($is_set === null) {
-                $undecided ??= 'undecided ' . $property_name;
-            }
-
-            $interpreted[$property_id] = $is_set;
+            // what the constructor may set is taken as set
+            $interpreted[$property_id] = ($returns[$property_name] ?? null) !== ConstructorInterpreter::NO
+                && ($end[$property_name] ?? null) !== ConstructorInterpreter::NO;
         }
 
         $why = match (true) {
             $interpreter->doubt !== null => $interpreter->doubt,
-            $undecided !== null => $undecided,
             // the files change under the caches
             $codebase->server_mode || $codebase->language_server => 'server',
             // every reference made by the inherited bodies is wanted, for this class too
