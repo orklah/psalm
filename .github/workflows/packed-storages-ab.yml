@@ -17,7 +17,7 @@ defaults:
 
 env:
   REF0: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61
-  REF1: cfb5d2c3e8de218d10e37482123fa6e7219ae02f
+  REF1: 5ad19a0a101c12b48ebdd301083a31de8af3284a
 
 jobs:
   run:
@@ -51,7 +51,7 @@ jobs:
             [ $i = 0 ] || cp psalm-0/composer.lock psalm-$i/composer.lock
             if [ $i = 0 ]; then cmd=update; else cmd=install; fi
             COMPOSER_ROOT_VERSION=dev-master composer $cmd --working-dir=psalm-$i --no-dev --no-scripts --no-interaction --no-progress
-            [ $i = 0 ] || php psalm-1/poc-tools/appends.php psalm-1
+            [ $i = 0 ] || [ ! -f psalm-1/poc-tools/appends.php ] || php psalm-1/poc-tools/appends.php psalm-1
           done
           yq -o=json psalm-0/bin/perf/corpus.yml > corpus.json
           get() { jq -r --arg p "$PROJECT" ".projects[\$p].$1 // empty" corpus.json; }

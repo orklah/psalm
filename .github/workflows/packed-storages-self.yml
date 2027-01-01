@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { version: base, ref: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61 }
-          - { version: head, ref: cfb5d2c3e8de218d10e37482123fa6e7219ae02f }
+          - { version: head, ref: 5ad19a0a101c12b48ebdd301083a31de8af3284a }
     steps:
       - uses: shivammathur/setup-php@v2
         with:
