@@ -276,7 +276,9 @@ final class LoopStartTypes
             $type = $this->getTypeOfVar($expr->name);
 
             // a condition around the copy may have narrowed anything else
-            return $type !== null && count($type->types) === 1 && !$type->hasMixed() && !$type->hasBool() ? $type : null;
+            return $type !== null && count($type->types) === 1 && !$type->hasMixed() && !$type->hasBool()
+                ? $type->setPossiblyUndefined(false)
+                : null;
         }
 
         if ($expr instanceof Expr\Ternary && $expr->if !== null) {
