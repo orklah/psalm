@@ -1766,6 +1766,58 @@ final class ForeachTest extends TestCase
                         }
                     }',
             ],
+            'breakLeavesWhatThePreviousIterationsAdded' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $count = 0;
+                        $flags = 0;
+                        foreach ($names as $name) {
+                            $flags ^= rand(0, 1) ? 4 : 5;
+                            if ($name === "") {
+                                $count += 2;
+                                break;
+                            }
+                            $count--;
+                        }
+                        if ($count === 1) {}
+                        /** @psalm-check-type-exact $flags = 0|1|4|5 */;
+                    }',
+            ],
+            'jumpOutOfTheStatementAroundLeavesWhatThePreviousIterationsAdded' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $string = "a";
+                        switch (rand(0, 1)) {
+                            case 0:
+                                foreach ($names as $name) {
+                                    $string .= "b";
+                                    if ($name === "") {
+                                        break 2;
+                                    }
+                                }
+                                $string = "a";
+                        }
+                        if ($string === "abb") {}
+                    }
+
+                    /** @param list<string> $names */
+                    function g(array $names): void {
+                        $string = "a";
+                        try {
+                            foreach ($names as $name) {
+                                $string .= "b";
+                                if ($name === "") {
+                                    return;
+                                }
+                            }
+                            $string = "a";
+                        } finally {
+                            if ($string === "abb") {}
+                        }
+                    }',
+            ],
             'foreachLinkedListBuiltByNestingIsWidened' => [
                 'code' => '<?php
                     /** @param list<string> $names */

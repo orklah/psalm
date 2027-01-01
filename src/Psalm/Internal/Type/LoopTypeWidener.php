@@ -29,7 +29,6 @@ use function array_intersect_key;
 use function array_keys;
 use function array_map;
 use function array_reverse;
-use function array_values;
 use function count;
 use function in_array;
 use function max;
@@ -380,21 +379,38 @@ final class LoopTypeWidener
         return self::getWidenedIntRanges($start, $end, null, $type_variable_tracker)['']
             ?? self::getWidenedStrings($start, $end, false)['']
             ?? ($end_type->allIntLiterals() && !$end_type->equals($start_type)
-                ? self::getTypeOfFlags($end_type)
+                ? self::getTypeOfFlags($start_type, $end_type)
                 : $end_type);
     }
 
     /**
-     * What any number of iterations adding flags may leave (`$flags |= $flag`)
+     * What any number of iterations changing flags may leave (`$flags |= 1`, `$flags ^= 5`): any set of their bits
      */
-    private static function getTypeOfFlags(Union $type): Union
+    private static function getTypeOfFlags(Union $start_type, Union $end_type): Union
     {
-        $flags = array_values(array_map(static fn(TLiteralInt $int): int => $int->value, $type->getLiteralInts()));
-        $sets = $flags !== [] && min($flags) >= 0
-            ? TypeParser::getComputedIntsFromMask($flags, max_sets: self::MAX_FLAG_SETS)
+        if (!$start_type->allIntLiterals()) {
+            return $end_type->setTypes([new TInt()]);
+        }
+
+        $all_bits = 0;
+
+        foreach ([...$start_type->getLiteralInts(), ...$end_type->getLiteralInts()] as $int) {
+            $all_bits |= $int->value;
+        }
+
+        $bits = [];
+
+        for ($bit = 1; $bit > 0 && $bit <= $all_bits; $bit <<= 1) {
+            if (($all_bits & $bit) !== 0) {
+                $bits[] = $bit;
+            }
+        }
+
+        $sets = $all_bits >= 0
+            ? TypeParser::getComputedIntsFromMask($bits, max_sets: self::MAX_FLAG_SETS)
             : null;
 
-        return $type->setTypes($sets ?? [new TInt()]);
+        return $end_type->setTypes($sets ?? [new TInt()]);
     }
 
     /**

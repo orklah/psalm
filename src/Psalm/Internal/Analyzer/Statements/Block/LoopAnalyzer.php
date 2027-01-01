@@ -279,11 +279,15 @@ final class LoopAnalyzer
                 $carried_vars = null;
             }
 
+            // what the iterations added so far is seen where a jump or an exception goes, before the loop is left
+            $is_left_from_any_iteration = $carried_vars?->leaves_outer_statement === true
+                || $loop_parent_context->try_scope !== null
+                || $loop_parent_context->finally_scope !== null;
             // what the next iteration assigns before it reads it: what a pass leaves in it starts no other one
             $is_carried = static fn(string $var_id): bool => $carried_vars === null
                 || $var_id[0] !== '$'
                 || isset($carried_vars->read[self::getRootVarId($var_id)])
-                    && $carried_vars->read[self::getRootVarId($var_id)]
+                    && ($carried_vars->read[self::getRootVarId($var_id)] || $is_left_from_any_iteration)
                 || ($carried_vars->assigned_at_breaks !== null
                     && !isset($carried_vars->assigned_at_breaks[self::getRootVarId($var_id)]))
                 || isset($loop_context->references_in_scope['$' . self::getRootVarId($var_id)])
@@ -866,7 +870,19 @@ final class LoopAnalyzer
                     $type = $end->vars_in_scope['$' . $name] ?? null;
                     $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
 
-                    if ($type !== null && $type !== $type_before && !$is_carried('$' . $name)) {
+                    if ($type === null || $is_carried('$' . $name)) {
+                        continue;
+                    }
+
+                    // a break leaves what the iterations before it added too
+                    $type_at_breaks = $loop_scope->vars_at_breaks['$' . $name] ?? null;
+
+                    if ($type_at_breaks !== null && $type_at_breaks !== $type_before) {
+                        $type = Type::combineUnionTypes($type, $type_at_breaks)
+                            ->setPossiblyUndefined(($type->flags & Union::POSSIBLY_UNDEFINED) !== 0);
+                    }
+
+                    if ($type !== $type_before) {
                         $end->vars_in_scope['$' . $name] = LoopTypeWidener::getTypeAddedTo(
                             $type_before ?? $type,
                             $type,

@@ -79,6 +79,11 @@ final class LoopCarriedVars
      */
     public ?array $assigned_at_breaks = null;
 
+    /**
+     * Whether a jump leaves a statement around the loop too (`break 2`)
+     */
+    public bool $leaves_outer_statement = false;
+
     private bool $reads_any = false;
 
     /**
@@ -304,6 +309,8 @@ final class LoopCarriedVars
 
             if (isset($this->breaks[$target])) {
                 $this->breaks[$target][] = $state;
+            } else {
+                $this->leaves_outer_statement = true;
             }
 
             return null;
