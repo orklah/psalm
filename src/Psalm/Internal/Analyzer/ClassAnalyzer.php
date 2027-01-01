@@ -19,7 +19,7 @@ use Psalm\Context;
 use Psalm\Exception\CircularReferenceException;
 use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\FunctionLike\ReturnTypeAnalyzer;
-use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
+use Psalm\Internal\Analyzer\Initialization\InitializedProperties;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ClassConstAnalyzer;
@@ -2465,27 +2465,26 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         }
 
         if ($constructor_analyzer) {
-            [$interpreter, $interpreted, $needs_complete_pass] = $this->interpretConstructor(
+            $set_by_the_code = $this->findPropertiesSetByTheCode(
                 $codebase,
                 $storage,
                 $constructor_analyzer,
                 $fq_class_name,
-                $constructor_appearing_fqcln,
-                $uninitialized_properties,
+                $fq_class_name_lc,
                 !$uninitialized_private_properties,
             );
 
-            if ($needs_complete_pass === null) {
-                foreach ($interpreted as $property_id => $is_set) {
-                    $property_storage = $uninitialized_properties[$property_id];
+            if ($set_by_the_code !== null) {
+                foreach ($uninitialized_properties as $property_id => $property_storage) {
+                    $property_name = explode('::$', $property_id)[1];
                     $error_location = self::getPropertyNotSetLocation(
                         $storage,
                         $property_storage,
-                        explode('::$', $property_id)[1],
+                        $property_name,
                         $fq_class_name,
                     );
 
-                    if ($is_set === false && $property_storage->location && $error_location) {
+                    if (!isset($set_by_the_code[$property_name]) && $property_storage->location && $error_location) {
                         $this->reportPropertyNotSet(
                             $storage,
                             $property_storage,
@@ -2494,14 +2493,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                             $uninitialized_private_properties,
                         );
                     }
-                }
-
-                // analysed again when what the constructor runs changes
-                foreach ($interpreter->called as $called_method_id => $_) {
-                    $codebase->file_reference_provider->addMethodDependencyToClassMember(
-                        $fq_class_name_lc . '::__construct',
-                        $called_method_id,
-                    );
                 }
 
                 if (!IssueBuffer::isRecording()) {
@@ -2721,82 +2712,63 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
     }
 
     /**
-     * Which properties are set when the constructor ends, null where the interpretation can't tell, and why a complete
-     * pass is needed, if one is
+     * The properties that the constructor gives a value, null if only a complete pass can tell
      *
-     * @param array<string, PropertyStorage> $uninitialized_properties
-     * @return array{ConstructorInterpreter, array<string, ?bool>, ?string}
+     * @return array<string, true>|null
      */
-    private function interpretConstructor(
+    private function findPropertiesSetByTheCode(
         Codebase $codebase,
         ClassLikeStorage $storage,
         MethodAnalyzer $constructor_analyzer,
         string $fq_class_name,
-        string $constructor_appearing_fqcln,
-        array $uninitialized_properties,
+        string $fq_class_name_lc,
         bool $follows_nonprivate,
-    ): array {
-        $properties = [];
+    ): ?array {
+        // the files change under the caches, or all the references are wanted
+        if ($codebase->server_mode
+            || $codebase->language_server
+            || $codebase->diff_methods
+            || $codebase->collect_locations
+            || $this->getFileAnalyzer()->project_analyzer->record_references
+            // the complete pass also reports the issues of a body that the regular analysis skips
+            || (isset($storage->methods['__construct'])
+                && ($constructor_analyzer->has_unanalyzed_code || $constructor_analyzer->body_skipped))
+        ) {
+            return null;
+        }
+
+        $initialized = [];
 
         foreach ($storage->appearing_property_ids as $property_name => $appearing_property_id) {
             $property_class_name = $codebase->properties->getDeclaringClassForProperty($appearing_property_id, true);
+            $property = $property_class_name === null
+                ? null
+                : $codebase->classlike_storage_provider->get($property_class_name)->properties[$property_name];
 
-            if ($property_class_name === null) {
-                continue;
-            }
-
-            $property_class_storage = $codebase->classlike_storage_provider->get($property_class_name);
-
-            if (!$property_class_storage->properties[$property_name]->is_static) {
-                $properties[$property_name] = self::startsUninitialized(
-                    $storage,
-                    $property_class_storage->properties[$property_name],
-                    $property_class_name,
-                    $fq_class_name,
-                )
-                    ? (isset($storage->pseudo_property_get_types['$' . $property_name])
-                        ? ConstructorInterpreter::UNSURE
-                        : ConstructorInterpreter::NO)
-                    : ConstructorInterpreter::YES;
+            if ($property === null
+                || isset($storage->pseudo_property_get_types['$' . $property_name])
+                || !self::startsUninitialized($storage, $property, $property_class_name, $fq_class_name)
+            ) {
+                $initialized[$property_name] = true;
             }
         }
 
-        $interpreter = new ConstructorInterpreter(
-            $codebase,
-            $storage,
-            $this->class,
-            $properties,
-            $follows_nonprivate,
-        );
+        $properties = new InitializedProperties($codebase, $storage, $this->class, $initialized, $follows_nonprivate);
+        $set = $properties->find();
 
-        [$returns, $end] = $interpreter->interpret();
-        $inherits_constructor = strtolower($fq_class_name) !== strtolower($constructor_appearing_fqcln);
-        $interpreted = [];
-
-        foreach ($uninitialized_properties as $property_id => $_) {
-            $property_name = explode('::$', $property_id)[1];
-            // what the constructor may set is taken as set
-            $interpreted[$property_id] = ($returns[$property_name] ?? null) !== ConstructorInterpreter::NO
-                && ($end[$property_name] ?? null) !== ConstructorInterpreter::NO;
+        if ($set === null) {
+            return null;
         }
 
-        $why = match (true) {
-            $interpreter->doubt !== null => $interpreter->doubt,
-            // the files change under the caches
-            $codebase->server_mode || $codebase->language_server => 'server',
-            // every reference made by the inherited bodies is wanted, for this class too
-            $codebase->diff_methods
-                || $codebase->collect_locations
-                || $this->getFileAnalyzer()->project_analyzer->record_references => 'records references',
-            !$inherits_constructor && ($constructor_analyzer->has_unanalyzed_code || $constructor_analyzer->body_skipped)
-                => 'unanalyzed code',
-            $interpreter->reads_unset => 'reads unset',
-            $interpreter->reads_untyped => 'reads untyped',
-            $interpreter->reads_written_elsewhere => 'reads written elsewhere',
-            default => null,
-        };
+        // analysed again when what the constructor runs changes
+        foreach ($properties->called as $called_method_id => $_) {
+            $codebase->file_reference_provider->addMethodDependencyToClassMember(
+                $fq_class_name_lc . '::__construct',
+                $called_method_id,
+            );
+        }
 
-        return [$interpreter, $interpreted, $why];
+        return $set;
     }
 
     /**

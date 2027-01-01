@@ -6,7 +6,6 @@ namespace Psalm\Internal;
 
 use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
-use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Codebase\Functions;
 use Psalm\Internal\Codebase\Reflection;
 use Psalm\Internal\FileManipulation\ClassDocblockManipulator;
@@ -45,7 +44,6 @@ abstract class RuntimeCaches
         PropertyWrites::clearCache();
         FileAnalyzer::clearCache();
         FunctionLikeAnalyzer::clearCache();
-        ConstructorInterpreter::clearCache();
         ClassLikeStorageProvider::deleteAll();
         FileStorageProvider::deleteAll();
         StatementsProvider::clearParser();
