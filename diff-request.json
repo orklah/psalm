@@ -1,26 +1,29 @@
 {
-    "sha": "909ad8d1b8720f76b83ef633126a8155deed9ddd",
+    "sha": "3b61a8572b93c014f9f40cc85ea5b3cdf1797a21",
     "projects": [
         "laravel",
         "lexik-jwt",
         "monolog-tests",
-        "orm-tests"
+        "orm-tests",
+        "symfony",
+        "tempest",
+        "wordpress",
+        "phpunit"
     ],
     "modes": [
         "plain",
-        "unused"
+        "taint"
     ],
-    "commits": 12,
-    "mutations": 34,
+    "commits": 5,
+    "mutations": 10,
     "seed": 11,
     "threads": 4,
     "setups": {
         "laravel": {
             "modes": [
-                "plain"
-            ],
-            "commits": 3,
-            "mutations": 3
+                "plain",
+                "taint"
+            ]
         },
         "lexik-jwt": {
             "modes": [
@@ -31,11 +34,10 @@
                 "Psalm\\SymfonyPsalmPlugin\\Plugin"
             ],
             "commits": 5,
-            "mutations": 5
+            "mutations": 34
         },
         "monolog-tests": {
             "modes": [
-                "plain",
                 "taint",
                 "unused"
             ],
@@ -48,6 +50,9 @@
             "dev": true,
             "plugins": [
                 "Psalm\\PhpUnitPlugin\\Plugin"
+            ],
+            "modes": [
+                "plain"
             ]
         },
         "pixelfed": {
@@ -68,16 +73,29 @@
             "commits": 2,
             "mutations": 2
         },
-        "wordpress": {
+        "symfony": {
             "modes": [
                 "plain"
             ],
-            "package": "psalm/plugin-wordpress",
-            "plugins": [
-                "Psalm\\WordPressPlugin\\Plugin"
+            "commits": 3,
+            "mutations": 6
+        },
+        "wordpress": {
+            "modes": [
+                "plain"
+            ]
+        },
+        "tempest": {
+            "modes": [
+                "plain"
             ],
-            "commits": 2,
-            "mutations": 2
+            "commits": 3,
+            "mutations": 5
+        },
+        "phpunit": {
+            "modes": [
+                "unused"
+            ]
         }
     },
     "extra_projects": {
