@@ -35,6 +35,9 @@ foreach ($m[1] as $f) { for ($r = 0; $r < 400; $r++) {
 } }
 ob_end_clean();
 function split(string $t): array { $o = []; $c = ''; $d = 0; $q = false; for ($i = 0, $n = strlen($t); $i < $n; $i++) { $ch = $t[$i]; if ($ch === "'") { $q = !$q; } if (!$q) { if (str_contains('<{(', $ch)) { $d++; } if (str_contains('>})', $ch)) { $d--; } if ($ch === '|' && $d === 0) { $o[] = $c; $c = ''; continue; } } $c .= $ch; } $o[] = $c; return $o; }
+// whether a shape has a key that is always there
+function required(string $t): bool { $d = 0; $q = false; $item = ''; $items = []; for ($i = 0, $n = strlen($t); $i < $n; $i++) { $ch = $t[$i]; if ($ch === "'") { $q = !$q; } if (!$q) { if (str_contains('<{(', $ch)) { $d++; } if (str_contains('>})', $ch)) { $d--; } if ($ch === ',' && $d === 0) { $items[] = trim($item); $item = ''; continue; } } $item .= $ch; } $items[] = trim($item);
+    foreach ($items as $x) { if (!str_starts_with($x, '...') && !preg_match("/^('[^']*'|[^:<{]+)\?:/", $x)) { return true; } } return false; }
 function fits(string $k, array $atoms): bool {
     foreach ($atoms as $a) {
         if (str_contains($a, 'mixed') || $a === 'scalar' && !in_array($k, ['null', 'A', 'E'], true) || $a === 'array-key' && ($k[0] === 'i' || $k[0] === 's')) { return true; }
@@ -42,6 +45,7 @@ function fits(string $k, array $atoms): bool {
         if ($k === 'A' && preg_match('/^(non-empty-)?(array|list)/', $a) && !str_starts_with($a, 'array<never') && $a !== 'array{}') { return true; }
         if ($k === 'E' && preg_match('/^(array|list)/', $a) && (!str_contains($a, '{') || $a === 'array{}' || !preg_match('/[{ ][^?{}:<,]+: /', $a) && !str_starts_with($a, 'list{'))) { return true; }
         if ($k === 'E' && preg_match('/^list\{[^,]*\?/', $a)) { return true; }
+        if ($k === 'E' && preg_match('/^(array|list)\{(.*)\}$/', $a, $m) && !required($m[2])) { return true; }
         if ($k[0] === 'i' && $k !== 'i') { $v = (int) substr($k, 1);
             if ($a === 'int' || $a === (string) $v) { return true; }
             if (preg_match('/^int<(min|-?\d+), (max|-?\d+)>$/', $a, $m) && ($m[1] === 'min' || $v >= (int) $m[1]) && ($m[2] === 'max' || $v <= (int) $m[2])) { return true; } }

@@ -48,7 +48,7 @@ jobs:
           for i in $(seq 1 8); do
             seed=$((${{ steps.p.outputs.from }} + ${{ matrix.shard }} * 100 + i))
             args=(); [ $((i % 3)) = 0 ] || args=(items)
-            php harness/snippets/loops/fuzz.php $seed 80 p/a.php "${args[@]}"; cp p/a.php out/$seed.php
+            if [ $((i % 2)) = 0 ]; then php harness/snippets/loops/fuzz-added.php $seed 60 p/a.php; else php harness/snippets/loops/fuzz.php $seed 80 p/a.php "${args[@]}"; fi; cp p/a.php out/$seed.php
             for v in base head; do
               (cd p && timeout 240 php -d memory_limit=-1 -d opcache.enable_cli=1 ../$v/psalm --no-cache --no-progress --threads=1 --show-info=true --report=../out/$v.json) > out/$seed-$v.log 2>&1 &
             done; wait
