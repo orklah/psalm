@@ -1,20 +1,129 @@
 {
-  "sha": "08579404620ec659a31a2ec28162111a291c6f78",
-  "projects": ["laravel", "lexik-jwt"],
-  "modes": ["plain", "unused"],
-  "commits": 12, "mutations": 34, "seed": 11, "threads": 4,
-  "setups": {
-    "laravel": {"modes": ["plain"], "commits": 3, "mutations": 4},
-    "lexik-jwt": {"modes": ["plain", "taint", "unused"], "plugins": ["Psalm\\SymfonyPsalmPlugin\\Plugin"]},
-    "monolog-tests": {"modes": ["plain", "taint", "unused"], "dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
-    "orm-tests": {"dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
-    "pixelfed": {"modes": ["plain"], "library_plugins": true, "locked": true, "commits": 2, "mutations": 2},
-    "part-db": {"modes": ["plain"], "library_plugins": true, "locked": true, "commits": 2, "mutations": 2},
-    "wordpress": {"modes": ["plain"], "package": "psalm/plugin-wordpress", "plugins": ["Psalm\\WordPressPlugin\\Plugin"], "commits": 2, "mutations": 2}
-  },
-  "extra_projects": {
-    "lexik-jwt": {"repo": "https://github.com/lexik/LexikJWTAuthenticationBundle", "ref": "8d614e1406ffabd36b1de5d3560e2dcc9db75e79", "tag": "3.2.0", "psalm": {"dirs": ["Command", "DependencyInjection", "Encoder", "Event", "EventListener", "Exception", "Helper", "OpenApi", "Response", "Security", "Services", "Signature", "Subscriber", "TokenExtractor"]}},
-    "monolog-tests": {"repo": "https://github.com/Seldaek/monolog", "ref": "b68d165f6e9fe355967ea5d59da48cb0985b25bd", "tag": "3.12.1", "psalm": {"dirs": ["src", "tests"]}},
-    "orm-tests": {"repo": "https://github.com/doctrine/orm", "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a", "tag": "3.7.6", "psalm": {"dirs": ["src", "tests/Tests"]}}
-  }
+    "sha": "09f41bb64d49574d1a25e7d2021eceff81145134",
+    "projects": [
+        "laravel",
+        "lexik-jwt",
+        "monolog-tests",
+        "orm-tests"
+    ],
+    "modes": [
+        "plain",
+        "unused"
+    ],
+    "commits": 12,
+    "mutations": 34,
+    "seed": 11,
+    "threads": 4,
+    "setups": {
+        "laravel": {
+            "modes": [
+                "plain"
+            ],
+            "commits": 1,
+            "mutations": 1
+        },
+        "lexik-jwt": {
+            "modes": [
+                "plain"
+            ],
+            "plugins": [
+                "Psalm\\SymfonyPsalmPlugin\\Plugin"
+            ],
+            "commits": 3,
+            "mutations": 3
+        },
+        "monolog-tests": {
+            "modes": [
+                "plain",
+                "taint",
+                "unused"
+            ],
+            "dev": true,
+            "plugins": [
+                "Psalm\\PhpUnitPlugin\\Plugin"
+            ]
+        },
+        "orm-tests": {
+            "dev": true,
+            "plugins": [
+                "Psalm\\PhpUnitPlugin\\Plugin"
+            ]
+        },
+        "pixelfed": {
+            "modes": [
+                "plain"
+            ],
+            "library_plugins": true,
+            "locked": true,
+            "commits": 2,
+            "mutations": 2
+        },
+        "part-db": {
+            "modes": [
+                "plain"
+            ],
+            "library_plugins": true,
+            "locked": true,
+            "commits": 2,
+            "mutations": 2
+        },
+        "wordpress": {
+            "modes": [
+                "plain"
+            ],
+            "package": "psalm/plugin-wordpress",
+            "plugins": [
+                "Psalm\\WordPressPlugin\\Plugin"
+            ],
+            "commits": 2,
+            "mutations": 2
+        }
+    },
+    "extra_projects": {
+        "lexik-jwt": {
+            "repo": "https://github.com/lexik/LexikJWTAuthenticationBundle",
+            "ref": "8d614e1406ffabd36b1de5d3560e2dcc9db75e79",
+            "tag": "3.2.0",
+            "psalm": {
+                "dirs": [
+                    "Command",
+                    "DependencyInjection",
+                    "Encoder",
+                    "Event",
+                    "EventListener",
+                    "Exception",
+                    "Helper",
+                    "OpenApi",
+                    "Response",
+                    "Security",
+                    "Services",
+                    "Signature",
+                    "Subscriber",
+                    "TokenExtractor"
+                ]
+            }
+        },
+        "monolog-tests": {
+            "repo": "https://github.com/Seldaek/monolog",
+            "ref": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+            "tag": "3.12.1",
+            "psalm": {
+                "dirs": [
+                    "src",
+                    "tests"
+                ]
+            }
+        },
+        "orm-tests": {
+            "repo": "https://github.com/doctrine/orm",
+            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
+            "tag": "3.7.6",
+            "psalm": {
+                "dirs": [
+                    "src",
+                    "tests/Tests"
+                ]
+            }
+        }
+    }
 }
