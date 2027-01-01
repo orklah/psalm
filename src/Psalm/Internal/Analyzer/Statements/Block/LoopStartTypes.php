@@ -22,6 +22,7 @@ use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Union;
 
+use function array_filter;
 use function array_shift;
 use function array_unshift;
 use function count;
@@ -136,7 +137,7 @@ final class LoopStartTypes
             };
         }
 
-        return Type::combineUnionTypes(new Union($types), null)->setParentNodes($type->parent_nodes);
+        return $type->setTypes(Type::combineUnionTypes(new Union($types), null)->types);
     }
 
     /**
@@ -185,6 +186,13 @@ final class LoopStartTypes
                 : null;
         }
 
+        // an item of the array or a new one: only a push gives both the same type
+        if (($array instanceof TKeyedArray && $offset !== null)
+            || ($offsets !== [] && array_filter($offsets) !== [])
+        ) {
+            return null;
+        }
+
         $written = $this->getTypeOnceWritten(null, $offsets, $value);
 
         if ($written === null) {
@@ -205,7 +213,7 @@ final class LoopStartTypes
     private function getWrittenType(?Union $type, Expr $value): ?Union
     {
         if ($value instanceof Expr\AssignOp\Concat) {
-            return Type::getString();
+            return self::isNeverEmpty($value->expr) ? Type::getNonEmptyString() : Type::getString();
         }
 
         $step = match (true) {
@@ -218,6 +226,13 @@ final class LoopStartTypes
 
         if ($step !== null && $type !== null) {
             return self::getTypeOfCounter($type, $step);
+        }
+
+        if ($type?->isInt() === true
+            && ($value instanceof Expr\AssignOp\BitwiseOr || $value instanceof Expr\AssignOp\BitwiseXor)
+        ) {
+            // each iteration may add a flag
+            return Type::getInt();
         }
 
         return $value instanceof Expr\AssignOp || $step !== null ? null : $this->getTypeOf($value);

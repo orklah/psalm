@@ -155,9 +155,13 @@ final class LoopCarriedVars
      */
     private function leavesTheLoop(Stmt $stmt): bool
     {
-        return $stmt instanceof Stmt\Return_
-            || $stmt instanceof Stmt\Expression
-            || ($stmt instanceof Stmt\Break_ && count($this->breaks) === 1 && $stmt->num === null);
+        if ($stmt instanceof Stmt\Break_ || $stmt instanceof Stmt\Continue_) {
+            $levels = $stmt->num instanceof Node\Scalar\Int_ ? $stmt->num->value : 1;
+
+            return $levels - count($this->breaks) >= ($stmt instanceof Stmt\Break_ ? 0 : 1);
+        }
+
+        return $stmt instanceof Stmt\Return_ || $stmt instanceof Stmt\Expression;
     }
 
     /**

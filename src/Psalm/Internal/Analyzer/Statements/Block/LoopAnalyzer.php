@@ -50,6 +50,7 @@ use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Reconciler;
+use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Union;
 use UnexpectedValueException;
 
@@ -509,7 +510,9 @@ final class LoopAnalyzer
                         if ($next_type !== $type) {
                             $next_pass_types[$var_id] = $next_type;
 
-                            if (!$is_carried($var_id)) {
+                            if (!$is_carried($var_id)
+                                && !self::mayDefineItsItems($type, $pass_start_types[$var_id] ?? null)
+                            ) {
                                 continue;
                             }
 
@@ -641,6 +644,14 @@ final class LoopAnalyzer
 
                 if ($loop_scope->final_actions !== [ScopeAnalyzer::ACTION_BREAK]) {
                     $loop_scope->addReferencesAtPassEnd($continue_context);
+                }
+
+                // what an iteration adds to a collection made before the loop (`$queue->insert($a)`) is what the next
+                // one may take from it
+                if ($i === 0 && array_intersect_key($type_variable_tracker->snapshotBounds(), $bounds_before_loop)
+                    !== $bounds_before_loop
+                ) {
+                    $has_changes = true;
                 }
 
                 // if there are no changes to the types, no need to re-examine
@@ -3096,6 +3107,28 @@ final class LoopAnalyzer
         return $type->equals($other_type, true, false)
             && !array_diff_key($type->parent_nodes, $other_type->parent_nodes)
             && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
+    }
+
+    /**
+     * Whether an iteration added items under one of a few literal keys (`foreach (['a', 'b'] as $k) $a[$k] = 1;`):
+     * the next ones are taken as adding the others
+     *
+     * @psalm-mutation-free
+     */
+    private static function mayDefineItsItems(Union $type, ?Union $start_type): bool
+    {
+        if ($start_type?->isEmptyArray() !== true || !$type->isSingleAtomic()) {
+            return false;
+        }
+
+        $array = $type->getSingleAtomic();
+
+        return $array instanceof TKeyedArray
+            && !$array->is_list
+            && array_all(
+                $array->properties,
+                static fn(Union $property): bool => ($property->flags & Union::POSSIBLY_UNDEFINED) !== 0,
+            );
     }
 
     /**

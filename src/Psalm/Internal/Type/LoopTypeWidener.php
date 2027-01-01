@@ -21,6 +21,7 @@ use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Union;
 
 use function array_any;
+use function array_diff_key;
 use function array_filter;
 use function array_intersect_key;
 use function array_keys;
@@ -296,7 +297,7 @@ final class LoopTypeWidener
         TypeVariableTracker $type_variable_tracker,
     ): Union {
         if ($end_type->hasArray()) {
-            return self::widenPushedLists($end_type, $pushed_levels, 1);
+            return self::widenPushedLists($end_type, $pushed_levels, 1, $start_type);
         }
 
         $start = ['' => $start_type];
@@ -304,14 +305,21 @@ final class LoopTypeWidener
 
         return self::getWidenedIntRanges($start, $end, null, $type_variable_tracker)['']
             ?? self::getWidenedStrings($start, $end, false)['']
-            ?? $end_type;
+            // each iteration may add another flag (`$flags |= $flag`)
+            ?? ($end_type->allIntLiterals() && !$end_type->equals($start_type)
+                ? Type::getInt()->setParentNodes($end_type->parent_nodes)
+                : $end_type);
     }
 
     /**
      * @param array<int, true> $pushed_levels
      */
-    private static function widenPushedLists(Union $type, array $pushed_levels, int $level): Union
-    {
+    private static function widenPushedLists(
+        Union $type,
+        array $pushed_levels,
+        int $level,
+        ?Union $start_type = null,
+    ): Union {
         $types = [];
         $has_deeper_levels = $pushed_levels !== [] && max(array_keys($pushed_levels)) > $level;
 
@@ -333,14 +341,30 @@ final class LoopTypeWidener
 
                 if ($atomic->is_list && !$atomic->is_callable && isset($pushed_levels[$level])) {
                     $value = $fallback_params[1] ?? null;
+                    $start_list = $start_type?->isSingleAtomic() === true ? $start_type->getSingleAtomic() : null;
+                    $start_items = $start_list instanceof TKeyedArray && $start_list->is_list
+                        ? array_filter(
+                            $start_list->properties,
+                            static fn(Union $property): bool
+                                => ($property->flags & Union::POSSIBLY_UNDEFINED) === 0,
+                        )
+                        : [];
 
-                    foreach ($properties as $property) {
+                    foreach (array_diff_key($properties, $start_items) as $property) {
                         $value = Type::combineUnionTypes($value, $property->setPossiblyUndefined(false));
                     }
 
-                    $atomic = $value === null
-                        ? $atomic
-                        : ($atomic->isNonEmpty() ? Type::getNonEmptyListAtomic($value) : Type::getListAtomic($value));
+                    // the items before those pushed stay known
+                    $atomic = match (true) {
+                        $value === null => $atomic,
+                        $start_items !== [] && !$atomic->hasDisjointMembers() => TKeyedArray::make(
+                            array_intersect_key($properties, $start_items),
+                            null,
+                            [Type::getListKey(), $value],
+                            true,
+                        ),
+                        default => ($atomic->isNonEmpty() ? Type::getNonEmptyListAtomic($value) : Type::getListAtomic($value)),
+                    };
                 } elseif ($has_deeper_levels || $atomic->hasDisjointMembers()) {
                     // another iteration may add what this one did not: the shapes are no longer disjoint
                     $atomic = TKeyedArray::make(
