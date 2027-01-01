@@ -1,0 +1,55 @@
+name: Do nodes of one id have two locations or labels?
+on: {push: {branches: [node-id-probe]}}
+permissions: {contents: read}
+defaults: {run: {shell: bash}}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: tests}
+          - {name: laravel, repo: laravel/framework, dirs: src}
+          - {name: nextcloud, repo: nextcloud/server, dirs: lib core}
+          - {name: grav, repo: getgrav/grav, dirs: system/src}
+          - {name: symfony, repo: symfony/symfony, dirs: src/Symfony/Component/HttpFoundation src/Symfony/Component/HttpKernel src/Symfony/Component/Console src/Symfony/Component/Form src/Symfony/Component/DependencyInjection}
+          - {name: drupal, repo: drupal/drupal, dirs: core/lib core/modules/views/src core/modules/node/src}
+          - {name: phpunit, repo: sebastianbergmann/phpunit, dirs: src}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - run: cat harness/probe/ref >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: {repository: "${{ env.REPO }}", ref: "${{ env.REF }}", path: psalm, persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
+      - env: {COMPOSER_ROOT_VERSION: dev-master}
+        run: composer install --working-dir=psalm --no-scripts --no-interaction --no-progress -q && php harness/probe/apply.php psalm
+      - name: Run
+        env: {PSALM_ALLOW_XDEBUG: "1", COMPOSER_ROOT_VERSION: 99.0.0}
+        run: |
+          mkdir out; export PROBE_LOG="$PWD/out/probe-"
+          scan=$(php --ini | sed -n 's/^Scan for additional .ini files in: //p')
+          echo "auto_prepend_file=$PWD/harness/probe/NodeProbe.php" | sudo tee "$scan/99-probe.ini"
+          if [ "${{ matrix.name }}" = tests ]; then
+            cd psalm; PROBE_RESET=1 php -d memory_limit=-1 vendor/bin/paratest --runner=WrapperRunner tests/Taint 2>&1 | tail -40 || true
+          else
+            git clone -q --depth 1 https://github.com/${{ matrix.repo }} project; cd project
+            composer install --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q || true
+            { echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="false"><projectFiles>'
+              for d in ${{ matrix.dirs }}; do [ -d "$d" ] && echo "<directory name=\"$d\"/>"; done
+              [ -d vendor ] && echo '<ignoreFiles allowMissingFiles="true"><directory name="vendor"/></ignoreFiles>'; echo '</projectFiles></psalm>'; } > psalm-probe.xml
+            php -d memory_limit=-1 ../psalm/psalm -c psalm-probe.xml --no-cache --no-progress --threads=1 --monochrome --output-format=emacs > ../out/raw.txt 2> ../out/err.txt || echo "exit $?"
+            tail -c 600 ../out/raw.txt; tail -c 600 ../out/err.txt
+          fi
+      - if: always()
+        run: for k in LOCATION LABEL; do echo "== $k"; cat out/probe-* 2>/dev/null | grep -A2 "^$k" | cut -c1-900 | head -150; done; cat out/probe-* 2>/dev/null | grep -c "^LOCATION" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "probe-${{ matrix.name }}", path: out, retention-days: 15}
