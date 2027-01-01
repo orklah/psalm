@@ -80,6 +80,7 @@ final class ResultCache
 
     /** @var array{non-empty-string, list<int>}|null see getPathSearch() */
     private ?array $path_search = null;
+    private array $components = [];
 
     /** @var array<string, FileResult> */
     private array $results = [];
@@ -120,6 +121,8 @@ final class ResultCache
         $item = $this->cache->getItem(self::ITEM, null);
         $this->cache->evictItem(self::ITEM);
 
+        $reasons = [];
+
         /** @var array{global_key: string, keys: list<string>, fingerprints: list<string>, files: array<string, array{string, int, string, list<int>}>}|null $item */
         if ($item !== null && $item['global_key'] === $this->global_key) {
             $keys = $item['keys'];
@@ -132,11 +135,15 @@ final class ResultCache
                 if (!isset($files[$file_path])
                     || $this->codebase->scanner->getScannedFileHash($file_path) !== $contents_hash
                 ) {
+                    $reasons[$file_path] = 'itself';
+
                     continue;
                 }
 
                 foreach ($reads as $i) {
                     if (!($same[$i] ??= $this->fingerprints->get($keys[$i]) === $fingerprints[$i])) {
+                        $reasons[$file_path] = $keys[$i];
+
                         continue 2;
                     }
                 }
@@ -149,6 +156,15 @@ final class ResultCache
                 $this->results[$file_path] = ['severity' => $severity, 'data' => $data, 'reads' => $read_keys];
             }
         }
+
+        \file_put_contents((string) \getenv('PSALM_DIFF_STATS'), (string) \json_encode([
+            'analysed' => count($files) - count($this->results),
+            'total' => count($files),
+            'had_results' => $item !== null,
+            'same_key' => ($item['global_key'] ?? null) === $this->global_key,
+            'reasons' => \array_slice($reasons, 0, 2_000),
+            'components' => $this->components,
+        ], \JSON_INVALID_UTF8_SUBSTITUTE));
 
         unset($item);
 
@@ -309,6 +325,21 @@ final class ResultCache
         $recorded_targets = $codebase->code_use_graph->recorded_targets;
         if ($recorded_targets !== null) {
             ksort($recorded_targets);
+        }
+
+        foreach ((array) $this->config as $name => $value) {
+            if ($name === "\0Psalm\\Config\0include_collector" || $name === "\0Psalm\\Config\0searched_cache_directory" || $name === 'cache_directory') {
+                continue;
+            }
+            $this->components['config ' . \str_replace("\0", ' ', $name)] = (new StorageHasher())->hashGraph($value);
+        }
+        foreach ([
+            'taint_ids' => $codebase->getTaintIds(), 'unused_code' => $codebase->find_unused_code,
+            'unused_variables' => $codebase->find_unused_variables, 'unused_suppr' => $codebase->track_unused_suppressions,
+            'infer' => $codebase->infer_types_from_usage, 'edges' => $codebase->code_use_graph->record_edges,
+            'targets' => $codebase->code_use_graph->recorded_targets, 'locations' => $codebase->collect_locations,
+        ] as $name => $value) {
+            $this->components[$name] = (new StorageHasher())->hashGraph($value);
         }
 
         return (new StorageHasher())->hashGraph([
