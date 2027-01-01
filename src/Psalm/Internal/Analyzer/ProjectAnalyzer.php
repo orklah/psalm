@@ -560,6 +560,11 @@ final class ProjectAnalyzer
      */
     public function check(string $base_dir, bool $is_diff = false, ?array $selected_files = null): void
     {
+        $probe_start = hrtime(true);
+        register_shutdown_function(static function () use ($probe_start): void {
+            fprintf(STDERR, "STAT run %.1f\n", (hrtime(true) - $probe_start) / 1e9);
+            TraitBodyReplays::dump();
+        });
         if (!$base_dir) {
             throw new InvalidArgumentException('Cannot work with empty base_dir');
         }

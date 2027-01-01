@@ -299,6 +299,55 @@ final class TraitBodyReplays
         Context $context,
         Closure $analyze,
     ): void {
+        if (self::$depth > 0) {
+            self::analyzeX($source, $method_storage, $class_storage, $method_id, $context, $analyze);
+            return;
+        }
+        ++self::$depth;
+        self::$outcome = '?';
+        TaintJournal::$why = null;
+        $id = $method_storage->location?->getHash() ?? '';
+        $first = !isset(self::$seen[$id]);
+        self::$seen[$id] = true;
+        $t = hrtime(true);
+        try {
+            self::analyzeX($source, $method_storage, $class_storage, $method_id, $context, $analyze);
+        } finally {
+            --self::$depth;
+            $k = ($first ? 'FIRST ' : 'again ') . self::$outcome . ' ' . (TaintJournal::$why ?? '');
+            self::$times[$k] ??= [0, 0];
+            self::$times[$k][0] += hrtime(true) - $t;
+            ++self::$times[$k][1];
+        }
+    }
+
+    private static int $depth = 0;
+    /** @var array<string, array> */
+    private static array $class_fields = [];
+    private static string $outcome = '';
+    /** @var array<string, true> */
+    private static array $seen = [];
+    /** @var array<string, array{int, int}> */
+    private static array $times = [];
+    /** @var array<string, list<string>> */
+    private static array $parts = [];
+
+    public static function dump(): void
+    {
+        uasort(self::$times, static fn(array $a, array $b): int => $b[0] <=> $a[0]);
+        foreach (array_slice(self::$times, 0, 80, true) as $k => [$t, $n]) {
+            fprintf(STDERR, "STATS\t%.3f\t%d\t%s\n", $t / 1e9, $n, $k);
+        }
+    }
+
+    public static function analyzeX(
+        TraitAnalyzer $source,
+        MethodStorage $method_storage,
+        ClassLikeStorage $class_storage,
+        string $method_id,
+        Context $context,
+        Closure $analyze,
+    ): void {
         // in the body of a class in the one being analyzed, whose journal has it
         if (TaintJournal::$current !== null) {
             $analyze();
@@ -313,6 +362,7 @@ final class TraitBodyReplays
         $context_key = $names === null ? null : self::getContextKey($context, $class_storage, $names);
 
         if ($names === null || $context_key === null) {
+            self::$outcome = !self::isAvailable($codebase, $class_storage) ? 'unavailable' . (self::$has_other_hooks ? ' hooks' : '') : (!self::canBeSummarized($codebase, $source, $method_storage, $class_storage) ? 'cannot ' . (IssueBuffer::isRecording() ? 'recording' : ($method_storage->cased_name === '__construct' ? 'constructor' : 'suffix')) : ($names === null ? 'dynamic' : 'context'));
             $analyze();
 
             return;
@@ -321,6 +371,7 @@ final class TraitBodyReplays
         $class_key = self::isNamedIn($class_storage, $names) ? null : self::getClassKey($codebase, $class_storage);
 
         if ($class_key === null) {
+            self::$outcome = self::isNamedIn($class_storage, $names) ? 'named' : 'special';
             $analyze();
 
             return;
@@ -342,7 +393,9 @@ final class TraitBodyReplays
                     self::getMovedLocations($journal_storage, $class_storage, $journal),
                 )) {
                     ++self::$replay_count;
+                    self::$outcome = 'REPLAYED';
                 } else {
+                    self::$outcome = 'replay failed';
                     $analyze();
                 }
 
@@ -350,7 +403,21 @@ final class TraitBodyReplays
             }
         }
 
+        $parts = [$context_key, DataFlowNode::$location_suffix === '' ? '' : 'suffix', $class_key, self::getAncestorsKey($class_storage)];
+        $pid = $method_storage->location?->getHash() ?? '';
+        self::$outcome = isset(self::$journals[$key]) ? 'other answers' : 'new key';
+        if (!isset(self::$journals[$key]) && isset(self::$parts[$pid])) {
+            foreach ($parts as $i => $part) {
+                if ($part !== self::$parts[$pid][$i] && ($i !== 3 || $names['escape'] !== [])) {
+                    if ($i === 2) { $a = self::$class_fields[$part] ?? []; $b = self::$class_fields[self::$parts[$pid][2]] ?? []; foreach ($a as $n => $v) { if ($v !== ($b[$n] ?? null)) { self::$outcome .= " $n"; } } }
+                    if ($i === 0) { self::$outcome .= " " . preg_replace("/=.*|:.*/", "", (string) (array_values(array_diff(explode(" ", $part), explode(" ", self::$parts[$pid][0])))[0] ?? "missing")); }
+                    self::$outcome .= ' ' . ['context', 'suffix', 'class', 'ancestors'][$i];
+                }
+            }
+        }
+        self::$parts[$pid] = $parts;
         if (count(self::$journals[$key] ?? []) >= self::MAX_JOURNALS) {
+            self::$outcome = 'max';
             $analyze();
 
             return;
@@ -377,6 +444,9 @@ final class TraitBodyReplays
         $journal->observeNodes();
         $answers = $journal->is_incomplete ? null : self::getAnswers($codebase, $class_storage, $journal);
 
+        if ($answers === null && !$journal->is_incomplete) {
+            self::$outcome = 'descendant';
+        }
         if ($answers !== null) {
             self::$journals[$key][] = [$journal, $answers, $class_storage];
         }
@@ -554,6 +624,9 @@ final class TraitBodyReplays
         } catch (Throwable) {
             return null;
         }
+
+        $h = hash("xxh128", str_replace([$storage->name, strtolower($storage->name)], "static", $serialized));
+        self::$class_fields[$h] = array_map(static fn(mixed $v): string => str_replace([$storage->name, strtolower($storage->name)], "static", serialize($v)), $fields);
 
         return self::$class_keys[$storage->name] = hash('xxh128', str_replace(
             [$storage->name, strtolower($storage->name)],

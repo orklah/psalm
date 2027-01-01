@@ -42,6 +42,7 @@ final class TaintJournal
 {
     /** The journal of the body being analyzed, if any */
     public static ?self $current = null;
+    public static ?string $why = null;
 
     /** @var array<string, true> what a hook of a plugin may look at the class, or at earlier code, for */
     public static array $members_of_hooks = [];
@@ -109,6 +110,7 @@ final class TaintJournal
                 || stripos($class, 'controller') !== false)
         ) {
             $this->is_incomplete = true;
+            self::$why ??= implode(' < ', array_map(static fn(array $t): string => substr((string) strrchr('\\' . ($t['class'] ?? ''), '\\'), 1) . '::' . $t['function'], array_slice(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4), 0, 3)));
         }
     }
 
@@ -187,6 +189,7 @@ final class TaintJournal
     {
         if (self::$current !== null && self::isNamed($type->getId(), self::getForms(self::$current->class))) {
             self::$current->is_incomplete = true;
+            self::$why ??= implode(' < ', array_map(static fn(array $t): string => substr((string) strrchr('\\' . ($t['class'] ?? ''), '\\'), 1) . '::' . $t['function'], array_slice(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4), 0, 3)));
         }
     }
 
@@ -217,6 +220,7 @@ final class TaintJournal
     {
         if (self::$current !== null && $storage->name === self::$current->class) {
             self::$current->is_incomplete = true;
+            self::$why ??= implode(' < ', array_map(static fn(array $t): string => substr((string) strrchr('\\' . ($t['class'] ?? ''), '\\'), 1) . '::' . $t['function'], array_slice(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4), 0, 3)));
         }
     }
 
@@ -224,6 +228,7 @@ final class TaintJournal
     {
         if (self::$current !== null) {
             self::$current->is_incomplete = true;
+            self::$why ??= implode(' < ', array_map(static fn(array $t): string => substr((string) strrchr('\\' . ($t['class'] ?? ''), '\\'), 1) . '::' . $t['function'], array_slice(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4), 0, 3)));
         }
     }
 
