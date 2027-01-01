@@ -546,6 +546,10 @@ final class LoopAnalyzer
 
                             if (!$is_carried($var_id)
                                 && !self::mayDefineItsItems($type, $pass_start_types[$var_id] ?? null)
+                                // the item written to may be any of the shapes the iterations left
+                                && ($carried_vars === null
+                                    || !isset($carried_vars->written_items[self::getRootVarId($var_id)])
+                                    || !LoopTypeWidener::hasDisjointItems($type))
                             ) {
                                 continue;
                             }

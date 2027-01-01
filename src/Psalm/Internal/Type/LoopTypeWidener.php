@@ -305,6 +305,22 @@ final class LoopTypeWidener
     }
 
     /**
+     * Whether the arrays of the type hold shapes kept apart, at any level
+     *
+     * @psalm-capabilities read-props|write-this-props
+     */
+    public static function hasDisjointItems(Union $type): bool
+    {
+        return array_any(
+            $type instanceof RecursiveUnion ? [] : self::getArrayValues($type),
+            static fn(Union $value): bool => array_any(
+                $value->types,
+                static fn(Atomic $atomic): bool => $atomic instanceof TKeyedArray && $atomic->hasDisjointMembers(),
+            ) || self::hasDisjointItems($value),
+        );
+    }
+
+    /**
      * Any value instead of the literals the variable did not start with
      */
     public static function widenNewLiterals(Union $start_type, Union $end_type): Union

@@ -44,6 +44,13 @@ final class LoopCarriedVars
     public array $pushed_levels = [];
 
     /**
+     * The variables with an item written to (`$a[$k]['b'] = 1`)
+     *
+     * @var array<string, true>
+     */
+    public array $written_items = [];
+
+    /**
      * The variables and properties each one is a copy of
      *
      * @var array<string, array<string, true>>
@@ -729,6 +736,10 @@ final class LoopCarriedVars
             if (!isset($state[$target->name])) {
                 $this->read[$target->name] ??= false;
                 $this->pushed_levels[$target->name] ??= [];
+
+                if (count($offsets) > 1) {
+                    $this->written_items[$target->name] = true;
+                }
 
                 foreach ($offsets as $level => $offset) {
                     if ($offset === null) {

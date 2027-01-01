@@ -1747,6 +1747,25 @@ final class ForeachTest extends TestCase
                         }
                     }',
             ],
+            'itemWrittenToByAnotherIterationKeepsItsOtherKeys' => [
+                'code' => '<?php
+                    /** @param list<string> $keys */
+                    function f(array $keys): void {
+                        $items = [];
+                        foreach ($keys as $key) {
+                            if (rand(0, 1)) {
+                                $items[$key] = ["title" => $key, "closed" => false];
+                            } elseif (rand(0, 1)) {
+                                $items[$key]["closed"] = true;
+                            }
+                        }
+                        foreach ($items as $item) {
+                            if ($item["closed"]) {
+                                echo $item["title"] ?? "";
+                            }
+                        }
+                    }',
+            ],
             'foreachLinkedListBuiltByNestingIsWidened' => [
                 'code' => '<?php
                     /** @param list<string> $names */
