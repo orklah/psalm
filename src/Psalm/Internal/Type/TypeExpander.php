@@ -255,6 +255,7 @@ final class TypeExpander
     public static function clearCache(): void
     {
         TypeCombiner::clearCache();
+        UnionTypeComparator::clearCache();
         self::$combined = null;
         self::$expanded = [];
         self::$keeps_stable_types = false;

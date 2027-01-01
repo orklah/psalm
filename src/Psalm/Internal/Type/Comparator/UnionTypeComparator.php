@@ -14,6 +14,7 @@ use Psalm\Internal\Type\TemplateBound;
 use Psalm\Internal\Type\TemplateKeyOrValueOf;
 use Psalm\Internal\Type\TypeCombiner;
 use Psalm\Internal\Type\TypeExpander;
+use Psalm\Internal\Type\TypeKey;
 use Psalm\Storage\Assertion\Falsy;
 use Psalm\Storage\FunctionLikeParameter;
 use Psalm\Type;
@@ -97,6 +98,23 @@ final class UnionTypeComparator
      * How many comparisons of recursive types are being made
      */
     private static int $comparing_depth = 0;
+
+    private const MAX_COMPARED = 100_000;
+
+    /**
+     * What the comparisons found, by the keys of the types
+     *
+     * @var array<string, array{bool, ?TypeComparisonResult}>
+     */
+    private static array $compared = [];
+
+    /**
+     * @psalm-capabilities write-globals
+     */
+    public static function clearCache(): void
+    {
+        self::$compared = [];
+    }
 
     /** How many comparisons of recursive types are made inside one another */
     private const MAX_COMPARING_DEPTH = 20;
@@ -311,6 +329,73 @@ final class UnionTypeComparator
             return true;
         }
 
+        $key = TypeKey::NONE;
+
+        // a comparison of recursive types may assume what it is asked
+        if (self::$comparing_depth === 0
+            && TypeExpander::keepsStableTypes()
+            && ($union_comparison_result === null || $union_comparison_result->isNew())
+        ) {
+            $input_key = TypeKey::ofUnion($input_type);
+            $container_key = $input_key === TypeKey::NONE ? $input_key : TypeKey::ofUnion($container_type);
+
+            if ($container_key !== TypeKey::NONE) {
+                $key = $input_key . '<' . $container_key . ','
+                    . (($ignore_null ? 1 : 0)
+                        | ($ignore_false ? 2 : 0)
+                        | ($union_comparison_result !== null ? 4 : 0)
+                        | ($allow_interface_equality ? 8 : 0)
+                        | ($allow_float_int_equality ? 16 : 0));
+
+                if (isset(self::$compared[$key])) {
+                    [$is_contained, $kept_result] = self::$compared[$key];
+
+                    if ($kept_result !== null && $union_comparison_result !== null) {
+                        $union_comparison_result->takeFlags($kept_result);
+                    }
+
+                    return $is_contained;
+                }
+            }
+        }
+
+        $is_contained = self::compareParts(
+            $codebase,
+            $input_type,
+            $container_type,
+            $ignore_null,
+            $ignore_false,
+            $union_comparison_result,
+            $allow_interface_equality,
+            $allow_float_int_equality,
+        );
+
+        if ($key !== TypeKey::NONE
+            && ($union_comparison_result === null || $union_comparison_result->hasOnlyFlags())
+        ) {
+            if (count(self::$compared) >= self::MAX_COMPARED) {
+                self::$compared = [];
+            }
+
+            self::$compared[$key] = [
+                $is_contained,
+                $union_comparison_result === null ? null : clone $union_comparison_result,
+            ];
+        }
+
+        return $is_contained;
+    }
+
+    private static function compareParts(
+        Codebase $codebase,
+        Union $input_type,
+        Union $container_type,
+        bool $ignore_null,
+        bool $ignore_false,
+        ?TypeComparisonResult $union_comparison_result,
+        bool $allow_interface_equality,
+        bool $allow_float_int_equality,
+    ): bool {
         $container_type_parts = self::getTypeParts($codebase, $container_type);
 
         // the container's int and string literals, and its enum cases, by key and its other parts: split once an
