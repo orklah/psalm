@@ -5,19 +5,24 @@ on:
 permissions:
   contents: read
 env:
-  PSALM_REF: 81fb9c389173aa73dcddc9151fb8655a1d0ef266
+  BASE: 1dcbc515db
+  FIRST: 89d6328c57
+  HEAD_REF: 230fbeb0df3443c8769b895cb472d7f7af3e57a4
 defaults:
   run:
     shell: bash
 jobs:
   ab:
-    name: ${{ matrix.side }}
+    name: ${{ matrix.id }} ${{ matrix.side }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        side: ["base 1", "base 1 b", "fix 1", "fix 1 b"]
+        id: ["049", "132", "249", "351", "399", "478", "843"]
+        side: ["base 1", "first 1", "head 1"]
+        # stopped after 1500 s
+        exclude: [{id: "132", side: "base 1"}]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -29,20 +34,20 @@ jobs:
           coverage: none
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: |
-          git init -q psalm
-          git -C psalm fetch -q --depth 1 https://github.com/vimeo/psalm "$PSALM_REF"
-          git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch psalter-included-bodies https://github.com/orklah/psalm psalm
+          case '${{ matrix.side }}' in base*) ref=$BASE;; first*) ref=$FIRST;; *) ref=$HEAD_REF;; esac
+          git -C psalm -c advice.detachedHead=false checkout -q "$ref"; git -C psalm log --oneline -1
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
-          cp -r psalm psalm-fix; php patch2.php psalm base; php patch2.php psalm-fix fix
+          ln -s psalm psalm-fix
       - env:
-          ID: "049"
+          ID: ${{ matrix.id }}
           SIDE: ${{ matrix.side }}
         run: |
           read -r repo sha < <(jq -r --arg i "$ID" '.[] | select(.id[0:3] == $i) | "\(.repo) \(.sha)"' projects.json)
-          bash ab.sh "$repo" "$sha"; cp /tmp/dbg out/dbg
+          bash ab.sh "$repo" "$sha"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ab-${{ matrix.side }}
+          name: ab-${{ matrix.id }}-${{ matrix.side }}
           path: out
           retention-days: 30
