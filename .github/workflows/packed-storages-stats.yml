@@ -1,0 +1,80 @@
+name: Storages alive and the properties they fill
+
+# Live function, method and parameter storages after the analysis, and how often each property is not its default.
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-storages-stats.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REF0: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61
+
+jobs:
+  run:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, part-db, tempest]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools }
+      - name: Install
+        run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install Psalm and the project
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          git clone -q --filter=blob:none https://github.com/orklah/psalm src
+          for i in 0; do
+            ref="REF$i"
+            git -C src cat-file -e "${!ref}^{commit}" 2>/dev/null || git -C src fetch -q https://github.com/vimeo/psalm "${!ref}"
+            git -C src worktree add -q --detach "../psalm-$i" "${!ref}"
+            [ $i = 0 ] || cp psalm-0/composer.lock psalm-$i/composer.lock
+            if [ $i = 0 ]; then cmd=update; else cmd=install; fi
+            COMPOSER_ROOT_VERSION=dev-master composer $cmd --working-dir=psalm-$i --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-0/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$PROJECT" ".projects[\$p].$1 // empty" corpus.json; }
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          before=$(get before_install) tag=$(get tag)
+          if [ -n "$before" ]; then (cd project && bash -ec "$before"); else
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm-0/bin/perf/perf.php config --corpus corpus.json --project "$PROJECT" --no-library-plugins > project/psalm-perf.xml
+      - name: Analyse
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          mkdir -p out
+          php -r '$f="project/psalm-perf.xml"; $d=new DOMDocument; $d->load($f); $r=$d->documentElement; $ns=$r->namespaceURI; $p=$r->getElementsByTagName("plugins")[0] ?? $r->appendChild($d->createElementNS($ns,"plugins")); $e=$p->appendChild($d->createElementNS($ns,"plugin")); $e->setAttribute("filename", $argv[1]); $d->save($f);' "$PWD/tools/snippets/packed-storages/StorageStats.php"
+          (cd project && STORAGE_STATS="$PWD/../out/stats.json" php -d memory_limit=-1 ../psalm-0/psalm --root="$PWD" -c psalm-perf.xml --no-progress --ignore-baseline \
+            --output-format=compact --monochrome --memory-limit=14G --no-cache --threads=1 --no-taint-analysis) > out/log 2>&1 < /dev/null || true
+          tail -c 600 out/log
+          jq -c .live out/stats.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "storage-stats-${{ matrix.project }}", path: out, retention-days: 14 }
