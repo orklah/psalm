@@ -22,9 +22,10 @@ use function spl_object_id;
 use function strtolower;
 
 /**
- * The taints of an inherited method run on an object of a class inheriting it: its body is analyzed again for that
- * class, with nodes of its own, so that what the method sets on the properties of the object, and what it returns
- * of them, is that class's, rather than shared by every class inheriting it.
+ * The taints of an inherited method run on an object of a class inheriting it. Its body is analyzed once: what it
+ * sets, reads and calls on the object is linked to the members of every class inheriting it (see
+ * InstancePropertyAssignmentAnalyzer::taintInheritedProperty() and ArgumentAnalyzer::addDispatch()). It is analyzed
+ * again for a class, with nodes of its own, if the run doesn't analyze the file declaring the method.
  *
  * @internal
  */
@@ -100,6 +101,7 @@ final class InheritedMethodTaints
             || $class_storage->is_trait
             || $class_storage->is_interface
             || !$codebase->config->isInProjectDirs($method_storage->location->file_path)
+            || $codebase->analyzer->canReportIssues($method_storage->location->file_path)
             // only a deep scan queues the classes a body names: a full run deep-scans every project file, and a
             // partial one the files declaring the methods the classes it names inherit (see
             // Scanner::queueFilesOfInheritedMethods()), but the body of a file only shallow-scanned (e.g. through a
