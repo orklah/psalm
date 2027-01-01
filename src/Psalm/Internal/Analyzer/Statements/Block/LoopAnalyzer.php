@@ -91,6 +91,14 @@ use const ARRAY_FILTER_USE_KEY;
 final class LoopAnalyzer
 {
     /**
+     * Whether a loop around the one being analysed is likely to go over its body again: one pass is then enough, and
+     * $is_draft_partial tells that another one was due
+     */
+    private static bool $is_draft = false;
+
+    private static bool $is_draft_partial = false;
+
+    /**
      * Checks an array of statements in a loop
      *
      * @param  list<PhpParser\Node\Stmt>    $stmts
@@ -365,17 +373,34 @@ final class LoopAnalyzer
 
             $continue_context->loop_scope = $loop_scope;
 
-            $first_assigned_after_stop = array_diff_key(
-                self::analyzeBody(
-                    $statements_analyzer,
-                    $stmts,
-                    $loop_scope,
-                    $continue_context,
-                    $original_parent_context,
-                    $body_end_is_reached,
-                ),
-                $pre_loop_context->vars_in_scope,
-            );
+            $is_in_draft = self::$is_draft;
+            $starts_with_draft = !$is_in_draft
+                && array_any(
+                    $assignment_mapper->getWrittenVarIds() + $assignment_mapper->getDefinedVarIds(),
+                    static fn(bool $_, string $var_id): bool => $is_carried($var_id)
+                        && !in_array($var_id, $always_assigned_before_loop_body_vars, true),
+                );
+
+            if ($starts_with_draft) {
+                self::$is_draft = true;
+                self::$is_draft_partial = false;
+            }
+
+            try {
+                $first_assigned_after_stop = array_diff_key(
+                    self::analyzeBody(
+                        $statements_analyzer,
+                        $stmts,
+                        $loop_scope,
+                        $continue_context,
+                        $original_parent_context,
+                        $body_end_is_reached,
+                    ),
+                    $pre_loop_context->vars_in_scope,
+                );
+            } finally {
+                self::$is_draft = $is_in_draft;
+            }
 
             $continue_context->protected_var_ids = $original_protected_var_ids;
 
@@ -398,11 +423,10 @@ final class LoopAnalyzer
             $first_pass_issues = $recorded_issues;
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
-            // the second pass starts with widened types (see widenStartTypes()), which nearly always cover the next
-            // iterations: the third one is for the others, but for an inner loop, which each pass around it analyses again
-            $max_passes = $loop_parent_context->loop_scope === null ? 2 : 1;
+            // the second pass starts with widened types (see widenStartTypes()), which cover the next iterations
+            $max_passes = 1;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
-            $force_pass = $statements_analyzer->analysis_stopped;
+            $force_pass = $statements_analyzer->analysis_stopped || ($starts_with_draft && self::$is_draft_partial);
             // what the variables held where the pass being checked started, before the conditions
             $pass_start_types = Context::copyVarsWithoutReferences($pre_loop_context->vars_in_scope);
             $settled = false;
@@ -662,6 +686,12 @@ final class LoopAnalyzer
                     break;
                 }
 
+                if ($is_in_draft) {
+                    self::$is_draft_partial = true;
+
+                    break;
+                }
+
                 $force_pass = false;
 
                 foreach ($next_pass_types as $var_id => $next_type) {
@@ -706,7 +736,7 @@ final class LoopAnalyzer
                     $continue_context,
                     $pass_start_types,
                     $not_carried_var_ids,
-                    $i > 0 ? $carried_vars?->copies ?? [] : [],
+                    $carried_vars?->copies ?? [],
                     $type_variable_tracker,
                 );
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
