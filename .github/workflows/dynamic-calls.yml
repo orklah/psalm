@@ -1,0 +1,28 @@
+name: Memory of the calls by a dynamic name
+on:
+  push:
+    branches: [all-1000/dynamic-calls]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "pcntl, posix, opcache, dom, simplexml, tokenizer"}
+      - run: |
+          git init -q psalm
+          git -C psalm fetch -q --depth 1 https://github.com/vimeo/psalm 81fb9c389173aa73dcddc9151fb8655a1d0ef266
+          git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q
+          for a in "1 1000 20" "250 1000 20" "500 1000 20" "1000 1000 20"; do
+            rm -rf p; php gen.php p $a; cd p
+            PSALM_ALLOW_XDEBUG=1 /usr/bin/time -f '%M KB, %e s' php -d memory_limit=-1 -d opcache.enable_cli=1 ../psalm/psalm --root="$PWD" -c psalm.xml --no-cache --no-progress --threads=1 --memory-limit=14G > ../o 2> ../e < /dev/null || true
+            cd ..; echo "callers, classes, methods: $a: $(tail -n 1 e); $(grep -aoE 'used [0-9.,]+[MG]B of memory' o)"; grep -aE 'ERROR|errors|exhausted' o e | sort | uniq -c | head -4
+          done 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
