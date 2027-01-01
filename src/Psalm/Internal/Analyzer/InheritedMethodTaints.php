@@ -49,6 +49,11 @@ final class InheritedMethodTaints
     /** @var array<string, list<string>> declaring method id => the members its body names on its object */
     private static array $named_members = [];
 
+    /** @var array<string, string> */
+    public static array $why = [];
+    public static array $cost = [];
+    public static float $nested = 0.0;
+
     /** The graph the bodies analyzed are in */
     private static ?int $graph_id = null;
 
@@ -134,6 +139,7 @@ final class InheritedMethodTaints
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
+        $probe_start = microtime(true); $probe_nested = self::$nested; self::$nested = 0.0;
         ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
             $declaring_class,
             $statements_analyzer->getRootFilePath(),
@@ -147,6 +153,11 @@ final class InheritedMethodTaints
                 self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
             },
         );
+        $probe_time = microtime(true) - $probe_start;
+        if (self::$cost === []) { register_shutdown_function(static function (): void { foreach (self::$cost as $k => [$n, $t]) fwrite(STDERR, "PROBE $n " . round($t, 3) . " $k\n"); }); }
+        $probe_key = self::$why[$key] ?? 'other file|' . $declaring_method_id;
+        self::$cost[$probe_key] = [(self::$cost[$probe_key][0] ?? 0) + 1, (self::$cost[$probe_key][1] ?? 0) + $probe_time - self::$nested];
+        self::$nested = $probe_nested + $probe_time;
 
         return $suffix;
     }
@@ -170,12 +181,19 @@ final class InheritedMethodTaints
         self::$tells_more[$key] = false;
         $declaring_class = $codebase->classlike_storage_provider->get($method_id->fq_class_name);
 
-        return self::$tells_more[$key] = self::bindsTemplatesOf($class, $declaring_class)
-            || array_any(
-                self::getNamedMembers($codebase, $method_id),
-                static fn(string $name): bool => self::tellsMoreOfProperty($codebase, $class, $declaring_class, $name)
-                    || self::tellsMoreOfCall($codebase, $class, $declaring_class, strtolower($name)),
-            );
+        if (self::bindsTemplatesOf($class, $declaring_class)) { self::$why[$key] = 'template'; return self::$tells_more[$key] = true; }
+        foreach (self::getNamedMembers($codebase, $method_id) as $name) {
+            if (self::tellsMoreOfProperty($codebase, $class, $declaring_class, $name)) {
+                self::$why[$key] = isset($declaring_class->declaring_property_ids[$name]) ? 'prop type' : 'prop absent'; self::$why[$key] .= '|' . $method_id . '|' . $name;
+                return self::$tells_more[$key] = true;
+            }
+            if (self::tellsMoreOfCall($codebase, $class, $declaring_class, strtolower($name))) {
+                $a = (string) ($class->declaring_method_ids[strtolower($name)] ?? ''); $b = (string) ($declaring_class->declaring_method_ids[strtolower($name)] ?? '');
+                self::$why[$key] = ($b === '' ? 'method absent' : ($a === $b ? 'through ' . explode('|', self::$why[strtolower($class->name) . ' ' . $a] ?? '?')[0] : 'return type')) . '|' . $method_id . '|' . $name;
+                return self::$tells_more[$key] = true;
+            }
+        }
+        return false;
     }
 
     /**
