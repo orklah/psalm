@@ -480,7 +480,8 @@ final class LoopTypeWidener
             $type = $widened_var_types[$var_id] ?? $end_type;
             $start_depth = self::getArrayDepth($vars_at_start[$var_id]);
 
-            if ($start_depth === null) {
+            // an empty array the end holds may be any other one
+            if ($start_depth === null || $vars_at_start[$var_id]->isEmptyArray()) {
                 continue;
             }
 

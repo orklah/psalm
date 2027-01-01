@@ -1707,6 +1707,46 @@ final class ForeachTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['RiskyTruthyFalsyComparison'],
             ],
+            'whatIsWrittenBeforeAReturnDoesNotStartTheNextIteration' => [
+                'code' => '<?php
+                    /**
+                     * @param array<string, bool|string> $data
+                     * @param list<string> $names
+                     */
+                    function f(string $value, array $data, array $names): string {
+                        foreach ($names as $name) {
+                            if (!isset($data[$name])) {
+                                return $value;
+                            }
+                            if (rand(0, 1)) {
+                                $value = $data[$name];
+                                if (is_bool($value)) {
+                                    $value = (int) $value;
+                                }
+                                return (string) $value;
+                            }
+                        }
+                        return $value;
+                    }',
+            ],
+            'emptyItemsWrittenToAnEmptyArrayAreNotItself' => [
+                'code' => '<?php
+                    final class Cells {
+                        /** @var array<int, array<int, string>> */
+                        private array $cells = [];
+
+                        public function clear(int $height): void {
+                            $this->cells = [];
+                            for ($row = 0; $row < $height; ++$row) {
+                                $this->cells[$row] = [];
+                            }
+                        }
+
+                        public function get(int $row): string {
+                            return $this->cells[$row][0] ?? "";
+                        }
+                    }',
+            ],
             'foreachLinkedListBuiltByNestingIsWidened' => [
                 'code' => '<?php
                     /** @param list<string> $names */

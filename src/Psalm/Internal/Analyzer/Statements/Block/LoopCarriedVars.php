@@ -75,6 +75,11 @@ final class LoopCarriedVars
     private bool $reads_any = false;
 
     /**
+     * The number of jumps seen, which another iteration may follow
+     */
+    private int $continues = 0;
+
+    /**
      * The states where each loop or switch around the current statement is left
      *
      * @var list<list<array<string, true>>>
@@ -125,6 +130,7 @@ final class LoopCarriedVars
     private function stmts(array $stmts, ?array $state): ?array
     {
         $writes = $this->writes;
+        $continues = $this->continues;
 
         foreach ($stmts as $stmt) {
             // what follows a jump isn't reached
@@ -149,8 +155,9 @@ final class LoopCarriedVars
             if ($state === null && $this->leavesTheLoop($stmt)) {
                 // no iteration follows what is written right before
                 $this->writes = $writes;
-            } elseif (!$stmt instanceof Stmt\Expression) {
+            } elseif ($this->continues !== $continues) {
                 $writes = $this->writes;
+                $continues = $this->continues;
             }
         }
 
@@ -280,6 +287,7 @@ final class LoopCarriedVars
         }
 
         if ($stmt instanceof Stmt\Break_ || $stmt instanceof Stmt\Continue_) {
+            $this->continues++;
             $levels = $stmt->num instanceof Node\Scalar\Int_ ? $stmt->num->value : 1;
             $target = count($this->breaks) - $levels;
 
