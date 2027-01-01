@@ -21,10 +21,13 @@ use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Union;
 
 use function array_any;
+use function array_diff_key;
 use function array_filter;
 use function array_intersect_key;
+use function array_keys;
 use function array_map;
 use function array_reverse;
+use function array_values;
 use function count;
 use function in_array;
 use function max;
@@ -40,6 +43,8 @@ use const PHP_INT_MAX;
  */
 final class LoopTypeWidener
 {
+    private const MAX_FLAG_SETS = 128;
+
     /**
      * The variables whose int range at the end of an iteration, or that of an array value they hold, goes past the
      * ints it started it with, with that side moved to the next of the bounds, or unbounded
@@ -86,7 +91,7 @@ final class LoopTypeWidener
      * @return array<string, Union>
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    public static function getWidenedStrings(array $vars_at_start, array $vars_at_end): array
+    public static function getWidenedStrings(array $vars_at_start, array $vars_at_end, bool $only_extended): array
     {
         $widened_var_types = [];
 
@@ -95,7 +100,7 @@ final class LoopTypeWidener
                 continue;
             }
 
-            $widened_type = self::widenGrowingStrings($vars_at_start[$var_id], $end_type, false);
+            $widened_type = self::widenGrowingStrings($vars_at_start[$var_id], $end_type, $only_extended);
 
             if ($widened_type !== $end_type) {
                 $widened_var_types[$var_id] = $widened_type;
@@ -281,6 +286,120 @@ final class LoopTypeWidener
             : TKeyedArray::make($kept_properties, null, [Type::getListKey(), $widened_value], true);
 
         return $end_type->setTypes($other_types);
+    }
+
+    /**
+     * What a loop that only adds to a variable leaves in it: any number of what one iteration adds
+     *
+     * @param array<int, true> $pushed_levels the levels at which it is pushed to, 1 for the variable itself
+     */
+    public static function getTypeAddedTo(
+        Union $start_type,
+        Union $end_type,
+        array $pushed_levels,
+        TypeVariableTracker $type_variable_tracker,
+    ): Union {
+        if ($end_type->hasArray()) {
+            return self::widenPushedLists($end_type, $pushed_levels, 1, $start_type);
+        }
+
+        $start = ['' => $start_type];
+        $end = ['' => $end_type];
+
+        return self::getWidenedIntRanges($start, $end, null, $type_variable_tracker)['']
+            ?? self::getWidenedStrings($start, $end, false)['']
+            ?? ($end_type->allIntLiterals() && !$end_type->equals($start_type)
+                ? self::getTypeOfFlags($end_type)
+                : $end_type);
+    }
+
+    /**
+     * What any number of iterations adding flags may leave (`$flags |= $flag`)
+     */
+    private static function getTypeOfFlags(Union $type): Union
+    {
+        $flags = array_values(array_map(static fn(TLiteralInt $int): int => $int->value, $type->getLiteralInts()));
+        $sets = $flags !== [] && min($flags) >= 0
+            ? TypeParser::getComputedIntsFromMask($flags, max_sets: self::MAX_FLAG_SETS)
+            : null;
+
+        return $type->setTypes($sets ?? [new TInt()]);
+    }
+
+    /**
+     * @param array<int, true> $pushed_levels
+     */
+    private static function widenPushedLists(
+        Union $type,
+        array $pushed_levels,
+        int $level,
+        ?Union $start_type = null,
+    ): Union {
+        $types = [];
+        $has_deeper_levels = $pushed_levels !== [] && max(array_keys($pushed_levels)) > $level;
+
+        foreach ($type->types as $atomic) {
+            if ($atomic instanceof TKeyedArray) {
+                $properties = $atomic->properties;
+                $fallback_params = $atomic->fallback_params;
+
+                if ($has_deeper_levels) {
+                    $properties = array_map(
+                        static fn(Union $value): Union => self::widenPushedLists($value, $pushed_levels, $level + 1),
+                        $properties,
+                    );
+
+                    if ($fallback_params !== null) {
+                        $fallback_params[1] = self::widenPushedLists($fallback_params[1], $pushed_levels, $level + 1);
+                    }
+                }
+
+                if ($atomic->is_list && !$atomic->is_callable && isset($pushed_levels[$level])) {
+                    $value = $fallback_params[1] ?? null;
+                    $start_list = $start_type?->isSingleAtomic() === true ? $start_type->getSingleAtomic() : null;
+                    $start_items = $start_list instanceof TKeyedArray && $start_list->is_list
+                        ? array_filter(
+                            $start_list->properties,
+                            static fn(Union $property): bool
+                                => ($property->flags & Union::POSSIBLY_UNDEFINED) === 0,
+                        )
+                        : [];
+
+                    foreach (array_diff_key($properties, $start_items) as $property) {
+                        $value = Type::combineUnionTypes($value, $property->setPossiblyUndefined(false));
+                    }
+
+                    // the items before those pushed stay known
+                    $atomic = match (true) {
+                        $value === null => $atomic,
+                        $start_items !== [] && !$atomic->hasDisjointMembers() => TKeyedArray::make(
+                            array_intersect_key($properties, $start_items),
+                            null,
+                            [Type::getListKey(), $value],
+                            true,
+                        ),
+                        default => ($atomic->isNonEmpty() ? Type::getNonEmptyListAtomic($value) : Type::getListAtomic($value)),
+                    };
+                } elseif ($has_deeper_levels || $atomic->hasDisjointMembers()) {
+                    // another iteration may add what this one did not: the shapes are no longer disjoint
+                    $atomic = TKeyedArray::make(
+                        $properties,
+                        $atomic->class_strings,
+                        $fallback_params,
+                        $atomic->is_list,
+                    );
+                }
+            } elseif ($atomic instanceof TArray && $has_deeper_levels) {
+                $atomic = $atomic->setTypeParams([
+                    $atomic->type_params[0],
+                    self::widenPushedLists($atomic->type_params[1], $pushed_levels, $level + 1),
+                ]);
+            }
+
+            $types[] = $atomic;
+        }
+
+        return $type->setTypes($types);
     }
 
     /**
