@@ -457,7 +457,7 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
             return $this->analyzeX($context, $type_provider, $global_context, $add_mutations, $byref_vars);
         }
 
-        \Psalm\Internal\OnceProbe::enterFunction($this, $this->function, $context->collect_initializations || $context->collect_mutations || $add_mutations ? 'init' : (isset($context->vars_in_scope['$__inherited_body_for']) ? 'inherited' : ($this->getFilePath() !== $this->getRootFilePath() ? 'trait' : 'normal')));
+        \Psalm\Internal\OnceProbe::enterFunction($this, $this->function, $context->collect_initializations ? 'init' : (isset($context->vars_in_scope['$__inherited_body_for']) ? 'inherited' : ($add_mutations ? 'mutations' : ($this->getSource() instanceof TraitAnalyzer ? 'trait' : 'normal'))));
         try {
             return $this->analyzeX($context, $type_provider, $global_context, $add_mutations, $byref_vars);
         } finally {
