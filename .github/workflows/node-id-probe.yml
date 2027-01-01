@@ -35,7 +35,7 @@ jobs:
         env: {PSALM_ALLOW_XDEBUG: "1", COMPOSER_ROOT_VERSION: 99.0.0}
         run: |
           mkdir out; export PROBE_LOG="$PWD/out/probe-"
-          scan=$(php --ini | sed -n 's/^Scan for additional .ini files in: //p')
+          scan=$(php --ini | sed -n 's/^Scan for additional .ini files in: //p' | tr -d '"')
           echo "auto_prepend_file=$PWD/harness/probe/NodeProbe.php" | sudo tee "$scan/99-probe.ini"
           if [ "${{ matrix.name }}" = tests ]; then
             cd psalm; PROBE_RESET=1 php -d memory_limit=-1 vendor/bin/paratest --runner=WrapperRunner tests/Taint 2>&1 | tail -40 || true
