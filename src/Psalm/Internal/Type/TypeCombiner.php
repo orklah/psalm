@@ -107,6 +107,23 @@ use const ARRAY_FILTER_USE_BOTH;
  */
 final class TypeCombiner
 {
+    private const MAX_COMBINED = 100_000;
+
+    /**
+     * What combine() gave, by the key of the types. Its callers change what they get, so they get a copy
+     *
+     * @var array<string, Union>
+     */
+    private static array $combined = [];
+
+    /**
+     * @psalm-capabilities write-globals
+     */
+    public static function clearCache(): void
+    {
+        self::$combined = [];
+    }
+
     /**
      * The union of two types when one is inside a recursive alias, null otherwise: it is combined when it is unfolded,
      * as combining the types below it could never end
@@ -221,14 +238,38 @@ final class TypeCombiner
             return new Union([$types[0]]);
         }
 
-        $combined = self::combineUnrelated($types, $codebase, $literal_limit) ?? self::combineRelated(
-            $types,
-            $codebase,
-            $overwrite_empty_array,
-            $allow_mixed_union,
-            $literal_limit,
-            $overwrite_array_values,
-        );
+        $combined = self::combineUnrelated($types, $codebase, $literal_limit);
+        $key = TypeKey::NONE;
+
+        if ($combined === null) {
+            // the classes are known, and no recursive type is being unfolded
+            if (TypeExpander::keepsStableTypes()) {
+                $key = TypeKey::ofAtomics($types);
+
+                if ($key !== TypeKey::NONE && $key[0] !== '~') {
+                    $key .= ($codebase === null ? 1 : 0)
+                        | ($overwrite_empty_array ? 2 : 0)
+                        | ($allow_mixed_union ? 4 : 0)
+                        | ($overwrite_array_values ? 8 : 0)
+                        | $literal_limit << 4;
+
+                    if (isset(self::$combined[$key])) {
+                        return self::$combined[$key]->copy();
+                    }
+                } else {
+                    $key = TypeKey::NONE;
+                }
+            }
+
+            $combined = self::combineRelated(
+                $types,
+                $codebase,
+                $overwrite_empty_array,
+                $allow_mixed_union,
+                $literal_limit,
+                $overwrite_array_values,
+            );
+        }
 
         foreach ($types as $type) {
             // unset() removed the last items of one of the arrays
@@ -240,8 +281,17 @@ final class TypeCombiner
 
         foreach ($types as $type) {
             if ($type->isFromTypeVariable()) {
-                return $combined->setFromTypeVariable(true);
+                $combined = $combined->setFromTypeVariable(true);
+                break;
             }
+        }
+
+        if ($key !== TypeKey::NONE) {
+            if (count(self::$combined) >= self::MAX_COMBINED) {
+                self::$combined = [];
+            }
+
+            self::$combined[$key] = $combined->copy();
         }
 
         return $combined;

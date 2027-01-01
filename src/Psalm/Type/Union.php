@@ -187,6 +187,18 @@ class Union implements TypeNode
     }
 
     /**
+     * Another object of the same type, to change in place or to keep apart from one that is
+     *
+     * @internal
+     * @psalm-mutation-free
+     * @psalm-return-fresh
+     */
+    public function copy(): static
+    {
+        return clone $this;
+    }
+
+    /**
      * A property RecursiveUnion can't read, as it is private
      *
      * @psalm-pure
@@ -369,6 +381,12 @@ class Union implements TypeNode
      */
     private ?string $exact_id = null;
 
+    /**
+     * The key TypeKey gives to the types, once asked for
+     *
+     * @internal
+     */
+    public ?string $memo_key = null;
 
     /**
      * @var array<string, DataFlowNode>

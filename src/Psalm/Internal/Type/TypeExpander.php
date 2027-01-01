@@ -245,6 +245,7 @@ final class TypeExpander
      */
     public static function clearCache(): void
     {
+        TypeCombiner::clearCache();
         self::$combined = null;
         self::$keeps_stable_types = false;
         self::$recursive_aliases = [];
@@ -260,6 +261,16 @@ final class TypeExpander
     public static function keepStableTypes(bool $keep): void
     {
         self::$keeps_stable_types = $keep;
+    }
+
+    /**
+     * Whether what is found of types stays true until the end of the run
+     *
+     * @psalm-capabilities read-globals
+     */
+    public static function keepsStableTypes(): bool
+    {
+        return self::$keeps_stable_types && self::$unfolding === [];
     }
 
     /**

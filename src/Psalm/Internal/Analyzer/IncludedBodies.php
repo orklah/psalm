@@ -41,6 +41,7 @@ final class IncludedBodies
     /** The properties of types that memoize something, or that depend on the others */
     private const MEMOS = [
         'checked' => true,
+        'memo_key' => true,
         "\0Psalm\Type\Union\0id" => true,
         "\0Psalm\Type\Union\0exact_id" => true,
     ];

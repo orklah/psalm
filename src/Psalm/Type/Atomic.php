@@ -130,7 +130,15 @@ abstract class Atomic implements TypeNode, Stringable
      */
     protected function __clone()
     {
+        $this->memo_key = null;
     }
+
+    /**
+     * The key TypeKey gives to the type, once asked for
+     *
+     * @internal
+     */
+    public ?string $memo_key = null;
 
     /**
      * Whether or not the type has been checked yet
