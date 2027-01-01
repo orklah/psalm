@@ -7957,15 +7957,6 @@
             "project": "wordpress",
             "side": "new",
             "type": "UndefinedFunction",
-            "message_pattern": "/^Function get_block_wrapper_attributes does not exist/",
-            "verdict": "unsure",
-            "note": "get_block_wrapper_attributes (class-wp-block-supports.php) is only visible in wp-includes/blocks/*.php through Populator::populateFileStorage's transitive referenced_classlikes leak (@param WP_Block -> class-wp-block.php references WP_Block_Supports), which depends on file population order (snippet temp/vd-wp-undefined-c: reported or not by both versions depending on dir order); population code unchanged, so likely a scan-order difference, not a deliberate change.",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "UndefinedFunction",
             "verdict": "expected",
             "note": "6.x switched off all function checks for the rest of the scope after any function_exists() (wp-load.php:24 `function_exists('error_reporting')`, reached from every admin/top-level script via require __DIR__.'/wp-load.php'; theme/includes files have their own function_exists guards before the reported lines); 8e1b0d0158 (PR #12657, #10179) makes a literal function_exists() guard only that function, so the WP functions Psalm cannot reach through the unresolvable ABSPATH . WPINC includes are now reported like the 42k 6.x already reports (snippet temp/vd-wp-undefined-b)."
         },
@@ -10619,732 +10610,11 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/avatar.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/avatar.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/categories.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/categories.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-author-name.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-author-name.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-content.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-content.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-date.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-date.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-edit-link.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-edit-link.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-reply-link.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-reply-link.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comment-template.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comment-template.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comments-pagination-numbers.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comments-pagination-numbers.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/comments.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/comments.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/footnotes.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/footnotes.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/home-link.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/blocks/home-link.php",
-            "message": "Could not infer a return type",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/navigation-link.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/navigation-link.php",
-            "message": "Right operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/navigation-submenu.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/navigation-submenu.php",
-            "message": "Right operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/navigation-submenu.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "message": "Unable to determine the type that $container_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/wp-includes/blocks/navigation.php",
             "message": "Could not infer a return type",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedReturnStatement",
-            "file": "src/wp-includes/blocks/navigation.php",
-            "text": "$wrapper_attributes",
-            "message": "Possibly-mixed return value",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/page-list.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/page-list.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-author-biography.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-author-biography.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-author-name.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-author-name.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-author.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-author.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-comments-form.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-comments-form.php",
-            "message": "Argument 2 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-content.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/post-content.php",
-            "message": "Right operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-date.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-date.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-excerpt.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-excerpt.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-featured-image.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-template.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-template.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-terms.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/post-title.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/post-title.php",
-            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/query-no-results.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/query-no-results.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/query-pagination-next.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/query-pagination-next.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/query-pagination-next.php",
-            "message": "Argument 3 of sprintf cannot be mixed|non-falsy-string, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/query-pagination-numbers.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/query-pagination-numbers.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/query-pagination-previous.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/query-pagination-previous.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/query-pagination-previous.php",
-            "message": "Argument 3 of sprintf cannot be mixed|non-falsy-string, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/query-total.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/query-total.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/read-more.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/blocks/read-more.php",
-            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/blocks/social-link.php",
-            "message": "Unable to determine the type that $wrapper_attributes is being assigned to",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/blocks/social-link.php",
-            "message": "Right operand cannot be mixed",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)",
-            "flaky": true
         },
         {
             "project": "wordpress",
@@ -22658,41 +21928,11 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/wp-includes/blocks/navigation-link.php",
-            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: mixed} provided",
-            "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/blocks/navigation-submenu.php",
             "message": "Cannot access array value on mixed variable $context['style']",
             "verdict": "unsure",
             "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/wp-includes/blocks/navigation-submenu.php",
-            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: string, style: mixed} provided",
-            "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgumentTypeCoercion",
-            "file": "src/wp-includes/blocks/navigation-submenu.php",
-            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: ''|mixed} provided",
-            "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue",
-            "flaky": true
         },
         {
             "project": "wordpress",
@@ -28398,15 +27638,6 @@
         },
         {
             "side": "changed",
-            "type": "PossiblyInvalidArgument",
-            "file": "src/Symfony/Component/Finder/Glob.php",
-            "message": "Argument 3 of substr_replace expects array<array-key, int>|int, but possibly different type float|int provided",
-            "verdict": "neutral",
-            "note": "int<min, max> printed as int.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
             "type": "MixedArgument",
             "file": "src/Symfony/Component/Finder/Iterator/MultiplePcreFilterIterator.php",
             "message": "Argument 1 of preg_match cannot be mixed, expecting non-empty-string",
@@ -28484,15 +27715,6 @@
             "message": "Argument 1 of Symfony\\Contracts\\Cache\\ItemInterface::tag expects array<array-key, string>|string, but parent type list{string, string, mixed, ...<non-empty-string>} provided",
             "verdict": "neutral",
             "note": "Only the mixed part of the union is printed differently (non-empty-mixed vs mixed, mixed|string folded into mixed or not); same issue, same location.",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "InvalidScalarArgument",
-            "file": "src/Symfony/Component/HttpClient/Chunk/ServerSentEvent.php",
-            "message": "Argument 2 of substr expects int, but float|int provided",
-            "verdict": "neutral",
-            "note": "int<min, max> printed as int.",
             "project": "symfony"
         },
         {
@@ -36377,27 +35599,9 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio-video.asf.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyFalseOperand",
             "file": "src/wp-includes/ID3/module.audio-video.asf.php",
             "message": "Right operand cannot be falsable, got false|float|int",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio-video.matroska.php",
-            "message": "Left operand cannot be mixed",
             "verdict": "expected",
             "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
         },
@@ -36413,63 +35617,9 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio-video.riff.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio.flac.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.audio.ogg.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "message": "Left operand cannot be mixed",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-includes/ID3/module.tag.id3v2.php",
             "message": "Docblock-defined type string for $this->getid3->option_save_attachments is always string",
-            "verdict": "expected",
-            "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/ID3/module.tag.lyrics3.php",
-            "message": "Left operand cannot be mixed",
             "verdict": "expected",
             "note": "45135f22da (references analysed: `$x = &$this->info[...]` property references and by-ref bindings, instead of UnsupportedPropertyReferenceUsage and an untyped variable; gone UnsupportedPropertyReferenceUsage in this function): the bound variables now carry the shape built through the reference, so issues on them changed accordingly."
         },
@@ -38789,15 +37939,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/meta.php",
-            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
-            "verdict": "expected",
-            "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/meta.php",
             "message": "Cannot access array value on mixed variable $args",
@@ -40625,26 +39766,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "MissingClosureReturnType",
-            "file": "src/wp-includes/blocks/comments-pagination-next.php",
-            "message": "Closure does not have a return type, expecting mixed",
-            "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type.",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingClosureReturnType",
-            "file": "src/wp-includes/blocks/comments-pagination-previous.php",
-            "message": "Closure does not have a return type, expecting mixed",
-            "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type.",
-            "flaky": true
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "InvalidNullableReturnType",
             "file": "src/wp-includes/blocks/comments-title.php",
             "message": "The declared return type 'string' for render_block_core_comments_title is not nullable, but 'non-empty-string|null' contains null",
@@ -40659,24 +39780,6 @@
             "message": "The declared return type 'string' for block_core_page_list_render_nested_page_list is not nullable, but 'non-falsy-string|null' contains null",
             "verdict": "neutral",
             "note": "only the printed type changed (mixed absorbed into or split out of unions, non-empty/non-falsy/literal refinements, array<never,...> for empty literal arrays); same issue at the same location."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingClosureReturnType",
-            "file": "src/wp-includes/blocks/query-pagination-next.php",
-            "message": "Closure does not have a return type, expecting mixed|non-falsy-string",
-            "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingClosureReturnType",
-            "file": "src/wp-includes/blocks/query-pagination-previous.php",
-            "message": "Closure does not have a return type, expecting mixed|non-falsy-string",
-            "verdict": "neutral",
-            "note": "the suggested return type changed with the inferred type (mixed absorbed into unions, never, nullable dropped); same missing type."
         },
         {
             "project": "wordpress",
@@ -48175,14 +47278,6 @@
             "project": "symfony",
             "side": "new",
             "type": "MixedArgument",
-            "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
-            "verdict": "expected",
-            "note": "Listener callables: 7.x types callable as callable[impure] and keeps array-callable shapes array{0: mixed, ...} (6.x mixed/fake shapes, 3716d4b858 family); $listener[0] on a callable is possibly invalid, WeakMap value keys array-key."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "InvalidFunctionCall",
             "file": "src/Symfony/Component/EventDispatcher/EventDispatcher.php",
             "verdict": "expected",
             "note": "Listener callables: 7.x types callable as callable[impure] and keeps array-callable shapes array{0: mixed, ...} (6.x mixed/fake shapes, 3716d4b858 family); $listener[0] on a callable is possibly invalid, WeakMap value keys array-key."
@@ -74155,15 +73250,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Finder/Glob.php",
-            "message": "Cannot access value on variable $glob using a float|int offset, expecting int",
-            "verdict": "expected",
-            "note": "The offset is computed and typed float|int; only a part of it is invalid, so InvalidArrayOffset became Possibly* (7.39.0)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "ReferenceReusedFromConfusingScope",
             "file": "src/Symfony/Component/Form/Extension/DataCollector/FormDataCollector.php",
             "message": "$output is possibly a reference defined at src/Symfony/Component/Form/Extension/DataCollector/FormDataCollector.php:268:13. Reusing this variable may cause the referenced value to change.",
@@ -90218,24 +89304,6 @@
             "note": "Same finding, now PossiblyInvalidOperand: a part of the type is valid here (7.48.0)."
         },
         {
-            "project": "psl",
-            "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "packages/smtp/src/Psl/SMTP/Client/Connection.php",
-            "message": "Cannot access value on variable Psl\\SMTP\\Client\\Connection::$pooledCapabilities using a Psl\\Network\\StreamInterface offset $this->capabilityStream, expecting array-key",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.47.0 (#17903)."
-        },
-        {
-            "project": "psl",
-            "side": "new",
-            "type": "PossiblyInvalidPropertyAssignmentValue",
-            "file": "packages/smtp/src/Psl/SMTP/Client/Connection.php",
-            "message": "Psl\\SMTP\\Client\\Connection::$pooledCapabilities with declared type 'WeakMap<Psl\\Network\\StreamInterface, array<string, string>>|null' cannot be assigned possibly different type 'WeakMap<Psl\\Network\\StreamInterface, array<string, string>>|non-empty-array<array-key, array<string, string>>'",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.47.0 (#17903)."
-        },
-        {
             "project": "tempest",
             "side": "gone",
             "type": "RedundantConditionGivenDocblockType",
@@ -92131,24 +91199,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
-            "message": "Cannot access value on variable $this->definitionVariables using a Symfony\\Component\\DependencyInjection\\Definition offset $inlineDef, expecting array-key",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidPropertyAssignmentValue",
-            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
-            "message": "$this->definitionVariables with declared type 'SplObjectStorage<Symfony\\Component\\DependencyInjection\\Definition, Symfony\\Component\\DependencyInjection\\Variable>|null' cannot be assigned possibly different type 'SplObjectStorage<Symfony\\Component\\DependencyInjection\\Definition, Symfony\\Component\\DependencyInjection\\Variable>|non-empty-array<array-key, Symfony\\Component\\DependencyInjection\\Variable>'",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedAssignment",
             "file": "src/Symfony/Component/DependencyInjection/Kernel/KernelTrait.php",
             "message": "Unable to determine the type that $cached is being assigned to",
@@ -92329,24 +91379,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
-            "message": "Cannot access value on variable $this->callStack using a Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener offset $wrappedListener, expecting array-key",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidPropertyAssignmentValue",
-            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
-            "message": "$this->callStack with declared type 'SplObjectStorage<Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener, list{string, int}>|null' cannot be assigned possibly different type 'SplObjectStorage<Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener, list{string, int}>|non-empty-array<array-key, list{string, int}>'",
-            "verdict": "expected",
-            "note": "The property may be null for Psalm, and a write into null makes an array, which an object cannot index. It was a PossiblyNullReference on offsetSet() before 7.48.0 (#17903)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "MixedArrayAssignment",
             "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
             "message": "Cannot access array value on mixed variable $this->calledOriginalListeners[$this->currentRequestHash]",
@@ -92370,15 +91402,6 @@
             "message": "Cannot access array value on mixed variable $this->listeners[$eventName]",
             "verdict": "expected",
             "note": "For `$a['x']['y'][] = 1`, both mixed levels are named, where the two issues had one and the same message before. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidArrayOffset",
-            "file": "src/Symfony/Component/Finder/Glob.php",
-            "message": "Cannot access value on variable $glob using a float|int offset $i, expecting int",
-            "verdict": "expected",
-            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
         },
         {
             "project": "symfony",
@@ -92892,15 +91915,6 @@
             "message": "Cannot access array value on non-array variable $attr['STATEMENT_CLASS'] of type Symfony\\Component\\VarDumper\\Caster\\ConstStub",
             "verdict": "expected",
             "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidOperand",
-            "file": "src/Symfony/Component/VarDumper/Dumper/HtmlDumper.php",
-            "message": "Cannot concatenate with a float|int",
-            "verdict": "expected",
-            "note": "Same finding as the InvalidOperand of 6.21.5: a part of the type is valid here, so it is only possibly invalid (7.48.0)."
         },
         {
             "project": "symfony",
@@ -98512,6 +97526,579 @@
             "file": "src/wp-includes/ID3/module.audio.mp3.php",
             "verdict": "neutral",
             "note": "$info is a reference to $this->getid3->info: since #18919 (7.60.0) Psalm forgets its items after a call that writes that property, so $info['avdataoffset'] and the like are mixed again. 6.x kept the type of an earlier write."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
+            "message": "Cannot access value on variable $this->definitionVariables using a Symfony\\Component\\DependencyInjection\\Definition offset $inlineDef, expecting array-key",
+            "verdict": "expected",
+            "note": "The property may be null, and a null written to with an object key throws. Since #19006 (7.62.0) only the null part is reported, as possibly invalid, instead of two issues. 6.x reports the null as PossiblyNullReference, or not at all."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/EventDispatcher/Debug/TraceableEventDispatcher.php",
+            "message": "Cannot access value on variable $this->callStack using a Symfony\\Component\\EventDispatcher\\Debug\\WrappedListener offset $wrappedListener, expecting array-key",
+            "verdict": "expected",
+            "note": "The property may be null, and a null written to with an object key throws. Since #19006 (7.62.0) only the null part is reported, as possibly invalid, instead of two issues. 6.x reports the null as PossiblyNullReference, or not at all."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "InvalidConstantAssignmentValue",
+            "file": "src/Symfony/Component/Security/Http/OAuth2/JwsAlgorithms.php",
+            "verdict": "fixed-false-positive",
+            "note": "X::class of a class that is not installed (web-token/jwt) is a string Psalm can't check, so it may be a class-string of the declared type. Accepted since #18989 (7.62.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/blocks/navigation-link.php",
+            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: mixed} provided",
+            "verdict": "expected",
+            "note": "'style' is mixed (read from an untyped array) and the parameter wants strings. The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/blocks/navigation-submenu.php",
+            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: string, style: mixed} provided",
+            "verdict": "expected",
+            "note": "'style' is mixed (read from an untyped array) and the parameter wants strings. The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/blocks/navigation-submenu.php",
+            "message": "Argument 1 of get_block_wrapper_attributes expects array<array-key, string>, but parent type array{class: non-falsy-string, style: ''|mixed} provided",
+            "verdict": "expected",
+            "note": "'style' is mixed (read from an untyped array) and the parameter wants strings. The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Argument 2 of wpdb::get_row cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-privacy-requests-table.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/class-wp-site-health.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-admin/includes/comment.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/avatar.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/categories.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-author-name.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-content.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-date.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-edit-link.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-reply-link.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comment-template.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comments-pagination-numbers.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/comments.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/footnotes.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/navigation-link.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/navigation-submenu.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/navigation-submenu.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/navigation.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/navigation.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/blocks/navigation.php",
+            "message": "Possibly-mixed return value",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/page-list.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-author-biography.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-author-name.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-author.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-comments-form.php",
+            "message": "Argument 2 of str_replace cannot be mixed, expecting array<array-key, float|int|string>|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/post-content.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-date.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-excerpt.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-template.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/post-title.php",
+            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/query-no-results.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/query-pagination-next.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/query-pagination-next.php",
+            "message": "Argument 3 of sprintf cannot be mixed|string, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/query-pagination-numbers.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/query-pagination-previous.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/query-pagination-previous.php",
+            "message": "Argument 3 of sprintf cannot be mixed|string, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/query-total.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/blocks/read-more.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/blocks/social-link.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "fixed-false-positive",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/comment.php",
+            "message": "Argument 2 of get_comment cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/functions.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/general-template.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ms-blogs.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/ms-functions.php",
+            "message": "Argument 2 of wpdb::get_row cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/post.php",
+            "message": "Argument 2 of wpdb::get_results cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/post.php",
+            "message": "Argument 2 of get_post cannot be mixed, expecting string",
+            "verdict": "fixed-false-positive",
+            "note": "ARRAY_A, ARRAY_N and OBJECT_K are constants of class-wpdb.php. Since #18383 (7.62.0) a file knows the constants of the files it reaches through a class it names, so the argument is a string."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PropertyNotSetInConstructor",
+            "file": "src/wp-includes/style-engine/class-wp-style-engine-css-rule.php",
+            "message": "Property WP_Style_Engine_CSS_Rule::$declarations is not defined in constructor of WP_Style_Engine_CSS_Rule or in any methods called in the constructor",
+            "verdict": "fixed-false-positive",
+            "note": "The constructor sets the property through add_declarations(), which first compares it with null. Accepted since #19004 (7.62.0)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/wp-includes/blocks/comments-pagination-next.php",
+            "message": "Closure does not have a return type, expecting string",
+            "verdict": "better",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/wp-includes/blocks/comments-pagination-previous.php",
+            "message": "Closure does not have a return type, expecting string",
+            "verdict": "better",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/wp-includes/blocks/query-pagination-next.php",
+            "message": "Closure does not have a return type, expecting string",
+            "verdict": "better",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingClosureReturnType",
+            "file": "src/wp-includes/blocks/query-pagination-previous.php",
+            "message": "Closure does not have a return type, expecting string",
+            "verdict": "better",
+            "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
+            "flaky": true
         }
     ]
 }
