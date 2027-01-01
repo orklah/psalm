@@ -43,10 +43,15 @@ function sh(string $command, ?string $cwd = null, bool $check = true): string
 }
 
 // ---- the project and its commits
-if (!is_dir("$work/$name.git")) {
-    sh('git clone -q --bare ' . escapeshellarg($project['repo']) . ' ' . escapeshellarg("$work/$name.git"));
+$prs = $project['prs'] ?? null;
+if ($prs !== null) {
+    sh('git clone -q --filter=blob:none ' . escapeshellarg($project['repo']) . ' ' . escapeshellarg($dir));
+} else {
+    if (!is_dir("$work/$name.git")) {
+        sh('git clone -q --bare ' . escapeshellarg($project['repo']) . ' ' . escapeshellarg("$work/$name.git"));
+    }
+    sh('git clone -q ' . escapeshellarg("$work/$name.git") . ' ' . escapeshellarg($dir));
 }
-sh('git clone -q ' . escapeshellarg("$work/$name.git") . ' ' . escapeshellarg($dir));
 $paths = implode(' ', array_map(
     static fn(string $d): string => escapeshellarg(':(glob)' . $d . (str_ends_with($d, '.php') ? '' : '/**/*.php')),
     $project['psalm']['dirs'],
@@ -55,7 +60,7 @@ $ignored = implode(' ', array_map(
     static fn(string $d): string => escapeshellarg(':(exclude,glob)' . $d . '/**'),
     $project['psalm']['ignore'] ?? [],
 ));
-$commits = array_reverse(array_values(array_filter(explode("\n", sh(
+$commits = $prs !== null ? [] : array_reverse(array_values(array_filter(explode("\n", sh(
     "git log --first-parent -n " . ($commit_count + 1) . " --format=%H {$project['ref']} -- $paths $ignored",
     $dir,
 )))));
@@ -248,6 +253,50 @@ $step = static function (string $label) use ($dir, $place, $run, $minus, $brief,
     echo json_encode($row, JSON_UNESCAPED_SLASHES), "\n";
     file_put_contents("$out/$name-$mode.json", json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 };
+
+// ---- pull requests: --diff on the base, as the author had it, then on the result of the pull request
+if ($prs !== null) {
+    $deadline = time() + 60 * (int) ($request['minutes'] ?? 60);
+    $todo = [];
+    foreach ($prs as $pr) {
+        $sha = $pr['sha'];
+        $files = trim(sh("git diff --name-only $sha~1 $sha -- $paths $ignored", $dir, false));
+        if (str_starts_with($files, 'fatal') || $files === '') {
+            continue;
+        }
+        $todo[] = [...$pr, 'files' => explode("\n", $files)];
+        if (count($todo) >= (int) ($request['prs'] ?? 10)) {
+            break;
+        }
+    }
+
+    foreach (array_reverse($todo) as $i => $pr) {
+        $checkout($pr['sha'] . '~1');
+        if ($i === 0) {
+            $a = $run('full', '--no-cache');
+            $b = $run('full', '--no-cache');
+            echo json_encode(['control' => $a['issues'] !== null && $a['issues'] === $b['issues'],
+                'issues' => count($a['issues'] ?? []), 'full' => $a['wall'], 'log' => $a['log']], JSON_UNESCAPED_SLASHES), "\n";
+            if ($a['issues'] === null) {
+                exit(1);
+            }
+        }
+        $run('diff', '--diff');
+        $checkout($pr['sha']);
+        $step("#{$pr['number']} " . count($pr['files']) . ' files');
+        if (time() > $deadline) {
+            echo 'stopped after ', $i + 1, ' of ', count($todo), " pull requests\n";
+            break;
+        }
+    }
+
+    $bad = array_filter($rows, static fn(array $r): bool => $r['status'] !== 'same');
+    echo 'SUMMARY ' . json_encode(['project' => $name, 'mode' => $mode, 'steps' => count($rows), 'not_same' => count($bad),
+        'full_s' => round(array_sum(array_column($rows, 'full')), 1),
+        'diff_s' => round(array_sum(array_column($rows, 'diff')), 1)]) . "\n";
+    echo "\n", substr((string) file_get_contents("$out/$name-$mode.txt"), 0, 20000);
+    exit(0);
+}
 
 // ---- commits
 $first = array_shift($commits);
