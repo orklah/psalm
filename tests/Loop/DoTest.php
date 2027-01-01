@@ -454,6 +454,17 @@ final class DoTest extends TestCase
                     '$count===' => 'int<1, max>',
                 ],
             ],
+            'decrementInConditionReachesZero' => [
+                'code' => '<?php
+                    /** @param int<5, max> $count */
+                    function f(int $count, string $hash): string {
+                        do {
+                            $hash = strrev($hash);
+                        } while (--$count);
+                        /** @psalm-check-type-exact $count = 0 */;
+                        return $hash;
+                    }',
+            ],
             'postIncrementInConditionHoldsTheValueTheLoopExitsWith' => [
                 'code' => '<?php
                     $i = 5;

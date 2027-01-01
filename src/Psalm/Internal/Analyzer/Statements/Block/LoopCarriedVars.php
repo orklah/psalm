@@ -121,8 +121,12 @@ final class LoopCarriedVars
         $self->assigned_at_breaks = $reads_at_breaks ? self::merge($self->breaks[0]) : null;
         $self->breaks = [];
 
-        foreach ([...($is_do ? $conditions : []), ...$post_expressions] as $expr) {
-            // a `continue` gets there without what the rest of the body assigns
+        // a `continue` gets there without what the rest of the body assigns
+        foreach ($is_do ? $conditions : [] as $condition) {
+            $self->condition($condition, $state);
+        }
+
+        foreach ($post_expressions as $expr) {
             $self->statement($expr, $state);
         }
 
