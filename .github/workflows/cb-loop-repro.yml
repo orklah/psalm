@@ -1,0 +1,88 @@
+name: Carte blanche loop reproducibility
+
+# Same issues from run to run and with several threads, for the base and the head of repro-request.json.
+on:
+  push:
+    branches: ['carte-blanche-ci**']
+    paths: [repro-request.json]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shas: ${{ steps.p.outputs.shas }}
+      projects: ${{ steps.p.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "shas=$(jq -c .shas repro-request.json)"; echo "projects=$(jq -c .projects repro-request.json)"; } >> "$GITHUB_OUTPUT"
+  profile:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+        sha: ${{ fromJson(needs.plan.outputs.shas) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.sha }}", path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json harness/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"
+          for v in 1a:1 1b:1 4a:4 4b:4; do
+            rc=0
+            (cd project && php -d memory_limit=-1 "${flags[@]}" \
+              ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads="${v#*:}" \
+              --output-format=compact --report="$o/r.json" --memory-limit=12G) > "$o/psalm.log" 2> "$o/psalm.stderr" < /dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm.stderr"; exit 1; }
+            jq -r '.[] | [.type, .file_name, .line_from, .column_from, .message] | @tsv' "$o/r.json" | LC_ALL=C sort > "$o/${v%:*}.txt"
+            rm -f "$o/r.json"; wc -l "$o/${v%:*}.txt"
+          done
+          cd "$o"
+          for p in "1a 1b" "4a 4b" "1a 4a"; do
+            set -- $p; echo "== $1 / $2, all issues, then distinct places"; diff "$1.txt" "$2.txt" | grep -c '^[<>]' || true
+            diff <(cut -f1-4 "$1.txt" | LC_ALL=C sort -u) <(cut -f1-4 "$2.txt" | LC_ALL=C sort -u) | grep '^[<>]' | tee "places-$1-$2.txt" | head -40 || true
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repro-${{ matrix.project }}-${{ matrix.sha }}
+          path: out
+          retention-days: 60
