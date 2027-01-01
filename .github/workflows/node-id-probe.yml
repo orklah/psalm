@@ -44,7 +44,7 @@ jobs:
             jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json && rm -f composer.lock
             COMPOSER_ROOT_VERSION=dev-main composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -q || {
               echo "no dependencies"; jq 'del(.require)' composer.json > c.tmp && mv c.tmp composer.json; composer dump-autoload --no-scripts --no-plugins -q; }
-            [ -f vendor/autoload.php ]
+            [ -f vendor/autoload.php ] || { rm -rf composer.json composer.lock vendor; echo '{}' > composer.json; composer dump-autoload -q; }
             { echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="false"><projectFiles>'
               for d in ${{ matrix.dirs }}; do [ -d "$d" ] && echo "<directory name=\"$d\"/>"; done
               [ -d vendor ] && echo '<ignoreFiles allowMissingFiles="true"><directory name="vendor"/></ignoreFiles>'; echo '</projectFiles></psalm>'; } > psalm-probe.xml
