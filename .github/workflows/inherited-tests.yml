@@ -1,10 +1,10 @@
-name: Carte blanche unit tests
+name: Inherited taints unit tests
 
 # The unit tests of tests_from (never the ones of the measured commit) run against the source of sha.
 on:
   push:
-    branches: ['carte-blanche-ci**']
-    paths: [tests-request.json, .github/workflows/cb-tests.yml]
+    branches: ['inherited-taints-ci']
+    paths: [tests-request.json, .github/workflows/inherited-tests.yml]
 permissions:
   contents: read
 jobs:
