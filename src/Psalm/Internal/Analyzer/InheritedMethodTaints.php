@@ -57,15 +57,15 @@ final class InheritedMethodTaints
      * (analyzing it now if needed), or null: calls go to the method itself.
      */
     public static function getBodySuffix(
-        StatementsAnalyzer $statements_analyzer,
+        SourceAnalyzer $source,
         string $class,
         MethodIdentifier $declaring_method_id,
     ): ?string {
-        $codebase = $statements_analyzer->codebase;
+        $codebase = $source->getCodebase();
 
         if ($codebase->taint_flow_graph === null
             // a call in a file the taint analysis ignores adds nothing to its graph (see StatementsAnalyzer)
-            || !$codebase->config->trackTaintsInPath($statements_analyzer->getFilePath())
+            || !$codebase->config->trackTaintsInPath($source->getFilePath())
             || strtolower($class) === $declaring_method_id->fq_class_name
             || !$codebase->classlike_storage_provider->has($class)
             || !$codebase->classlike_storage_provider->has($declaring_method_id->fq_class_name)
@@ -82,10 +82,8 @@ final class InheritedMethodTaints
         $key = strtolower($class_storage->name) . ' ' . (string) $declaring_method_id;
 
         if (array_key_exists($key, self::$bodies)) {
-            if (self::$bodies[$key] !== null) {
-                if (TaintJournal::$current !== null) {
-                    TaintJournal::setIncomplete();
-                }
+            if (self::$bodies[$key] !== null && TaintJournal::$current !== null) {
+                TaintJournal::addInheritedBody($class, $declaring_method_id);
             }
 
             return self::$bodies[$key];
@@ -127,26 +125,34 @@ final class InheritedMethodTaints
 
         $suffix = ' for ' . $class_storage->name;
         self::$bodies[$key] = $suffix;
-        if (TaintJournal::$current !== null) {
-            TaintJournal::setIncomplete();
+        $journal = TaintJournal::$current;
+
+        if ($journal !== null) {
+            TaintJournal::addInheritedBody($class, $declaring_method_id);
+            // the other class has that body analyzed too
+            TaintJournal::$current = null;
         }
 
         $class = $class_storage->name;
         $declaring_class = $declaring_class_storage->name;
 
-        ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
-            $declaring_class,
-            $statements_analyzer->getRootFilePath(),
-            $statements_analyzer->getRootFileName(),
-            static function (FileAnalyzer $file_analyzer) use (
-                $class,
+        try {
+            ProjectAnalyzer::getInstance()->analyzeInFileOfClassLike(
                 $declaring_class,
-                $declaring_method_id,
-                $suffix,
-            ): void {
-                self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
-            },
-        );
+                $source->getRootFilePath(),
+                $source->getRootFileName(),
+                static function (FileAnalyzer $file_analyzer) use (
+                    $class,
+                    $declaring_class,
+                    $declaring_method_id,
+                    $suffix,
+                ): void {
+                    self::analyzeBody($file_analyzer, $class, $declaring_class, $declaring_method_id, $suffix);
+                },
+            );
+        } finally {
+            TaintJournal::$current = $journal;
+        }
 
         return $suffix;
     }

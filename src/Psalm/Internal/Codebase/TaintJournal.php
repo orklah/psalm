@@ -6,15 +6,18 @@ namespace Psalm\Internal\Codebase;
 
 use Closure;
 use Psalm\CodeLocation;
-use Psalm\Config;
+use Psalm\Internal\Analyzer\InheritedMethodTaints;
+use Psalm\Internal\Analyzer\SourceAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\MethodIdentifier;
+use Psalm\Issue\CodeIssue;
+use Psalm\IssueBuffer;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
 
 use function array_walk_recursive;
 use function hash;
 use function is_array;
-use function is_scalar;
 use function is_string;
 use function preg_match;
 use function preg_match_all;
@@ -43,9 +46,6 @@ final class TaintJournal
     /** @var array<string, true> what a hook of a plugin may look at the class, or at earlier code, for */
     public static array $members_of_hooks = [];
 
-    /** Stands for the name of the class in getNormalized(), in the three forms ids have */
-    private const PLACEHOLDERS = ["\1class\1", "\1lowercase\1", "\1hash\1"];
-
     /** Whether the analysis did something the journal doesn't have, or that depends on all the members of the class */
     public bool $is_incomplete = false;
 
@@ -66,6 +66,12 @@ final class TaintJournal
      * }
      */
     public array $observed = ['method' => [], 'property' => [], 'constant' => []];
+
+    /** @var list<array{CodeIssue, bool}> the issues that name the class, and whether they can be fixed */
+    private array $issues = [];
+
+    /** @var array<string, MethodIdentifier> the methods whose bodies were analyzed for the class */
+    private array $inherited_bodies = [];
 
     private bool $is_observing = true;
 
@@ -185,15 +191,22 @@ final class TaintJournal
     }
 
     /**
-     * An issue is found in the file
+     * An issue that names the class is for each one
      */
-    public static function addIssue(string $file_path): void
+    public static function addIssue(CodeIssue $issue, bool $is_fixable): void
     {
-        if (self::$current !== null
-            && !Config::getInstance()->mustBeIgnored($file_path)
-            && Config::getInstance()->mayReportIssuesOfFile($file_path)
-        ) {
-            self::$current->is_incomplete = true;
+        if (self::$current !== null && stripos($issue->message, self::$current->class) !== false) {
+            self::$current->issues[] = [$issue, $is_fixable];
+        }
+    }
+
+    /**
+     * The code calls a method $class inherits, whose body is analyzed for it
+     */
+    public static function addInheritedBody(string $class, MethodIdentifier $method_id): void
+    {
+        if (self::$current !== null && strtolower($class) === self::$current->class_lc) {
+            self::$current->inherited_bodies[(string) $method_id] = $method_id;
         }
     }
 
@@ -267,98 +280,13 @@ final class TaintJournal
     }
 
     /**
-     * Whether both journals are the same but for the name of their class
-     *
-     * @psalm-mutation-free
-     */
-    public function isSameAs(self $other): bool
-    {
-        $changes = $this->getNormalized();
-
-        return $changes !== null && $changes === $other->getNormalized();
-    }
-
-    /**
-     * @return array<array-key, mixed>|null
-     * @psalm-mutation-free
-     */
-    private function getNormalized(): ?array
-    {
-        $forms = self::getForms($this->class);
-        $rename = static fn(string $name): string => self::replaceName($name, $forms, self::PLACEHOLDERS);
-        $changes = [];
-
-        foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::normalize($arguments, $rename);
-
-            if ($arguments === null) {
-                return null;
-            }
-
-            $changes[] = [$graph::class, $method, $arguments];
-        }
-
-        return $changes;
-    }
-
-    /**
-     * @param array<array-key, mixed> $values
-     * @param pure-Closure(string): string $rename
-     * @return array<array-key, mixed>|null null if it has something else than what replayFor() can copy
-     * @psalm-pure
-     */
-    private static function normalize(array $values, Closure $rename): ?array
-    {
-        $normalized = [];
-
-        foreach ($values as $key => $value) {
-            if (is_string($key)) {
-                $key = DataFlowNode::renameId($key, $rename);
-
-                if ($key === null) {
-                    return null;
-                }
-            }
-
-            if (is_string($value)) {
-                $value = DataFlowNode::renameId($value, $rename);
-            } elseif ($value === null || is_scalar($value)) {
-                $normalized[$key] = $value;
-                continue;
-            } elseif ($value instanceof CodeLocation) {
-                $value = [$value->file_path, $value->raw_file_start, $value->raw_file_end];
-            } elseif ($value instanceof DataFlowNode) {
-                $value = $value->taintSource === null ? $value->withNames($rename) : null;
-                $value = $value === null ? null : [
-                    $value->id,
-                    $value->unspecialized_id,
-                    $value->specialization_key,
-                    $value->label,
-                    $value->code_location?->file_path,
-                    $value->code_location?->raw_file_start,
-                    $value->code_location?->raw_file_end,
-                    $value->taints,
-                    $value->path_types,
-                ];
-            } else {
-                $value = is_array($value) ? self::normalize($value, $rename) : null;
-            }
-
-            if ($value === null) {
-                return null;
-            }
-
-            $normalized[$key] = $value;
-        }
-
-        return $normalized;
-    }
-
-    /**
      * Does to the graphs what the analysis of the body for $class would, and returns true, or does nothing if that
      * can't be told from the journal
+     *
+     * @param array<string, CodeLocation> $locations what $class has where the class of the journal has the members the
+     *                                               body names, by file and offset
      */
-    public function replayFor(string $class): bool
+    public function replayFor(SourceAnalyzer $source, string $class, string $file_path, array $locations): bool
     {
         $forms = self::getForms($this->class);
         $forms_of_class = self::getForms($class);
@@ -372,7 +300,7 @@ final class TaintJournal
         $changes = [];
 
         foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::rename($arguments, $rename, $nodes);
+            $arguments = self::rename($arguments, $rename, $nodes, $file_path, $locations);
 
             if ($arguments === null || $is_named) {
                 return false;
@@ -381,8 +309,30 @@ final class TaintJournal
             $changes[] = [$graph, $method, $arguments];
         }
 
+        $issues = [];
+
+        foreach ($this->issues as [$issue, $is_fixable]) {
+            $location = self::move($issue->code_location, $file_path, $locations);
+
+            if ($location === null) {
+                return false;
+            }
+
+            $issues[] = [$issue->withNames($rename, $location), $is_fixable];
+        }
+
+        foreach ($this->inherited_bodies as $method_id) {
+            if (InheritedMethodTaints::getBodySuffix($source, $class, $method_id) === null) {
+                return false;
+            }
+        }
+
         foreach ($changes as [$graph, $method, $arguments]) {
             $graph->replay($method, $arguments);
+        }
+
+        foreach ($issues as [$issue, $is_fixable]) {
+            IssueBuffer::add($issue, $is_fixable);
         }
 
         return true;
@@ -391,11 +341,17 @@ final class TaintJournal
     /**
      * @param array<array-key, mixed> $values
      * @param Closure(string): string $rename
+     * @param array<string, CodeLocation> $locations
      * @param array<string, DataFlowNode> $nodes those already renamed, by id, taints and label
      * @return array<array-key, mixed>|null
      */
-    private static function rename(array $values, Closure $rename, array &$nodes): ?array
-    {
+    private static function rename(
+        array $values,
+        Closure $rename,
+        array &$nodes,
+        string $file_path,
+        array $locations,
+    ): ?array {
         $renamed = [];
 
         foreach ($values as $key => $value) {
@@ -412,13 +368,18 @@ final class TaintJournal
             } elseif ($value instanceof DataFlowNode) {
                 $node_key = $value->taints . ' ' . $value->label . ' ' . $value->id;
                 $node = $value->path_types === [] ? $nodes[$node_key] ?? null : null;
-                $value = $node ?? $value->withNames($rename);
+                $location = self::move($value->code_location, $file_path, $locations);
+                $value = $node ?? ($location === null && $value->code_location !== null
+                    ? null
+                    : $value->withNames($rename, $location));
 
                 if ($value !== null) {
                     $nodes[$node_key] = $value;
                 }
             } elseif (is_array($value)) {
-                $value = self::rename($value, $rename, $nodes);
+                $value = self::rename($value, $rename, $nodes, $file_path, $locations);
+            } elseif ($value instanceof CodeLocation) {
+                $value = self::move($value, $file_path, $locations);
             } else {
                 $renamed[$key] = $value;
                 continue;
@@ -432,5 +393,17 @@ final class TaintJournal
         }
 
         return $renamed;
+    }
+
+    /**
+     * The location for the other class, null if it is in the file of the class and not one of a member
+     *
+     * @param array<string, CodeLocation> $locations
+     */
+    private static function move(?CodeLocation $location, string $file_path, array $locations): ?CodeLocation
+    {
+        return $location === null || $location->file_path !== $file_path
+            ? $location
+            : $locations[$location->raw_file_start . '-' . $location->raw_file_end] ?? null;
     }
 }

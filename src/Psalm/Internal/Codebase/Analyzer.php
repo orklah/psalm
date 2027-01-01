@@ -1358,6 +1358,7 @@ final class Analyzer
      */
     public function incrementMixedCount(string $file_path): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, [$file_path]);
         $this->mixed_counts[$file_path] ??= [0, 0];
 
         ++$this->mixed_counts[$file_path][0];
@@ -1384,6 +1385,7 @@ final class Analyzer
      */
     public function incrementNonMixedCount(string $file_path): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, [$file_path]);
         $this->mixed_counts[$file_path] ??= [0, 0];
 
         ++$this->mixed_counts[$file_path][1];
@@ -1952,6 +1954,7 @@ final class Analyzer
      */
     public function addMutableClass(string $fqcln, int $capabilities): void
     {
+        TaintJournal::$current?->add($this, __FUNCTION__, [$fqcln, $capabilities]);
         $fqcln = strtolower($fqcln);
         $this->mutable_classes[$fqcln] = ($this->mutable_classes[$fqcln] ?? Capabilities::NONE) | $capabilities;
     }

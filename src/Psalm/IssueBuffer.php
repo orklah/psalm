@@ -235,10 +235,6 @@ final class IssueBuffer
     {
         ++self::$accepted_issue_count;
 
-        if (TaintJournal::$current !== null) {
-            TaintJournal::addIssue($e->getFilePath());
-        }
-
         $e->group_key ??= self::$issue_group;
         if ($e->note === null && self::$issue_note !== null) {
             $e->note = (self::$issue_note)();
@@ -530,6 +526,10 @@ final class IssueBuffer
     {
         if ($reporting_level === Config::REPORT_SUPPRESS || !ProjectAnalyzer::getInstance()->show_issues) {
             return false;
+        }
+
+        if (TaintJournal::$current !== null) {
+            TaintJournal::addIssue($e, $is_fixable);
         }
 
         $config = Config::getInstance();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Issue;
 
+use Closure;
 use Psalm\CodeLocation;
 use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Storage\UnserializeMemoryUsageSuppressionTrait;
@@ -51,9 +52,29 @@ abstract class CodeIssue
      * @psalm-mutation-free
      */
     public function __construct(
-        public readonly string $message,
-        public readonly CodeLocation $code_location,
+        public string $message,
+        public CodeLocation $code_location,
     ) {
+    }
+
+    /**
+     * The same issue about something with another name
+     *
+     * @internal
+     * @param Closure(string): string $rename
+     */
+    public function withNames(Closure $rename, CodeLocation $code_location): static
+    {
+        $issue = clone $this;
+        $issue->code_location = $code_location;
+
+        foreach (['message', 'dupe_key', 'method_id', 'function_id', 'fq_classlike_name', 'property_id'] as $name) {
+            if (isset($issue->{$name})) {
+                $issue->{$name} = $rename($issue->{$name});
+            }
+        }
+
+        return $issue;
     }
 
     /**
