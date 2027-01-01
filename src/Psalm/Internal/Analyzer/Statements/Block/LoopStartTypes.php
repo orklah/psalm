@@ -6,10 +6,7 @@ namespace Psalm\Internal\Analyzer\Statements\Block;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use Psalm\CodeLocation;
 use Psalm\Context;
-use Psalm\Internal\Analyzer\StatementsAnalyzer;
-use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Type;
 use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TFloat;
@@ -46,14 +43,10 @@ final class LoopStartTypes
      */
     private array $types = [];
 
-    /** @var array<string, DataFlowNode> */
-    private array $nodes = [];
-
     /**
      * @param array<string, list<array{Expr, Expr|null}>> $writes
      */
     private function __construct(
-        private readonly StatementsAnalyzer $statements_analyzer,
         private readonly Context $context,
         private readonly array $writes,
     ) {
@@ -65,14 +58,11 @@ final class LoopStartTypes
      *                    before the loop with any value instead of a literal, which the pass is then to confirm
      */
     public static function predict(
-        StatementsAnalyzer $statements_analyzer,
         Context $context,
         array $writes,
         string $name,
     ): ?Union {
-        $self = new self($statements_analyzer, $context, $writes);
-
-        return $self->getTypeOfVar($name)?->addParentNodes($self->nodes);
+        return (new self($context, $writes))->getTypeOfVar($name);
     }
 
     private function getTypeOfVar(string $name): ?Union
@@ -94,8 +84,6 @@ final class LoopStartTypes
             $type = Type::getNever();
         }
 
-        $this->nodes += $type->parent_nodes;
-
         foreach ($writes as [$target, $value]) {
             $written_to = $target;
             $offsets = [];
@@ -110,14 +98,6 @@ final class LoopStartTypes
                 $type = $value !== null
                     ? $this->getTypeOnceWritten($type, $offsets, $value) ?? self::forgetLiterals($type)
                     : self::forgetLiterals($type);
-            }
-
-            if ($this->statements_analyzer->data_flow_graph && $value !== null) {
-                $node = DataFlowNode::getForAssignment(
-                    '$' . $name,
-                    new CodeLocation($this->statements_analyzer, $written_to),
-                );
-                $this->nodes[$node->id] = $node;
             }
         }
 

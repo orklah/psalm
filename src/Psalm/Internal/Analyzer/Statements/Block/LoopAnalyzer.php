@@ -22,6 +22,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
+use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\Parser\NodeWalker;
 use Psalm\Internal\Perf;
@@ -298,6 +299,7 @@ final class LoopAnalyzer
             $original_mixed_counts = $analyzer->getMixedCountsForFile($statements_analyzer->getFilePath());
 
             $predicted_types = [];
+            $joined_var_ids = [];
 
             if ($carried_vars !== null) {
                 // a clause on what the loop writes holds where it starts, not where the next iteration does
@@ -315,7 +317,6 @@ final class LoopAnalyzer
                         && !in_array($var_id, $always_assigned_before_loop_body_vars, true)
                     ) {
                         $predicted_types[$var_id] = LoopStartTypes::predict(
-                            $statements_analyzer,
                             $loop_context,
                             $carried_vars->writes,
                             $name,
@@ -326,6 +327,16 @@ final class LoopAnalyzer
                 foreach (array_filter($predicted_types) as $var_id => $type) {
                     $loop_context->vars_in_scope[$var_id] = $type;
                 }
+
+                foreach ($carried_vars->writes as $name => $_) {
+                    if ($is_carried('$' . $name)
+                        && !in_array('$' . $name, $always_assigned_before_loop_body_vars, true)
+                    ) {
+                        $joined_var_ids[] = '$' . $name;
+                    }
+                }
+
+                self::joinDataFlow($statements_analyzer, $loop_context, $joined_var_ids, $loop_nodes[0], true);
             }
 
             // what reading a variable adds to its data flow comes from what the iteration started with
@@ -416,6 +427,8 @@ final class LoopAnalyzer
                 $first_condition_written_var_ids,
                 $forgets_mixed_items,
             );
+
+            self::joinDataFlow($statements_analyzer, $continue_context, $joined_var_ids, $loop_nodes[0], false);
 
             $recorded_issues = IssueBuffer::clearRecordingLevel();
             IssueBuffer::stopRecording();
@@ -548,7 +561,7 @@ final class LoopAnalyzer
                                 || !self::isCoveredBy(
                                     $next_type,
                                     $pass_start_types[$var_id],
-                                    $is_only_read($var_id),
+                                    $is_only_read($var_id) || in_array($var_id, $joined_var_ids, true),
                                 )
                             ) {
                                 $has_changes = true;
@@ -739,6 +752,7 @@ final class LoopAnalyzer
                     $carried_vars?->copies ?? [],
                     $type_variable_tracker,
                 );
+                self::joinDataFlow($statements_analyzer, $continue_context, $joined_var_ids, $loop_nodes[0], true);
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
 
                 $analyzer->setMixedCountsForFile($statements_analyzer->getFilePath(), $original_mixed_counts);
@@ -815,6 +829,8 @@ final class LoopAnalyzer
                     $condition_written_var_ids,
                     $forgets_mixed_items,
                 );
+
+                self::joinDataFlow($statements_analyzer, $continue_context, $joined_var_ids, $loop_nodes[0], false);
 
                 $recorded_issues = IssueBuffer::clearRecordingLevel();
 
@@ -3137,6 +3153,44 @@ final class LoopAnalyzer
         return $type->equals($other_type, true, false)
             && !array_diff_key($type->parent_nodes, $other_type->parent_nodes)
             && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
+    }
+
+    /**
+     * What a variable holds before the loop and what each iteration leaves in it go to the node an iteration starts
+     * with: the data flow goes around the loop without another pass
+     *
+     * @param list<string> $var_ids
+     */
+    private static function joinDataFlow(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        array $var_ids,
+        PhpParser\Node $first_node,
+        bool $starts_iteration,
+    ): void {
+        $graph = $statements_analyzer->data_flow_graph;
+
+        foreach ($graph ? $var_ids : [] as $var_id) {
+            $type = $context->vars_in_scope[$var_id] ?? null;
+
+            if ($type === null) {
+                continue;
+            }
+
+            $node = DataFlowNode::getForAssignment(
+                $var_id . ' in the loop',
+                new CodeLocation($statements_analyzer, $first_node),
+            );
+            $graph->addNode($node);
+
+            foreach ($type->parent_nodes as $parent_node) {
+                $graph->addPath($parent_node, $node, '=');
+            }
+
+            if ($starts_iteration) {
+                $context->vars_in_scope[$var_id] = $type->setParentNodes([$node->id => $node]);
+            }
+        }
     }
 
     /**
