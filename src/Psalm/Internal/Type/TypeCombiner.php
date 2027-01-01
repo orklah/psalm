@@ -216,7 +216,26 @@ final class TypeCombiner
         bool $allow_mixed_union = true,
         int $literal_limit = self::LITERAL_LIMIT,
         bool $overwrite_array_values = true,
-    ): Union {
+    ): Union
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('combine, literals');
+        $r = null;
+        try {
+            return $r = self::combineX($types, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $overwrite_array_values);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('combine, literals', $probe, count(array_filter($types, static fn($t): bool => str_contains($t::class, 'Literal'))) ?: ($types === [] ? 'none' : 'no literal'));
+        }
+    }
+
+    public static function combineX(
+        array $types,
+        ?Codebase $codebase = null,
+        bool $overwrite_empty_array = false,
+        bool $allow_mixed_union = true,
+        int $literal_limit = self::LITERAL_LIMIT,
+        bool $overwrite_array_values = true,
+    ): Union
+    {
         if (count($types) === 1) {
             return new Union([$types[0]]);
         }

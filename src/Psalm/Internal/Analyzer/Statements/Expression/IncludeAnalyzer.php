@@ -271,7 +271,25 @@ final class IncludeAnalyzer
         string $path_to_file,
         Context $context,
         bool $cli_only,
-    ): void {
+    ): void
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('include');
+        $r = null;
+        try {
+            self::analyzeIncludedCodeX($statements_analyzer, $stmt, $path_to_file, $context, $cli_only);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('include', $probe, basename($path_to_file));
+        }
+    }
+
+    private static function analyzeIncludedCodeX(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\Include_ $stmt,
+        string $path_to_file,
+        Context $context,
+        bool $cli_only,
+    ): void
+    {
         $codebase = $statements_analyzer->codebase;
         $config = $codebase->config;
         $file_analyzer = $statements_analyzer->getFileAnalyzer();

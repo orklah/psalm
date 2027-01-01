@@ -146,6 +146,17 @@ final class Algebra
      */
     public static function simplifyCNF(array $clauses): array
     {
+        $probe = \Psalm\Internal\SizeProbe::enter('simplifyCNF');
+        $r = null;
+        try {
+            return $r = self::simplifyCNFX($clauses);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('simplifyCNF', $probe, count($clauses));
+        }
+    }
+
+    public static function simplifyCNFX(array $clauses): array
+    {
         $clause_count = count($clauses);
 
         if ($clause_count < 2) {
@@ -1329,6 +1340,17 @@ final class Algebra
      * @return non-empty-list<Clause>
      */
     public static function negateFormula(array $clauses, bool $exact = false): array
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('negateFormula');
+        $r = null;
+        try {
+            return $r = self::negateFormulaX($clauses, $exact);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('negateFormula', $probe, count($clauses));
+        }
+    }
+
+    public static function negateFormulaX(array $clauses, bool $exact = false): array
     {
         // give up on a formula that is too complicated before negating all its clauses: groupImpossibilities() starts
         // from the last one. With $exact, only the negations tell which clauses are left out

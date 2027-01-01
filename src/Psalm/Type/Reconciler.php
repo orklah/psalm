@@ -197,7 +197,31 @@ class Reconciler
         bool $inside_loop = false,
         ?CodeLocation $code_location = null,
         bool $negated = false,
-    ): array {
+    ): array
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('reconcile, assertions');
+        $r = null;
+        try {
+            return $r = self::reconcileKeyedTypesX($new_types, $active_new_types, $existing_types, $existing_references, $changed_var_ids, $referenced_var_ids, $statements_analyzer, $template_type_map, $inside_loop, $code_location, $negated);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('reconcile, assertions', $probe, count($new_types));
+        }
+    }
+
+    public static function reconcileKeyedTypesX(
+        array $new_types,
+        array $active_new_types,
+        array $existing_types,
+        array $existing_references,
+        array &$changed_var_ids,
+        array $referenced_var_ids,
+        StatementsAnalyzer $statements_analyzer,
+        array $template_type_map = [],
+        bool $inside_loop = false,
+        ?CodeLocation $code_location = null,
+        bool $negated = false,
+    ): array
+    {
         if ($new_types === []) {
             return [$existing_types, $existing_references];
         }

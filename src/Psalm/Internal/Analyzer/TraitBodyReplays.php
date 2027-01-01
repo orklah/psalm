@@ -284,6 +284,60 @@ final class TraitBodyReplays
         Context $context,
         Closure $analyze,
     ): void {
+        $probe = \Psalm\Internal\SizeProbe::enter('trait');
+        try {
+            self::analyzeX($source, $method_storage, $class_storage, $method_id, $context, $analyze);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('trait', $probe, $probe === 0 ? '' : self::describe($source, $method_storage, $class_storage));
+        }
+    }
+
+    /** @var array<string, array<string, true>> */
+    private static array $described = [];
+
+    private static function describe(TraitAnalyzer $source, MethodStorage $method_storage, ClassLikeStorage $class_storage): string
+    {
+        $codebase = $source->getCodebase();
+        if ($method_storage->location === null) {
+            return 'no location';
+        }
+        if (!$codebase->config->isInProjectDirs($method_storage->location->file_path)) {
+            return 'vendor';
+        }
+        $id = $method_storage->location->getHash();
+        $first = !isset(self::$described[$id]);
+        self::$described[$id] ??= [];
+        if ($method_storage->cased_name === '__construct') {
+            return $first ? 'first' : 'constructor';
+        }
+        if (DataFlowNode::$location_suffix === '') {
+            return $first ? 'first' : 'independent';
+        }
+        $names = self::getNamesOf($codebase, $method_storage);
+        if ($names === null) {
+            return $first ? 'first' : 'dynamic';
+        }
+        $key = '';
+        foreach ($names['own'] as $name => $_) {
+            $lc = strtolower($name);
+            $key .= $name . '=' . ($class_storage->declaring_method_ids[$lc] ?? '') . '/' . ($class_storage->declaring_property_ids[$name] ?? '') . '/' . (isset($class_storage->constants[$name]) ? '1' : '') . ' ';
+        }
+        $key = str_replace([$class_storage->name, strtolower($class_storage->name)], 'static', $key);
+        $own = self::hasOneOf($class_storage, $names) ? ', own member' : '';
+        $same = isset(self::$described[$id][$key]);
+        self::$described[$id][$key] = true;
+
+        return $first ? 'first' : ($same ? 'alike' : 'other answers') . $own;
+    }
+
+    private static function analyzeX(
+        TraitAnalyzer $source,
+        MethodStorage $method_storage,
+        ClassLikeStorage $class_storage,
+        string $method_id,
+        Context $context,
+        Closure $analyze,
+    ): void {
         // in the body of a class in the one being analyzed, whose journal has it
         if (TaintJournal::$current !== null) {
             $analyze();

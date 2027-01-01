@@ -92,7 +92,28 @@ final class FormulaGenerator
         ?Codebase $codebase = null,
         bool $inside_negation = false,
         bool $cache = true,
-    ): array {
+    ): array
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('getFormula');
+        $r = null;
+        try {
+            return $r = self::getFormulaX($conditional_object_id, $creating_object_id, $conditional, $this_class_name, $source, $codebase, $inside_negation, $cache);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('getFormula', $probe, count($r ?? []));
+        }
+    }
+
+    public static function getFormulaX(
+        int $conditional_object_id,
+        int $creating_object_id,
+        PhpParser\Node\Expr $conditional,
+        ?string $this_class_name,
+        FileSource $source,
+        ?Codebase $codebase = null,
+        bool $inside_negation = false,
+        bool $cache = true,
+    ): array
+    {
         $node_data = $cache && $source instanceof StatementsAnalyzer
             && ($conditional instanceof PhpParser\Node\Expr\BinaryOp\BooleanAnd
                 || $conditional instanceof PhpParser\Node\Expr\BinaryOp\LogicalAnd

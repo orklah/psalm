@@ -453,6 +453,21 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         bool $add_mutations = false,
         array &$byref_vars = [],
     ): ?bool {
+        \Psalm\Internal\SizeProbe::enterFunction($this->getFileName() . ':' . $this->function->getStartLine());
+        try {
+            return $this->analyzeX($context, $type_provider, $global_context, $add_mutations, $byref_vars);
+        } finally {
+            \Psalm\Internal\SizeProbe::leaveFunction();
+        }
+    }
+
+    public function analyzeX(
+        Context $context,
+        NodeDataProvider $type_provider,
+        ?Context $global_context = null,
+        bool $add_mutations = false,
+        array &$byref_vars = [],
+    ): ?bool {
         $storage = $this->storage;
 
         // the variables at the returns of an earlier analysis of the body are not those of this one: it may follow

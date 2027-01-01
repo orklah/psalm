@@ -517,7 +517,25 @@ final class IfElseAnalyzer
         Context $context,
         Context $post_if_context,
         IfScope $if_scope,
-    ): array {
+    ): array
+    {
+        $probe = \Psalm\Internal\SizeProbe::enter('else');
+        $r = null;
+        try {
+            return $r = self::getVarsRedefinedByTheElseX($statements_analyzer, $stmt, $context, $post_if_context, $if_scope);
+        } finally {
+            \Psalm\Internal\SizeProbe::leave('else', $probe, "all");
+        }
+    }
+
+    private static function getVarsRedefinedByTheElseX(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Stmt\If_ $stmt,
+        Context $context,
+        Context $post_if_context,
+        IfScope $if_scope,
+    ): array
+    {
         if (!$if_scope->negated_types) {
             return [];
         }
