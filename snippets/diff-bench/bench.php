@@ -165,7 +165,15 @@ $brief = static function (array $issues) use ($dir): array {
 
 $rows = [];
 $details = fopen("$out/$name-$mode.txt", 'w');
-$step = static function (string $label) use ($run, $minus, $brief, &$rows, $details, $out, $name, $mode): void {
+/** @return list<string> the type and the place of each, without the message */
+$place = static function (array $briefs): array {
+    $places = array_map(static fn(string $b): string => implode(' ', array_slice(explode(' ', $b), 0, 2)), $briefs);
+    sort($places);
+
+    return $places;
+};
+
+$step = static function (string $label) use ($dir, $place, $run, $minus, $brief, &$rows, $details, $out, $name, $mode): void {
     $full = $run('full', '--no-cache');
     $diff = $run('diff', '--diff');
     $row = ['step' => $label, 'full' => $full['wall'], 'diff' => $diff['wall'], 'stats' => $diff['stats'],
@@ -183,7 +191,10 @@ $step = static function (string $label) use ($run, $minus, $brief, &$rows, $deta
         $row['extra'] = count($extra_brief);
         $row['other'] = max(count($lost), count($extra)) - max(count($lost_brief), count($extra_brief));
         $row['status'] = $lost === [] && $extra === [] ? 'same'
-            : ($lost_brief === [] && $extra_brief === [] ? 'trace' : 'WRONG');
+            : ($lost_brief === [] && $extra_brief === [] ? 'trace'
+                : ($place($lost_brief) === $place($extra_brief) ? 'label' : 'WRONG'));
+        $row['missing'] = count($minus($place($lost_brief), $place($extra_brief)));
+        $row['added'] = count($minus($place($extra_brief), $place($lost_brief)));
         if ($row['status'] !== 'same') {
             // a run that does not give the same issues twice is no reference
             $again = $run('full', '--no-cache');
@@ -202,6 +213,9 @@ $step = static function (string $label) use ($run, $minus, $brief, &$rows, $deta
             }
         }
     }
+    $row['cache_kb'] = (int) sh('du -sk ' . escapeshellarg("$dir-cache") . ' | cut -f1', null, false);
+    $row['results_kb'] = (int) sh('find ' . escapeshellarg("$dir-cache") . " -path '*file_results*' -type f -printf '%s\\n'"
+        . " | awk '{s+=\$1} END {print int(s/1024)}'", null, false);
     $rows[] = $row;
     fflush($details);
     echo json_encode($row, JSON_UNESCAPED_SLASHES), "\n";

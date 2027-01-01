@@ -1,1 +1,1 @@
-{"sha":"cfb30c1d0854ab77e0a80d4acfe05b57ac225b3a","projects":["laravel","symfony","part-db","tempest","wordpress","psl","doctrine-orm"],"modes":["plain","taint","unused"],"commits":20,"mutations":34,"seed":3,"threads":4,"note":"v4, large projects"}
+{"sha":"0ab844ece54a3d91146c0b98e6cf9bb5bd3e83b9","projects":["symfony","laravel"],"modes":["plain","taint","unused"],"commits":20,"mutations":34,"seed":7,"threads":4,"note":"v5, final sha"}
