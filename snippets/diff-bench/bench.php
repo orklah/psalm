@@ -110,6 +110,12 @@ $checkout = static function (string $sha) use ($dir, $project, $setup, &$install
             sh("$version composer dump-autoload $no_dev --no-scripts --no-plugins --ignore-platform-reqs", $dir);
         }
         $installed_for = $autoload;
+        // the lock of what is installed: a checkout brings back the one the project tracks
+        if (is_file("$dir-composer.lock")) {
+            copy("$dir-composer.lock", "$dir/composer.lock");
+        } elseif (is_file("$dir/composer.lock")) {
+            copy("$dir/composer.lock", "$dir-composer.lock");
+        }
     }
     $write_config();
 };
@@ -283,7 +289,9 @@ if ($prs !== null) {
         }
         $run('diff', '--diff');
         $checkout($pr['sha']);
-        $step("#{$pr['number']} " . count($pr['files']) . ' files');
+        $dependencies = trim(sh("git diff --name-only {$pr['sha']}~1 {$pr['sha']} -- composer.json composer.lock", $dir, false));
+        $step("#{$pr['number']} " . count($pr['files']) . ' files'
+            . ($dependencies === '' ? '' : ' (also ' . str_replace("\n", ', ', $dependencies) . ')'));
         if (time() > $deadline) {
             echo 'stopped after ', $i + 1, ' of ', count($todo), " pull requests\n";
             break;
