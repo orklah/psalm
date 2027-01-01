@@ -1,1 +1,1 @@
-{"sha":"fea7a8c59498bef2b277c67e9a829eed46f99439","tests_from":"19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f","php":["8.4"],"note":"core2: stable types, inline storage, filter memo 20:26:16"}
+{"sha":"686b8c167a6135328040a05d2157fcaa55a6f910","tests_from":"19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f","php":["8.4"],"note":"once-traits 01:34:58"}
