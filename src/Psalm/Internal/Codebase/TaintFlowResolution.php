@@ -198,7 +198,7 @@ final class TaintFlowResolution
      * CONVERGENCE_LEVELS it finds the open assignments it made before them through: fewer convergences, of
      * flows reaching a node in more states, keep more of those, at little cost.
      */
-    private const CONVERGING_STATES = 12;
+    private const CONVERGING_STATES = 6;
 
     /**
      * How many states a node must have for the flows reaching it in more to be widened (see
@@ -208,10 +208,10 @@ final class TaintFlowResolution
      * many levels, ... Convergence (see enterConvergence()) doesn't help in a body walk the flows of a single call
      * reach, since it leaves through all the call sites. A node that holds that many states lets the flows reaching
      * it in more forget what they would only use to tell apart deeper fetches. On Psalm's own code, 1024 made
-     * 14M states, most of the 20 GB its self-analysis took: past 16, a fetch takes the flows of a node whose keys
+     * 14M states, most of the 20 GB its self-analysis took: past 12, a fetch takes the flows of a node whose keys
      * it would tell apart.
      */
-    private const WIDENING_STATES = 16;
+    private const WIDENING_STATES = 12;
 
     /**
      * How many states a node must have for the flows reaching it in more to forget all their open assignments (see
@@ -219,7 +219,7 @@ final class TaintFlowResolution
      * with many literal keys, passed by reference through functions called from many places, still make a state
      * for each key: the flows a node holds are mostly told apart by those alone.
      */
-    private const FORGETTING_STATES = 256;
+    private const FORGETTING_STATES = 32;
 
     /**
      * How many filters an entry has at most (see getFilter()): each fact a filter knows about the calls entering
@@ -285,9 +285,9 @@ final class TaintFlowResolution
      * How many convergences of a node know the innermost open assignments of the flows entering them at most
      * (see getConvergenceOpenAssignments()).
      *
-     * 8 rather than 32: on Psalm's own code, 32 made 630k convergences, two thirds of the memory of the resolution.
+     * 1 rather than 8: on Drupal, 8 made 447k entries and 2.6M states, 1 makes 183k and 1.7M.
      */
-    private const MAX_CONVERGENCE_KEYS = 8;
+    private const MAX_CONVERGENCE_KEYS = 1;
 
     /**
      * The bits of a packed observable depth (see computeObservableDepths()) for each expression type
