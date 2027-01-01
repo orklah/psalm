@@ -2496,6 +2496,19 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     }
                 }
 
+                // the code of an ancestor records its uses itself: what the class adds is the methods run for it
+                foreach ($interpreter->called_on as $called_method_id) {
+                    $codebase->methodExists(
+                        $called_method_id,
+                        $fq_class_name_lc . '::__construct',
+                        null,
+                        null,
+                        $this->getFilePath(),
+                        false,
+                        false,
+                    );
+                }
+
                 // analysed again when what the constructor runs changes
                 foreach ($interpreter->called as $called_method_id => $_) {
                     $codebase->file_reference_provider->addMethodDependencyToClassMember(
@@ -2838,6 +2851,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $inherits_constructor
                 && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
                     => 'deprecated constructor class',
+            $codebase->code_use_graph->record_edges && $interpreter->uses_members_of_the_class
+                => 'uses members of the class',
             $interpreter->reads_untyped => 'reads untyped',
             $interpreter->reads_written_elsewhere => 'reads written elsewhere',
             default => $interpreter->getUncovered(),
