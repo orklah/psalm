@@ -1,0 +1,49 @@
+name: Types of the storages of Psalm
+
+# For the PoC packing the properties of the storages: which expressions of Psalm hold which storage
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-storages-types.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: orklah/psalm
+          ref: 3dbcc9d3785c91c015e564d46f3b749e16744a4e
+          path: psalm
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Run
+        working-directory: psalm
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --no-interaction --no-progress
+          cp ../tools/snippets/packed-storages/TypesOfStorageFetches.php .
+          php -r '$d = new DOMDocument; $d->load("psalm.xml.dist"); foreach (iterator_to_array($d->getElementsByTagName("plugins")) as $p) { $p->parentNode->removeChild($p); } $r = $d->documentElement; $r->setAttribute("runTaintAnalysis", "false"); $ns = $r->namespaceURI; $p = $r->appendChild($d->createElementNS($ns, "plugins"))->appendChild($d->createElementNS($ns, "plugin")); $p->setAttribute("filename", "TypesOfStorageFetches.php"); $d->save("psalm-types.xml");'
+          export FETCH_LOG=$PWD/fetches.log
+          php ./psalm -c psalm-types.xml --no-cache --no-progress --output-format=compact --monochrome > run.log 2>&1 || true
+          tail -5 run.log
+          cat fetches.log.* | sed "s#^$PWD/##" | sort -u > ../fetches.tsv
+          wc -l ../fetches.tsv
+      - uses: actions/upload-artifact@v4
+        with: { name: storage-types, path: fetches.tsv, retention-days: 14 }
