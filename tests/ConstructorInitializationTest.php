@@ -210,6 +210,8 @@ final class ConstructorInitializationTest extends TestCase
                     }
                 }',
             [
+                // the types would tell that these two set it
+                'AlwaysTrue::$p', 'EveryCase::$p',
                 'IfWithoutElse::$p', 'EarlyReturn::$p', 'SwitchWithoutDefault::$p', 'LoopOverUnknown::$p',
                 'CatchWithout::$p',
             ],
