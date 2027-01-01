@@ -82,9 +82,7 @@ final class InheritedMethodTaints
         $key = strtolower($class_storage->name) . ' ' . (string) $declaring_method_id;
 
         if (array_key_exists($key, self::$bodies)) {
-            if (self::$bodies[$key] !== null && TaintJournal::$current !== null) {
-                TaintJournal::addInheritedBody($class, $declaring_method_id);
-            }
+            TaintJournal::addInheritedBody($class, $declaring_method_id, self::$bodies[$key] !== null);
 
             return self::$bodies[$key];
         }
@@ -120,6 +118,8 @@ final class InheritedMethodTaints
             || !($codebase->scanner->getScannedFiles()[$method_storage->location->file_path] ?? false)
             || !$codebase->classExtends($class_storage->name, $declaring_class_storage->name)
         ) {
+            TaintJournal::addInheritedBody($class, $declaring_method_id, false);
+
             return null;
         }
 
@@ -128,7 +128,7 @@ final class InheritedMethodTaints
         $journal = TaintJournal::$current;
 
         if ($journal !== null) {
-            TaintJournal::addInheritedBody($class, $declaring_method_id);
+            TaintJournal::addInheritedBody($class, $declaring_method_id, true);
             // the other class has that body analyzed too
             TaintJournal::$current = null;
         }

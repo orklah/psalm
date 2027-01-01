@@ -70,7 +70,7 @@ final class TaintJournal
     /** @var list<array{CodeIssue, bool}> the issues that name the class, and whether they can be fixed */
     private array $issues = [];
 
-    /** @var array<string, MethodIdentifier> the methods whose bodies were analyzed for the class */
+    /** @var array<string, array{MethodIdentifier, bool}> the inherited methods called, and whether their bodies were analyzed for the class */
     private array $inherited_bodies = [];
 
     private bool $is_observing = true;
@@ -201,12 +201,15 @@ final class TaintJournal
     }
 
     /**
-     * The code calls a method $class inherits, whose body is analyzed for it
+     * The code calls a method $class inherits, whose body is analyzed again for it or not
      */
-    public static function addInheritedBody(string $class, MethodIdentifier $method_id): void
-    {
+    public static function addInheritedBody(
+        string $class,
+        MethodIdentifier $method_id,
+        bool $is_analyzed_again,
+    ): void {
         if (self::$current !== null && strtolower($class) === self::$current->class_lc) {
-            self::$current->inherited_bodies[(string) $method_id] = $method_id;
+            self::$current->inherited_bodies[(string) $method_id] = [$method_id, $is_analyzed_again];
         }
     }
 
@@ -321,8 +324,8 @@ final class TaintJournal
             $issues[] = [$issue->withNames($rename, $location), $is_fixable];
         }
 
-        foreach ($this->inherited_bodies as $method_id) {
-            if (InheritedMethodTaints::getBodySuffix($source, $class, $method_id) === null) {
+        foreach ($this->inherited_bodies as [$method_id, $is_analyzed_again]) {
+            if ((InheritedMethodTaints::getBodySuffix($source, $class, $method_id) !== null) !== $is_analyzed_again) {
                 return false;
             }
         }

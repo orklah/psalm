@@ -88,6 +88,35 @@ final class TraitBodyReplaysTest extends TestCase
     }
 
     /**
+     * The body of the inherited method is analyzed again only for the class having the property it reads
+     */
+    public function testInheritedBodyIsAnalyzedOnlyForTheClassTellingMore(): void
+    {
+        $class = static fn(string $name, string $body): string => "final class $name extends Base { use \\App\\Shows;
+            $body }";
+        $run = '/** @var mixed */ protected $own = "";
+            public function run(): void { $this->own = $_GET["a"]; $this->show(); }';
+        $classes = [
+            'Base' => 'abstract class Base { protected function emit(): void { echo $this->own; } }',
+            'Shows' => 'trait Shows { public function show(): void { $this->emit(); } }',
+            'One' => $class('One', 'public function run(): void { $this->show(); }'),
+            'Two' => $class('Two', 'public function run(): void { $this->show(); }'),
+            'Three' => $class('Three', $run),
+        ];
+        [, $expected_issues] = $this->analyzeClasses('', $classes, false);
+        $this->setUp();
+        TraitBodyReplays::$replay_count = 0;
+        [, $issues] = $this->analyzeClasses('', $classes, true);
+
+        self::assertSame($expected_issues, $issues);
+        self::assertSame(1, TraitBodyReplays::$replay_count);
+        self::assertCount(
+            1,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, 'TaintedHtml ')),
+        );
+    }
+
+    /**
      * The nodes are the same, in another order: the bodies of the inherited methods are analyzed first
      */
     public function testInheritedBodiesAreAnalyzedForEachClass(): void
@@ -117,7 +146,7 @@ final class TraitBodyReplaysTest extends TestCase
         self::assertSame($expected_issues, $issues);
         self::assertSame(4, TraitBodyReplays::$replay_count);
         self::assertCount(
-            2,
+            1,
             array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, 'TaintedHtml ')),
         );
     }
