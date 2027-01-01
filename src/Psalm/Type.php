@@ -767,9 +767,7 @@ abstract class Type
         ?bool $possibly_undefined,
         bool $overwrite_array_values,
     ): Union {
-        return \Psalm\Internal\TypeProbe::run('combineUnions', ['object' => fn() => ($type_1 === null ? 0 : spl_object_id($type_1)) . ',' . ($type_2 === null ? 0 : spl_object_id($type_2)) . ',' . ($codebase ? 1 : 0) . ($overwrite_empty_array ? 1 : 0) . ($allow_mixed_union ? 1 : 0) . ($overwrite_array_values ? 1 : 0) . $literal_limit . ',' . ($possibly_undefined === null ? 2 : (int) $possibly_undefined),
-     'last' => fn() => \Psalm\Internal\TypeProbe::site() . '#' . ($type_1 === null ? 0 : spl_object_id($type_1)) . ',' . ($type_2 === null ? 0 : spl_object_id($type_2)),
-     'text' => fn() => ($type_1 === null ? '' : ($type_1)->getId() . ';' . ($type_1)->flags . ';') . ($type_2 === null ? '' : ($type_2)->getId() . ';' . ($type_2)->flags . ';') . ($codebase ? 1 : 0) . ($overwrite_empty_array ? 1 : 0) . ($allow_mixed_union ? 1 : 0) . ($overwrite_array_values ? 1 : 0) . $literal_limit . ',' . ($possibly_undefined === null ? 2 : (int) $possibly_undefined)], [$type_1, $type_2], static function () use ($type_1, $type_2, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values) { return self::combineUnionsMeasured($type_1, $type_2, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values); });
+        return \Psalm\Internal\TypeProbe::run('combineUnions', [], [$type_1, $type_2], static function () use ($type_1, $type_2, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values) { return self::combineUnionsMeasured($type_1, $type_2, $codebase, $overwrite_empty_array, $allow_mixed_union, $literal_limit, $possibly_undefined, $overwrite_array_values); });
     }
 
     private static function combineUnionsMeasured(

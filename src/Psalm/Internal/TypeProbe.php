@@ -91,6 +91,31 @@ final class TypeProbe
         }
     }
 
+    private static int $unique = 0;
+    public static array $null = [0, 0, 0];
+
+    /** @param array<mixed> $types */
+    public static function key(array $types, string|int $options, bool $nodes): string
+    {
+        $key = (string) $options;
+        foreach ($types as $type) {
+            if (!is_object($type)) { $key .= '/'; continue; }
+            $part = $type instanceof \Psalm\Type\Union ? TypeKey::ofUnion($type, false) : TypeKey::ofAtomic($type);
+            if ($part === null) { self::$null[0]++; return '-' . self::$unique++; }
+            if (!$nodes && $part[0] === '~') { self::$null[1]++; return '-' . self::$unique++; }
+            $key .= '/' . $part;
+        }
+        self::$null[2]++;
+        return strlen($key) > 64 ? hash('xxh128', $key, true) : $key;
+    }
+
+    public static function bounds(\Psalm\Internal\Type\TemplateResult $result): array
+    {
+        $r = [];
+        foreach ($result->lower_bounds as $name => $m) { foreach ($m as $class => $b) { foreach ($b as $x) { $r[] = $x->type; } } }
+        return $r;
+    }
+
     public static function site(): string
     {
         foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 9) as $f) {
@@ -125,7 +150,7 @@ final class TypeProbe
 
     public static function dump(): void
     {
-        $out = ['total_ns' => hrtime(true) - self::$start - self::$overhead, 'overhead_ns' => self::$overhead, 'ops' => self::$t];
+        $out = ['total_ns' => hrtime(true) - self::$start - self::$overhead, 'overhead_ns' => self::$overhead, 'null' => self::$null, 'refused' => TypeKey::$refused, 'ops' => self::$t];
         file_put_contents((getenv('EXCIMER_OUT') ?: 'probe') . '.types.json', json_encode($out, JSON_PRETTY_PRINT));
     }
 }

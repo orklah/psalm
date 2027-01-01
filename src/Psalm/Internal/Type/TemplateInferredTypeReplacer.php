@@ -95,8 +95,7 @@ final class TemplateInferredTypeReplacer
         TemplateResult $template_result,
         ?Codebase $codebase,
     ): Union {
-        return \Psalm\Internal\TypeProbe::run('inferred', ['object' => fn() => spl_object_id($union) . ',' . spl_object_id($template_result),
-     'text' => fn() => ($union === null ? '' : ($union)->getId() . ';' . ($union)->flags . ';') . implode(';', array_map(fn($m) => implode(',', array_map(fn($b) => implode('|', array_map(fn($x) => $x->type->getId(), $b)), $m)), $template_result->lower_bounds))], [$union, $template_result], static function () use ($union, $template_result, $codebase) { return self::replaceMeasured($union, $template_result, $codebase); });
+        return \Psalm\Internal\TypeProbe::run('inferred', ['key' => fn() => \Psalm\Internal\TypeProbe::key([$union, ...\Psalm\Internal\TypeProbe::bounds($template_result)], $codebase ? 1 : 0, false), 'nodes' => fn() => \Psalm\Internal\TypeProbe::key([$union, ...\Psalm\Internal\TypeProbe::bounds($template_result)], $codebase ? 1 : 0, true)], [$union, $template_result], static function () use ($union, $template_result, $codebase) { return self::replaceMeasured($union, $template_result, $codebase); });
     }
 
     private static function replaceMeasured(
