@@ -108,6 +108,21 @@ final class LoopAnalyzer
         bool $always_enters_loop = false,
         bool $only_last_condition_decides = false,
     ): void {
+        \Psalm\Internal\LoopProbe::enter(false);
+        try { self::analyzeProbed($statements_analyzer, $stmts, $pre_conditions, $post_expressions, $loop_scope, $continue_context, $is_do, $always_enters_loop, $only_last_condition_decides); } finally { \Psalm\Internal\LoopProbe::leave(); }
+    }
+
+    private static function analyzeProbed(
+        StatementsAnalyzer $statements_analyzer,
+        array $stmts,
+        array $pre_conditions,
+        array $post_expressions,
+        LoopScope $loop_scope,
+        ?Context &$continue_context = null,
+        bool $is_do = false,
+        bool $always_enters_loop = false,
+        bool $only_last_condition_decides = false,
+    ): void {
         $loop_context = $loop_scope->loop_context;
         $loop_parent_context = $loop_scope->loop_parent_context;
 
@@ -458,7 +473,7 @@ final class LoopAnalyzer
                                 || isset($continue_context->references_to_external_scope[$var_id])
                                 || in_array($var_id, $continue_context->references_in_scope, true))
                         ) {
-                            $has_changes = true;
+                            $has_changes = true; \Psalm\Internal\LoopProbe::why('ref');
                         }
 
                         continue;
@@ -527,7 +542,7 @@ final class LoopAnalyzer
                                     $is_only_read($var_id),
                                 )
                             ) {
-                                $has_changes = true;
+                                $has_changes = true; \Psalm\Internal\LoopProbe::changed($var_id, $next_type, $pass_start_types[$var_id] ?? null, true, $loop_nodes);
                             }
                         }
                     } else {
@@ -540,7 +555,7 @@ final class LoopAnalyzer
                                     $loop_var_types_at_start[$var_id],
                                 ))
                         ) {
-                            $has_changes = true;
+                            $has_changes = true; \Psalm\Internal\LoopProbe::changed($var_id, $type, $loop_var_types_at_start[$var_id] ?? null, false, $loop_nodes);
                         }
 
                         $vars_to_remove[] = $var_id;
@@ -569,7 +584,7 @@ final class LoopAnalyzer
                 $pre_loop_context->removeClausesOfVarsChangedWith($changed_var_stamps);
 
                 if (count($pre_loop_context->clauses) !== $clause_count) {
-                    $has_changes = true;
+                    $has_changes = true; \Psalm\Internal\LoopProbe::why('clauses');
                 }
 
                 foreach ($original_parent_context->vars_in_scope as $var_id => $_) {
@@ -582,13 +597,13 @@ final class LoopAnalyzer
                         // it's possibly undefined there
                         if (!isset($unset_in_loop_vars[$var_id]) && $is_carried($var_id)) {
                             $unset_in_loop_vars[$var_id] = true;
-                            $has_changes = true;
+                            $has_changes = true; \Psalm\Internal\LoopProbe::why('unset');
                         }
                     } elseif (!isset($forgotten_in_loop_vars[$var_id])) {
                         // what the body forgot of a property, an offset or a call result (a function wrote the
                         // property through its parameter) is not known where the next iteration starts either
                         $forgotten_in_loop_vars[$var_id] = true;
-                        $has_changes = true;
+                        $has_changes = true; \Psalm\Internal\LoopProbe::why('forgotten');
                     }
                 }
 
@@ -602,7 +617,7 @@ final class LoopAnalyzer
                         && $is_carried($var_id)
                     ) {
                         $possibly_defined_in_loop_vars[$var_id] = true;
-                        $has_changes = true;
+                        $has_changes = true; \Psalm\Internal\LoopProbe::why('possibly defined');
                     }
                 }
 
@@ -630,7 +645,7 @@ final class LoopAnalyzer
                                     $loop_var_types_at_start[$var_id],
                                 ))
                         ) {
-                            $has_changes = true;
+                            $has_changes = true; \Psalm\Internal\LoopProbe::changed($var_id, $type, $loop_var_types_at_start[$var_id] ?? null, false, $loop_nodes);
                         }
                     }
                 }
@@ -662,6 +677,8 @@ final class LoopAnalyzer
                     break;
                 }
 
+                if ($force_pass) { \Psalm\Internal\LoopProbe::why('forced'); }
+                \Psalm\Internal\LoopProbe::pass();
                 $force_pass = false;
 
                 foreach ($next_pass_types as $var_id => $next_type) {
