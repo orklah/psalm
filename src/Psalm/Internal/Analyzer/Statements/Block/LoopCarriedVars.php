@@ -51,7 +51,8 @@ final class LoopCarriedVars
     public array $copies = [];
 
     /**
-     * What is written to each variable, where it is written; null for what isn't the value of an expression
+     * What is written to each variable or property of one (`this->a`), where it is written: the value of an expression,
+     * `$a++` or `$a .= 'b'` itself, or null for another value. A variable given to a call is written too.
      *
      * @var array<string, list<array{Expr, Expr|null}>>
      */
@@ -401,17 +402,13 @@ final class LoopCarriedVars
         if ($expr instanceof Expr\PreInc || $expr instanceof Expr\PreDec
             || $expr instanceof Expr\PostInc || $expr instanceof Expr\PostDec
         ) {
-            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
-                $this->writes[$expr->var->name][] = [$expr->var, $expr];
-            }
+            $this->addWrite($expr->var, $expr);
 
             return $this->expr($expr->var, $state);
         }
 
         if ($expr instanceof Expr\AssignOp) {
-            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
-                $this->writes[$expr->var->name][] = [$expr->var, $expr];
-            }
+            $this->addWrite($expr->var, $expr);
 
             return $this->expr($expr->var, $this->expr($expr->expr, $state));
         }
@@ -483,6 +480,21 @@ final class LoopCarriedVars
             return $state;
         }
 
+        if ($expr instanceof Expr\FuncCall
+            && $expr->name instanceof Node\Name
+            && in_array($expr->name->toLowerString(), ['preg_match', 'preg_match_all'], true)
+            && !$expr->isFirstClassCallable()
+        ) {
+            foreach ($expr->getArgs() as $i => $arg) {
+                // the matches are only written
+                $state = $i === 2 && $arg->name === null
+                    ? $this->assign($arg->value, $state)
+                    : $this->expr($arg->value, $state);
+            }
+
+            return $state;
+        }
+
         if ($expr instanceof Expr\NullsafeMethodCall || $expr instanceof Expr\NullsafePropertyFetch) {
             $state = $this->expr($expr->var, $state);
             $this->children($expr, $state);
@@ -504,9 +516,7 @@ final class LoopCarriedVars
             || $expr instanceof Expr\PostInc || $expr instanceof Expr\PostDec
         ) {
             if ($expr->var instanceof Expr\Variable) {
-                if (is_string($expr->var->name)) {
-                    $this->writes[$expr->var->name][] = [$expr->var, $expr];
-                }
+                $this->addWrite($expr->var, $expr);
 
                 return $this->addTo(
                     $expr->var,
@@ -545,6 +555,11 @@ final class LoopCarriedVars
             $child = $node->$name;
 
             foreach (is_array($child) ? $child : [$child] as $item) {
+                if ($item instanceof Node\Arg) {
+                    // maybe by reference
+                    $this->addWrite($item->value, null);
+                }
+
                 if ($item instanceof Expr) {
                     $state = $this->expr($item, $state);
                 } elseif ($item instanceof Stmt\Class_) {
@@ -565,7 +580,7 @@ final class LoopCarriedVars
     private function assign(Expr $target, array $state, int $depth = 0, ?Expr $value = null): array
     {
         if ($target instanceof Expr\Variable && is_string($target->name)) {
-            $this->writes[$target->name][] = [$target, $value];
+            $this->addWrite($target, $value);
             $state[$target->name] = true;
 
             return $state;
@@ -589,16 +604,35 @@ final class LoopCarriedVars
         }
 
         if ($target instanceof Expr\ArrayDimFetch) {
-            if ($target->var instanceof Expr\Variable && is_string($target->var->name)) {
-                $this->writes[$target->var->name][] = [$target, $value];
-            }
-
+            $this->addWrite($target, $depth === 0 ? $value : null);
             $state = $target->dim !== null ? $this->expr($target->dim, $state) : $state;
 
             return $this->addTo($target->var, $state, $depth + 1);
         }
 
+        $this->addWrite($target, $value);
+
         return $this->expr($target, $state);
+    }
+
+    private function addWrite(Expr $target, ?Expr $value): void
+    {
+        $written = $target;
+
+        while ($written instanceof Expr\ArrayDimFetch) {
+            $written = $written->var;
+        }
+
+        if ($written instanceof Expr\Variable && is_string($written->name)) {
+            $this->writes[$written->name][] = [$target, $value];
+        } elseif ($written instanceof Expr\PropertyFetch
+            && $written->var instanceof Expr\Variable && is_string($written->var->name)
+            && $written->name instanceof Node\Identifier
+        ) {
+            $this->writes[$written->var->name . '->' . $written->name->name][] = [$target, $value];
+        } elseif ($written instanceof Expr\PropertyFetch) {
+            $this->addWrite($written->var, null);
+        }
     }
 
     /**

@@ -11,11 +11,21 @@ use Psalm\Context;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Type;
+use Psalm\Type\Atomic\TArray;
+use Psalm\Type\Atomic\TFloat;
+use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
+use Psalm\Type\Atomic\TKeyedArray;
+use Psalm\Type\Atomic\TLiteralFloat;
 use Psalm\Type\Atomic\TLiteralInt;
+use Psalm\Type\Atomic\TLiteralString;
+use Psalm\Type\Atomic\TString;
 use Psalm\Type\Union;
 
+use function array_shift;
+use function array_unshift;
 use function in_array;
+use function is_numeric;
 use function is_string;
 
 /**
@@ -27,11 +37,12 @@ use function is_string;
 final class LoopStartTypes
 {
     /**
-     * The variables being predicted: what a copy of one of them adds is added by its other writes
+     * The variables already predicted, never for those being so: what a copy of one of them adds is added by its other
+     * writes
      *
-     * @var array<string, true>
+     * @var array<string, Union>
      */
-    private array $visited = [];
+    private array $types = [];
 
     /** @var array<string, DataFlowNode> */
     private array $nodes = [];
@@ -48,7 +59,8 @@ final class LoopStartTypes
 
     /**
      * @param array<string, list<array{Expr, Expr|null}>> $writes what the loop writes to each variable
-     * @return Union|null null if the code doesn't tell
+     * @return Union|null null if the variable isn't in scope; where the code doesn't tell, what the variable holds
+     *                    before the loop with any value instead of a literal, which the pass is then to confirm
      */
     public static function predict(
         StatementsAnalyzer $statements_analyzer,
@@ -63,11 +75,11 @@ final class LoopStartTypes
 
     private function getTypeOfVar(string $name): ?Union
     {
-        if (isset($this->visited[$name])) {
-            return Type::getNever();
+        if (isset($this->types[$name])) {
+            return $this->types[$name];
         }
 
-        $this->visited[$name] = true;
+        $this->types[$name] = Type::getNever();
         $type = $this->context->vars_in_scope['$' . $name] ?? null;
         $writes = $this->writes[$name] ?? [];
 
@@ -80,33 +92,117 @@ final class LoopStartTypes
             $type = Type::getNever();
         }
 
-        foreach ($writes as [$target, $value]) {
-            $written = $value !== null ? $this->getWrittenType($type, $target, $value) : null;
+        $this->nodes += $type->parent_nodes;
 
-            if ($written === null) {
-                return null;
+        foreach ($writes as [$target, $value]) {
+            $written_to = $target;
+            $offsets = [];
+
+            while ($written_to instanceof Expr\ArrayDimFetch) {
+                array_unshift($offsets, $written_to->dim);
+                $written_to = $written_to->var;
             }
 
-            $type = Type::combineUnionTypes($type, $written);
+            // the declared type of a property covers what is written to it
+            if ($written_to instanceof Expr\Variable) {
+                $type = $value !== null
+                    ? $this->getTypeOnceWritten($type, $offsets, $value) ?? self::forgetLiterals($type)
+                    : self::forgetLiterals($type);
+            }
 
-            if ($this->statements_analyzer->data_flow_graph && $target instanceof Expr\Variable) {
+            if ($this->statements_analyzer->data_flow_graph && $value !== null) {
                 $node = DataFlowNode::getForAssignment(
                     '$' . $name,
-                    new CodeLocation($this->statements_analyzer, $target),
+                    new CodeLocation($this->statements_analyzer, $written_to),
                 );
                 $this->nodes[$node->id] = $node;
             }
         }
 
-        return $type;
+        return $this->types[$name] = $type;
     }
 
-    private function getWrittenType(Union $type, Expr $target, Expr $value): ?Union
+    private static function forgetLiterals(Union $type): Union
     {
-        if (!$target instanceof Expr\Variable) {
+        $types = [];
+
+        foreach ($type->types as $atomic) {
+            $types[] = match (true) {
+                $atomic instanceof TLiteralInt => new TInt(),
+                $atomic instanceof TLiteralString => new TString(),
+                $atomic instanceof TLiteralFloat => new TFloat(),
+                default => $atomic,
+            };
+        }
+
+        return Type::combineUnionTypes(new Union($types), null)->setParentNodes($type->parent_nodes);
+    }
+
+    /**
+     * @param list<Expr|null> $offsets
+     */
+    private function getTypeOnceWritten(?Union $type, array $offsets, Expr $value): ?Union
+    {
+        if ($offsets === []) {
+            $written = $this->getWrittenType($type, $value);
+
+            return $written !== null ? Type::combineUnionTypes($type, $written) : null;
+        }
+
+        $offset = array_shift($offsets);
+        $array = $type?->isSingleAtomic() === true ? $type->getSingleAtomic() : null;
+
+        if (($type !== null && !$array instanceof TKeyedArray && !$array instanceof TArray)
+            || ($array instanceof TKeyedArray && $array->hasDisjointMembers())
+        ) {
             return null;
         }
 
+        if ($offset instanceof Node\Scalar\String_ && !is_numeric($offset->value)) {
+            if ($array instanceof TKeyedArray && !$array->is_list) {
+                $property = $array->properties[$offset->value] ?? null;
+                $written = $this->getTypeOnceWritten($property, $offsets, $value);
+
+                return $written !== null
+                    ? new Union([$array->setProperties([
+                        ...$array->properties,
+                        $offset->value => $written->setPossiblyUndefined(
+                            $property === null || ($property->flags & Union::POSSIBLY_UNDEFINED) !== 0,
+                        ),
+                    ])])
+                    : null;
+            }
+
+            if ($type !== null && !$type->isEmptyArray()) {
+                return null;
+            }
+
+            $written = $this->getTypeOnceWritten(null, $offsets, $value);
+
+            return $written !== null
+                ? new Union([TKeyedArray::make([$offset->value => $written->setPossiblyUndefined(true)])])
+                : null;
+        }
+
+        $written = $this->getTypeOnceWritten(null, $offsets, $value);
+
+        if ($written === null) {
+            return null;
+        }
+
+        if ($offset === null) {
+            return Type::combineUnionTypes($type, new Union([Type::getListAtomic($written)]));
+        }
+
+        $key = $this->getTypeOf($offset);
+
+        return $key !== null && ($key->isInt() || $key->isString()) && !$key->hasLiteralValue()
+            ? Type::combineUnionTypes($type, new Union([new TArray([$key, $written])]))
+            : null;
+    }
+
+    private function getWrittenType(?Union $type, Expr $value): ?Union
+    {
         if ($value instanceof Expr\AssignOp\Concat) {
             return Type::getString();
         }
@@ -119,11 +215,11 @@ final class LoopStartTypes
             default => null,
         };
 
-        if ($step !== null) {
+        if ($step !== null && $type !== null) {
             return self::getTypeOfCounter($type, $step);
         }
 
-        return $value instanceof Expr\AssignOp ? null : $this->getTypeOf($value);
+        return $value instanceof Expr\AssignOp || $step !== null ? null : $this->getTypeOf($value);
     }
 
     /**

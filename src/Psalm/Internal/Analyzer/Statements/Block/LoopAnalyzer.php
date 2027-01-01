@@ -76,6 +76,7 @@ use function is_array;
 use function is_numeric;
 use function is_string;
 use function max;
+use function preg_match;
 use function preg_match_all;
 use function reset;
 use function sort;
@@ -343,12 +344,16 @@ final class LoopAnalyzer
                     }
                 }
 
-                $predicted_types = array_filter($predicted_types);
-
-                foreach ($predicted_types as $var_id => $type) {
+                foreach (array_filter($predicted_types) as $var_id => $type) {
                     $loop_context->vars_in_scope[$var_id] = $type;
                 }
             }
+
+            // what reading a variable adds to its data flow comes from what the iteration started with
+            $is_only_read = static fn(string $var_id): bool => $carried_vars !== null
+                && preg_match('/^\$(\w+)(->\w+)?$/', $var_id, $matches) === 1
+                && !isset($carried_vars->writes[$matches[1]])
+                && !isset($carried_vars->writes[substr($var_id, 1)]);
 
             // record all the vars that existed before we did the first pass through the loop
             $pre_loop_context = clone $loop_context;
@@ -530,6 +535,8 @@ final class LoopAnalyzer
             // what the post-expressions (`$i++`) assign starts the next iteration, after the continues
             $post_expression_var_ids = self::getAssignedVarIds($post_expressions, $continue_context->self);
 
+            // the last pass is checked as the others are: it is rare for it not to cover the next iterations, and they
+            // are then left at that
             for ($i = 0; $i < $max_passes; ++$i) {
                 $vars_to_remove = [];
                 // what the variables known before the loop start the next pass with
@@ -639,7 +646,11 @@ final class LoopAnalyzer
                                 || in_array($var_id, $continue_context->references_in_scope, true)
                                 || count($pre_loop_context->clauses) !== $clause_count
                                 || !isset($pass_start_types[$var_id])
-                                || !self::startTheSame($next_type, $pass_start_types[$var_id])
+                                || !self::isCoveredBy(
+                                    $next_type,
+                                    $pass_start_types[$var_id],
+                                    $is_only_read($var_id),
+                                )
                             ) {
                                 $has_changes = true;
                             }
@@ -649,7 +660,7 @@ final class LoopAnalyzer
                         if (self::isLoopVar($var_id)
                             && $is_carried($var_id)
                             && (!isset($loop_var_types_at_start[$var_id])
-                                || !self::startTheSame(
+                                || !self::isCoveredBy(
                                     $type->setPossiblyUndefined(false),
                                     $loop_var_types_at_start[$var_id],
                                 ))
@@ -739,7 +750,7 @@ final class LoopAnalyzer
                         if (self::isLoopVar($var_id)
                             && $is_carried($var_id)
                             && (!isset($loop_var_types_at_start[$var_id])
-                                || !self::startTheSame(
+                                || !self::isCoveredBy(
                                     $type->setPossiblyUndefined(false),
                                     $loop_var_types_at_start[$var_id],
                                 ))
@@ -3717,6 +3728,18 @@ final class LoopAnalyzer
         return $type->equals($other_type, true, false)
             && !array_diff_key($type->parent_nodes, $other_type->parent_nodes)
             && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
+    }
+
+    /**
+     * Whether a pass starting with a type goes through all that one starting with the other would
+     *
+     * @psalm-capabilities read-props|write-this-props|write-refs
+     */
+    private static function isCoveredBy(Union $type, Union $start_type, bool $ignores_data_flow = false): bool
+    {
+        return $type === $start_type
+            || (($ignores_data_flow || !array_diff_key($type->parent_nodes, $start_type->parent_nodes))
+                && !self::differ(Type::combineUnionTypes($start_type, $type), $start_type));
     }
 
     /**
