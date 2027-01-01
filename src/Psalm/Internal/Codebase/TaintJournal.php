@@ -6,7 +6,12 @@ namespace Psalm\Internal\Codebase;
 
 use Closure;
 use Psalm\CodeLocation;
+use Psalm\Internal\Analyzer\InheritedMethodTaints;
+use Psalm\Internal\Analyzer\SourceAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
+use Psalm\Internal\MethodIdentifier;
+use Psalm\Issue\CodeIssue;
+use Psalm\IssueBuffer;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
 
@@ -61,6 +66,12 @@ final class TaintJournal
      * }
      */
     public array $observed = ['method' => [], 'property' => [], 'constant' => []];
+
+    /** @var list<array{CodeIssue, bool}> the issues that name the class, and whether they can be fixed */
+    private array $issues = [];
+
+    /** @var array<string, MethodIdentifier> the methods whose bodies were analyzed for the class */
+    private array $inherited_bodies = [];
 
     private bool $is_observing = true;
 
@@ -180,12 +191,22 @@ final class TaintJournal
     }
 
     /**
-     * An issue that names the class is for it only
+     * An issue that names the class is for each one
      */
-    public static function addIssue(string $message): void
+    public static function addIssue(CodeIssue $issue, bool $is_fixable): void
     {
-        if (self::$current !== null && stripos($message, self::$current->class) !== false) {
-            self::$current->is_incomplete = true;
+        if (self::$current !== null && stripos($issue->message, self::$current->class) !== false) {
+            self::$current->issues[] = [$issue, $is_fixable];
+        }
+    }
+
+    /**
+     * The code calls a method $class inherits, whose body is analyzed for it
+     */
+    public static function addInheritedBody(string $class, MethodIdentifier $method_id): void
+    {
+        if (self::$current !== null && strtolower($class) === self::$current->class_lc) {
+            self::$current->inherited_bodies[(string) $method_id] = $method_id;
         }
     }
 
@@ -265,7 +286,7 @@ final class TaintJournal
      * @param array<string, CodeLocation> $locations what $class has where the class of the journal has the members the
      *                                               body names, by file and offset
      */
-    public function replayFor(string $class, string $file_path, array $locations): bool
+    public function replayFor(SourceAnalyzer $source, string $class, string $file_path, array $locations): bool
     {
         $forms = self::getForms($this->class);
         $forms_of_class = self::getForms($class);
@@ -288,8 +309,30 @@ final class TaintJournal
             $changes[] = [$graph, $method, $arguments];
         }
 
+        $issues = [];
+
+        foreach ($this->issues as [$issue, $is_fixable]) {
+            $location = self::move($issue->code_location, $file_path, $locations);
+
+            if ($location === null) {
+                return false;
+            }
+
+            $issues[] = [$issue->withNames($rename, $location), $is_fixable];
+        }
+
+        foreach ($this->inherited_bodies as $method_id) {
+            if (InheritedMethodTaints::getBodySuffix($source, $class, $method_id) === null) {
+                return false;
+            }
+        }
+
         foreach ($changes as [$graph, $method, $arguments]) {
             $graph->replay($method, $arguments);
+        }
+
+        foreach ($issues as [$issue, $is_fixable]) {
+            IssueBuffer::add($issue, $is_fixable);
         }
 
         return true;

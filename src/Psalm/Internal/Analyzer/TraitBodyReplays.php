@@ -83,7 +83,7 @@ use const T_WHITESPACE;
 /**
  * Gives a class the nodes of the body of a trait without analyzing it again, when the body sees the same of the class
  * as of one it was analyzed for: the members it names, as they are declared, and the ancestors if it hands the object
- * over. The issues of the body don't name the class, or it is analyzed for each one.
+ * over. The issues that name the class are given to the other one too.
  *
  * @internal
  * @psalm-type Names = array{method: array<string, true>, property: array<string, true>, constant: array<string, true>, class: array<string, true>, import: array<string, true>, own: array<string, true>, escape: array<string, true>}
@@ -216,15 +216,8 @@ final class TraitBodyReplays
         'abstract',
         'final',
         'final_from_docblock',
-        'readonly',
-        'stubbed',
         'sealed_properties',
         'sealed_methods',
-        'override_property_visibility',
-        'override_method_visibility',
-        'capabilities',
-        'capabilities_type',
-        'has_mutations_annotation',
         'taint_specialize',
         'inherits_taint_specialize',
         'taint_property_bag',
@@ -236,8 +229,6 @@ final class TraitBodyReplays
         'templatedMixins',
         'template_types',
         'template_extended_params',
-        'yield',
-        'invalid_dependencies',
     ];
 
     /** What describe() leaves out */
@@ -345,6 +336,7 @@ final class TraitBodyReplays
         foreach (self::$journals[$key] ?? [] as [$journal, $answers, $journal_storage]) {
             if (self::getAnswers($codebase, $class_storage, $journal) === $answers) {
                 if ($journal->replayFor(
+                    $source,
                     $class_storage->name,
                     $journal_storage->location->file_path ?? '',
                     self::getMovedLocations($journal_storage, $class_storage, $journal),
@@ -698,7 +690,7 @@ final class TraitBodyReplays
 
             if ($type !== null) {
                 $values .= '$' . $name . ':' . str_replace($class_storage->name, 'static', $type->getId())
-                    . ' ' . ($type->flags & ~Union::STABLE) . ' ';
+                    . ' ';
             }
         }
 

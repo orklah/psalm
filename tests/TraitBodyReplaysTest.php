@@ -87,6 +87,41 @@ final class TraitBodyReplaysTest extends TestCase
         self::assertSame(10, TraitBodyReplays::$replay_count);
     }
 
+    /**
+     * The nodes are the same, in another order: the bodies of the inherited methods are analyzed first
+     */
+    public function testInheritedBodiesAreAnalyzedForEachClass(): void
+    {
+        $classes = [
+            'Base' => 'abstract class Base {
+                /** @var mixed */ protected $kept = "";
+                /** @param mixed $value */ protected function keep($value): void { $this->kept = $value; }
+                /** @return mixed */ protected function kept() { return $this->kept; }
+            }',
+            'Holds' => 'trait Holds {
+                /** @param mixed $value */ public function hold($value): void { $this->keep($value); }
+                public function show(): void { echo $this->kept(); }
+            }',
+            'One' => 'final class One extends Base { use \App\Holds;
+                public function run(): void { $this->hold($_GET["One"]); $this->show(); } }',
+            'Two' => 'final class Two extends Base { use \App\Holds;
+                public function run(): void { $this->hold("safe"); $this->show(); } }',
+            'Three' => 'final class Three extends Base { use \App\Holds;
+                public function run(): void { $this->hold($_GET["Three"]); $this->show(); } }',
+        ];
+        [, $expected_issues] = $this->analyzeClasses('', $classes, false);
+        $this->setUp();
+        TraitBodyReplays::$replay_count = 0;
+        [, $issues] = $this->analyzeClasses('', $classes, true);
+
+        self::assertSame($expected_issues, $issues);
+        self::assertSame(4, TraitBodyReplays::$replay_count);
+        self::assertCount(
+            2,
+            array_filter($issues, static fn(string $issue): bool => str_starts_with($issue, 'TaintedHtml ')),
+        );
+    }
+
     public function testPluginMayDependOnTheClass(): void
     {
         $hook = new class implements AfterExpressionAnalysisInterface {
@@ -224,7 +259,7 @@ final class TraitBodyReplaysTest extends TestCase
                         protected function name(): string { return (string) $_GET["child"]; }
                     }',
                 ],
-                4,
+                6,
                 6,
             ],
             'aClassHasAnInterfaceDocumentingTheMethod' => [
@@ -379,7 +414,7 @@ final class TraitBodyReplaysTest extends TestCase
                         echo $value;
                     }'),
                 ],
-                3,
+                5,
                 1,
             ],
             'templates' => [
