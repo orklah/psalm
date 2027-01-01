@@ -1,1 +1,1 @@
-{"sha": "2f03eed7e5ee051249e4430c2ce2c493c56e6112", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "final"}
+{"sha": "9a42df956a30c928df99359205bd2a0bab617e04", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "final, narrowed copies"}
