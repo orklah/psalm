@@ -57,7 +57,7 @@ link() { # the classes that PHP refuses to load
   timeout -k 10 900 php ../link.php ../select.json "$a" "$out/link-$1.tsv" > ../link.log 2>&1 || { echo "link $1: exit $?"; tail -c 2000 ../link.log | tee "$out/link-$1.failed"; }
   sort -o "$out/link-$1.tsv" "$out/link-$1.tsv"
 }
-limit=3000; read -r bin threads <<< "$SIDE"; extra=(--threads="$threads")
+limit=3000; read -r bin threads _ <<< "$SIDE"; extra=(--threads="$threads")
 ( while sleep 5; do awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%d\n",(t-a)/1024}' /proc/meminfo; done > "$out/mem" ) & m=$!
 t=$SECONDS e=0
 case $bin in
