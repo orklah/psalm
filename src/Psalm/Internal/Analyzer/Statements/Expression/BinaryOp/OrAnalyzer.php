@@ -21,6 +21,7 @@ use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Provider\NegatedLeftReconciliation;
 use Psalm\Internal\Scope\IfScope;
+use Psalm\Internal\Type\TypeKey;
 use Psalm\Node\Expr\VirtualBooleanNot;
 use Psalm\Node\Stmt\VirtualExpression;
 use Psalm\Node\Stmt\VirtualIf;
@@ -899,11 +900,10 @@ final class OrAnalyzer
      */
     private static function isSameType(Union $a, Union $b): bool
     {
-        /** @psalm-suppress LooseEqualityComparison compares the types of two objects */
         return $a === $b
             || ($a->getId() === $b->getId()
                 && array_keys($a->types) === array_keys($b->types)
-                && $a == $b);
+                && TypeKey::areEqual($a, $b));
     }
 
     /**

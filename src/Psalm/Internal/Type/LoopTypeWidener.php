@@ -749,8 +749,8 @@ final class LoopTypeWidener
                         );
                     }
 
-                    /** @psalm-suppress LooseEqualityComparison widening gives new objects, compares their types */
-                    if ($type_params != $end_params) {
+                    // widening gives new objects
+                    if (!TypeKey::areEqual($type_params, $end_params)) {
                         foreach ($type_params as $i => $type_param) {
                             $type_params[$i] = $widened_type_variables[$atomic->value][$i]
                                 ??= self::getWidenedTypeVariable(

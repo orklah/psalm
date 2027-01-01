@@ -15,6 +15,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\NullsafeAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\Type\AssertionReconciler;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
+use Psalm\Internal\Type\TypeKey;
 use Psalm\Issue\ParadoxicalCondition;
 use Psalm\Issue\RedundantCondition;
 use Psalm\IssueBuffer;
@@ -606,9 +607,9 @@ final class AlgebraAnalyzer
     {
         foreach ($formula as $clause) {
             foreach ($clause->possibilities as $key => $possibilities) {
-                /** @psalm-suppress LooseEqualityComparison the same assertions, in any order */
+                // the same assertions, in any order
                 if (!isset($implied_clause->possibilities[$key])
-                    || $implied_clause->possibilities[$key] != $possibilities
+                    || !TypeKey::areEqual($implied_clause->possibilities[$key], $possibilities)
                 ) {
                     continue 2;
                 }

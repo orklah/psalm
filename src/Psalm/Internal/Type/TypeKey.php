@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Psalm\Internal\Type;
 
+use Psalm\Storage\Assertion;
 use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
@@ -87,6 +88,32 @@ final class TypeKey
         return self::shorten($key, $holds_flow);
     }
 
+    /**
+     * Whether two types, assertions or arrays of them are equal as `==` says, which also compares the kept keys
+     */
+    public static function areEqual(mixed $a, mixed $b): bool
+    {
+        self::keepKeys($a);
+        self::keepKeys($b);
+
+        /** @psalm-suppress LooseEqualityComparison compares the values of objects */
+        return $a == $b;
+    }
+
+    private static function keepKeys(mixed $value): void
+    {
+        if ($value instanceof Union) {
+            self::ofUnion($value);
+        } elseif ($value instanceof Atomic) {
+            $value->memo_key ??= self::ofAtomic($value);
+        } elseif (is_array($value) || $value instanceof Assertion) {
+            /** @psalm-suppress MixedAssignment */
+            foreach ((array) $value as $part) {
+                self::keepKeys($part);
+            }
+        }
+    }
+
     private static function ofAtomic(Atomic $type): string
     {
         $class = $type::class;
@@ -101,7 +128,7 @@ final class TypeKey
 
         if ($class === TLiteralString::class) {
             /** @var TLiteralString $type */
-            return self::shorten($key . ($type->is_php_binary ? '=b' : '=') . $type->value, false);
+            return self::shorten($key . ($type->is_php_binary ? '=b:' : '=:') . $type->value, false);
         }
 
         if ($class === TNamedObject::class) {
