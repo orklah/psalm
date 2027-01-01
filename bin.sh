@@ -8,5 +8,5 @@ for id in $1; do
   ID=$id bash run.sh "$repo" "$sha"
   echo "::endgroup::"
   cat "out/$id/status.json" 2>/dev/null || echo "$id: no status"
-  rm -rf project full report.json psalm.log psalm.stderr psalm.time
+  rm -rf project full report.json psalm.log psalm.stderr psalter.log psalter.stderr select.json link.log changed.txt
 done
