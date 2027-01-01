@@ -127,6 +127,15 @@ final class TypeExpander
      */
     private static ?WeakMap $combined = null;
 
+    private const MAX_EXPANDED = 100_000;
+
+    /**
+     * What expandUnion() gave, without the data flow of the type, or true if it is the type itself
+     *
+     * @var array<string, Union|true>
+     */
+    private static array $expanded = [];
+
     /** The flags expand() resets, and Union::STABLE => their value in a type it gives back */
     private const STABLE_MASK = Union::STABLE
         | Union::FROM_CALCULATION
@@ -247,6 +256,7 @@ final class TypeExpander
     {
         TypeCombiner::clearCache();
         self::$combined = null;
+        self::$expanded = [];
         self::$keeps_stable_types = false;
         self::$recursive_aliases = [];
         self::$unfolded = [];
@@ -546,7 +556,33 @@ final class TypeExpander
             return $return_type;
         }
 
-        return (new self(
+        $key = self::getMemoKey(
+            $return_type,
+            $self_class,
+            $static_class_type,
+            $parent_class,
+            ($evaluate_class_constants ? 1 : 0)
+                | ($evaluate_conditional_types ? 2 : 0)
+                | ($final ? 4 : 0)
+                | ($expand_generic ? 8 : 0)
+                | ($expand_templates ? 16 : 0)
+                | ($throw_on_unresolvable_constant ? 32 : 0),
+        );
+
+        if ($key !== TypeKey::NONE && isset(self::$expanded[$key])) {
+            $kept = self::$expanded[$key];
+
+            if ($kept === true) {
+                return $return_type;
+            }
+
+            $expanded = $kept->copy();
+            $expanded->parent_nodes = $return_type->parent_nodes;
+
+            return $expanded;
+        }
+
+        $expanded = (new self(
             $codebase,
             $self_class,
             $static_class_type,
@@ -558,6 +594,60 @@ final class TypeExpander
             $expand_templates,
             $throw_on_unresolvable_constant,
         ))->expand($return_type);
+
+        if ($key !== TypeKey::NONE) {
+            if (count(self::$expanded) >= self::MAX_EXPANDED) {
+                self::$expanded = [];
+            }
+
+            if ($expanded === $return_type) {
+                self::$expanded[$key] = true;
+            } elseif ($expanded->parent_nodes === $return_type->parent_nodes) {
+                self::$expanded[$key] = $expanded->copy();
+                self::$expanded[$key]->parent_nodes = [];
+            }
+        }
+
+        return $expanded;
+    }
+
+    /**
+     * The key of what expandUnion() gives, or TypeKey::NONE if it may give something else later
+     */
+    private static function getMemoKey(
+        Union $type,
+        ?string $self_class,
+        string|TNamedObject|TTemplateParam|null $static_class_type,
+        ?string $parent_class,
+        int $options,
+    ): string {
+        if (!self::keepsStableTypes()
+            || self::$expanding_constants !== []
+            || self::$expanding_aliases !== []
+            || self::$expanding_properties !== []
+        ) {
+            return TypeKey::NONE;
+        }
+
+        $key = TypeKey::ofUnion($type);
+
+        if ($key === TypeKey::NONE || $key[0] === '~') {
+            return TypeKey::NONE;
+        }
+
+        if ($static_class_type instanceof Atomic) {
+            $static_key = TypeKey::ofAtomics([$static_class_type]);
+
+            if ($static_key === TypeKey::NONE || $static_key[0] === '~') {
+                return TypeKey::NONE;
+            }
+
+            $static_key = '&' . $static_key;
+        } else {
+            $static_key = (string) $static_class_type;
+        }
+
+        return $key . ',' . $options . ',' . $self_class . ',' . $static_key . ',' . $parent_class;
     }
 
     /**
