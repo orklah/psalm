@@ -17,6 +17,8 @@ use function in_array;
 use function is_array;
 use function is_string;
 use function max;
+use function preg_match_all;
+use function str_contains;
 
 /**
  * Finds the variables an iteration of a loop may read before it assigns them: what the previous iteration left in the
@@ -121,6 +123,18 @@ final class LoopCarriedVars
             // what follows a jump isn't reached
             if ($state === null) {
                 return null;
+            }
+
+            $comment = $stmt->getDocComment()?->getText() ?? '';
+
+            if (str_contains($comment, '@psalm-trace') || str_contains($comment, '@psalm-check-type')) {
+                preg_match_all('/\$(\w+)/', $comment, $matches);
+
+                foreach ($matches[1] as $name) {
+                    if (!isset($state[$name])) {
+                        $this->read[$name] = true;
+                    }
+                }
             }
 
             $state = $this->stmt($stmt, $state);

@@ -509,8 +509,9 @@ final class LoopAnalyzer
             $first_pass_issues = $recorded_issues;
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
-            // the second pass starts with widened types (see widenStartTypes()), which cover the next iterations
-            $max_passes = $is_in_draft && $known_first_pass === null ? 0 : 1;
+            // the second pass starts with widened types (see widenStartTypes()), which nearly always cover the next
+            // iterations: the third one is for the others
+            $max_passes = 2;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped
                 || $starts_with_draft
@@ -522,8 +523,6 @@ final class LoopAnalyzer
             // what the post-expressions (`$i++`) assign starts the next iteration, after the continues
             $post_expression_var_ids = self::getAssignedVarIds($post_expressions, $continue_context->self);
 
-            // the last pass is checked as the others are: it is rare for it not to cover the next iterations, and they
-            // are then left at that
             for ($i = 0; $i < $max_passes; ++$i) {
                 $vars_to_remove = [];
                 // what the variables known before the loop start the next pass with
