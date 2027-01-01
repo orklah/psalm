@@ -236,7 +236,7 @@ final class IssueBuffer
         ++self::$accepted_issue_count;
 
         if (TaintJournal::$current !== null) {
-            TaintJournal::addIssue($e->getFilePath());
+            TaintJournal::addIssue($e->message);
         }
 
         $e->group_key ??= self::$issue_group;

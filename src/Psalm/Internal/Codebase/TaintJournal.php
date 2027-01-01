@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Psalm\Internal\Codebase;
 
 use Closure;
-use Psalm\CodeLocation;
-use Psalm\Config;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
@@ -14,7 +12,6 @@ use Psalm\Type\Union;
 use function array_walk_recursive;
 use function hash;
 use function is_array;
-use function is_scalar;
 use function is_string;
 use function preg_match;
 use function preg_match_all;
@@ -42,9 +39,6 @@ final class TaintJournal
 
     /** @var array<string, true> what a hook of a plugin may look at the class, or at earlier code, for */
     public static array $members_of_hooks = [];
-
-    /** Stands for the name of the class in getNormalized(), in the three forms ids have */
-    private const PLACEHOLDERS = ["\1class\1", "\1lowercase\1", "\1hash\1"];
 
     /** Whether the analysis did something the journal doesn't have, or that depends on all the members of the class */
     public bool $is_incomplete = false;
@@ -185,14 +179,11 @@ final class TaintJournal
     }
 
     /**
-     * An issue is found in the file
+     * An issue that names the class is for it only
      */
-    public static function addIssue(string $file_path): void
+    public static function addIssue(string $message): void
     {
-        if (self::$current !== null
-            && !Config::getInstance()->mustBeIgnored($file_path)
-            && Config::getInstance()->mayReportIssuesOfFile($file_path)
-        ) {
+        if (self::$current !== null && stripos($message, self::$current->class) !== false) {
             self::$current->is_incomplete = true;
         }
     }
@@ -264,94 +255,6 @@ final class TaintJournal
         }
 
         return $string;
-    }
-
-    /**
-     * Whether both journals are the same but for the name of their class
-     *
-     * @psalm-mutation-free
-     */
-    public function isSameAs(self $other): bool
-    {
-        $changes = $this->getNormalized();
-
-        return $changes !== null && $changes === $other->getNormalized();
-    }
-
-    /**
-     * @return array<array-key, mixed>|null
-     * @psalm-mutation-free
-     */
-    private function getNormalized(): ?array
-    {
-        $forms = self::getForms($this->class);
-        $rename = static fn(string $name): string => self::replaceName($name, $forms, self::PLACEHOLDERS);
-        $changes = [];
-
-        foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::normalize($arguments, $rename);
-
-            if ($arguments === null) {
-                return null;
-            }
-
-            $changes[] = [$graph::class, $method, $arguments];
-        }
-
-        return $changes;
-    }
-
-    /**
-     * @param array<array-key, mixed> $values
-     * @param pure-Closure(string): string $rename
-     * @return array<array-key, mixed>|null null if it has something else than what replayFor() can copy
-     * @psalm-pure
-     */
-    private static function normalize(array $values, Closure $rename): ?array
-    {
-        $normalized = [];
-
-        foreach ($values as $key => $value) {
-            if (is_string($key)) {
-                $key = DataFlowNode::renameId($key, $rename);
-
-                if ($key === null) {
-                    return null;
-                }
-            }
-
-            if (is_string($value)) {
-                $value = DataFlowNode::renameId($value, $rename);
-            } elseif ($value === null || is_scalar($value)) {
-                $normalized[$key] = $value;
-                continue;
-            } elseif ($value instanceof CodeLocation) {
-                $value = [$value->file_path, $value->raw_file_start, $value->raw_file_end];
-            } elseif ($value instanceof DataFlowNode) {
-                $value = $value->taintSource === null ? $value->withNames($rename) : null;
-                $value = $value === null ? null : [
-                    $value->id,
-                    $value->unspecialized_id,
-                    $value->specialization_key,
-                    $value->label,
-                    $value->code_location?->file_path,
-                    $value->code_location?->raw_file_start,
-                    $value->code_location?->raw_file_end,
-                    $value->taints,
-                    $value->path_types,
-                ];
-            } else {
-                $value = is_array($value) ? self::normalize($value, $rename) : null;
-            }
-
-            if ($value === null) {
-                return null;
-            }
-
-            $normalized[$key] = $value;
-        }
-
-        return $normalized;
     }
 
     /**
