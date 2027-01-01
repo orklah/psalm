@@ -12,13 +12,13 @@ use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Type;
 use Psalm\Type\Atomic\TArray;
-use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TNonEmptyArray;
 use Psalm\Type\Union;
 
+use function array_any;
 use function array_filter;
 use function array_shift;
 use function array_unshift;
@@ -48,16 +48,19 @@ final class LoopStartTypes
 
     /**
      * @param array<string, list<array{Expr, Expr|null}>> $writes
+     * @param array<string, true> $tested
      */
     private function __construct(
         private readonly StatementsAnalyzer $statements_analyzer,
         private readonly Context $context,
         private readonly array $writes,
+        private readonly array $tested,
     ) {
     }
 
     /**
      * @param array<string, list<array{Expr, Expr|null}>> $writes what the loop writes to each variable
+     * @param array<string, true> $tested the variables a condition may narrow before they are copied
      * @return Union|null null if the variable isn't in scope; where the code doesn't tell, what the variable holds
      *                    before the loop with any value instead of a literal, which the pass is then to confirm
      */
@@ -65,9 +68,10 @@ final class LoopStartTypes
         StatementsAnalyzer $statements_analyzer,
         Context $context,
         array $writes,
+        array $tested,
         string $name,
     ): ?Union {
-        $self = new self($statements_analyzer, $context, $writes);
+        $self = new self($statements_analyzer, $context, $writes, $tested);
 
         return $self->getTypeOfVar($name)?->addParentNodes($self->nodes);
     }
@@ -93,7 +97,11 @@ final class LoopStartTypes
 
         $this->nodes += $type->parent_nodes;
 
+        $has_written_items = array_any($writes, static fn(array $write): bool => $write[0] instanceof Expr\ArrayDimFetch);
+
         foreach ($writes as [$target, $value]) {
+            // it starts over, for the items written next (`$a = []; $a[] = 1;`)
+            $starts_over = $has_written_items && $value instanceof Expr\Array_ && $value->items === [];
             $written_to = $target;
             $offsets = [];
 
@@ -103,7 +111,7 @@ final class LoopStartTypes
             }
 
             // the declared type of a property covers what is written to it
-            if ($written_to instanceof Expr\Variable) {
+            if ($written_to instanceof Expr\Variable && !$starts_over) {
                 $type = $value !== null ? $this->getTypeOnceWritten($type, $offsets, $value) ?? $type : $type;
             }
 
@@ -271,6 +279,10 @@ final class LoopStartTypes
         }
 
         if ($expr instanceof Expr\Variable && is_string($expr->name) && $expr->name !== 'this') {
+            if (isset($this->tested[$expr->name])) {
+                return null;
+            }
+
             // what this iteration assigned to it may not be what it starts with
             $type = $this->getTypeOfVar($expr->name);
 

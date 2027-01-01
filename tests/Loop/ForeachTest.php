@@ -1784,6 +1784,42 @@ final class ForeachTest extends TestCase
                         /** @psalm-check-type-exact $flags = 0|1|4|5 */;
                     }',
             ],
+            'whatAConditionNarrowedIsAddedNarrowed' => [
+                'code' => '<?php
+                    /** @return list<non-empty-string> */
+                    function f(string $s): array {
+                        $groups = [];
+                        foreach (explode(",", $s) as $group) {
+                            $group = trim($group);
+                            if ($group === "") {
+                                continue;
+                            }
+                            $groups[] = $group;
+                        }
+                        /** @psalm-check-type-exact $groups = list<non-empty-string> */
+                        return $groups;
+                    }',
+            ],
+            'arrayStartedOverBeforeAPushIsNotEmpty' => [
+                'code' => '<?php
+                    /** @param list<string> $l */
+                    function f(array $l): void {
+                        $a = null;
+                        foreach ($l as $v) {
+                            switch ($v) {
+                                case "a":
+                                    if ($a === null) {
+                                        $a = [];
+                                    }
+                                    $a[] = $v;
+                                    break;
+                                case "b":
+                                    break;
+                            }
+                        }
+                        /** @psalm-check-type-exact $a = non-empty-list<"a">|null */
+                    }',
+            ],
             'breakOutOfAnInnerLoopDoesNotLeaveAtEachIteration' => [
                 'code' => '<?php
                     /** @param list<int> $l */

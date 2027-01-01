@@ -329,6 +329,7 @@ final class LoopAnalyzer
                             $statements_analyzer,
                             $loop_context,
                             $carried_vars->writes,
+                            $carried_vars->tested,
                             $name,
                         );
                     }

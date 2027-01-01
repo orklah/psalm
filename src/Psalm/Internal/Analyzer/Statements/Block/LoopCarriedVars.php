@@ -7,6 +7,7 @@ namespace Psalm\Internal\Analyzer\Statements\Block;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
 
 use function array_fill_keys;
 use function array_intersect_key;
@@ -71,6 +72,13 @@ final class LoopCarriedVars
      * @var array<string, true>
      */
     public array $given = [];
+
+    /**
+     * The variables in a condition, which may narrow them
+     *
+     * @var array<string, true>
+     */
+    public array $tested = [];
 
     /**
      * The variables every break leaves with what its own iteration assigned, null without a break
@@ -408,6 +416,7 @@ final class LoopCarriedVars
      */
     private function switchStmt(Stmt\Switch_ $stmt, array $state): ?array
     {
+        $this->addTested($stmt->cond);
         $state = $this->expr($stmt->cond, $state);
         $this->breaks[] = [];
         $previous_end = null;
@@ -458,6 +467,7 @@ final class LoopCarriedVars
             return [array_intersect_key($left_true, $right_true), $if_false];
         }
 
+        $this->addTested($expr);
         $state = $this->expr($expr, $state);
 
         return [$state, $state];
@@ -536,6 +546,7 @@ final class LoopCarriedVars
         }
 
         if ($expr instanceof Expr\Match_) {
+            $this->addTested($expr->cond);
             $state = $this->expr($expr->cond, $state);
 
             foreach ($expr->arms as $arm) {
@@ -593,6 +604,13 @@ final class LoopCarriedVars
             }
 
             return $state;
+        }
+
+        if ($expr instanceof Expr\FuncCall
+            && $expr->name instanceof Node\Name
+            && $expr->name->toLowerString() === 'assert'
+        ) {
+            $this->addTested($expr);
         }
 
         if ($expr instanceof Expr\NullsafeMethodCall || $expr instanceof Expr\NullsafePropertyFetch) {
@@ -731,6 +749,15 @@ final class LoopCarriedVars
             $this->writes[$name][] = [$target, $value];
         } elseif ($written instanceof Expr\PropertyFetch) {
             $this->addWrite($written->var, null);
+        }
+    }
+
+    private function addTested(Expr $expr): void
+    {
+        foreach ((new NodeFinder)->findInstanceOf([$expr], Expr\Variable::class) as $variable) {
+            if (is_string($variable->name)) {
+                $this->tested[$variable->name] = true;
+            }
         }
     }
 
