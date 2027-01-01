@@ -5,12 +5,8 @@
             "sha": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f"
         },
         {
-            "name": "assembly",
-            "sha": "54d8ef31ff3e332f8cd96a953b0733ed23087765"
-        },
-        {
-            "name": "compat",
-            "sha": "04d4b430336a38cb8d8c4bd4c5219ccee37af75f"
+            "name": "free",
+            "sha": "cff19c43829ae56664e945e6e27784dd418225c6"
         }
     ],
     "suites": [
@@ -19,12 +15,6 @@
             "ref": "v4.38.1",
             "root": "4.38.1",
             "repo": "psalm/psalm-plugin-laravel"
-        },
-        {
-            "name": "laravel-unit",
-            "repo": "psalm/psalm-plugin-laravel",
-            "ref": "v4.39.0",
-            "root": "4.39.0"
         },
         {
             "name": "phpunit",
@@ -39,10 +29,10 @@
             "repo": "psalm/psalm-plugin-wordpress"
         },
         {
-            "name": "wordpress",
-            "repo": "psalm/psalm-plugin-wordpress",
-            "ref": "4.0.0",
-            "root": "4.0.0"
+            "name": "symfony",
+            "repo": "psalm/psalm-plugin-symfony",
+            "ref": "v5.20.1",
+            "root": "5.20.1"
         }
     ]
 }
