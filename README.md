@@ -11,6 +11,16 @@ read from vimeo/psalm master at run time.
 ## Running
 
 - Every push to `version-diff` runs `.github/workflows/version-diff.yml`, so pushing new classifications re-runs it.
+- Before a release, compare 6.x with vimeo/psalm master instead of the latest 7.x release:
+
+  ```bash
+  gh workflow run version-diff.yml --repo orklah/psalm --ref version-diff -f new=master
+  ```
+
+  The report is titled `7.x-dev@<sha>`. `new` also takes a full commit SHA (to check again the commit just classified)
+  or an older tag.
+- Commit classifications made on master with `[skip ci]` in the message, then check them with `-f new=<full sha>`: the
+  push run compares the latest release, where they would show as stale or unclassified.
 - Re-run without a change: `gh run rerun <id> --repo orklah/psalm`, or push an empty commit.
 - Both versions run on PHP 8.5, one thread, `--no-cache`, at three times the perf timeout, with taint analysis off
   (6.x runs none by default, 7.x does).

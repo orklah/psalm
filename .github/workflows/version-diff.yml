@@ -1,6 +1,8 @@
 name: Version diff
+run-name: ${{ inputs.new && format('Version diff with {0}', inputs.new) || '' }}
 
-# Psalm's latest 6.x release vs its latest 7.x release on the perf corpus of vimeo/psalm master. See README.md.
+# Psalm's latest 6.x release vs its latest 7.x release (or vimeo/psalm master, before a release) on the perf corpus
+# of vimeo/psalm master. See README.md.
 # Runs on every push to this branch (new classifications included) and by hand.
 
 on:
@@ -13,14 +15,15 @@ on:
         required: false
         type: string
       new:
-        description: New Psalm tag (default latest 7.x release)
+        description: New Psalm tag, "master" or a full commit SHA of vimeo/psalm (default latest 7.x release)
         required: false
         type: string
 
 permissions: {}
 
 concurrency:
-  group: version-diff
+  # A run on master and a run on a release don't cancel each other.
+  group: version-diff-${{ inputs.new || 'release' }}
   cancel-in-progress: true
 
 env:
@@ -64,24 +67,37 @@ jobs:
           latest() { grep -E "^v?$1\.[0-9]+\.[0-9]+$" <<< "$tags" | sort -V | tail -n 1; }
           old=${INPUT_OLD:-$(latest 6)}
           new=${INPUT_NEW:-$(latest 7)}
+          if [ "$new" = master ]; then
+            new=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)
+          fi
+          # An unreleased commit is pinned by SHA, so every job analyses the same one.
+          if [[ "$new" =~ ^[0-9a-f]{40}$ ]]; then
+            new_ref=$new new_root=7.x-dev new="7.x-dev@${new:0:10}"
+            tags+=$'\n'$new
+          else
+            new_ref=refs/tags/$new new_root=$new
+          fi
           for t in "$old" "$new"; do
             grep -qxF "$t" <<< "$tags" || { echo "::error title=Version diff::No tag '$t' on vimeo/psalm"; exit 1; }
           done
-          echo "Psalm $old -> $new"
-          { echo "old=$old"; echo "new=$new"; } >> "$GITHUB_OUTPUT"
+          echo "Psalm $old -> $new ($new_ref)"
+          { echo "old=$old"; echo "new=$new"; echo "new_ref=$new_ref"; echo "new_root=$new_root"; } >> "$GITHUB_OUTPUT"
 
       - name: Plan jobs
         id: plan
         env:
           OLD: ${{ steps.versions.outputs.old }}
           NEW: ${{ steps.versions.outputs.new }}
+          NEW_REF: ${{ steps.versions.outputs.new_ref }}
+          NEW_ROOT: ${{ steps.versions.outputs.new_root }}
         run: |
           mkdir -p "$RUNNER_TEMP/plan"
           yq -o=json upstream/bin/perf/corpus.yml > "$RUNNER_TEMP/plan/corpus.json"
           # Install plus one analysis at three times the perf timeout, with slack.
-          matrix=$(jq -c --arg old "$OLD" --arg new "$NEW" '{include: [
+          matrix=$(jq -c --arg old "$OLD" --arg new "$NEW" --arg ref "$NEW_REF" --arg root "$NEW_ROOT" '{include: [
             .install_timeout as $i | .projects | to_entries[] | . as $p
-            | ({major: "6", version: $old}, {major: "7", version: $new})
+            | ({major: "6", version: $old, ref: "refs/tags/\($old)", root_version: $old},
+               {major: "7", version: $new, ref: $ref, root_version: $root})
             | . + {project: $p.key, timeout_minutes: ((($i + 3 * $p.value.timeout) / 60 | ceil) + 15)}
           ]}' "$RUNNER_TEMP/plan/corpus.json")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -125,7 +141,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
         with:
           repository: vimeo/psalm
-          ref: refs/tags/${{ matrix.version }}
+          ref: ${{ matrix.ref }}
           path: psalm
           persist-credentials: false
 
@@ -148,7 +164,7 @@ jobs:
 
       - name: Install Psalm
         env:
-          COMPOSER_ROOT_VERSION: ${{ matrix.version }}
+          COMPOSER_ROOT_VERSION: ${{ matrix.root_version }}
         run: composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
 
       - name: Analyse
