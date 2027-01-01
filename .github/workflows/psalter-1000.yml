@@ -1,12 +1,12 @@
-name: Psalter on 1000 projects
+name: Psalter on more projects
 on:
   push:
-    branches: [all-1000/psalter]
+    branches: [all-1000/psalter-2]
     paths: [bins.json]
 permissions:
   contents: read
 env:
-  PSALM_REF: 81fb9c389173aa73dcddc9151fb8655a1d0ef266
+  PSALM_REF: 8e6810b62387a08a145e1df30b6f36802836d785
 defaults:
   run:
     shell: bash
@@ -35,7 +35,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.4"
           ini-file: production
           tools: composer:v2
           coverage: none
@@ -47,6 +47,7 @@ jobs:
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
       - env:
           IDS: ${{ matrix.b.ids }}
+          ONLY_TESTS: ${{ matrix.b.only_tests }}
         run: bash bin.sh "$IDS"
       - if: always()
         uses: actions/upload-artifact@v4

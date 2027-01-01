@@ -1,7 +1,8 @@
 <?php
 // Usage: php config.php <project dir>: writes psalm-l6.xml, level 6, tests and third-party directories left out.
 $root = rtrim($argv[1], '/');
-$skip = ['vendor', 'node_modules', 'bower_components', 'tests', 'test', 'fixtures', '.git', 'third_party', 'thirdparty'];
+$skip = ['vendor', 'node_modules', 'bower_components', 'fixtures', 'fixture', '.git', 'third_party', 'thirdparty'];
+if (!getenv('TESTS')) array_push($skip, 'tests', 'test');
 $ignored = [];
 $walk = function (string $dir) use (&$walk, &$ignored, $skip, $root): void {
     foreach (scandir($dir) as $f) {
