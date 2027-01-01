@@ -39,6 +39,7 @@ use function in_array;
 use function is_array;
 use function is_object;
 use function is_scalar;
+use function is_string;
 use function json_encode;
 use function ksort;
 use function ltrim;
@@ -240,6 +241,7 @@ final class TraitBodyReplays
 
     /** What describe() leaves out */
     private const IGNORED_DECLARATION = [
+        'defining_fqcln' => true,
         'description' => true,
         'return_type_description' => true,
         'cased_name' => true,
@@ -279,7 +281,7 @@ final class TraitBodyReplays
     /**
      * By body and what it may see without looking it up: the journals and the answers to their lookups
      *
-     * @var array<string, list<array{TaintJournal, string}>>
+     * @var array<string, list<array{TaintJournal, string, ClassLikeStorage}>>
      */
     private static array $journals = [];
 
@@ -339,9 +341,13 @@ final class TraitBodyReplays
             . ' ' . $class_key
             . ($names['escape'] === [] ? '' : self::getAncestorsKey($class_storage));
 
-        foreach (self::$journals[$key] ?? [] as [$journal, $answers]) {
+        foreach (self::$journals[$key] ?? [] as [$journal, $answers, $journal_storage]) {
             if (self::getAnswers($codebase, $class_storage, $journal) === $answers) {
-                if ($journal->replayFor($class_storage->name)) {
+                if ($journal->replayFor(
+                    $class_storage->name,
+                    $journal_storage->location->file_path ?? '',
+                    self::getMovedLocations($journal_storage, $class_storage, $journal),
+                )) {
                     ++self::$replay_count;
                 } else {
                     $analyze();
@@ -377,7 +383,7 @@ final class TraitBodyReplays
         $answers = $journal->is_incomplete ? null : self::getAnswers($codebase, $class_storage, $journal);
 
         if ($answers !== null) {
-            self::$journals[$key][] = [$journal, $answers];
+            self::$journals[$key][] = [$journal, $answers, $class_storage];
         }
     }
 
@@ -435,6 +441,56 @@ final class TraitBodyReplays
     }
 
     /**
+     * Where $to has what $from, which answers the same, has for the members the journal looked up
+     *
+     * @return array<string, CodeLocation> by offsets in the file of $from
+     */
+    private static function getMovedLocations(
+        ClassLikeStorage $from,
+        ClassLikeStorage $to,
+        TaintJournal $journal,
+    ): array {
+        $locations = [];
+
+        foreach (['method' => 'methods', 'property' => 'properties', 'constant' => 'constants'] as $kind => $members) {
+            foreach (array_intersect_key($from->{$members}, $journal->observed[$kind]) as $name => $member) {
+                self::addMovedLocations($locations, $member, $to->{$members}[$name]);
+            }
+        }
+
+        return $locations;
+    }
+
+    /**
+     * @param array<string, CodeLocation> $locations
+     */
+    private static function addMovedLocations(array &$locations, mixed $from, mixed $to): void
+    {
+        if ($from instanceof CodeLocation) {
+            if ($to instanceof CodeLocation) {
+                $locations[$from->raw_file_start . '-' . $from->raw_file_end] = $to;
+            }
+
+            return;
+        }
+
+        if ($from instanceof Union) {
+            return;
+        }
+
+        if (is_object($from) && is_object($to)) {
+            $from = get_object_vars($from);
+            $to = get_object_vars($to);
+        }
+
+        if (is_array($from) && is_array($to)) {
+            foreach ($from as $key => $value) {
+                self::addMovedLocations($locations, $value, $to[$key] ?? null);
+            }
+        }
+    }
+
+    /**
      * What the code using a member may see of it: not where it is written, nor what only matters to its own analysis
      */
     private static function describe(mixed $value): string
@@ -452,7 +508,7 @@ final class TraitBodyReplays
         }
 
         if (!is_array($value)) {
-            return (string) json_encode($value);
+            return is_string($value) ? $value : (string) json_encode($value);
         }
 
         $description = '';

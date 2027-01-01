@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Psalm\Internal\Codebase;
 
 use Closure;
+use Psalm\CodeLocation;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Type\Union;
@@ -260,8 +261,11 @@ final class TaintJournal
     /**
      * Does to the graphs what the analysis of the body for $class would, and returns true, or does nothing if that
      * can't be told from the journal
+     *
+     * @param array<string, CodeLocation> $locations what $class has where the class of the journal has the members the
+     *                                               body names, by file and offset
      */
-    public function replayFor(string $class): bool
+    public function replayFor(string $class, string $file_path, array $locations): bool
     {
         $forms = self::getForms($this->class);
         $forms_of_class = self::getForms($class);
@@ -275,7 +279,7 @@ final class TaintJournal
         $changes = [];
 
         foreach ($this->changes as [$graph, $method, $arguments]) {
-            $arguments = self::rename($arguments, $rename, $nodes);
+            $arguments = self::rename($arguments, $rename, $nodes, $file_path, $locations);
 
             if ($arguments === null || $is_named) {
                 return false;
@@ -294,11 +298,17 @@ final class TaintJournal
     /**
      * @param array<array-key, mixed> $values
      * @param Closure(string): string $rename
+     * @param array<string, CodeLocation> $locations
      * @param array<string, DataFlowNode> $nodes those already renamed, by id, taints and label
      * @return array<array-key, mixed>|null
      */
-    private static function rename(array $values, Closure $rename, array &$nodes): ?array
-    {
+    private static function rename(
+        array $values,
+        Closure $rename,
+        array &$nodes,
+        string $file_path,
+        array $locations,
+    ): ?array {
         $renamed = [];
 
         foreach ($values as $key => $value) {
@@ -315,13 +325,18 @@ final class TaintJournal
             } elseif ($value instanceof DataFlowNode) {
                 $node_key = $value->taints . ' ' . $value->label . ' ' . $value->id;
                 $node = $value->path_types === [] ? $nodes[$node_key] ?? null : null;
-                $value = $node ?? $value->withNames($rename);
+                $location = self::move($value->code_location, $file_path, $locations);
+                $value = $node ?? ($location === null && $value->code_location !== null
+                    ? null
+                    : $value->withNames($rename, $location));
 
                 if ($value !== null) {
                     $nodes[$node_key] = $value;
                 }
             } elseif (is_array($value)) {
-                $value = self::rename($value, $rename, $nodes);
+                $value = self::rename($value, $rename, $nodes, $file_path, $locations);
+            } elseif ($value instanceof CodeLocation) {
+                $value = self::move($value, $file_path, $locations);
             } else {
                 $renamed[$key] = $value;
                 continue;
@@ -335,5 +350,17 @@ final class TaintJournal
         }
 
         return $renamed;
+    }
+
+    /**
+     * The location for the other class, null if it is in the file of the class and not one of a member
+     *
+     * @param array<string, CodeLocation> $locations
+     */
+    private static function move(?CodeLocation $location, string $file_path, array $locations): ?CodeLocation
+    {
+        return $location === null || $location->file_path !== $file_path
+            ? $location
+            : $locations[$location->raw_file_start . '-' . $location->raw_file_end] ?? null;
     }
 }

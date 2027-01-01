@@ -1278,13 +1278,12 @@ final class DataFlowNode implements Stringable
     }
 
     /**
-     * The same node of a body analyzed for several classes, for another class: at the same location. Null if its id
-     * can't be renamed
+     * The same node of a body analyzed for several classes, for another class. Null if its id can't be renamed
      *
      * @param pure-Closure(string): string $rename
      * @psalm-mutation-free
      */
-    public function withNames(Closure $rename): ?self
+    public function withNames(Closure $rename, ?CodeLocation $code_location): ?self
     {
         $id = self::renameId($this->id, $rename);
         $unspecialized_id = $this->unspecialized_id === null ? null : self::renameId($this->unspecialized_id, $rename);
@@ -1298,7 +1297,7 @@ final class DataFlowNode implements Stringable
             $unspecialized_id,
             $this->specialization_key === null ? null : $rename($this->specialization_key),
             $rename($this->label),
-            $this->code_location,
+            $code_location,
             $this->taints,
             $this->taintSource,
             $this->path_types,

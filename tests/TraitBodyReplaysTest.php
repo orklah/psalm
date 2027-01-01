@@ -84,7 +84,7 @@ final class TraitBodyReplaysTest extends TestCase
 
         self::assertSame($expected_issues, $issues);
         self::assertSame($expected_uses, $uses);
-        self::assertSame(7, TraitBodyReplays::$replay_count);
+        self::assertSame(10, TraitBodyReplays::$replay_count);
     }
 
     public function testPluginMayDependOnTheClass(): void
@@ -198,17 +198,42 @@ final class TraitBodyReplaysTest extends TestCase
             $body
             public function run(): void { \$this->hold(\$_GET['$name']); echo \$this->held(); }
         }";
+        $user = static fn(string $name, string $body): string => "final class $name {
+            use \\App\\Holds;
+            protected function name(): string { $body }
+            public function run(): void { \$this->hold((string) \$_GET['$name']); echo \$this->held(); \$this->show(); }
+        }";
         $classes = static fn(string ...$names): array => array_map($class, array_combine($names, $names));
 
         return [
-            'properties' => [$trait, $classes('One', 'Two', 'Three', 'Four'), 6, 4],
+            'properties' => [$trait, $classes('One', 'Two', 'Three', 'Four'), 9, 4],
+            'traitOfTheProject' => [
+                '',
+                [
+                    'Holds' => 'trait Holds {
+                        private string $held = "";
+                        public function hold(string $value): void { $this->held = $value; if ($value === 5) { echo 1; } }
+                        public function held(): string { $this->missing(); return $this->name() . $this->held; }
+                        public function show(): void { echo $this->name(); echo $unknown; }
+                        abstract protected function name(): string;
+                    }',
+                    'One' => $user('One', 'return "a";'),
+                    'Two' => $user('Two', 'return (string) $_GET["name"];'),
+                    'Three' => $user('Three', 'return "c";'),
+                    'Four' => str_replace('final ', '', $user('Four', 'return "d";')) . 'class Child extends Four {
+                        protected function name(): string { return (string) $_GET["child"]; }
+                    }',
+                ],
+                4,
+                6,
+            ],
             'aClassOverridesACalledMethod' => [
                 $trait,
                 $classes('One', 'Two', 'Three') + [
                     'Four' => $class('Four', '/** @param mixed $value */
                         protected function filter($value) { return (int) $value; }'),
                 ],
-                4,
+                7,
                 3,
             ],
             'aClosureReadsAPropertyOfTheTrait' => [
@@ -226,7 +251,7 @@ final class TraitBodyReplaysTest extends TestCase
                     'Four' => $class('Four', 'public readonly string $own;
                         public function __construct() { $this->own = "a"; }'),
                 ],
-                4,
+                6,
                 4,
             ],
             'classesHaveOtherParents' => [
@@ -245,7 +270,7 @@ final class TraitBodyReplaysTest extends TestCase
                     'Four' => $class('Four', '', 'extends \Lib\Middle'),
                     'Five' => $class('Five', '', 'extends \Lib\OtherMiddle'),
                 ],
-                2,
+                4,
                 5,
             ],
             'aClassHasASubclass' => [
@@ -256,7 +281,7 @@ final class TraitBodyReplaysTest extends TestCase
                         protected function filter($value) { return "a"; }
                     }',
                 ],
-                3,
+                6,
                 4,
             ],
             'theLibraryNamesAClass' => [
@@ -268,7 +293,7 @@ final class TraitBodyReplaysTest extends TestCase
                     /** @return mixed */ public function held() { return $this->held; }
                 }',
                 $classes('One', 'Two', 'Three', 'Four'),
-                3,
+                5,
                 4,
             ],
             'aClassImplementsAnInterface' => [
@@ -281,7 +306,7 @@ final class TraitBodyReplaysTest extends TestCase
                     /** @return mixed */ public function held() { return $this->held; }
                 }',
                 $classes('One', 'Two', 'Three') + ['Four' => $class('Four', '', 'implements \Lib\Trusted')],
-                2,
+                5,
                 4,
             ],
             'theBodyReadsAllProperties' => [
@@ -294,7 +319,7 @@ final class TraitBodyReplaysTest extends TestCase
                         $this->own = (string) $_GET["own"];
                     }'),
                 ],
-                2,
+                3,
                 1,
             ],
             'theBodyReadsAnyProperty' => [
@@ -308,7 +333,7 @@ final class TraitBodyReplaysTest extends TestCase
                         $this->own = (string) $_GET["own"];
                     }'),
                 ],
-                2,
+                3,
                 1,
             ],
             'aClassHasTheConstantTheBodyReads' => [
@@ -326,7 +351,7 @@ final class TraitBodyReplaysTest extends TestCase
                     'Three' => $class('Three', '', 'extends \Lib\Base'),
                     'Four' => $class('Four', 'public const KIND = "b";', 'extends \Lib\Base'),
                 ],
-                2,
+                3,
                 4,
             ],
             'theBodyCreatesObjects' => [
@@ -357,7 +382,7 @@ final class TraitBodyReplaysTest extends TestCase
                         'Four' => str_replace('use \\', '/** @use \Lib\Holds<int> */ use \\', $class('Four')),
                     ],
                 ),
-                2,
+                4,
                 3,
             ],
             'propertyTag' => [
@@ -375,7 +400,7 @@ final class TraitBodyReplaysTest extends TestCase
                     'Three' => $class('Three', '', 'extends \Lib\Base'),
                     'Four' => '/** @property int $held */ ' . $class('Four', '', 'extends \Lib\Base'),
                 ],
-                0,
+                4,
                 3,
             ],
         ];
