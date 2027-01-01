@@ -57366,6 +57366,27 @@ final class TaintTest extends TestCase
                     }',
                 'error_message' => 'TaintedHtml',
             ],
+            'finallyEnteredWithASafeValueAtTheEndOfTheTryStaysTainted' => [
+                'code' => '<?php
+                    function thrower(): void {
+                        if (rand(0, 1)) {
+                            throw new Exception();
+                        }
+                    }
+
+                    function f(): void {
+                        $value = "";
+                        try {
+                            $value = (string) $_GET["a"];
+                            thrower();
+                            $value = (string) strlen("ab");
+                        } finally {
+                            $end = time();
+                            echo $value, $end;
+                        }
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
             'unpackedProgramOfACommandInAFinallyIsTainted' => [
                 'code' => '<?php // --taint-analysis
                     /** @param list<string> $args */

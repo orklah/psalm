@@ -595,6 +595,13 @@ final class TaintFlowGraph extends DataFlowGraph
     private ?array $earlier_paths = null;
 
     /**
+     * $earlier_paths around each analysis started again
+     *
+     * @var list<?array<string, array<string, ?Path>>>
+     */
+    private array $outer_earlier_paths = [];
+
+    /**
      * @psalm-capabilities read-props
      */
     public function __construct()
@@ -1008,6 +1015,32 @@ final class TaintFlowGraph extends DataFlowGraph
                 }
             }
         }
+    }
+
+    /**
+     * Statements are analyzed once more, as they are reached with other values too (a finally): a flow can take the
+     * paths of either analysis
+     */
+    public function startAnalysisAgain(): void
+    {
+        TaintJournal::$current?->add($this, __FUNCTION__, []);
+        $this->outer_earlier_paths[] = $this->earlier_paths;
+        $this->earlier_paths = [];
+    }
+
+    public function endAnalysisAgain(): void
+    {
+        TaintJournal::$current?->add($this, __FUNCTION__, []);
+        $paths = $this->earlier_paths ?? [];
+        $outer_paths = array_pop($this->outer_earlier_paths);
+
+        if ($outer_paths !== null) {
+            foreach ($paths as $from_id => $paths_from) {
+                $outer_paths[$from_id] = ($outer_paths[$from_id] ?? []) + $paths_from;
+            }
+        }
+
+        $this->endFile($outer_paths);
     }
 
     /**
@@ -2547,6 +2580,7 @@ final class TaintFlowGraph extends DataFlowGraph
             $data['empty_dispatches'],
             $data['analysed_files'],
             $data['earlier_paths'],
+            $data['outer_earlier_paths'],
         );
 
         $ids = [];
