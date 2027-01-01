@@ -1531,7 +1531,7 @@ final class TaintFlowResolution
             }
 
             if (count($destinations) > 1) {
-                ksort($destinations, SORT_STRING);
+                uksort($destinations, static fn(string|int $a, string|int $b): int => strcmp(\md5('1' . $a), \md5('1' . $b)));
             }
 
             $kept = [];
@@ -1706,7 +1706,7 @@ final class TaintFlowResolution
             $specializations = $this->specializations[$this->node_ids[$node]] ?? [];
 
             if (count($specializations) > 1) {
-                ksort($specializations, SORT_STRING);
+                uksort($specializations, static fn(string|int $a, string|int $b): int => strcmp(\md5('1' . $a), \md5('1' . $b)));
             }
 
             $this->node_specializations[$node] = array_map($this->getNodeNumber(...), $specializations);
