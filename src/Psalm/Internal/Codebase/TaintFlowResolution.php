@@ -285,9 +285,9 @@ final class TaintFlowResolution
      * How many convergences of a node know the innermost open assignments of the flows entering them at most
      * (see getConvergenceOpenAssignments()).
      *
-     * 8 rather than 32: on Psalm's own code, 32 made 630k convergences, two thirds of the memory of the resolution.
+     * 1 rather than 8: on Drupal, 8 made 447k entries and 2.6M states, 1 makes 183k and 1.7M.
      */
-    private const MAX_CONVERGENCE_KEYS = 8;
+    private const MAX_CONVERGENCE_KEYS = 1;
 
     /**
      * The bits of a packed observable depth (see computeObservableDepths()) for each expression type
