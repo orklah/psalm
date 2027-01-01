@@ -275,6 +275,38 @@ final class LoopAnalyzer
                 $loop_scope->addReferencesAtPassEnd($continue_context);
             }
         } else {
+            $carried_vars = LoopCarriedVars::collect(
+                $pre_conditions,
+                $stmts,
+                $post_expressions,
+                $always_assigned_before_loop_body_vars,
+                $is_do,
+                // else the end of the body leaves the loop too
+                $is_do || $always_enters_loop || ($pre_conditions === []
+                    ? $loop_scope->iteration_var_ids === []
+                    : self::isAlwaysTruthyCondition($statements_analyzer, $pre_conditions[$first_deciding_condition])),
+            );
+
+            if ($loop_scope->iterations_are_closure_calls) {
+                $carried_vars = null;
+            }
+
+            // what the next iteration assigns before it reads it: what a pass leaves in it starts no other one
+            $is_carried = static fn(string $var_id): bool => $carried_vars === null
+                || $var_id[0] !== '$'
+                || isset($carried_vars[0][self::getRootVarId($var_id)])
+                || ($carried_vars[1] !== null && !isset($carried_vars[1][self::getRootVarId($var_id)]))
+                || isset($loop_context->references_in_scope['$' . self::getRootVarId($var_id)])
+                || isset($loop_context->references_to_external_scope['$' . self::getRootVarId($var_id)])
+                || in_array('$' . self::getRootVarId($var_id), $loop_context->references_in_scope, true);
+            $not_carried_var_ids = $always_assigned_before_loop_body_vars;
+
+            foreach ($assignment_mapper->getAssignedVarIds() as $var_id => $_) {
+                if (!$is_carried($var_id)) {
+                    $not_carried_var_ids[] = $var_id;
+                }
+            }
+
             $original_parent_context = clone $loop_parent_context;
             $original_protected_var_ids = $loop_parent_context->protected_var_ids;
 
@@ -383,7 +415,13 @@ final class LoopAnalyzer
             $starts_with_draft = !$is_in_draft
                 && $known_first_pass === null
                 && !$loop_scope->iterations_are_closure_calls
-                && self::hasLoop($stmts);
+                && self::hasLoop($stmts)
+                // no other pass is expected otherwise
+                && array_any(
+                    $assignment_mapper->getWrittenVarIds() + $assignment_mapper->getDefinedVarIds(),
+                    static fn(bool $_, string $var_id): bool => $is_carried($var_id)
+                        && !in_array($var_id, $always_assigned_before_loop_body_vars, true),
+                );
 
             if ($known_first_pass !== null) {
                 [$types_left, $var_ids_forgotten, $var_ids_changed, $list_key_bound_lists] = $known_first_pass;
@@ -455,7 +493,7 @@ final class LoopAnalyzer
             // each pass starts over with the same type for these: they carry nothing to the next one
             $feeding_var_ids = array_diff_key(
                 $assignment_mapper->getFeedingVarIds(),
-                array_flip($always_assigned_before_loop_body_vars),
+                array_flip($not_carried_var_ids),
             );
             $max_propagation_passes = count($feeding_var_ids);
             $previously_changed_feeding_var_ids = [];
@@ -573,6 +611,10 @@ final class LoopAnalyzer
                         if ($next_type !== $type) {
                             $next_pass_types[$var_id] = $next_type;
 
+                            if (!$is_carried($var_id)) {
+                                continue;
+                            }
+
                             if (isset($continue_context->references_in_scope[$var_id])
                                 || isset($continue_context->references_to_external_scope[$var_id])
                                 || in_array($var_id, $continue_context->references_in_scope, true)
@@ -586,6 +628,7 @@ final class LoopAnalyzer
                     } else {
                         // the next iteration starts with what this one left in the variable (see below)
                         if (self::isLoopVar($var_id)
+                            && $is_carried($var_id)
                             && (!isset($loop_var_types_at_start[$var_id])
                                 || !self::startTheSame(
                                     $type->setPossiblyUndefined(false),
@@ -632,7 +675,7 @@ final class LoopAnalyzer
                     if (self::isLoopVar($var_id)) {
                         // a variable the body unset is gone where the next iteration starts only if the body ran:
                         // it's possibly undefined there
-                        if (!isset($unset_in_loop_vars[$var_id])) {
+                        if (!isset($unset_in_loop_vars[$var_id]) && $is_carried($var_id)) {
                             $unset_in_loop_vars[$var_id] = true;
                             $has_changes = true;
                         }
@@ -651,6 +694,7 @@ final class LoopAnalyzer
                         && !isset($pre_loop_context->vars_possibly_in_scope[$var_id])
                         && !isset($possibly_defined_in_loop_vars[$var_id])
                         && self::isLoopVar($var_id)
+                        && $is_carried($var_id)
                     ) {
                         $possibly_defined_in_loop_vars[$var_id] = true;
                         $has_changes = true;
@@ -674,6 +718,7 @@ final class LoopAnalyzer
 
                         // only a `continue` defines it
                         if (self::isLoopVar($var_id)
+                            && $is_carried($var_id)
                             && (!isset($loop_var_types_at_start[$var_id])
                                 || !self::startTheSame(
                                     $type->setPossiblyUndefined(false),
@@ -848,7 +893,7 @@ final class LoopAnalyzer
                         $vars_at_start = self::getStartTypesOfChangedVars(
                             $pass_start_types,
                             $vars_at_end,
-                            $always_assigned_before_loop_body_vars,
+                            $not_carried_var_ids,
                         );
 
                         $widened_var_types = LoopTypeWidener::getWidenedIntRanges(
@@ -909,7 +954,7 @@ final class LoopAnalyzer
                         self::getStartTypesOfChangedVars(
                             $pass_start_types,
                             $vars_at_end,
-                            $always_assigned_before_loop_body_vars,
+                            $not_carried_var_ids,
                         ),
                         $vars_at_end,
                     );
@@ -980,7 +1025,7 @@ final class LoopAnalyzer
                                 $loop_scope,
                                 $post_expression_var_ids,
                             ),
-                            array_flip($always_assigned_before_loop_body_vars),
+                            array_flip($not_carried_var_ids),
                         ),
                         static fn(string $var_id): bool => isset($pass_start_types[$var_id])
                             || self::isLoopVar($var_id),
@@ -1010,7 +1055,7 @@ final class LoopAnalyzer
                     && self::hasNewParentNodes($vars_at_pass_start, $continue_context->vars_in_scope)
                     // the variables each pass starts over are the same at the start of the next one
                     && self::hasChangesBesides(
-                        $always_assigned_before_loop_body_vars,
+                        $not_carried_var_ids,
                         $vars_at_pass_start,
                         $continue_context->vars_in_scope,
                     )
@@ -1040,7 +1085,7 @@ final class LoopAnalyzer
                     $statements_analyzer,
                     $continue_context,
                     $pre_loop_context,
-                    $always_assigned_before_loop_body_vars,
+                    $not_carried_var_ids,
                     $settled || $is_in_draft || $ends_as_started,
                 );
 
@@ -1049,7 +1094,7 @@ final class LoopAnalyzer
                         $continue_context,
                         $loop_scope,
                         $original_parent_context,
-                        $always_assigned_before_loop_body_vars,
+                        $not_carried_var_ids,
                     );
                 } elseif ($unset_in_loop_vars
                     || (!$settled && !self::doLoopVarsEndAsTheyStarted(
@@ -1057,7 +1102,7 @@ final class LoopAnalyzer
                         $loop_scope,
                         $loop_var_types_at_start,
                         $original_parent_context,
-                        $always_assigned_before_loop_body_vars,
+                        $not_carried_var_ids,
                     ))
                 ) {
                     unset($outermost_loop_scope->inner_loop_start_vars[$loop_id]);
@@ -2957,6 +3002,16 @@ final class LoopAnalyzer
         }
 
         return [$start_types, $possibly_defined];
+    }
+
+    /**
+     * The name of the variable an id starts with (`a` for `$a['b']->c`)
+     *
+     * @psalm-pure
+     */
+    private static function getRootVarId(string $var_id): string
+    {
+        return substr($var_id, 1, strcspn($var_id, '[-:', 1));
     }
 
     /**
