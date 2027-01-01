@@ -87,7 +87,7 @@ final class ArrayAnalyzer
     /**
      * How many arrays are built at most, one for each shape kept apart in the arrays unpacked
      */
-    public const MAX_SHAPE_COMBINATIONS = 4;
+    public const MAX_SHAPE_COMBINATIONS = 64;
 
     public const READ_ONLY_REF_ARRAY_ATTRIBUTE = 'psalm_read_only_ref_array';
 
