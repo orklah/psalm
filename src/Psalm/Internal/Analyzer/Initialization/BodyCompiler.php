@@ -136,9 +136,17 @@ final class BodyCompiler
     {
         return ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch)
             && self::isThis($node->var)
-            && $node->name instanceof Identifier
-                ? $node->name->name
+                ? self::propertyName($node->name)
                 : null;
+    }
+
+    private static function propertyName(Node $name): ?string
+    {
+        return match (true) {
+            $name instanceof Identifier => $name->name,
+            $name instanceof Node\Scalar\String_ => $name->value,
+            default => null,
+        };
     }
 
     private function node(Node $node): void
@@ -370,9 +378,20 @@ final class BodyCompiler
             if (!$truth) {
                 $this->assumeSet($cond->expr);
             }
+        } elseif ($cond instanceof ($truth ? Expr\BinaryOp\NotIdentical::class : Expr\BinaryOp\Identical::class)) {
+            if (self::isNull($cond->left)) {
+                $this->assumeSet($cond->right);
+            } elseif (self::isNull($cond->right)) {
+                $this->assumeSet($cond->left);
+            }
         } elseif ($truth) {
             $this->assumeSet($cond);
         }
+    }
+
+    private static function isNull(Expr $expr): bool
+    {
+        return $expr instanceof Expr\ConstFetch && $expr->name->toLowerString() === 'null';
     }
 
     private function assumeSet(Expr $expr): void

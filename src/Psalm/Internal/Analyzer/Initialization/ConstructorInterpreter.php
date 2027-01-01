@@ -63,9 +63,6 @@ final class ConstructorInterpreter
     /** @var array<string, string> the method that last wrote each property */
     private array $writers = [];
 
-    /** @var array<string, true> the properties something was written to */
-    private array $written = [];
-
     private int $operations = 0;
 
     /** @var array<string, bool> */
@@ -221,7 +218,6 @@ final class ConstructorInterpreter
                             ??= $this->takesAssignment($op[1], $frame->self)
                         ) {
                             $state['props'][$op[1]] = self::YES;
-                            $this->written[$op[1]] = true;
                         }
                     }
 
@@ -250,7 +246,6 @@ final class ConstructorInterpreter
 
                     if (isset($state['props'][$op[1]]) && $state['props'][$op[1]] === self::NO) {
                         $state['props'][$op[1]] = self::UNSURE;
-                        $this->written[$op[1]] = true;
                     }
 
                     break;
@@ -863,21 +858,8 @@ final class ConstructorInterpreter
             $frame->depth + 1,
         );
         $visited = $state['visited'];
-        $written = $this->written;
-        $this->written = [];
         $end = $this->run($body[1], $state, $body_frame);
         $end = $end === null ? $body_frame->returns : $this->merge($end, $body_frame->returns);
-
-        if ($end === null) {
-            // the code after the call isn't dead unless the method is declared to never return
-            $end = $state;
-
-            foreach ($is_own_context ? $this->written : $end['props'] as $name => $_) {
-                $end['props'][$name] = self::UNSURE;
-            }
-        }
-
-        $this->written += $written;
 
         if ($end !== null && !$is_own_context) {
             $end['visited'] = $visited;

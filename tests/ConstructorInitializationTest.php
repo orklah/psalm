@@ -238,7 +238,7 @@ final class ConstructorInitializationTest extends TestCase
                     private function fail(): void { throw new Exception(); }
                 }',
             // the types would tell that A3 calls a method that never returns
-            ['A3::$p', 'A4::$p'],
+            ['A3::$p'],
         ];
         yield 'waysToCallAMethodOfThis' => [
             '<?php
@@ -259,8 +259,20 @@ final class ConstructorInitializationTest extends TestCase
                 class CoalesceAssign { public int $p; public function __construct() { $this->p ??= 1; } }
                 class AssignOp { public string $p; public function __construct() { $this->p = ""; $this->p .= "a"; } }
                 class Destructured { public int $p; public int $q; public function __construct() { [$this->p, $this->q] = [1, 2]; } }
-                class Unset_ { public int $p; public function __construct() { $this->p = 1; unset($this->p); } }',
-            ['InTernary::$p', 'Unset_::$p'],
+                class Unset_ { public int $p; public function __construct() { $this->p = 1; unset($this->p); } }
+                class NullCheck {
+                    public int $p;
+                    public function __construct() { $this->init(); }
+                    private function init(): void { if (null === $this->p) { $this->p = 1; } }
+                }
+                class NullCheckWithout { private int $p; public function __construct(int $x) { if ($this->p === null) { echo 1; } } }
+                class LiteralName { public int $p; public function __construct() { $this->{"p"} = 1; } }
+                class Fails {
+                    public int $p;
+                    public function __construct(int $x) { if ($x) { $this->p = 1; } else { $this->fail(); } }
+                    private function fail(): void { throw new Exception(); }
+                }',
+            ['InTernary::$p', 'NullCheckWithout::$p', 'Unset_::$p'],
         ];
     }
 
