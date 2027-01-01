@@ -1,0 +1,103 @@
+name: Calls made to look up a class storage
+
+# vimeo/psalm BASE and HEAD: how many times the methods looking up a class storage are called on perf corpus projects
+# (exact counts, one job per side and project), and what one lookup costs (job bench).
+
+on:
+  push:
+    paths:
+      - .github/workflows/class-storage-calls.yml
+      - snippets/class-storage-calls/**
+  workflow_dispatch:
+
+env:
+  BASE: 504d321f51beb8d59a00dca2fde8125f885656ac
+  HEAD: 3378dc337b39cb0458be6bc9402c1717db3b1eff
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+      - name: Install
+        run: |
+          for s in BASE HEAD; do
+            git init -q $s && git -C $s fetch -q --depth 1 https://github.com/orklah/psalm "${!s}" && git -C $s checkout -q FETCH_HEAD
+            COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=$s --no-dev --no-scripts --no-interaction --no-progress -q &
+          done
+          wait
+      - name: Bench
+        run: |
+          for turn in 1 2 3; do for s in BASE HEAD; do
+            echo "$s $(php -d opcache.enable_cli=1 -d opcache.jit=0 harness/snippets/class-storage-calls/bench.php $s 400000)"
+          done; done
+
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [BASE, HEAD]
+        project: [drupal, symfony, laravel, phpunit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          s='${{ matrix.side }}'
+          git init -q psalm && git -C psalm fetch -q --depth 1 https://github.com/orklah/psalm "${!s}" && git -C psalm checkout -q FETCH_HEAD
+          php harness/snippets/class-storage-calls/patch.php psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress -q &
+          yq -o=json psalm/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+            && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress -q)
+          wait
+          php psalm/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Count
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          rc=0
+          (cd project && COUNTS_OUT="$GITHUB_WORKSPACE/counts.json" /usr/bin/time -f '%U s user' php -d memory_limit=-1 "${flags[@]}" \
+            -d auto_prepend_file="$GITHUB_WORKSPACE/harness/snippets/class-storage-calls/prepend.php" ../psalm/psalm \
+            --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
+            --output-format=compact --report=../report.json --memory-limit=12G > ../psalm.log 2> ../psalm.stderr < /dev/null) || rc=$?
+          [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 psalm.log psalm.stderr; exit 1; }
+          echo "RESULT ${{ matrix.project }} ${{ matrix.side }} $(cat counts.json) issues=$(jq length report.json) $(tail -n 1 psalm.stderr)"
