@@ -44,7 +44,7 @@ final class LoopCarriedVars
     public array $pushed_levels = [];
 
     /**
-     * The variables each variable is a copy of
+     * The variables and properties each one is a copy of
      *
      * @var array<string, array<string, true>>
      */
@@ -117,6 +117,8 @@ final class LoopCarriedVars
      */
     private function stmts(array $stmts, ?array $state): ?array
     {
+        $writes = $this->writes;
+
         foreach ($stmts as $stmt) {
             // what follows a jump isn't reached
             if ($state === null) {
@@ -136,9 +138,26 @@ final class LoopCarriedVars
             }
 
             $state = $this->stmt($stmt, $state);
+
+            if ($state === null && $this->leavesTheLoop($stmt)) {
+                // no iteration follows what is written right before
+                $this->writes = $writes;
+            } elseif (!$stmt instanceof Stmt\Expression) {
+                $writes = $this->writes;
+            }
         }
 
         return $state;
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private function leavesTheLoop(Stmt $stmt): bool
+    {
+        return $stmt instanceof Stmt\Return_
+            || $stmt instanceof Stmt\Expression
+            || ($stmt instanceof Stmt\Break_ && count($this->breaks) === 1 && $stmt->num === null);
     }
 
     /**
@@ -396,8 +415,10 @@ final class LoopCarriedVars
         }
 
         if ($expr instanceof Expr\Assign) {
-            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
-                $this->addCopies($expr->var->name, $expr->expr);
+            $name = self::getName($expr->var);
+
+            if ($name !== null) {
+                $this->addCopies($name, $expr->expr);
             }
 
             return $this->assign($expr->var, $this->expr($expr->expr, $state), [], $expr->expr);
@@ -543,8 +564,10 @@ final class LoopCarriedVars
 
     private function addCopies(string $to, Expr $expr): void
     {
-        if ($expr instanceof Expr\Variable && is_string($expr->name)) {
-            $this->copies[$to][$expr->name] = true;
+        $name = self::getName($expr);
+
+        if ($name !== null) {
+            $this->copies[$to][$name] = true;
         } elseif ($expr instanceof Expr\Ternary) {
             $this->addCopies($to, $expr->if ?? $expr->cond);
             $this->addCopies($to, $expr->else);
@@ -636,16 +659,30 @@ final class LoopCarriedVars
             $written = $written->var;
         }
 
-        if ($written instanceof Expr\Variable && is_string($written->name)) {
-            $this->writes[$written->name][] = [$target, $value];
-        } elseif ($written instanceof Expr\PropertyFetch
-            && $written->var instanceof Expr\Variable && is_string($written->var->name)
-            && $written->name instanceof Node\Identifier
-        ) {
-            $this->writes[$written->var->name . '->' . $written->name->name][] = [$target, $value];
+        $name = self::getName($written);
+
+        if ($name !== null) {
+            $this->writes[$name][] = [$target, $value];
         } elseif ($written instanceof Expr\PropertyFetch) {
             $this->addWrite($written->var, null);
         }
+    }
+
+    /**
+     * @return string|null `a` for `$a`, `a->b` for `$a->b`
+     * @psalm-mutation-free
+     */
+    private static function getName(Expr $expr): ?string
+    {
+        if ($expr instanceof Expr\Variable && is_string($expr->name)) {
+            return $expr->name;
+        }
+
+        return $expr instanceof Expr\PropertyFetch
+            && $expr->var instanceof Expr\Variable && is_string($expr->var->name)
+            && $expr->name instanceof Node\Identifier
+            ? $expr->var->name . '->' . $expr->name->name
+            : null;
     }
 
     /**

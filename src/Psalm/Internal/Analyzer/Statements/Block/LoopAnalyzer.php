@@ -646,6 +646,7 @@ final class LoopAnalyzer
                 // if there are no changes to the types, no need to re-examine
                 if (!$has_changes && !$force_pass) {
                     $settled = true;
+                    $continue_context->has_returned = $body_has_returned;
 
                     break;
                 }
