@@ -86,6 +86,165 @@ use const SORT_STRING;
  */
 final class TaintFlowResolution
 {
+    /** @var array<string, int> */
+    public static array $probe = [
+        'MAX_CONVERGENCE_KEYS' => 8,
+        'CONVERGING_STATES' => 12,
+        'WIDENING_STATES' => 16,
+        'FORGETTING_STATES' => 256,
+        'mask' => 0,
+        'simple' => 0,
+    ];
+
+    /** @var array<int, int> node => the taints of a flow there that a sink may take, or that an edge needs */
+    private array $useful = [];
+    /** @var array<int, int> */
+    private array $simple = [];
+    private static float $t = 0.0;
+
+    private static function lap(string $what): void
+    {
+        $now = \hrtime(true) / 1e9;
+        if (self::$t !== 0.0) {
+            \fwrite(\STDERR, \sprintf("PROBE   %s %.2f s\n", $what, $now - self::$t));
+        }
+        self::$t = $now;
+    }
+
+    private function getUsefulBefore(Path $path, int $useful, bool &$adds): int
+    {
+        $type = $this->getPathTypeId($path->type);
+        $past = $useful & ~$path->removed_taints;
+        $need = $past;
+        $added = $path->added_taints & $past;
+        if ($added !== 0) {
+            $input_only = $this->input_taints_and_shadows | TaintKind::ENCODED_INPUT;
+            if (($added & $input_only) !== 0) {
+                $need |= $this->input_taints;
+            }
+            if (($added & ~$input_only) !== 0) {
+                $adds = true;
+            }
+        }
+        if ($path->restored_taints !== 0) {
+            $need |= $path->restored_taints;
+        }
+        if (isset($this->decoded_taints[$type])
+            && ($useful & ($this->input_taints_and_shadows | TaintKind::ENCODED_INPUT)) !== 0
+        ) {
+            $need |= $this->input_taints | TaintKind::ENCODED_INPUT;
+        }
+
+        return $need | TaintShadows::restore($need & TaintShadows::ALL);
+    }
+
+    private function computeUseful(): void
+    {
+        $reverse = [];
+        foreach ($this->edges as $from => $destinations) {
+            foreach ($destinations as $to => $path) {
+                $reverse[$to][] = [$from, $path];
+            }
+        }
+        $adding = [];
+        $queue = [];
+        foreach ($this->sink_taints as $sink => $taints) {
+            $this->useful[$sink] = $taints;
+            $queue[$sink] = true;
+        }
+        while ($queue) {
+            $node = array_key_last($queue);
+            unset($queue[$node]);
+            $useful = $this->useful[$node];
+            $node_adds = isset($adding[$node]);
+            foreach ($reverse[$node] ?? [] as [$from, $path]) {
+                $adds = $node_adds;
+                $new = ($this->useful[$from] ?? 0) | $this->getUsefulBefore($path, $useful, $adds);
+                if ($new !== ($this->useful[$from] ?? null) || ($adds && !isset($adding[$from]))) {
+                    $this->useful[$from] = $new;
+                    if ($adds) {
+                        $adding[$from] = true;
+                    }
+                    $queue[$from] = true;
+                }
+            }
+            foreach ($this->getLinkedNodes($node) as $linked) {
+                $new = ($this->useful[$linked] ?? 0) | $useful;
+                if ($new !== ($this->useful[$linked] ?? null) || ($node_adds && !isset($adding[$linked]))) {
+                    $this->useful[$linked] = $new;
+                    if ($node_adds) {
+                        $adding[$linked] = true;
+                    }
+                    $queue[$linked] = true;
+                }
+            }
+        }
+        if (self::$probe['mask'] === 1) {
+            $kept = $all = $bits = 0;
+            foreach ($this->edges as $destinations) {
+                foreach ($destinations as $to => $_) {
+                    $all++;
+                    $kept += ($this->useful[$to] ?? 0) !== 0 ? 1 : 0;
+                }
+            }
+            foreach ($this->useful as $useful) {
+                $bits += \substr_count(\decbin($useful), '1');
+            }
+            \fwrite(\STDERR, 'PROBE   useful nodes ' . count(array_filter($this->useful)) . ' of ' . count($this->node_ids)
+                . " edges $kept of $all adding " . count($adding) . ' instead of ' . count($this->taint_adding_reachable)
+                . ' bits ' . (int) ($bits / max(1, count($this->useful))) . "\n");
+        }
+        $this->taint_adding_reachable = $adding;
+    }
+
+    /** One state for each node, whatever the keys and the calls: the cheapest walk, which takes the most flows */
+    private function walkSimply(): void
+    {
+        $queue = [];
+        foreach ($this->sources as $id => $source) {
+            $taints = $this->table->getTaints($source);
+            if (isset($this->node_numbers[$id]) && $taints !== 0) {
+                $node = $this->node_numbers[$id];
+                $this->simple[$node] = ($this->simple[$node] ?? 0) | $taints | TaintShadows::of($taints);
+                $queue[$node] = true;
+            }
+        }
+        while ($queue) {
+            $node = array_key_last($queue);
+            unset($queue[$node]);
+            $taints = $this->simple[$node];
+            $next = [];
+            foreach ($this->edges[$node] ?? [] as $to => $path) {
+                $passed = $taints;
+                $added = $path->added_taints;
+                if (($taints & $this->input_taints) === 0) {
+                    $added &= ~($this->input_taints_and_shadows | TaintKind::ENCODED_INPUT);
+                }
+                $passed |= TaintShadows::restore($taints & $path->restored_taints) | $added;
+                $type = $this->getPathTypeId($path->type);
+                if (isset($this->decoded_taints[$type]) && ($passed & $this->input_taints) !== 0) {
+                    $passed |= $this->decoded_taints[$type] & $this->input_taints;
+                }
+                $next[] = [$to, $passed & ~$path->removed_taints];
+            }
+            foreach ($this->getLinkedNodes($node) as $linked) {
+                $next[] = [$linked, $taints];
+            }
+            foreach ($next as [$to, $passed]) {
+                $passed &= $this->useful[$to] ?? 0;
+                $known = $this->simple[$to] ?? 0;
+                if (($passed & ~$known) !== 0) {
+                    $this->simple[$to] = $known | $passed;
+                    unset($queue[$to]);
+                    $queue[$to] = true;
+                }
+            }
+        }
+    }
+
+    /** @param array<string, int> $found */
+    public static array $found = [];
+
     /**
      * The expression types whose assignments and fetches shouldIgnoreFetch() matches, in the order
      * applyPathType() matches a fetch against them. The assignments and fetches of array keys are those of
@@ -1315,9 +1474,43 @@ final class TaintFlowResolution
 
     public function resolve(Progress $progress): void
     {
+        self::$t = 0.0;
+        self::lap('');
         $this->prepareGraph();
+        self::lap('prepare graph, nodes ' . count($this->node_ids));
+        if (self::$probe['mask'] !== 0) {
+            $this->computeUseful();
+            self::lap('useful taints');
+        }
+        if (self::$probe['simple'] !== 0) {
+            $this->walkSimply();
+            self::lap('simple walk');
+            $n = 0;
+            $places = [];
+            foreach ($this->sink_taints as $sink => $taints) {
+                $hit = ($this->simple[$sink] ?? 0) & $taints;
+                if ($hit !== 0) {
+                    $n += \substr_count(\decbin($hit), '1');
+                    $places[$sink] = true;
+                }
+            }
+            \fwrite(\STDERR, 'PROBE   simple: sinks ' . count($places) . " sink taints $n of " . count($this->sink_taints) . "\n");
+            $live = 0;
+            foreach ($this->node_ids as $node => $_) {
+                $live += ($this->simple[$node] ?? 0) !== 0 ? 1 : 0;
+            }
+            \fwrite(\STDERR, "PROBE   simple: nodes with a useful taint $live\n");
+            if (self::$probe['simple'] === 2) {
+                return;
+            }
+            // a flow only holds at a node what the simple walk brought there
+            foreach ($this->useful as $node => $_) {
+                $this->useful[$node] = isset($this->simple[$node]) ? $this->useful[$node] : 0;
+            }
+        }
         $this->contractPassThroughNodes();
         $this->compileEdges();
+        self::lap('contract and compile');
 
         $sources = $this->sources;
         ksort($sources);
@@ -1366,7 +1559,18 @@ final class TaintFlowResolution
             }
         }
 
+        self::lap('walk, states ' . count($this->state_nodes) . ' entries ' . count($this->entry_nodes));
         $this->addSinksOfConvergedCalls();
+        self::lap('sinks of converged calls, flows ' . count($this->flows));
+        $hit = [];
+        foreach ($this->flows as [$sink, , , $taints]) {
+            $hit[$sink] = ($hit[$sink] ?? 0) | $taints;
+        }
+        $n = 0;
+        foreach ($hit as $taints) {
+            $n += \substr_count(\decbin($taints), '1');
+        }
+        \fwrite(\STDERR, 'PROBE   sinks ' . count($hit) . " sink taints $n\n");
 
         // the walks back to the origins of the flows (see buildTrace()) only need the states, how they were reached,
         // and the calls entering the entries first or with new taints: the rest goes before they make theirs
@@ -1425,8 +1629,10 @@ final class TaintFlowResolution
         $this->empty_open_assignments = [];
         $this->convergence_starts = [];
         $this->convergence_class_starts = [];
+        self::lap('free');
 
         $this->reportFlows();
+        self::lap('report');
     }
 
     /**
@@ -3055,6 +3261,12 @@ final class TaintFlowResolution
         int $path_type,
         int $caller = -1,
     ): void {
+        if (self::$probe['mask'] !== 0) {
+            $useful = $this->useful[$node] ?? 0;
+            $kept &= $useful;
+            $added &= $useful;
+        }
+
         if ($kept === 0 && $added === 0 && !isset($this->taint_adding_reachable[$node])) {
             return;
         }
@@ -3085,11 +3297,11 @@ final class TaintFlowResolution
 
         if (!$is_empty
             && isset($this->state_ids[$node])
-            && count($this->state_ids[$node]) >= self::WIDENING_STATES
+            && count($this->state_ids[$node]) >= self::$probe['WIDENING_STATES']
         ) {
             $open_assignments = $this->widenOpenAssignments($open_assignments);
 
-            if (count($this->state_ids[$node]) >= self::FORGETTING_STATES) {
+            if (count($this->state_ids[$node]) >= self::$probe['FORGETTING_STATES']) {
                 $open_assignments = $this->forgetOpenAssignments($open_assignments);
             }
         }
@@ -3230,7 +3442,7 @@ final class TaintFlowResolution
         }
 
         if ($has_edges) {
-            if (count($this->state_ids[$node]) >= self::CONVERGING_STATES
+            if (count($this->state_ids[$node]) >= self::$probe['CONVERGING_STATES']
                 && !$this->isRoot($state)
                 && ($function_id === null
                     || $this->isPastFilterStates($this->entry_bases[$context], $state)
@@ -3305,7 +3517,7 @@ final class TaintFlowResolution
         // of any specialized call, else through those of the calls the flow's body was entered through (see
         // addEntryExit()). The call sites of despecialized calls are all exited, keeping the context.
         if ($outside_of_calls) {
-            if (count($this->state_ids[$node]) >= self::CONVERGING_STATES && !$this->isRoot($state)) {
+            if (count($this->state_ids[$node]) >= self::$probe['CONVERGING_STATES'] && !$this->isRoot($state)) {
                 // like any node many flows reach (see enterConvergence()): else each would leave through all its call
                 // sites, a function-like's return reached from many convergences through a property its class sets
                 if (!$this->revealHiddenTaints($state)) {
@@ -4010,7 +4222,7 @@ final class TaintFlowResolution
         $open_assignments = $this->truncateOpenAssignments($known, $id);
 
         if (!isset($this->convergence_open_assignments[$id][$open_assignments])) {
-            if (count($this->convergence_open_assignments[$id] ?? []) >= self::MAX_CONVERGENCE_KEYS) {
+            if (count($this->convergence_open_assignments[$id] ?? []) >= self::$probe['MAX_CONVERGENCE_KEYS']) {
                 Perf\Collector::cap('taint.convergence_keys');
 
                 $class = $this->convergence_class_starts[$known]

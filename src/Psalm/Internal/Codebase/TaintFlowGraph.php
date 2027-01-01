@@ -3113,6 +3113,99 @@ final class TaintFlowGraph extends DataFlowGraph
         return self::getPredecessorPath($previous_source) . ' -> ' . self::describe($source);
     }
 
+    private static bool $probed = false;
+    private static float $resolve_start = 0.0;
+
+    private static function probeLine(string $line): void
+    {
+        \fwrite(\STDERR, 'PROBE ' . $line . "\n");
+    }
+
+    private static function probeMb(): float
+    {
+        \gc_mem_caches();
+        return \round(\memory_get_usage() / 1048576, 1);
+    }
+
+    /** Runs the resolution in a child for each variant of the graph, then goes on */
+    private function probe(Progress $progress, int $max_filter_states): void
+    {
+        if (self::$probed || \count($this->nodes) < 1000) {
+            return;
+        }
+        self::$probed = true;
+        $file = \sys_get_temp_dir() . '/probe-places.json';
+        $low = ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6, 'WIDENING_STATES' => 8, 'FORGETTING_STATES' => 64];
+        $variants = [
+            'none' => [],
+            'mask' => ['mask' => 1],
+            'simple only' => ['mask' => 2, 'simple' => 2],
+            'mask and simple' => ['mask' => 2, 'simple' => 1],
+            'keys 1' => ['MAX_CONVERGENCE_KEYS' => 1],
+            'mask, keys 1' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1],
+            'mask, low' => ['mask' => 2] + $low,
+            'mask, keys 1, converging 1' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 1],
+            'mask, innermost keys' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'WIDENING_STATES' => 0],
+            'mask, no keys' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'WIDENING_STATES' => 0, 'FORGETTING_STATES' => 0],
+            'none again' => [],
+        ];
+        foreach ($variants as $variant => $limits) {
+            $pid = \pcntl_fork();
+            if ($pid !== 0) {
+                \pcntl_waitpid($pid, $status);
+                self::probeLine("$variant status $status");
+                continue;
+            }
+            try {
+                {
+                    $max_filter_states = $limits['MAX_FILTER_STATES'] ?? $max_filter_states;
+                    TaintFlowResolution::$probe = $limits + TaintFlowResolution::$probe;
+                    $before = self::probeMb();
+                    $after = self::probeMb();
+                    \memory_reset_peak_usage();
+                    $t = \hrtime(true);
+                    $this->connectSinksAndSources($progress, $max_filter_states);
+                    $end = \hrtime(true);
+                    $taints = 0;
+                    $places = [];
+                    foreach (\Psalm\IssueBuffer::getIssuesData() as $issues) {
+                        foreach ($issues as $issue) {
+                            if (\str_starts_with($issue->type, 'Tainted')) {
+                                $taints++;
+                                $places["$issue->type $issue->file_name $issue->line_from"] = true;
+                            }
+                        }
+                    }
+                    \ksort($places);
+                    if ($variant === 'none') {
+                        \file_put_contents($file, \json_encode($places));
+                    }
+                    $known = \json_decode((string) \file_get_contents($file), true);
+                    $new = \array_keys(\array_diff_key($places, $known));
+                    $lost = \array_keys(\array_diff_key($known, $places));
+                    self::probeLine("$variant new " . \count($new) . ' ' . \json_encode(\array_slice($new, 0, 60))
+                        . ' lost ' . \count($lost) . ' ' . \json_encode(\array_slice($lost, 0, 60)));
+                    self::probeLine(\sprintf(
+                        '%s MB %.0f -> %.0f, peak %.0f, prepare %.2f s resolve %.2f s, nodes %d taints %d places %d %s',
+                        $variant,
+                        $before,
+                        $after,
+                        \memory_get_peak_usage() / 1048576,
+                        (self::$resolve_start - $t) / 1e9,
+                        ($end - self::$resolve_start) / 1e9,
+                        \count($this->nodes),
+                        $taints,
+                        \count($places),
+                        \md5(\implode("\n", \array_keys($places))),
+                    ));
+                }
+            } catch (\Throwable $e) {
+                self::probeLine("$variant failed: " . $e->getMessage() . ' ' . $e->getFile() . ':' . $e->getLine());
+            }
+            \posix_kill((int) \getmypid(), 9);
+        }
+    }
+
     /**
      * @return list<array{location: ?CodeLocation, label: string, entry_path_type: string}>
      * @psalm-mutation-free
@@ -3137,6 +3230,7 @@ final class TaintFlowGraph extends DataFlowGraph
         Progress $progress,
         int $max_filter_states = TaintFlowResolution::MAX_FILTER_STATES,
     ): void {
+        $this->probe($progress, $max_filter_states);
         $progress->startPhase(Phase::TAINT_GRAPH_RESOLUTION);
 
         // The sinks of the parameters stack traces print (see addStackTraceSink()) are on every parameter and take only
@@ -3211,6 +3305,7 @@ final class TaintFlowGraph extends DataFlowGraph
         } unset($map);
 
         Perf\Collector::step('taint.resolve');
+        self::$resolve_start = (float) \hrtime(true);
         Perf\Collector::taint(
             count($this->nodes),
             count($this->sources),
