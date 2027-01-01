@@ -342,6 +342,31 @@ final class ResultCache
             $this->components[$name] = (new StorageHasher())->hashGraph($value);
         }
 
+        foreach ([
+            'illuminate\console\command', 'illuminate\console\application', 'illuminate\validation\validator',
+            'illuminate\queue\jobs\job', 'symfony\component\config\definition\builder\variablenodedefinition',
+        ] as $class) {
+            if (!$codebase->classlike_storage_provider->has($class)) {
+                continue;
+            }
+            $hasher = new StorageHasher();
+            $this->components["class $class facts"] = $hasher->hash($codebase->classlikes->getNameFacts($class));
+            foreach ((array) $codebase->classlike_storage_provider->get($class) as $name => $value) {
+                $this->components["class $class $name"] = $hasher->hash([$value]);
+                if (\is_array($value)) {
+                    \ksort($value);
+                    $this->components["class $class $name sorted"] = $hasher->hash([$value]);
+                }
+                if ($name === 'methods' || $name === 'constants' || $name === 'properties') {
+                    foreach ($value as $member => $storage) {
+                        foreach ((array) $storage as $n => $v) {
+                            $this->components["class $class $name $member $n"] = $hasher->hash([$v]);
+                        }
+                    }
+                }
+            }
+        }
+
         return (new StorageHasher())->hashGraph([
             self::FORMAT,
             PSALM_VERSION,
