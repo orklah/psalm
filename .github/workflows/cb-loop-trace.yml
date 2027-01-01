@@ -1,0 +1,85 @@
+name: Carte blanche loop trace
+
+# The last loops a run that exhausts the memory goes over.
+on:
+  push:
+    branches: ['carte-blanche-ci**']
+    paths: [trace-request.json]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shas: ${{ steps.p.outputs.shas }}
+      projects: ${{ steps.p.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          { echo "shas=$(jq -c .shas trace-request.json)"; echo "projects=$(jq -c .projects trace-request.json)"; } >> "$GITHUB_OUTPUT"
+  profile:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+        sha: ${{ fromJson(needs.plan.outputs.shas) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.sha }}", path: psalm, persist-credentials: false}
+      - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          ini-file: production
+          tools: composer:v2
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+      - name: Install
+        run: |
+          COMPOSER_ROOT_VERSION=dev-master composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          yq -o=json harness/bin/perf/corpus.yml > corpus.json
+          p='${{ matrix.project }}'
+          field() { jq -r --arg p "$p" ".projects[\$p].$1 // empty" corpus.json; }
+          tag="$(field tag)" before="$(field before_install)" after="$(field after_install)"
+          mkdir project && git -C project init -q && git -C project remote add origin "$(field repo)"
+          git -C project fetch -q --depth 1 origin "$(field ref)" && git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          if [ -n "$before" ]; then (cd project && bash -c "$before"); fi
+          if [ "$(jq -r --arg p "$p" '.projects[$p].composer == false' corpus.json)" = false ]; then
+            (cd project && jq 'del(."require-dev")' composer.json > c.tmp && mv c.tmp composer.json \
+              && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php harness/bin/perf/perf.php config --corpus corpus.json --project "$p" --no-library-plugins > project/psalm-perf.xml
+          if [ -n "$after" ]; then (cd project && bash -c "$after"); fi
+          jq -r '.php_ini | to_entries[] | "-d\n\(.key)=\(.value)"' corpus.json > php-flags.txt
+      - name: Analyse
+        env:
+          PSALM_ALLOW_XDEBUG: "1"
+        run: |
+          mapfile -t flags < php-flags.txt
+          o="$GITHUB_WORKSPACE/out"; mkdir -p "$o"
+          php -r '$f="psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php"; $s=file_get_contents($f);
+            $p="            foreach (\$carried_vars?->pushed_levels ?? [] as"; if (!str_contains($s,$p)) exit(1);
+            $l="(\$stmts[0] ?? null)?->getStartLine()";
+            $s=str_replace($p, "file_put_contents(\"/tmp/loops.txt\", \$statements_analyzer->getFilePath().\":\".$l.\" \".\$i.\" \".intdiv(memory_get_usage(),1000000).\"\\n\", FILE_APPEND);\nif (memory_get_usage()>2500000000) { foreach (\$continue_context->vars_in_scope as \$k=>\$t) { \$id=\$t->getId(); if (strlen(\$id)>3000) file_put_contents(\"/tmp/types.txt\", \$k.\" \".strlen(\$id).\" \".substr(\$id,0,3000).\"\\n\", FILE_APPEND); } }\n".$p, $s); file_put_contents($f,$s);'
+          php -l psalm/src/Psalm/Internal/Analyzer/Statements/Block/LoopAnalyzer.php
+          (cd project && php -d memory_limit=-1 "${flags[@]}" -d opcache.enable_cli=0 \
+            ../psalm/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 --debug \
+            --output-format=compact --memory-limit=5G) > "$o/psalm.log" 2>&1 < /dev/null || true
+          grep -n "^Analyzing\|^Getting" "$o/psalm.log" | tail -3; tail -c 1500 "$o/psalm.log"
+          tail -60 /tmp/loops.txt; head -c 30000 /tmp/types.txt || true
+          cp /tmp/loops.txt "$o/"; cp /tmp/types.txt "$o/" || true; gzip "$o/psalm.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trace-${{ matrix.project }}-${{ matrix.sha }}
+          path: out
+          retention-days: 60
