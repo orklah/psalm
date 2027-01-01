@@ -29,6 +29,7 @@ use function array_diff_key;
 use function array_fill_keys;
 use function array_intersect_key;
 use function array_key_exists;
+use function array_keys;
 use function array_values;
 use function class_implements;
 use function count;
@@ -365,6 +366,8 @@ final class TraitBodyReplays
 
         $journal = new TaintJournal($class_storage->name);
 
+        $journal->observed['method'][strtolower((string) $method_storage->cased_name)] = true;
+
         foreach ($names['own'] as $name => $_) {
             $journal->observed['method'][strtolower($name)] = true;
             $journal->observed['property'][$name] = true;
@@ -425,7 +428,9 @@ final class TraitBodyReplays
                 };
                 $answers .= $name . '=' . match ($kind) {
                     'method' => (string) ($class_storage->declaring_method_ids[$name] ?? '')
-                        . '/' . (string) ($class_storage->appearing_method_ids[$name] ?? ''),
+                        . '/' . (string) ($class_storage->appearing_method_ids[$name] ?? '')
+                        // those the types of the method may come from
+                        . '/' . implode(',', array_keys($class_storage->overridden_method_ids[$name] ?? [])),
                     'property' => ($class_storage->declaring_property_ids[$name] ?? '')
                         . '/' . ($class_storage->appearing_property_ids[$name] ?? '')
                         . (isset($class_storage->property_taint_sources[$name]) ? '!' : '')

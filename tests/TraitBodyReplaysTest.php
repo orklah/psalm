@@ -227,6 +227,21 @@ final class TraitBodyReplaysTest extends TestCase
                 4,
                 6,
             ],
+            'aClassHasAnInterfaceDocumentingTheMethod' => [
+                '',
+                [
+                    'Lists' => 'interface Lists { /** @return list<string> */ public function all(); }',
+                    'Holds' => 'trait Holds {
+                        public function all() { return [$this->one()]; }
+                        private function one(): string { return (string) $_GET["a"]; }
+                    }',
+                    'One' => 'final class One { use \App\Holds; }',
+                    'Two' => 'final class Two implements \App\Lists { use \App\Holds; }',
+                    'Zero' => 'final class Zero { use \App\Holds; }',
+                ],
+                3,
+                0,
+            ],
             'aClassOverridesACalledMethod' => [
                 $trait,
                 $classes('One', 'Two', 'Three') + [
