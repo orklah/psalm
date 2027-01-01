@@ -1,6 +1,6 @@
 name: Hot functions of two Psalm commits on the perf corpus
 
-# Like corpus-hotspots.yml, for two commits of vimeo/psalm (BASE and the current master) run side by side on the same
+# Like corpus-hotspots.yml, for two commits of vimeo/psalm (BASE, and HEAD or the current master) run side by side on the same
 # runner, two rounds, so that their CPU times compare. Output: out/{base,head}{1,2}/.
 
 on:
@@ -10,7 +10,9 @@ on:
   workflow_dispatch:
 
 env:
-  BASE: 33f141fb80747d528dd21c4dee98e19038518749
+  BASE: 504d321f51beb8d59a00dca2fde8125f885656ac
+  # empty: the current master
+  HEAD: f839f44530ef477d2c006494f5bd4ca688e2d311
 
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:
       - id: sha
-        run: echo "sha=$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+        run: echo "sha=${HEAD:-$(git ls-remote https://github.com/vimeo/psalm refs/heads/master | cut -f1)}" >> "$GITHUB_OUTPUT"
 
   profile:
     needs: resolve
