@@ -2465,6 +2465,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         }
 
         if ($constructor_analyzer) {
+            $probe_start = hrtime(true);
             [$interpreter, $interpreted, $needs_complete_pass] = $this->interpretConstructor(
                 $codebase,
                 $storage,
@@ -2474,6 +2475,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $uninitialized_properties,
                 !$uninitialized_private_properties,
             );
+
+            $probe_own = (hrtime(true) - $probe_start) / 1e6;
+            $probe_why = $needs_complete_pass;
+            $needs_complete_pass = 'probe';
 
             if ($needs_complete_pass === null) {
                 foreach ($interpreted as $property_id => $is_set) {
@@ -2515,6 +2520,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 return;
             }
 
+            $probe_pass = hrtime(true);
             $method_context = clone $class_context;
             $method_context->collect_initializations = true;
             $method_context->collect_nonprivate_initializations = !$uninitialized_private_properties;
@@ -2551,6 +2557,15 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $global_context,
                 true,
             );
+
+            file_put_contents((string) getenv('PSALM_INIT_PROBE') . 'l', json_encode([
+                $fq_class_name,
+                strtolower($fq_class_name) !== strtolower($constructor_appearing_fqcln) ? $constructor_appearing_fqcln : null,
+                $probe_why,
+                $probe_own,
+                (hrtime(true) - $probe_pass) / 1e6,
+                $interpreter->features,
+            ]) . "\n", FILE_APPEND);
 
             // what the statements that weren't analysed assign isn't known
             if ($method_context->constructor_exits->analysis_stopped) {

@@ -42,6 +42,9 @@ final class ConstructorInterpreter
     /** @var array<lowercase-string, array<lowercase-string, array{string, list<array<int, mixed>>}|null>> */
     private static array $compiled = [];
 
+    /** @var array<int|string, int> */
+    public array $features = [];
+
     /** Why the interpretation can't tell what the constructor does */
     public ?string $doubt = null;
 
@@ -207,6 +210,15 @@ final class ConstructorInterpreter
                 $this->doubt = 'too long';
 
                 return $state;
+            }
+
+            $this->features[$op[0]] = ($this->features[$op[0]] ?? 0) + 1;
+
+            if ($frame->is_trait) {
+                $this->features['trait'] = 1;
+            }
+            if ($op[0] === BodyCompiler::STATIC_CALL) {
+                $this->features['::' . ($op[2] === '__construct' ? 'ctor' : 'other')] = 1;
             }
 
             switch ($op[0]) {
