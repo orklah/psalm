@@ -844,29 +844,32 @@ final class LoopAnalyzer
                 $issues_at_stops += self::getIssuesAtStop($statements_analyzer, $recorded_issues);
             }
 
-            if (!$settled) {
-                // what still grows goes on growing on the iterations not analysed
-                self::widenStartTypes(
-                    $continue_context,
-                    $pass_start_types,
-                    $not_carried_var_ids,
-                    [],
-                    $type_variable_tracker,
-                    $i > 0,
-                );
-            }
-
-            foreach ($carried_vars?->pushed_levels ?? [] as $name => $pushed_levels) {
-                $type = $continue_context->vars_in_scope['$' . $name] ?? null;
-                $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
-
-                if ($type !== null && $type !== $type_before && !$is_carried('$' . $name)) {
-                    $continue_context->vars_in_scope['$' . $name] = LoopTypeWidener::getTypeAddedTo(
-                        $type_before ?? $type,
-                        $type,
-                        $pushed_levels,
+            // the end of a do-while is left with what its body leaves
+            foreach ($inner_do_context !== null ? [$continue_context, $inner_do_context] : [$continue_context] as $end) {
+                if (!$settled) {
+                    // what still grows goes on growing on the iterations not analysed
+                    self::widenStartTypes(
+                        $end,
+                        $pass_start_types,
+                        $not_carried_var_ids,
+                        [],
                         $type_variable_tracker,
+                        $i > 0,
                     );
+                }
+
+                foreach ($carried_vars?->pushed_levels ?? [] as $name => $pushed_levels) {
+                    $type = $end->vars_in_scope['$' . $name] ?? null;
+                    $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
+
+                    if ($type !== null && $type !== $type_before && !$is_carried('$' . $name)) {
+                        $end->vars_in_scope['$' . $name] = LoopTypeWidener::getTypeAddedTo(
+                            $type_before ?? $type,
+                            $type,
+                            $pushed_levels,
+                            $type_variable_tracker,
+                        );
+                    }
                 }
             }
 

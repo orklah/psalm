@@ -19,6 +19,7 @@ use Psalm\Type\Atomic\TNonEmptyNonspecificLiteralString;
 use Psalm\Type\Atomic\TNonspecificLiteralString;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Atomic\TTypeVariable;
+use Psalm\Type\RecursiveUnion;
 use Psalm\Type\Union;
 
 use function array_any;
@@ -341,6 +342,20 @@ final class LoopTypeWidener
     ): Union {
         if ($end_type->hasArray()) {
             return self::widenPushedLists($end_type, $pushed_levels, 1, $start_type);
+        }
+
+        $start_int = $start_type->isSingle() ? $start_type->getSingleAtomic() : null;
+        $end_int = $end_type->isSingle() ? $end_type->getSingleAtomic() : null;
+
+        if ($start_int instanceof TLiteralInt
+            && $end_int instanceof TIntRange
+            && ($end_int->max_bound === null && $end_int->min_bound !== null
+                    && $end_int->min_bound >= $start_int->value
+                || $end_int->min_bound === null && $end_int->max_bound !== null
+                    && $end_int->max_bound <= $start_int->value)
+        ) {
+            // the next iterations stay there too
+            return $end_type;
         }
 
         $start = ['' => $start_type];
@@ -831,6 +846,11 @@ final class LoopTypeWidener
      */
     private static function widenArrayValues(Union $start_type, Union $end_type, Closure $widen): Union
     {
+        // the types declared by reference to themselves have no end
+        if ($end_type instanceof RecursiveUnion) {
+            return $end_type;
+        }
+
         $types = [];
         $changed = false;
 

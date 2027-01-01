@@ -1689,6 +1689,24 @@ final class ForeachTest extends TestCase
                         return count($l);
                     }',
             ],
+            'whatARequestInputHoldsMovesToAnotherVariable' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $x = null;
+                        $y = null;
+                        $z = 1;
+                        foreach ($names as $name) {
+                            $x = $y[$name] ?? $x;
+                            $y = $z === 2 ? $_POST : $_GET;
+                            $z = 2;
+                            $x = $x ?: "a";
+                        }
+                        /** @psalm-check-type $x = array<array-key, mixed>|string|null */;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['RiskyTruthyFalsyComparison'],
+            ],
             'foreachLinkedListBuiltByNestingIsWidened' => [
                 'code' => '<?php
                     /** @param list<string> $names */
