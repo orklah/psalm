@@ -200,6 +200,8 @@ final class TraitBodyReplays
     // the rest of the context says what the analysis is for
     private const IGNORED_CONTEXT = [
         'self' => true,
+        // what the members the body names inherit is compared, and the ancestors of a body naming its parent
+        'parent' => true,
         'include_location' => true,
         'vars_in_scope' => true,
         'vars_possibly_in_scope' => true,
@@ -213,7 +215,6 @@ final class TraitBodyReplays
 
     /** What a body may see of a class without naming it */
     private const FIELDS = [
-        'abstract',
         'final',
         'final_from_docblock',
         'sealed_properties',
@@ -425,6 +426,11 @@ final class TraitBodyReplays
                         . '/' . implode(',', array_keys($class_storage->overridden_method_ids[$name] ?? [])),
                     'property' => ($class_storage->declaring_property_ids[$name] ?? '')
                         . '/' . ($class_storage->appearing_property_ids[$name] ?? '')
+                        // the taints of an inherited one go through each parent
+                        . (isset($class_storage->appearing_property_ids[$name])
+                            && $class_storage->appearing_property_ids[$name] !== $class_storage->name . '::$' . $name
+                            ? implode(',', $class_storage->parent_classes)
+                            : '')
                         . (isset($class_storage->property_taint_sources[$name]) ? '!' : '')
                         . ($class_storage->pseudo_property_get_types['$' . $name] ?? null)?->getId()
                         . '/' . ($class_storage->pseudo_property_set_types['$' . $name] ?? null)?->getId(),
@@ -658,7 +664,7 @@ final class TraitBodyReplays
     {
         return ' ' . hash(
             'xxh128',
-            implode(' ', [...$storage->parent_classes, '', ...$storage->class_implements, '', ...$storage->used_traits]),
+            ($storage->abstract ? 'abstract ' : '') . implode(' ', [...$storage->parent_classes, '', ...$storage->class_implements, '', ...$storage->used_traits]),
         );
     }
 
@@ -821,7 +827,8 @@ final class TraitBodyReplays
                     && !$next?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])
                     && !($next?->is(';') && ($tokens[$i - 1] ?? null)?->is(T_RETURN)))
                 || ($token->is(T_STATIC) && ($tokens[$i - 1] ?? null)?->is(T_NEW))
-                || ($token->is(T_DOUBLE_COLON) && $next?->is(T_CLASS))
+                || ($token->is(T_DOUBLE_COLON)
+                    && ($next?->is(T_CLASS) || strtolower(($tokens[$i - 1] ?? null)?->text ?? '') === 'parent'))
             ) {
                 $names['escape']['$this'] = true;
             }

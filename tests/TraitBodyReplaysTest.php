@@ -277,6 +277,23 @@ final class TraitBodyReplaysTest extends TestCase
                 3,
                 0,
             ],
+            'theBodyCallsTheParent' => [
+                'abstract class Echoes { /** @param mixed $value */ public function hold($value): void { echo $value; } }
+                abstract class Ignores { /** @param mixed $value */ public function hold($value): void {} }',
+                [
+                    'Holds' => 'trait Holds {
+                        /** @param mixed $value */ public function hold($value): void { parent::hold($value); }
+                    }',
+                    'One' => 'final class One extends \Lib\Echoes { use \App\Holds;
+                        public function run(): void { $this->hold($_GET["One"]); } }',
+                    'Two' => 'final class Two extends \Lib\Ignores { use \App\Holds;
+                        public function run(): void { $this->hold($_GET["Two"]); } }',
+                    'Three' => 'final class Three extends \Lib\Echoes { use \App\Holds;
+                        public function run(): void { $this->hold($_GET["Three"]); } }',
+                ],
+                1,
+                0,
+            ],
             'aClassOverridesACalledMethod' => [
                 $trait,
                 $classes('One', 'Two', 'Three') + [
