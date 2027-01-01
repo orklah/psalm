@@ -1,1 +1,1 @@
-{"sha": "797622582af036d7dd27b2dd9785851f38b0958c", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "jumps, flags"}
+{"sha": "af869b95633be408f16c520fa4a48a6d3d7c7fa3", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "finally, ints"}
