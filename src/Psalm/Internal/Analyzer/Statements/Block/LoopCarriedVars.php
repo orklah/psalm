@@ -373,7 +373,8 @@ final class LoopCarriedVars
         if ($stmt instanceof Stmt\Unset_) {
             foreach ($stmt->vars as $var) {
                 if ($var instanceof Expr\Variable && is_string($var->name)) {
-                    // gone where the next iteration starts too
+                    // gone where the next iteration starts too, but this one may be the first to define it
+                    $state = $this->expr($var, $state);
                     $state[$var->name] = true;
                 } else {
                     $state = $this->expr($var, $state);

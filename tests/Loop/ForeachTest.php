@@ -1820,6 +1820,19 @@ final class ForeachTest extends TestCase
                         /** @psalm-check-type-exact $a = non-empty-list<"a">|null */
                     }',
             ],
+            'unsetWhatAPreviousIterationDefined' => [
+                'code' => '<?php
+                    /** @param list<string> $l */
+                    function f(array $l): void {
+                        foreach ($l as $v) {
+                            unset($alias);
+                            if (rand(0, 1)) {
+                                $alias = $v;
+                            }
+                            echo $alias ?? "x";
+                        }
+                    }',
+            ],
             'breakOutOfAnInnerLoopDoesNotLeaveAtEachIteration' => [
                 'code' => '<?php
                     /** @param list<int> $l */
