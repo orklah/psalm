@@ -577,6 +577,33 @@ final class ForeachTest extends TestCase
                     '$after_outer===' => "'s'|1",
                 ],
             ],
+            'whatIsKnownOfAVariableOnlyGivenToCallsIsKept' => [
+                'code' => '<?php
+                    /** @param array<string>|string|null $x */
+                    function t($x): void {}
+
+                    /**
+                     * @param list<string> $l
+                     * @param array<string>|string|null $x
+                     */
+                    function f(array $l, $x): string {
+                        $s = "";
+                        if ($x) {
+                            $x = (array) $x;
+                            $y = implode("|", $x);
+                        }
+                        foreach ($l as $r) {
+                            if (strlen($r) > 3) {
+                                t($x);
+                            } elseif (!$x || $y . $r) {
+                                $s .= $r;
+                            }
+                        }
+                        return $s;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['RiskyTruthyFalsyComparison', 'PossiblyInvalidCast'],
+            ],
             'mongodbCursorInterfaceWithoutTypeArgumentsYieldsDocuments' => [
                 'code' => '<?php
                     function rows(MongoDB\Driver\CursorInterface $cursor): void {
