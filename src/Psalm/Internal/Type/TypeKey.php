@@ -21,8 +21,8 @@ use function is_array;
 use function is_float;
 use function is_int;
 use function is_string;
+use function serialize;
 use function strlen;
-use function substr;
 
 /**
  * What a type is made of, as a string: types with the same key are the same but for the objects that hold them, and
@@ -216,7 +216,7 @@ final class TypeKey
             $value === true => 't',
             $value === false => 'f',
             $value === null => 'n',
-            is_float($value) => 'd' . hash('xxh3', \serialize($value)),
+            is_float($value) => 'd' . hash('xxh3', serialize($value)),
             $value instanceof UnitEnum => 'e' . $value->name,
             default => self::NONE,
         };
