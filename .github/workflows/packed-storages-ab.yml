@@ -1,0 +1,90 @@
+name: A/B packed storages
+
+# The storages of functions, methods and parameters packed, against its base, with and without taints, on the same
+# runner in the order 0 1 1 0: 0 master, 1 the packed storages.
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-storages-ab.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REF0: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61
+  REF1: 703825872e8fc866085f45f25110182b59db5f9a
+
+jobs:
+  run:
+    name: ${{ matrix.project }} ${{ matrix.taint }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [drupal, symfony, laravel, wordpress, part-db, tempest]
+        taint: [notaint, taint]
+    steps:
+      - name: Install
+        run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2, yq
+          coverage: none
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache
+          ini-values: opcache.enable_cli=1, opcache.jit=0, memory_limit=-1
+      - name: Install Psalm and the project
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          git clone -q --filter=blob:none https://github.com/orklah/psalm src
+          for i in 0 1; do
+            ref="REF$i"
+            git -C src cat-file -e "${!ref}^{commit}" 2>/dev/null || git -C src fetch -q https://github.com/vimeo/psalm "${!ref}"
+            git -C src worktree add -q --detach "../psalm-$i" "${!ref}"
+            [ $i = 0 ] || cp psalm-0/composer.lock psalm-$i/composer.lock
+            if [ $i = 0 ]; then cmd=update; else cmd=install; fi
+            COMPOSER_ROOT_VERSION=dev-master composer $cmd --working-dir=psalm-$i --no-dev --no-scripts --no-interaction --no-progress
+          done
+          yq -o=json psalm-0/bin/perf/corpus.yml > corpus.json
+          get() { jq -r --arg p "$PROJECT" ".projects[\$p].$1 // empty" corpus.json; }
+          mkdir project
+          git -C project init -q
+          git -C project remote add origin "$(get repo)"
+          git -C project fetch -q --depth 1 origin "$(get ref)"
+          git -C project -c advice.detachedHead=false checkout -q FETCH_HEAD
+          before=$(get before_install) tag=$(get tag)
+          if [ -n "$before" ]; then (cd project && bash -ec "$before"); else
+            (cd project && jq 'del(."require-dev")' composer.json > composer.json.tmp && mv composer.json.tmp composer.json)
+            (cd project && COMPOSER_ROOT_VERSION="${tag#v}" composer update --no-dev --no-scripts --no-plugins \
+              --ignore-platform-reqs --no-interaction --no-progress)
+          fi
+          php psalm-0/bin/perf/perf.php config --corpus corpus.json --project "$PROJECT" --no-library-plugins > project/psalm-perf.xml
+      - name: Analyse
+        env:
+          PROJECT: ${{ matrix.project }}
+          TAINT: ${{ matrix.taint }}
+        run: |
+          mkdir -p out
+          flag=(); [ "$TAINT" = taint ] || flag=(--no-taint-analysis)
+          n=0
+          for v in 0 1 1 0; do
+            n=$((n + 1)) rc=0 r="$n-v$v"
+            (cd project && /usr/bin/time -v -o "../out/$r.time" \
+              php -d memory_limit=-1 ../psalm-$v/psalm --root="$PWD" -c psalm-perf.xml --no-progress --ignore-baseline \
+              --output-format=console --monochrome --memory-limit=14G --no-cache --threads=1 "${flag[@]}" \
+              --debug-performance="../out/$r.profile.json") > "out/$r.log" 2>&1 < /dev/null || rc=$?
+            t() { awk -F': ' -v k="$1" 'index($0, k) {print $2}' "out/$r.time"; }
+            line=$(jq -r '"wall=\(.totals.wall_us / 1e6 * 100 | round / 100) php_peak=\(.totals.php_peak_bytes / 1048576 * 10 | round / 10)"' "out/$r.profile.json" || echo missing)
+            grep -a '^ERROR\|^INFO' "out/$r.log" | sed 's#psalm-[012]/#psalm/#g' | sort > "out/$r.issues"
+            echo "RESULT $PROJECT $TAINT v$v exit=$rc $line cpu=$(t 'User time') rss=$(( $(t 'Maximum resident') / 1024 )) issues=$(wc -l < "out/$r.issues") $(md5sum < "out/$r.issues" | cut -c1-8)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ab-${{ matrix.taint }}-${{ matrix.project }}", path: out, retention-days: 14 }
