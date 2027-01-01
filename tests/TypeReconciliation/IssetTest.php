@@ -1490,6 +1490,7 @@ final class IssetTest extends TestCase
                     'UndefinedClass',
                     'UndefinedDocblockClass',
                     'MissingDependency',
+                    'UndefinedMethod',
                     'PossiblyInvalidArrayAccess',
                     'MixedAssignment',
                 ],
