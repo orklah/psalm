@@ -50,7 +50,8 @@ final class InheritedMethodTaints
     ): ?string {
         $codebase = $statements_analyzer->codebase;
 
-        if ($codebase->taint_flow_graph === null
+        // VARIANT A: no body is analyzed again for a class inheriting it
+        if (true || $codebase->taint_flow_graph === null
             // a call in a file the taint analysis ignores adds nothing to its graph (see StatementsAnalyzer)
             || !$codebase->config->trackTaintsInPath($statements_analyzer->getFilePath())
             || strtolower($class) === $declaring_method_id->fq_class_name
