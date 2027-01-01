@@ -1,1 +1,1 @@
-{"base": "1306ee86b2c36d39cde199197cf55a3657107d06", "head": "e122f2b3dd3a4ce9f5b12c819b906c16d0f09bb9", "rounds": 2, "jobs": ["drupal","symfony","wordpress"], "note": "taint: memory version against 1306ee86b2"}
+{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "a72f751bb230f0eb5652b32d0d664014e008115e", "rounds": 2, "jobs": [], "note": "taint limits: one key per node"}
