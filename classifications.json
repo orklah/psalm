@@ -13,16 +13,6 @@
             "project": "symfony",
             "side": "new",
             "type": "PossiblyUndefinedArrayOffset",
-            "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-            "message": "Possibly undefined array key $matches['opening_brace'] on array{0: non-empty-string, 1: string, 2?: string, 3?: string, 4?: string, 5?: non-empty-string, backslashes: string, closing_brace?: non-empty-string, default_value?: string, name: string, opening_brace?: string}",
-            "verdict": "false-positive",
-            "note": "The callback of preg_replace_callback() now gets the shape of the groups of the pattern (#18385, 7.59.1), but a named group being set does not make the groups before it set, unlike a numbered one: https://psalm.dev/r/8c999952f7",
-            "link": "https://github.com/vimeo/psalm/issues/18911"
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Symfony/Component/ErrorHandler/ErrorRenderer/HtmlErrorRenderer.php",
             "message": "Possibly undefined array key $m[4] on list{0: non-empty-string, 1: string, 2?: string, 3?: string, 4?: non-empty-string}",
             "verdict": "false-positive",
@@ -136,24 +126,6 @@
             "message": "Cannot get property on possibly null variable $document->getElementsByTagName('body')->item(0) of type DOMElement|null",
             "verdict": "better",
             "note": "Same finding; the message names the call with the method as written (#18864, 7.59.1)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/formatting.php",
-            "message": "Argument 2 of preg_replace_callback expects callable[impure](array{0: string, ...<array-key, string>}):string, but callable[impure](string):string provided",
-            "verdict": "neutral",
-            "note": "Same finding with the new purity wording and the shape of the groups. The callback of preg_replace_callback() now gets the shape of the groups of the pattern (#18385, 7.59.1)."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "InvalidArgument",
-            "file": "src/wp-includes/shortcodes.php",
-            "message": "Argument 2 of preg_replace_callback expects callable[impure](array{0: string, ...<array-key, string>}):string, but callable[impure](array<array-key, mixed>):(false|string) provided",
-            "verdict": "neutral",
-            "note": "Same finding with the new purity wording and the shape of the groups. The callback of preg_replace_callback() now gets the shape of the groups of the pattern (#18385, 7.59.1)."
         },
         {
             "project": "pixelfed",
@@ -1393,15 +1365,6 @@
             "type": "PossiblyFalseArgument",
             "verdict": "true-positive",
             "note": "The value can be false: putFileAs()/putFile(), parse_url(), glob() and json_encode() return false on failure. For the disks, 6.x stopped at UndefinedInterfaceMethod url()."
-        },
-        {
-            "project": "pixelfed",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "app/Jobs/ImageOptimizePipeline/ImageUpdate.php",
-            "verdict": "false-positive",
-            "note": "array_map() does no array access: its return type provider reads an element of the argument and reports the false part, already covered by PossiblyFalseArgument on this line. Old behaviour, 6.24.0 does it on a snippet but reports nothing in this catch block: https://psalm.dev/r/1f3ff58df9",
-            "link": "https://github.com/vimeo/psalm/issues/18923"
         },
         {
             "project": "pixelfed",
@@ -3806,15 +3769,6 @@
         {
             "project": "part-db",
             "side": "changed",
-            "type": "RedundantConditionGivenDocblockType",
-            "message_pattern": "/\\$__fake_\\d+_array_var__/",
-            "verdict": "worse",
-            "note": "The message names internal variables ($__fake_7683_array_var__[$__fake_7683_offset_var__]) for the items array_filter() gives to is_array: ArrayFilterReturnTypeProvider::narrowByPredicate() replaces a first argument that is not a variable by a generated one. Same issue as before. https://psalm.dev/r/d6eadedafd",
-            "link": "https://github.com/vimeo/psalm/issues/18923"
-        },
-        {
-            "project": "part-db",
-            "side": "changed",
             "type": "PossiblyUndefinedArrayOffset",
             "file": "src/Helpers/RandomizeUseragentHttpClient.php",
             "verdict": "worse",
@@ -4314,14 +4268,6 @@
             "message_pattern": "/\\n\\s+(offsets?|extra keys?|keys?) /",
             "verdict": "better",
             "note": "Since 7.36.0 the message ends with the offsets or extra keys that do not match (#16625, #16635), and the shapes of the possible values are kept apart (#10002); same issue."
-        },
-        {
-            "project": "part-db",
-            "side": "changed",
-            "type": "InvalidArgument",
-            "message_pattern": "/array\\{left: float\\}/",
-            "verdict": "better",
-            "note": "The items are the shapes written in the loop, kept apart instead of one shape with optional keys (#10002); same issue."
         },
         {
             "project": "part-db",
@@ -6229,15 +6175,6 @@
             "note": "`!empty($unprocessed[$op])` was checked in the enclosing if; the check is lost in the nested `if ($type === 'module' && $op === 'install')`, for items of type mixed. Reproduced locally only, cause not isolated. Older than 7.56.0 (PossiblyUndefinedArrayOffset at the same place), null is added in loops since #17370."
         },
         {
-            "project": "drupal",
-            "side": "new",
-            "type": "PossiblyNullArgument",
-            "file": "core/modules/pgsql/src/Driver/Database/pgsql/Upsert.php",
-            "verdict": "false-positive",
-            "note": "`$insert_values[$idx] !== NULL` just before; the check of an item of type mixed is not remembered. Older than 7.56.0 (PossiblyUndefinedArrayOffset at the same place), null is added in loops since #17370.",
-            "link": "https://github.com/vimeo/psalm/issues/18729"
-        },
-        {
             "project": "laravel",
             "side": "new",
             "type": "InvalidScalarArgument",
@@ -7785,15 +7722,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/class-wp-query.php",
             "message": "Argument 2 of array_map cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "true-positive",
-            "note": "$q/$qv are really mixed in WP_Query::get_posts()/WP_User_Query (pass 1: $this is mixed after do_action_ref_array(..., array(&$this))); with references analysed (45135f22da) 7.x reports their uses like the rest of the method."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Cannot access array value on mixed variable $q['author__in']",
             "verdict": "true-positive",
             "note": "$q/$qv are really mixed in WP_Query::get_posts()/WP_User_Query (pass 1: $this is mixed after do_action_ref_array(..., array(&$this))); with references analysed (45135f22da) 7.x reports their uses like the rest of the method."
         },
@@ -10878,15 +10806,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/post.php",
-            "message": "Cannot access array value on mixed variable $author_ids",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyFalseOperand",
             "file": "src/wp-includes/update.php",
             "message": "Cannot concatenate with a possibly false false|string",
@@ -10908,15 +10827,6 @@
             "type": "MixedArgument",
             "file": "src/wp-includes/update.php",
             "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/update.php",
-            "message": "Cannot access array value on mixed variable $offer['packages']",
             "verdict": "expected",
             "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
         },
@@ -16618,24 +16528,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "MissingReturnType",
-            "file": "src/wp-admin/includes/class-ftp-pure.php",
-            "message": "Method ftp_pure::_data_read does not have a return type, expecting false|int|string",
-            "verdict": "neutral",
-            "note": "int<min, max>/int<N, max> in a float|int union is now printed as int; same type"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "MissingReturnType",
-            "file": "src/wp-admin/includes/class-ftp-sockets.php",
-            "message": "Method ftp_sockets::_data_read does not have a return type, expecting false|int|string",
-            "verdict": "neutral",
-            "note": "int<min, max>/int<N, max> in a float|int union is now printed as int; same type"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "InvalidScalarArgument",
             "file": "src/wp-includes/ID3/module.audio-video.asf.php",
             "message": "Argument 2 of substr expects int, but float|int provided",
@@ -17761,24 +17653,6 @@
         {
             "project": "wordpress",
             "side": "changed",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-admin/includes/ajax-actions.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-admin/includes/media.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/SimplePie/src/Parser.php",
             "message": "Cannot access array value on mixed variable (expression)",
@@ -17800,15 +17674,6 @@
             "type": "MixedArrayAccess",
             "file": "src/wp-includes/class-wp-block-type.php",
             "message": "Cannot access array value on mixed variable (expression)",
-            "verdict": "better",
-            "note": "the message now names the expression instead of an empty variable name"
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-includes/class-wp-query.php",
-            "message": "Cannot access array value on non-array variable (expression) of type false",
             "verdict": "better",
             "note": "the message now names the expression instead of an empty variable name"
         },
@@ -21787,15 +21652,6 @@
             "type": "MixedAssignment",
             "file": "src/wp-admin/network/site-new.php",
             "message": "Unable to determine the type that $msg is being assigned to",
-            "verdict": "unsure",
-            "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedPropertyFetch",
-            "file": "src/wp-admin/network/site-settings.php",
-            "message": "Cannot fetch property on mixed var $option",
             "verdict": "unsure",
             "note": "Mixed* gone in a top-level/admin script where 7.x newly reports UndefinedFunction (8e1b0d0158); likely the same root (6.x analysed these files with function checks off after function_exists() and lost the types of values around unchecked calls, e.g. admin-ajax.php:176 `$action = $_REQUEST['action']` was mixed in 6.x), not verified per issue"
         },
@@ -27749,15 +27605,6 @@
             "type": "PossiblyInvalidArrayAccess",
             "file": "src/Symfony/Component/HttpClient/Response/CurlResponse.php",
             "message": "Cannot access array value on non-array variable (expression) of type false",
-            "verdict": "better",
-            "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
-            "project": "symfony"
-        },
-        {
-            "side": "changed",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/HttpClient/Response/CurlResponse.php",
-            "message": "Cannot access array value on mixed variable (expression)",
             "verdict": "better",
             "note": "7.x names the accessed expression \"(expression)\" where 6.x printed an empty variable name (\"on mixed variable  of type\").",
             "project": "symfony"
@@ -34843,24 +34690,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-admin/includes/export.php",
-            "message": "Cannot access array value on non-array variable $_comments of type object",
-            "verdict": "expected",
-            "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyNullArrayAccess",
-            "file": "src/wp-admin/includes/export.php",
-            "message": "Cannot access array value on possibly null variable $_comments of type array<array-key, mixed>|null|object",
-            "verdict": "expected",
-            "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyNullArgument",
             "file": "src/wp-admin/includes/file.php",
             "message": "Argument 3 of _wp_handle_upload cannot be null, possibly null value provided",
@@ -35116,24 +34945,6 @@
             "type": "MixedArgument",
             "file": "src/wp-admin/includes/template.php",
             "message": "Argument 2 of array_map cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-admin/includes/template.php",
-            "message": "Cannot access array value on mixed variable $parsed_args['selected_cats']",
-            "verdict": "expected",
-            "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-admin/includes/template.php",
-            "message": "Cannot access array value on mixed variable $parsed_args['popular_cats']",
             "verdict": "expected",
             "note": "The variable is mixed in both versions (untyped param, element of array<mixed>, unknown-function result...); 6.x turned it into a narrowed/fabricated type (ArrayAccess|array{...}|mixed, non-empty-mixed) after isset()/empty()/offset writes or || operands and stopped reporting, 7.x keeps it mixed (3716d4b858, 159dd8ab22, 5daaa1bd6c, fd3df073e8); snippet: `foreach ($a as $x) { if (empty($x['f']) || preg_match('/x/', $x['f'])) continue; echo $x['f']; }` → 7.17.0 MixedArrayAccess on the echo, 6.21.3 none."
         },
@@ -37582,15 +37393,6 @@
             "type": "PossiblyFalseArgument",
             "file": "src/wp-includes/formatting.php",
             "message": "Argument 2 of array_map cannot be false, possibly false value provided",
-            "verdict": "unsure",
-            "note": "not investigated (long tail of the slice)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/wp-includes/formatting.php",
-            "message": "Cannot access array value on non-array variable $urls_to_ping of type false",
             "verdict": "unsure",
             "note": "not investigated (long tail of the slice)."
         },
@@ -42313,13 +42115,6 @@
         {
             "project": "drupal",
             "side": "gone",
-            "type": "UnresolvableInclude",
-            "verdict": "unsure",
-            "note": "install.inc:864 require_once $requirements_path: path now resolved or the variable typed; not verified."
-        },
-        {
-            "project": "drupal",
-            "side": "gone",
             "type": "ImplicitToStringCast",
             "verdict": "expected",
             "note": "EntityLinkSuggestionsController::computeGroup returning TranslatableMarkup for string: now InvalidReturnStatement/InvalidReturnType (#13709 strict verdict)."
@@ -46567,14 +46362,6 @@
         {
             "project": "symfony",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/DependencyInjection/Dumper/XmlDumper.php",
-            "verdict": "true-positive",
-            "note": "getIndexAttribute()/getDefault*Method() return ?string and are passed to encode()/preg_replace(); newly reached code (6.x stopped earlier in the method)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
             "type": "ImplicitToStringCast",
             "file": "src/Symfony/Component/Process/Process.php",
             "verdict": "true-positive",
@@ -50496,14 +50283,6 @@
         {
             "project": "symfony",
             "side": "changed",
-            "type": "PossiblyInvalidArrayAccess",
-            "file": "src/Symfony/Component/Routing/DependencyInjection/LocalizedRoutesPass.php",
-            "verdict": "neutral",
-            "note": "Same issue at the same location; only the printed type differs (union members ordering/folding, literal vs generic, list vs array, template printing)."
-        },
-        {
-            "project": "symfony",
-            "side": "changed",
             "type": "PossiblyNullPropertyAssignmentValue",
             "file": "src/Symfony/Component/Routing/DependencyInjection/RequestContextResetter.php",
             "verdict": "neutral",
@@ -52852,14 +52631,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "DocblockTypeContradiction",
-            "file": "src/wp-includes/Requests/src/Requests.php",
-            "verdict": "unsure",
-            "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "RedundantConditionGivenDocblockType",
             "file": "src/wp-includes/Requests/src/Requests.php",
             "verdict": "unsure",
@@ -52869,38 +52640,6 @@
             "project": "wordpress",
             "side": "gone",
             "type": "PossiblyInvalidArgument",
-            "file": "src/wp-includes/Requests/src/Requests.php",
-            "verdict": "unsure",
-            "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedMethodCall",
-            "file": "src/wp-includes/Requests/src/Requests.php",
-            "verdict": "unsure",
-            "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/Requests/src/Requests.php",
-            "verdict": "unsure",
-            "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/Requests/src/Requests.php",
-            "verdict": "unsure",
-            "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
             "file": "src/wp-includes/Requests/src/Requests.php",
             "verdict": "unsure",
             "note": "All issues inside WpOrg\\Requests\\Requests::request() are gone (its docblock types `@param string|Stringable $url`, with the undefined class WpOrg\\Requests\\Stringable, `@param string $type`, `@param array $options`); in a snippet both versions drop that docblock because of the undefined class, so why 6.x used it in the corpus run is unknown."
@@ -56268,72 +56007,9 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Operand of type array<array-key, mixed>|null contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "RiskyTruthyFalsyComparison",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Operand of type null|string contains type string, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Argument 2 of implode cannot be mixed, expecting array<array-key, null|object{__tostring()}|scalar>",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedArgument",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Argument 2 of in_array cannot be mixed, expecting array<array-key, mixed>",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "PossiblyFalseArgument",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Argument 1 of base64_decode cannot be false, possibly string value expected",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedAssignment",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Unable to determine the type that $oauth is being assigned to",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "UndefinedDocblockClass",
             "file": "src/wp-includes/PHPMailer/SMTP.php",
             "message": "Docblock-defined class, interface or enum named PHPMailer\\PHPMailer\\OAuthTokenProvider does not exist",
-            "verdict": "unsure",
-            "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedOperand",
-            "file": "src/wp-includes/PHPMailer/SMTP.php",
-            "message": "Right operand cannot be mixed",
             "verdict": "unsure",
             "note": "Whole body of a method whose docblock names an undefined class (OAuthTokenProvider in SMTP::authenticate(), WpOrg\\Requests\\Stringable in Requests::set_certificate_path()) has no issue in 7.x; in a snippet both versions skip such a body (vd-wpg3-1-smtp), so why the 6.x corpus run analysed it is unknown (same as the Requests::request() pass-2 entry; possibly analysis-order dependent)."
         },
@@ -59848,14 +59524,6 @@
             "file": "packages/iter/src/Psl/Iter/last.php",
             "verdict": "neutral",
             "note": "Same issue; the key-of<TArray> template of array_key_last() is now printed by its getId() form (key-of<TGeneratedFromParam0:fn-psl\\iter\\last as ...>), 671ec5c023/ea692b86ed (#14922). Longer, not more useful."
-        },
-        {
-            "project": "psl",
-            "side": "changed",
-            "type": "DocblockTypeContradiction",
-            "file": "packages/type/src/Psl/Type/Internal/ConvertedType.php",
-            "verdict": "neutral",
-            "note": "Same issue; the template is printed by its id (I:Psl\\Type\\Internal\\ConvertedType as mixed instead of I), 671ec5c023/884ace043d."
         },
         {
             "project": "psl",
@@ -64437,15 +64105,6 @@
             "project": "wordpress",
             "side": "gone",
             "type": "MixedAssignment",
-            "file": "src/wp-admin/includes/class-wp-debug-data.php",
-            "message": "Unable to determine the type that $client_version is being assigned to",
-            "verdict": "unsure",
-            "note": "Follows $wpdb->dbh losing the `mixed` that __get() adds: 6.21.4 types it false|mixed|mysqli|null, 7.28.0 false|mysqli|null (same line: MixedPropertyFetch gone, PossiblyNullPropertyFetch changed), so ->client_info is typed. Not reproduced in a snippet (vd8-s24e with __get, @global, is_object if/else and an impure call keeps the mixed on 7.28.0); cause in 7.24..7.28 not found."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
-            "type": "MixedAssignment",
             "message_pattern": "/^Unable to determine the type that \\$\\w+ is being assigned to$/",
             "verdict": "expected",
             "note": "c1df4300a5 + fecac71d07 (#8035, PR #14630): no MixedAssignment for a variable that the following if without else assigns while its condition types it on the other way (`$x = get_option(...); if (!is_array($x)) { $x = []; }`, the WordPress cache/option/filter idiom), and the leaving-if removal now targets the assignment the if checks instead of the first appearance (e.g. $response = json_decode(...$response...), $auto_add = $auto_add['auto_add']). Snippet vd8-s24: main pattern reported by 6.21.4, not by 7.28.0; checked on all 81 items' code."
@@ -64796,15 +64455,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "MixedPropertyFetch",
-            "file": "src/wp-admin/includes/class-wp-debug-data.php",
-            "message": "Cannot fetch property on mixed var $wpdb->dbh",
-            "verdict": "unsure",
-            "note": "Same line as the s24 unsure MixedAssignment $client_version entry: $wpdb->dbh (protected `@var mysqli|false|null`, read through wpdb::__get(): mixed) was false|mixed|mysqli|null in 6.21.4 and is false|mysqli|null in 7.28.0 after is_object()/get_var(); not reproduced, cause in 7.24..7.28 not found (candidates 9268bfbbe5 __get on sealed classes, 87e308e772)."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "MixedPropertyTypeCoercion",
             "file": "src/wp-admin/includes/class-wp-plugin-install-list-table.php",
             "message": "$this->items expects 'array<array-key, mixed>',  parent type `array<TKey:fn-uasort as mixed, T:fn-uasort as mixed>` provided",
@@ -64956,15 +64606,6 @@
             "message": "Cannot iterate over nullable var DOMNamedNodeMap|null",
             "verdict": "fixed-false-positive",
             "note": "$element is DOMElement (@var, and now inferred from the dom stub, ff1411aad2 (7.25.0, \"Load the stubs of the extensions composer.json doesn't require\") / 4580f5d900); DOMElement::$attributes is DOMNamedNodeMap, only DOMNode's is nullable. Snippet temp/vd8-s33b: 7.28.0 instead flags the @var as UnnecessaryVarAnnotation."
-        },
-        {
-            "project": "wordpress",
-            "side": "changed",
-            "type": "PossiblyNullPropertyFetch",
-            "file": "src/wp-admin/includes/class-wp-debug-data.php",
-            "message": "Cannot get property on possibly null variable $wpdb->dbh of type false|mysqli|null",
-            "verdict": "better",
-            "note": "wpdb::$dbh is declared mysqli|false|null and __get() returns that property; 6.x added a spurious `mixed` to the union, 7.28.0 prints the declared type. Cause in 7.24..7.28 not identified: snippets temp/vd8-s33a (non-final #[AllowDynamicProperties] class, magic __get/__set/__isset/__unset, @global in a static method, is_object if/else, impure call) keep false|mixed|mysqli|null on 6.21.4, 7.24.0 and 7.28.0 (s24 found the same)."
         },
         {
             "project": "wordpress",
@@ -73333,24 +72974,6 @@
             "side": "new",
             "type": "PossiblyInvalidOperand",
             "file": "src/Symfony/Component/Tui/Render/CellBuffer.php",
-            "message": "Cannot perform a numeric operation with a non-numeric type string",
-            "verdict": "true-positive",
-            "note": "An array-key may be a string, refused in an arithmetic operation; only a part of the type is invalid, so InvalidOperand became PossiblyInvalidOperand (7.39.0, #16804)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidOperand",
-            "file": "src/Symfony/Component/Tui/Widget/Editor/EditorRenderer.php",
-            "message": "Cannot perform a numeric operation with a non-numeric type string",
-            "verdict": "true-positive",
-            "note": "An array-key may be a string, refused in an arithmetic operation; only a part of the type is invalid, so InvalidOperand became PossiblyInvalidOperand (7.39.0, #16804)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyInvalidOperand",
-            "file": "src/Symfony/Component/Tui/Widget/InputWidget.php",
             "message": "Cannot perform a numeric operation with a non-numeric type string",
             "verdict": "true-positive",
             "note": "An array-key may be a string, refused in an arithmetic operation; only a part of the type is invalid, so InvalidOperand became PossiblyInvalidOperand (7.39.0, #16804)."
@@ -82825,15 +82448,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/wp-includes/blocks.php",
-            "message": "Cannot access array value on mixed variable $block->context['query']['author']",
-            "verdict": "expected",
-            "note": "$block->context['query'] is really mixed; the item checked in the condition no longer hides it, as for a local array in 6.21.5 (snippet temp/vd25-d)."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArgument",
             "file": "src/wp-includes/blocks.php",
             "message": "Argument 2 of explode cannot be mixed, expecting string",
@@ -88955,15 +88569,6 @@
         {
             "project": "drupal",
             "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "core/modules/views/src/Plugin/views/style/StylePluginBase.php",
-            "message": "Cannot access value on variable $set using a scalar offset $grouping, expecting array-key",
-            "verdict": "expected",
-            "note": "Same finding as in 7.47.0 with a new message. Since 7.48.0 the issues of an array access name the array that has the wrong type, not the item written to, and the offset they are about (#17804)."
-        },
-        {
-            "project": "drupal",
-            "side": "new",
             "type": "MissingReturnType",
             "file": "core/modules/workspaces/src/EntityQuery/QueryTrait.php",
             "message": "Method Drupal\\workspaces\\EntityQuery\\QueryTrait::prepare does not have a return type, expecting Drupal\\workspaces\\EntityQuery\\Query&static",
@@ -90449,15 +90054,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "InvalidArrayOffset",
-            "file": "src/wp-includes/error-protection.php",
-            "message": "Cannot access value on variable $core_errors using a array<array-key, mixed>|resource|scalar offset $value, expecting array-key",
-            "verdict": "expected",
-            "note": "Same finding as the PossiblyInvalidArrayOffset of 7.47.0: Psalm takes scalar as a whole as not usable as a key, although an int is one."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedArrayAssignment",
             "file": "src/wp-includes/fonts/class-wp-font-face.php",
             "message": "Cannot access array value on mixed variable $font_face",
@@ -91935,16 +91531,6 @@
             "note": "Same finding; only the printed key type differs."
         },
         {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyNullOperand",
-            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
-            "text": "$p",
-            "message": "Right operand cannot be nullable, got false|int|null",
-            "verdict": "false-positive",
-            "note": "$p is always assigned here: when the type starts with a backslash, the || of the if above assigned it. 6.21.5 has the same limit, it reports PossiblyUndefinedVariable; 7.48.2 also types the variable as nullable (snippet temp/vd29-a)."
-        },
-        {
             "project": "drupal",
             "side": "new",
             "type": "RedundantPropertyInitializationCheck",
@@ -91952,15 +91538,6 @@
             "message": "Property $this->moduleList with type array<array-key, mixed> should already be set in the constructor",
             "verdict": "expected",
             "note": "Same finding as the DocblockTypeContradiction of 7.48.1: isset() is checked on a property without a default value, whose docblock type is never null."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "PossiblyFalseOperand",
-            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
-            "message": "Right operand cannot be falsable, got false|int|null",
-            "verdict": "expected",
-            "note": "$p comes from strrpos(), which may return false. It was mixed before 7.48.2 (#18096, snippet temp/vd29-a)."
         },
         {
             "project": "symfony",
@@ -93184,15 +92761,6 @@
         {
             "project": "wordpress",
             "side": "gone",
-            "type": "InvalidReturnType",
-            "file": "src/wp-includes/class-avif-info.php",
-            "message": "No return statements were found for method Avifinfo\\Box::parse but return type 'Avifinfo\\Status' was expected",
-            "verdict": "fixed-false-positive",
-            "note": "The method has return statements, the message was wrong. The unknown class Status of the docblock is still reported."
-        },
-        {
-            "project": "wordpress",
-            "side": "gone",
             "type": "PossiblyInvalidArgument",
             "file": "src/wp-includes/feed.php",
             "message": "Argument 2 of date_create_immutable_from_format expects string, but possibly different type array<array-key, mixed>|mixed provided",
@@ -94236,15 +93804,6 @@
             "message": "The type 'array{APP_DEBUG?: bool|string, APP_ENV?: string, HOME?: string, PATH?: string, USER?: string, ...<string, string>}' is more general than the declared return type 'array<string, Stringable|false|string>' for Symfony\\Component\\Process\\Process::getDefaultEnv",
             "verdict": "expected",
             "note": "Same finding, reported before as an invalid type. The two types share values, so it is a coercion since 7.51.0 and no longer an invalid type (#18366)."
-        },
-        {
-            "project": "symfony",
-            "side": "new",
-            "type": "MixedArrayAccess",
-            "file": "src/Symfony/Component/Routing/Matcher/Dumper/CompiledUrlMatcherDumper.php",
-            "message": "Cannot access array value on mixed variable $route",
-            "verdict": "expected",
-            "note": "array_map() with an array callable checks the items given to the method, as it already did with a string callable (#18332, snippet temp/vd32-a)."
         },
         {
             "project": "symfony",
@@ -98099,6 +97658,1958 @@
             "verdict": "better",
             "note": "The type of get_block_wrapper_attributes() is known: since #18383 (7.62.0) the functions of the files a file reaches are known whatever the order the files are populated in. 6.24.0 finds the function or not depending on the order the disk lists the files in, so this comes and goes.",
             "flaky": true
+        },
+        {
+            "side": "changed",
+            "type": "PossiblyFalseOperand",
+            "message_pattern": "/false\\|int<0, max>/",
+            "verdict": "better",
+            "note": "Native functions returning a position or a size give int<0, max> instead of int (#19080); same issue."
+        },
+        {
+            "side": "changed",
+            "type": "RiskyTruthyFalsyComparison",
+            "message_pattern": "/false\\|(int<0, max>|list<non-empty-string>) contains/",
+            "verdict": "better",
+            "note": "Native functions give a more precise type: int<0, max> for a position or a size, list<non-empty-string> for grapheme_str_split() (#19080); same issue."
+        },
+        {
+            "side": "changed",
+            "type": "MissingReturnType",
+            "message_pattern": "/expecting false\\|int<0, max>\\|string/",
+            "verdict": "better",
+            "note": "fwrite() gives int<0, max> (#19080); same issue."
+        },
+        {
+            "side": "changed",
+            "type": "InvalidFalsableReturnType",
+            "message_pattern": "/false\\|int<0, max>/",
+            "verdict": "better",
+            "note": "mb_strpos() gives int<0, max> (#19080); same issue."
+        },
+        {
+            "side": "changed",
+            "type": "FalsableReturnStatement",
+            "message_pattern": "/false\\|int<0, max>/",
+            "verdict": "better",
+            "note": "mb_strpos() gives int<0, max> (#19080); same issue."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidArgument",
+            "message_pattern": "/^Argument 2 of preg_replace_callback expects .*Stringable\\[impure\\]\\|float\\|int\\|string/",
+            "verdict": "neutral",
+            "note": "Same finding; the expected callback gets the shape of the groups (#18385) and may return an int, a float or a Stringable (#18509)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "text": "$p",
+            "message_pattern": "/^Right operand cannot be nullable, got false\\|int(<0, max>)?\\|null$/",
+            "verdict": "false-positive",
+            "note": "$p is always assigned here: when the type starts with a backslash, the || of the if above assigned it. 6.x has the same limit, it reports PossiblyUndefinedVariable."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/Symfony/Component/ErrorHandler/DebugClassLoader.php",
+            "message_pattern": "/^Right operand cannot be falsable, got false\\|int(<0, max>)?\\|null$/",
+            "verdict": "expected",
+            "note": "$p comes from strrpos(), which may return false. It was mixed before 7.48.2 (#18096)."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "core/lib/Drupal/Component/Annotation/Doctrine/SimpleAnnotationReader.php",
+            "message": "Argument 1 of Drupal\\Component\\Annotation\\Doctrine\\SimpleAnnotationReader::getClassAnnotations expects Drupal\\Component\\Annotation\\Doctrine\\ReflectionClass, but ReflectionClass provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The docblock names ReflectionX without a leading backslash, so it means a class of the namespace that does not exist."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "core/lib/Drupal/Component/Annotation/Doctrine/SimpleAnnotationReader.php",
+            "message": "Argument 1 of Drupal\\Component\\Annotation\\Doctrine\\SimpleAnnotationReader::getMethodAnnotations expects Drupal\\Component\\Annotation\\Doctrine\\ReflectionMethod, but ReflectionMethod provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The docblock names ReflectionX without a leading backslash, so it means a class of the namespace that does not exist."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "core/lib/Drupal/Component/Annotation/Doctrine/SimpleAnnotationReader.php",
+            "message": "Argument 1 of Drupal\\Component\\Annotation\\Doctrine\\SimpleAnnotationReader::getPropertyAnnotations expects Drupal\\Component\\Annotation\\Doctrine\\ReflectionProperty, but ReflectionProperty provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The docblock names ReflectionX without a leading backslash, so it means a class of the namespace that does not exist."
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "UnsafeInstantiation",
+            "file": "core/modules/migrate/src/Plugin/Discovery/StaticReflectionParser.php",
+            "message": "Cannot safely instantiate class Drupal\\migrate\\Plugin\\Discovery\\StaticReflectionParser with \"new static\" as its constructor might change in child classes",
+            "verdict": "true-positive",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. new static() with a constructor that is neither final nor fixed."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UndefinedClass",
+            "file": "src/Illuminate/Broadcasting/Broadcasters/MercureBroadcaster.php",
+            "message": "Class, interface or enum named Symfony\\Component\\Mercure\\Authorization does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "UndefinedClass",
+            "file": "src/Illuminate/Broadcasting/Broadcasters/MercureBroadcaster.php",
+            "message": "Class, interface or enum named Symfony\\Component\\Mercure\\HubRegistry does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Illuminate/Testing/TestResponseAssert.php",
+            "message": "Argument 1 of Illuminate\\Testing\\AssertableJsonString::__construct cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/Illuminate/Testing/TestResponseAssert.php",
+            "message": "Argument 2 of str_contains cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "laravel",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/Illuminate/Testing/TestResponseAssert.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/Illuminate/Console/QuestionHelper.php",
+            "message": "Cannot access value on variable $choices using a scalar offset, expecting array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A scalar offset is only possibly invalid (#18508), and a possibly invalid offset is not reported under ?? (as array|string in 6.24.0, snippet psalm.dev/r/f25cd1f4b5)."
+        },
+        {
+            "project": "laravel",
+            "side": "gone",
+            "type": "InvalidArrayOffset",
+            "file": "src/Illuminate/Database/Console/TableCommand.php",
+            "message": "Cannot access value on variable $tables using a non-empty-array<array-key, mixed>|non-empty-scalar offset, expecting array-key",
+            "verdict": "fixed-false-positive",
+            "note": "A scalar offset is only possibly invalid (#18508), and a possibly invalid offset is not reported under ?? (as array|string in 6.24.0, snippet psalm.dev/r/f25cd1f4b5)."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "UndefinedClass",
+            "file": "src/Monolog/Handler/ElasticaHandler.php",
+            "message": "Class, interface or enum named Elastica\\Client does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Cannot access array value on mixed variable $responses",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Unable to determine the type that $item is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Argument 1 of Monolog\\Handler\\ElasticsearchHandler::createExceptionFromError cannot be mixed, expecting array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Cannot access array value on mixed variable $item",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedArrayAccess",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Cannot access array value on mixed variable $item['index']",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedReturnStatement",
+            "file": "src/Monolog/Handler/ElasticsearchHandler.php",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Monolog/Handler/MandrillHandler.php",
+            "message": "Unable to determine the type that $message is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/Monolog/Handler/PHPConsoleHandler.php",
+            "message": "Argument 1 of Monolog\\Handler\\PHPConsoleHandler::initOptions expects array{classesPartialsTraceIgnore?: array<array-key, string>, dataStorage?: PhpConsole\\Storage|null, debugTagsKeysInContext?: array<array-key, int|string>, detectDumpTraceAndSource?: bool, dumperDetectCallbacks?: bool, dumperDumpSizeLimit?: int, dumperItemSizeLimit?: int, dumperItemsCountLimit?: int, dumperLevelLimit?: int, enableEvalListener?: bool, enableSslOnlyMode?: bool, enabled?: bool, headersLimit?: int|null, ipMasks?: array<array-key, string>, password?: null|string, registerHelper?: bool, serverEncoding?: null|string, sourcesBasePath?: null|string, useOwnErrorsHandler?: bool, useOwnExceptionsHandler?: bool}, but parent type array<array-key, mixed> provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Monolog/Handler/PHPConsoleHandler.php",
+            "message": "The declared return type 'array{classesPartialsTraceIgnore: array<array-key, string>, dataStorage: PhpConsole\\Storage|null, debugTagsKeysInContext: array<array-key, int|string>, detectDumpTraceAndSource: bool, dumperDetectCallbacks: bool, dumperDumpSizeLimit: int, dumperItemSizeLimit: int, dumperItemsCountLimit: int, dumperLevelLimit: int, enableEvalListener: bool, enableSslOnlyMode: bool, enabled: bool, headersLimit: int|null, ipMasks: array<array-key, string>, password: null|string, registerHelper: bool, serverEncoding: null|string, sourcesBasePath: null|string, useOwnErrorsHandler: bool, useOwnExceptionsHandler: bool}' for Monolog\\Handler\\PHPConsoleHandler::initOptions is more specific than the inferred return type 'array{classesPartialsTraceIgnore: array<array-key, string>|mixed, dataStorage: PhpConsole\\Storage|mixed|null, debugTagsKeysInContext: array<array-key, int|string>|mixed, detectDumpTraceAndSource: bool|mixed, dumperDetectCallbacks: bool|mixed, dumperDumpSizeLimit: int|mixed, dumperItemSizeLimit: int|mixed, dumperItemsCountLimit: int|mixed, dumperLevelLimit: int|mixed, enableEvalListener: bool|mixed, enableSslOnlyMode: bool|mixed, enabled: bool|mixed, headersLimit: int|mixed|null, ipMasks: array<array-key, string>|mixed, password: mixed|null|string, registerHelper: bool|mixed, serverEncoding: mixed|null|string, sourcesBasePath: mixed|null|string, useOwnErrorsHandler: bool|mixed, useOwnExceptionsHandler: bool|mixed, ...<array-key, mixed>}'",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedReturnTypeCoercion",
+            "file": "src/Monolog/Handler/PHPConsoleHandler.php",
+            "message": "The type 'array{classesPartialsTraceIgnore: array<array-key, string>|mixed, dataStorage: PhpConsole\\Storage|mixed|null, debugTagsKeysInContext: array<array-key, int|string>|mixed, detectDumpTraceAndSource: bool|mixed, dumperDetectCallbacks: bool|mixed, dumperDumpSizeLimit: int|mixed, dumperItemSizeLimit: int|mixed, dumperItemsCountLimit: int|mixed, dumperLevelLimit: int|mixed, enableEvalListener: bool|mixed, enableSslOnlyMode: bool|mixed, enabled: bool|mixed, headersLimit: int|mixed|null, ipMasks: array<array-key, string>|mixed, password: mixed|null|string, registerHelper: bool|mixed, serverEncoding: mixed|null|string, sourcesBasePath: mixed|null|string, useOwnErrorsHandler: bool|mixed, useOwnExceptionsHandler: bool|mixed, ...<array-key, mixed>}' is more general than the declared return type 'array{classesPartialsTraceIgnore: array<array-key, string>, dataStorage: PhpConsole\\Storage|null, debugTagsKeysInContext: array<array-key, int|string>, detectDumpTraceAndSource: bool, dumperDetectCallbacks: bool, dumperDumpSizeLimit: int, dumperItemSizeLimit: int, dumperItemsCountLimit: int, dumperLevelLimit: int, enableEvalListener: bool, enableSslOnlyMode: bool, enabled: bool, headersLimit: int|null, ipMasks: array<array-key, string>, password: null|string, registerHelper: bool, serverEncoding: null|string, sourcesBasePath: null|string, useOwnErrorsHandler: bool, useOwnExceptionsHandler: bool}' for Monolog\\Handler\\PHPConsoleHandler::initOptions",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/Monolog/Handler/SymfonyMailerHandler.php",
+            "message": "Unable to determine the type that $this->mailer is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "monolog",
+            "side": "new",
+            "type": "MixedPropertyTypeCoercion",
+            "file": "src/Monolog/Handler/SymfonyMailerHandler.php",
+            "message": "$this->emailTemplate expects 'Closure[impure](string, array<array-key, Monolog\\LogRecord>):Symfony\\Component\\Mime\\Email|Symfony\\Component\\Mime\\Email',  parent type `Closure[impure]|Symfony\\Component\\Mime\\Email` provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "part-db",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Services/LabelSystem/LabelHTMLGenerator.php",
+            "message": "Argument 1 of App\\Services\\LabelSystem\\LabelHTMLGenerator::moveImagesUp expects array<array-key, array{bottom: float, is_right?: bool, left: float, right: float, top: float}>, but non-empty-array<array-key, array{bottom?: float, is_right?: bool, left: float, right?: float, top?: float}> provided",
+            "verdict": "fixed-false-positive",
+            "note": "Each item written in the loop has its four keys; the shapes are kept apart instead of one shape with optional keys."
+        },
+        {
+            "project": "part-db",
+            "side": "gone",
+            "type": "InvalidArgument",
+            "file": "src/Services/LabelSystem/LabelHTMLGenerator.php",
+            "message": "Argument 2 of App\\Services\\LabelSystem\\LabelHTMLGenerator::moveBelowFloatingImages expects array<array-key, array{bottom: float, is_right?: bool, left: float, right: float, top: float}>, but non-empty-array<array-key, array{bottom?: float, is_right?: bool, left: float, right?: float, top?: float}> provided",
+            "verdict": "fixed-false-positive",
+            "note": "Each item written in the loop has its four keys; the shapes are kept apart instead of one shape with optional keys."
+        },
+        {
+            "project": "part-db",
+            "side": "changed",
+            "type": "RedundantConditionGivenDocblockType",
+            "file": "src/Mcp/DTO/AdvancedPartSearchInput.php",
+            "message": "Docblock-defined type array<string, mixed> for an item of PartInputHelpers::arr($data, 'parameters') is always array<array-key, mixed>",
+            "verdict": "better",
+            "note": "The message names the item given to is_array instead of internal variables (#18970)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "ImpureMethodCall",
+            "file": "packages/date-time/src/Psl/DateTime/Internal/create_intl_date_formatter.php",
+            "message": "Cannot call a possibly-mutating method IntlDateFormatter::setCalendar from a mutation-free context",
+            "verdict": "fixed-false-positive",
+            "note": "The IntlDateFormatter is created in the function: setCalendar() only changes that object (#19081)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/io/src/Psl/IO/Internal/ResourceHandle.php",
+            "message": "The declared return type 'int<0, max>' for Psl\\IO\\Internal\\ResourceHandle::tryWrite is more specific than the inferred return type 'int'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/io/src/Psl/IO/Internal/ResourceHandle.php",
+            "message": "The type 'int' is more general than the declared return type 'int<0, max>' for Psl\\IO\\Internal\\ResourceHandle::tryWrite",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/runtime/src/Psl/Runtime/get_extensions.php",
+            "message": "The declared return type 'non-empty-list<non-empty-string>' for Psl\\Runtime\\get_extensions is more specific than the inferred return type 'list<string>'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/runtime/src/Psl/Runtime/get_extensions.php",
+            "message": "The type 'list<string>' is more general than the declared return type 'non-empty-list<non-empty-string>' for Psl\\Runtime\\get_extensions",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/runtime/src/Psl/Runtime/get_sapi.php",
+            "message": "The declared return type 'non-empty-string' for Psl\\Runtime\\get_sapi is more specific than the inferred return type 'string'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/runtime/src/Psl/Runtime/get_sapi.php",
+            "message": "The type 'string' is more general than the declared return type 'non-empty-string' for Psl\\Runtime\\get_sapi",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/runtime/src/Psl/Runtime/get_zend_version.php",
+            "message": "The declared return type 'non-empty-string' for Psl\\Runtime\\get_zend_version is more specific than the inferred return type 'string'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/runtime/src/Psl/Runtime/get_zend_version.php",
+            "message": "The type 'string' is more general than the declared return type 'non-empty-string' for Psl\\Runtime\\get_zend_version",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Byte/search_last.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Byte\\search_last is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Byte/search_last.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Byte\\search_last",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Byte/search_last_ci.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Byte\\search_last_ci is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Byte/search_last_ci.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Byte\\search_last_ci",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Grapheme/search.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Grapheme/search.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_ci.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_ci is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_ci.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_ci",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_last.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_last is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_last.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_last",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_last_ci.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_last_ci is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/Grapheme/search_last_ci.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\Grapheme\\search_last_ci",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/search.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\search is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/search.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\search",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/search_ci.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\search_ci is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/search_ci.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\search_ci",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/search_last.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\search_last is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/search_last.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\search_last",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "MoreSpecificReturnType",
+            "file": "packages/str/src/Psl/Str/search_last_ci.php",
+            "message": "The declared return type 'int<0, max>|null' for Psl\\Str\\search_last_ci is more specific than the inferred return type 'int|null'",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "LessSpecificReturnStatement",
+            "file": "packages/str/src/Psl/Str/search_last_ci.php",
+            "message": "The type 'int|null' is more general than the declared return type 'int<0, max>|null' for Psl\\Str\\search_last_ci",
+            "verdict": "fixed-false-positive",
+            "note": "The native function returns a non-negative position or size, or a non-empty string, as the docblock says (#19080)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "DocblockTypeContradiction",
+            "file": "packages/type/src/Psl/Type/Internal/ConvertedType.php",
+            "message": "Cannot resolve types for $coercedInput with docblock-defined type I and !isset assertion",
+            "verdict": "fixed-false-positive",
+            "note": "In the catch, a variable assigned in the try may be unset, so ?? is useful (#18953)."
+        },
+        {
+            "project": "psl",
+            "side": "gone",
+            "type": "DocblockTypeContradiction",
+            "file": "packages/type/src/Psl/Type/Internal/ConvertedType.php",
+            "message": "Cannot resolve types for $converted with docblock-defined type O and !isset assertion",
+            "verdict": "fixed-false-positive",
+            "note": "In the catch, a variable assigned in the try may be unset, so ?? is useful (#18953)."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/Symfony/Bridge/Doctrine/ArgumentResolver/EntityValueResolver.php",
+            "message": "Cannot fetch property on mixed var $options",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/Symfony/Component/DependencyInjection/ParameterBag/ParameterBag.php",
+            "message": "Cannot access value on variable $args using a Stringable[impure]|scalar offset $resolvedKey, expecting array-key",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidArrayOffset of 7.62.0, now a possible one: a scalar may be a valid key (#18508), a Stringable is not."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "NoValue",
+            "file": "src/Symfony/Component/HttpClient/CachingHttpClient.php",
+            "message": "All possible types for this argument were invalidated - This may be dead code",
+            "verdict": "expected",
+            "note": "Follows the NoValue both versions report on $cachedData['headers'] in the same call: array_merge() of a value that cannot exist cannot exist either."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/Symfony/Component/HttpClient/Response/TransportResponseTrait.php",
+            "message": "Cannot fetch property on mixed var $response",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidClassConstantType",
+            "file": "src/Symfony/Component/Messenger/Bridge/Doctrine/Transport/PostgreSqlConnection.php",
+            "message": "The type \"array{auto_setup: true, check_delayed_interval: 60000, get_notify_timeout: 60000, queue_name: 'default', redeliver_timeout: 3600, table_name: 'messenger_messages'}\" for Symfony\\Component\\Messenger\\Bridge\\Doctrine\\Transport\\PostgreSqlConnection::DEFAULT_OPTIONS does not satisfy the type \"array{auto_setup: true, queue_name: 'default', redeliver_timeout: 3600, table_name: 'messenger_messages'}\" inherited from Symfony\\Component\\Messenger\\Bridge\\Doctrine\\Transport\\Connection::DEFAULT_OPTIONS",
+            "verdict": "expected",
+            "note": "The parent constant has no type, so its inferred shape is the constraint (documented in InvalidClassConstantType). Reported since #19129 even if nothing read the constant before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MoreSpecificReturnType",
+            "file": "src/Symfony/Component/Security/Http/OAuth2/ClientAuthentication/AbstractClientAssertion.php",
+            "message": "The declared return type 'T:fn-symfony\\component\\security\\http\\oauth2\\clientauthentication\\abstractclientassertion::createalgorithm as Jose\\Component\\Core\\Algorithm' for Symfony\\Component\\Security\\Http\\OAuth2\\ClientAuthentication\\AbstractClientAssertion::createAlgorithm is more specific than the inferred return type 'object'",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "LessSpecificReturnStatement",
+            "file": "src/Symfony/Component/Security/Http/OAuth2/ClientAuthentication/AbstractClientAssertion.php",
+            "message": "The type 'object' is more general than the declared return type 'T:fn-symfony\\component\\security\\http\\oauth2\\clientauthentication\\abstractclientassertion::createalgorithm as Jose\\Component\\Core\\Algorithm' for Symfony\\Component\\Security\\Http\\OAuth2\\ClientAuthentication\\AbstractClientAssertion::createAlgorithm",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/Symfony/Component/Security/Http/OAuth2/ClientAuthentication/AbstractClientAssertion.php",
+            "message": "Cannot call constructor on an unknown class",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "TypeDoesNotContainType",
+            "file": "src/Symfony/Component/Tui/Ansi/TextWrapper.php",
+            "message": "non-empty-string cannot be identical to ''",
+            "verdict": "true-positive",
+            "note": "grapheme_str_split() gives no empty grapheme (#19080): the check is useless."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidClassConstantType",
+            "file": "src/Symfony/Component/Validator/Constraints/Audio.php",
+            "message": "The type \"array{'11e7e70a-6089-45e6-8eb8-3b2f4792b1d3': 'TOO_SHORT_ERROR', '296d9a45-2aac-4e3f-bf67-f81881f6f647': 'MULTIPLE_AUDIO_STREAMS_ERROR', '3cef56df-a50c-4594-a342-3a4132ae1864': 'NO_AUDIO_STREAM_ERROR', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '643a4c5e-10b7-45e5-ab48-38eacc963652': 'BITRATE_TOO_LOW_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', '746687e3-637f-4296-adf9-9f248eca8136': 'UNSUPPORTED_SAMPLE_RATE_ERROR', '784c376d-20ee-4971-b56c-aea47042ee73': 'TOO_FEW_CHANNELS_ERROR', '90b7db23-8066-492c-b504-2d386f3a9df0': 'BITRATE_NOT_DETECTED_ERROR', '96cd7ea0-7556-4477-a510-62747e2feabd': 'UNSUPPORTED_AUDIO_CODEC_ERROR', '97dc38c7-5c32-45b8-9b23-fe5fe1aee198': 'TOO_LONG_ERROR', '9a8ef5ad-0c69-4910-8766-28616cc028a5': 'DURATION_NOT_DETECTED_ERROR', '9fe91334-6582-4f95-a81b-58ddbaf745b4': 'SAMPLE_RATE_NOT_DETECTED_ERROR', 'b6fd945f-4484-4cb0-9c8e-d4dbaa1dfec3': 'UNSUPPORTED_AUDIO_CONTAINER_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'c26884dc-5df4-4d19-b287-9804ddb05f2a': 'CHANNELS_NOT_DETECTED_ERROR', 'cf035c98-345e-42d4-b04b-86af800eb468': 'TOO_MANY_CHANNELS_ERROR', 'cfcc037f-a511-4da3-afe2-3e9ed3057b44': 'BITRATE_TOO_HIGH_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG', 'e68a0630-9e50-4939-ae76-21b59b9a05ed': 'CORRUPTED_AUDIO_ERROR'}\" for Symfony\\Component\\Validator\\Constraints\\Audio::ERROR_NAMES does not satisfy the type \"array{'04ee58e1-42b4-45c7-8423-8a4a145fedd9': 'FILENAME_INVALID_CHARACTERS', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'c8c7315c-6186-4719-8b71-5659e16bdcb7': 'INVALID_EXTENSION_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG'}\" inherited from Symfony\\Component\\Validator\\Constraints\\File::ERROR_NAMES",
+            "verdict": "expected",
+            "note": "The parent constant has no type, so its inferred shape is the constraint (documented in InvalidClassConstantType). Reported since #19129 even if nothing read the constant before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidClassConstantType",
+            "file": "src/Symfony/Component/Validator/Constraints/Image.php",
+            "message": "The type \"array{'1b06b97d-ae48-474e-978f-038a74854c43': 'TOO_FEW_PIXEL_ERROR', '59b8c6ef-bcf2-4ceb-afff-4642ed92f12e': 'RATIO_TOO_SMALL_ERROR', '5d41425b-facb-47f7-a55a-de9fbe45cb46': 'SQUARE_NOT_ALLOWED_ERROR', '5d4163f3-648f-4e39-87fd-cc5ea7aad2d1': 'CORRUPTED_IMAGE_ERROR', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '65608156-77da-4c79-a88c-02ef6d18c782': 'PORTRAIT_NOT_ALLOWED_ERROR', '6d55c3f4-e58e-4fe3-91ee-74b#': 'SIZE_NOT_DETECTED_ERROR', '6f895685-7cf2-4d65-b3da-9029c5581d88': 'LANDSCAPE_NOT_ALLOWED_ERROR', '70cafca6-168f-41c9-8c8c-4e47a52be643': 'RATIO_TOO_BIG_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', '7efae81c-4877-47ba-aa65-d01ccb0d4645': 'TOO_HIGH_ERROR', '7f87163d-878f-47f5-99ba-a8eb723a1ab2': 'TOO_WIDE_ERROR', '9afbd561-4f90-4a27-be62-1780fc43604a': 'TOO_NARROW_ERROR', 'aef0cb6a-c07f-4894-bc08-1781420d7b4c': 'TOO_LOW_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG', 'ee0804e8-44db-4eac-9775-be91aaf72ce1': 'TOO_MANY_PIXEL_ERROR'}\" for Symfony\\Component\\Validator\\Constraints\\Image::ERROR_NAMES does not satisfy the type \"array{'04ee58e1-42b4-45c7-8423-8a4a145fedd9': 'FILENAME_INVALID_CHARACTERS', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'c8c7315c-6186-4719-8b71-5659e16bdcb7': 'INVALID_EXTENSION_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG'}\" inherited from Symfony\\Component\\Validator\\Constraints\\File::ERROR_NAMES",
+            "verdict": "expected",
+            "note": "The parent constant has no type, so its inferred shape is the constraint (documented in InvalidClassConstantType). Reported since #19129 even if nothing read the constant before."
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidClassConstantType",
+            "file": "src/Symfony/Component/Validator/Constraints/Video.php",
+            "message": "The type \"array{'0b6bc3ce-df90-40f9-90aa-5bbb840cb481': 'TOO_LOW_ERROR', '18500335-b868-4056-b2a2-aa2aeeb0cbdf': 'SQUARE_NOT_ALLOWED_ERROR', '26985857-7447-49dc-b271-1477a76cc63c': 'RATIO_TOO_SMALL_ERROR', '2d1b2b2e-3f37-4fdd-9a2a-8b6b77b2a6a3': 'MULTIPLE_VIDEO_STREAMS_ERROR', '44f4c411-0199-48c2-b597-df1f5944ccde': 'TOO_HIGH_ERROR', '510ddf98-2eda-436e-be7e-b6f107bc0e22': 'TOO_FEW_PIXEL_ERROR', '591b9c4d-d357-425f-8672-6b#e': 'CORRUPTED_VIDEO_ERROR', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '5dab98df-43c8-481b-94f9-46a3c958285c': 'SIZE_NOT_DETECTED_ERROR', '5e6b9c21-d4d8-444d-9f4c-e3ff1e25a9a6': 'RATIO_TOO_BIG_ERROR', '6c3e34a8-94d5-4434-9f20-fb9c0f3ab531': 'PORTRAIT_NOT_ALLOWED_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', '9e18d6a4-aeda-4644-be8e-9e29dbfd6c4a': 'TOO_WIDE_ERROR', 'a9f2f6f7-2b5a-4f3c-b746-d3e2e9d1b2a1': 'UNSUPPORTED_VIDEO_CODEC_ERROR', 'b267f54b-d994-46d4-9ca6-338fc4f7962f': 'TOO_NARROW_ERROR', 'b51c7662-cb8d-41b4-9abe-7f907911ab00': 'THUMBNAIL_NOT_ALLOWED_ERROR', 'b7c9d2a4-5e1f-4aa0-8f9d-1c3e2b4a6d7e': 'UNSUPPORTED_VIDEO_CONTAINER_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'cbf38fbc-04c0-457a-8c29-a6f3080e415a': 'LANDSCAPE_NOT_ALLOWED_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG', 'ff0a8ee8-951d-4c97-afe2-03c0d61a2a02': 'TOO_MANY_PIXEL_ERROR'}\" for Symfony\\Component\\Validator\\Constraints\\Video::ERROR_NAMES does not satisfy the type \"array{'04ee58e1-42b4-45c7-8423-8a4a145fedd9': 'FILENAME_INVALID_CHARACTERS', '5d743385-9775-4aa5-8ff5-495fb1e60137': 'EMPTY_ERROR', '744f00bc-4389-4c74-92de-9a43cde55534': 'INVALID_MIME_TYPE_ERROR', 'c20c92a4-5bfa-4202-9477-28e800e0f6ff': 'NOT_READABLE_ERROR', 'c8c7315c-6186-4719-8b71-5659e16bdcb7': 'INVALID_EXTENSION_ERROR', 'd2a3fb6e-7ddc-4210-8fbf-2ab345ce1998': 'NOT_FOUND_ERROR', 'df8637af-d466-48c6-a59d-e7126250a654': 'TOO_LARGE_ERROR', 'e5706483-91a8-49d8-9a59-5e81a3c634a8': 'FILENAME_TOO_LONG'}\" inherited from Symfony\\Component\\Validator\\Constraints\\File::ERROR_NAMES",
+            "verdict": "expected",
+            "note": "The parent constant has no type, so its inferred shape is the constraint (documented in InvalidClassConstantType). Reported since #19129 even if nothing read the constant before."
+        },
+        {
+            "project": "symfony",
+            "side": "gone",
+            "type": "PossiblyInvalidOperand",
+            "file": "src/Symfony/Component/Tui/Widget/InputWidget.php",
+            "message": "Cannot perform a numeric operation with a non-numeric type array-key",
+            "verdict": "fixed-false-positive",
+            "note": "The indexes of the graphemes are ints: grapheme_str_split() gives a list (#19080)."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/FacebookOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getEmail does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/FacebookOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/FacebookOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getFirstName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/FacebookOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getPictureUrl does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GitHubOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getEmail does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GitHubOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GitHubOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getNickname does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GoogleOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getEmail does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GoogleOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GoogleOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getFirstName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/GoogleOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getAvatar does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/TwitchOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getEmail does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/TwitchOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getDisplayName does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "tempest",
+            "side": "new",
+            "type": "UndefinedInterfaceMethod",
+            "file": "packages/auth/src/OAuth/Config/TwitchOAuthConfig.php",
+            "message": "Method League\\OAuth2\\Client\\Provider\\ResourceOwnerInterface::getProfileImageUrl does not exist",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The parameter has its native type there, not the missing class of the docblock, so the methods of that class are undefined."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Cannot fetch property on mixed var $menu_obj",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InaccessibleProperty",
+            "file": "src/wp-admin/includes/class-wp-debug-data.php",
+            "message": "Cannot access protected property wpdb::$dbh from context WP_Debug_Data",
+            "verdict": "expected",
+            "note": "Same finding as on the first read of $wpdb->dbh, ten lines above, which both versions report: the property is protected and read through wpdb::__get(). It is read again after the is_object() check."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/class-wp-ms-themes-list-table.php",
+            "message": "Cannot fetch property on mixed var $theme",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/class-wp-posts-list-table.php",
+            "message": "Cannot fetch property on mixed var $page",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/comment.php",
+            "message": "Cannot fetch property on mixed var $comment",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/deprecated.php",
+            "message": "Cannot fetch property on mixed var $category",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/post.php",
+            "message": "Cannot fetch property on mixed var $post",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-admin/includes/revision.php",
+            "message": "Cannot fetch property on mixed var $compare_to",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/PHPMailer/PHPMailer.php",
+            "message": "Cannot fetch property on mixed var $address",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/wp-includes/PHPMailer/SMTP.php",
+            "message": "Cannot determine the type of $OAuth when calling method getOauth64",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/IdnaEncoder.php",
+            "message": "Argument 2 of explode cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Iri.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Iri::set_iri cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Requests.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Requests::set_defaults cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Requests.php",
+            "message": "Unable to determine the type that WpOrg\\Requests\\Requests::$certificate_path is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Session.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $headers is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Session.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $data is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Session.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $options is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Session.php",
+            "message": "Unable to determine the type that $this->url is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 2 of explode cannot be non-empty-mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 1 of trim cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Ssl::match_domain cannot be mixed, expecting WpOrg\\Requests\\Stringable|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 2 of WpOrg\\Requests\\Ssl::match_domain cannot be non-empty-mixed, expecting WpOrg\\Requests\\Stringable|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 2 of preg_match cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 2 of explode cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Ssl::verify_reference_name cannot be mixed, expecting WpOrg\\Requests\\Stringable|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Ssl.php",
+            "message": "Argument 1 of ip2long cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $headers is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Docblock-defined type string for $data is always string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $options is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Unable to determine the type that $this->hooks is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Transport\\Curl::setup_handle cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Cannot determine the type of $options['hooks'] when calling method dispatch",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalsePropertyAssignmentValue",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "$this->stream_handle with non-falsable declared type 'resource' cannot be assigned possibly false type 'false|resource'",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of fopen cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Exception::__construct cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Cannot access array value on possibly null variable $error of type array{file: string, line: int, message: string, type: int}|null",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Unable to determine the type that $this->response_byte_limit is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of curl_setopt cannot be mixed, expecting resource",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of curl_exec cannot be mixed, expecting resource",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Curl.php",
+            "message": "Argument 1 of curl_errno cannot be mixed, expecting resource",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $headers is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Docblock-defined type string for $data is always string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Docblock-defined type array<array-key, mixed> for $options is always array<array-key, mixed>",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedMethodCall",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Cannot determine the type of $options['hooks'] when calling method dispatch",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of parse_url cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Operand of type array{fragment?: string, host?: string, pass?: string, path?: string, port?: int, query?: string, scheme?: string, user?: string}|false contains type array{fragment?: string, host?: string, pass?: string, path?: string, port?: int, query?: string, scheme?: string, user?: string}, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Possibly undefined array key $url_parts['host'] on array{fragment: string, host?: string, pass?: string, path?: string, port?: int, query?: string, scheme?: string, user?: string}|array{fragment?: string, host: string, pass?: string, path?: string, port?: int, query?: string, scheme?: string, user?: string}|array{fragment?: string, host?: string, pass: string, path?: string, port?: int, query?: string, scheme?: string, user?: string}|array{fragment?: string, host?: string, pass?: string, path: string, port?: int, query?: string, scheme?: string, user?: string}|array{fragment?: string, host?: string, pass?: string, path?: string, port: int, query?: string, scheme?: string, user?: string}|array{fragment?: string, host?: string, pass?: string, path?: string, port?: int, query: string, scheme?: string, user?: string}|array{fragment?: string, host?: string, pass?: string, path?: string, port?: int, query?: string, scheme: string, user?: string}|array{fragment?: string, host?: string, pass?: string, path?: string, port?: int, query?: string, scheme?: string, user: string}",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullOperand",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Cannot concatenate with a possibly null null|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Operand of type 1 is always truthy",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Unable to determine the type that $this->max_bytes is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of set_error_handler expects callable[impure](int, string, string=, int=, array<array-key, mixed>=):mixed|null, but parent type list{WpOrg\\Requests\\Transport\\Fsockopen, 'connect_error_handler'} provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of stream_socket_client cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of ceil cannot be mixed, expecting float|int",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Transport\\Fsockopen::verify_certificate_from_context cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Unable to determine the type that $data_format is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of WpOrg\\Requests\\Transport\\Fsockopen::format_get expects array<array-key, mixed>|object, but possibly different type array<array-key, mixed>|string provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 3 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 4 of sprintf cannot be mixed, expecting float|int|object{__tostring()}|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of sprintf cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of strtolower cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Possibly undefined array key $url_parts['scheme'] on array{fragment?: string, host?: string, pass?: string, path?: string, port: int, query?: string, scheme?: string, user?: string}",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgumentTypeCoercion",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of implode expects array<array-key, null|object{__tostring()}|scalar>, but parent type non-empty-array<array-key, mixed> provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of substr cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Left operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of fwrite cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of floor cannot be mixed, expecting float|int",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Unable to determine the type that $timeout_msec is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedOperand",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Right operand cannot be mixed",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 3 of stream_set_timeout cannot be 0|mixed, expecting int",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of fopen cannot be non-empty-mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of WpOrg\\Requests\\Exception::__construct cannot be null, possibly null value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullArrayAccess",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Cannot access array value on possibly null variable $error of type array{file: string, line: int, message: string, type: int}|null",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyUndefinedArrayOffset",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Possibly undefined array key $this->info['timed_out'] on array{base64?: bool, blocked?: bool, charset?: string, crypto?: array{cipher_bits: int, cipher_name: string, cipher_version: string, protocol: string}, eof?: bool, mediatype?: string, mode: string, seekable: bool, stream_type: string, timed_out?: bool, unread_bytes: int, uri?: string, wrapper_data?: mixed, wrapper_type?: string}",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseOperand",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Cannot concatenate with a possibly false false|string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "RiskyTruthyFalsyComparison",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Operand of type false|int<0, max> contains type int<0, max>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of strlen cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedAssignment",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Unable to determine the type that $limited_length is being assigned to",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 1 of substr cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 3 of substr cannot be mixed, expecting int|null",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyFalseArgument",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Argument 2 of fwrite cannot be false, possibly false value provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedReturnStatement",
+            "file": "src/wp-includes/Requests/src/Transport/Fsockopen.php",
+            "message": "Could not infer a return type",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/atomlib.php",
+            "message": "Argument 1 of strlen cannot be mixed, expecting string",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/bookmark-template.php",
+            "message": "Cannot fetch property on mixed var $bookmark",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Argument 1 of fread cannot be mixed, expecting resource",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "FalsableReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The declared return type 'Avifinfo\\binary' for Avifinfo\\read does not allow false, but the function returns 'false|string'",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The inferred type 'false|string' does not match the declared return type 'Avifinfo\\binary' for Avifinfo\\read",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Argument 1 of fseek cannot be mixed, expecting resource",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The inferred type '4' does not match the declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "DocblockTypeContradiction",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Docblock-defined type Avifinfo\\binary for $data is never falsy",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedArgument",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Argument 1 of Avifinfo\\read cannot be mixed, expecting Avifinfo\\stream",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The inferred type '2' does not match the declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Argument 1 of substr expects string, but Avifinfo\\binary provided",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The inferred type '3' does not match the declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "InvalidReturnStatement",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The inferred type '0' does not match the declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse",
+            "verdict": "expected",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. Status, binary and stream are words of the docblock, not classes."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-block.php",
+            "message": "Cannot fetch property on mixed var $inner_block",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyNullPropertyFetch",
+            "file": "src/wp-includes/class-wp-block.php",
+            "message": "Cannot get property on possibly null variable $inner_block of type mixed|null",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-rewrite.php",
+            "message": "Cannot fetch property on mixed var $this",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-term-query.php",
+            "message": "Cannot fetch property on mixed var $this",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-user-query.php",
+            "message": "Cannot fetch property on mixed var $this->meta_query",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/class-wp-user-query.php",
+            "message": "Cannot fetch property on mixed var $this",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/comment-template.php",
+            "message": "Cannot fetch property on mixed var $comment",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/comment.php",
+            "message": "Cannot fetch property on mixed var $user",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/deprecated.php",
+            "message": "Cannot fetch property on mixed var $row",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/deprecated.php",
+            "message": "Cannot fetch property on mixed var $post",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "PossiblyInvalidArrayOffset",
+            "file": "src/wp-includes/error-protection.php",
+            "message": "Cannot access value on variable $core_errors using a array<array-key, mixed>|resource|scalar offset $value, expecting array-key",
+            "verdict": "expected",
+            "note": "Same finding as the InvalidArrayOffset of 7.62.0, now a possible one: a scalar may be a valid key (#18508)."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/ms-functions.php",
+            "message": "Cannot fetch property on mixed var $current_network",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/ms-settings.php",
+            "message": "Cannot fetch property on mixed var $current_blog",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/nav-menu-template.php",
+            "message": "Cannot fetch property on mixed var $menu_item",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-font-collections-controller.php",
+            "message": "Cannot fetch property on mixed var $response",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "new",
+            "type": "MixedPropertyFetch",
+            "file": "src/wp-includes/user.php",
+            "message": "Cannot fetch property on mixed var $user",
+            "verdict": "expected",
+            "note": "A property of a mixed value is mixed again after it is assigned (#18542): the read is reported like the first one."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-admin/includes/ajax-actions.php",
+            "message": "Cannot access array value on non-array variable  of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-admin/includes/media.php",
+            "message": "Cannot access array value on non-array variable  of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Cannot access array value on non-array variable $cat_array of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Cannot access array value on non-array variable  of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Type non-empty-mixed for $this->posts is never falsy",
+            "verdict": "fixed-false-positive",
+            "note": "$this->posts is assigned an empty array in some branches, so the check is useful: the property of a mixed value no longer keeps its former type (#18542)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "RedundantCondition",
+            "file": "src/wp-includes/class-wp-query.php",
+            "message": "Operand of type non-empty-mixed is always truthy",
+            "verdict": "fixed-false-positive",
+            "note": "$this->posts is assigned an empty array in some branches, so the check is useful: the property of a mixed value no longer keeps its former type (#18542)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/post-template.php",
+            "message": "Cannot access array value on non-array variable $css_class of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "PossiblyInvalidArrayAccess",
+            "file": "src/wp-includes/widgets/class-wp-widget-media.php",
+            "message": "Cannot access array value on non-array variable $tokens of type false",
+            "verdict": "fixed-false-positive",
+            "note": "array_map() does no array access: PossiblyFalseArgument already reports the false of preg_split() (#18923)."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Property Avifinfo\\Box::$size does not have a declared type - consider int",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Property Avifinfo\\Box::$type does not have a declared type - consider false|string",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Property Avifinfo\\Box::$version does not have a declared type - consider int",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Property Avifinfo\\Box::$flags does not have a declared type - consider int",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "MissingPropertyType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "Property Avifinfo\\Box::$content_size does not have a declared type - consider int",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "changed",
+            "type": "InvalidReturnType",
+            "file": "src/wp-includes/class-avif-info.php",
+            "message": "The declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse is incorrect, got '0|2|3|4'",
+            "verdict": "better",
+            "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
         }
     ]
 }
