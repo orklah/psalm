@@ -1,18 +1,18 @@
 {
-    "sha": "5a9acc479e1986d62ef757589cfc60ce00465ee5",
+    "sha": "b5286be863eee7e5689eb2ab59bcb6fdad3e094d",
     "projects": [
-        "w4-composer-1thread",
-        "w4-laravel-framework-1thread",
-        "w4-phpmyadmin-2threads",
-        "w4-predis-php74",
-        "w4-guzzle-php81",
-        "w4-Twig-php86",
-        "w4-PHP-Parser-level8",
-        "w4-monolog-strict",
-        "w4-grav-assertions",
-        "w4-Carbon-mixed",
-        "w4-shopware-jump",
-        "w4-cakephp-jump"
+        "w7-laravel-framework-older",
+        "w7-filament-older",
+        "w7-symfony-older",
+        "w7-Carbon-older",
+        "w7-cakephp-older",
+        "w7-relaticle",
+        "w7-cli-menu",
+        "w7-dusk",
+        "w7-hybridauth",
+        "w7-passport",
+        "w7-laravel-auditing",
+        "w7-prophecy"
     ],
     "modes": [
         "plain"
@@ -21,365 +21,78 @@
     "minutes": 50,
     "commits": 0,
     "mutations": 0,
-    "seed": 4,
+    "seed": 7,
     "threads": 4,
     "setups": {
-        "w4-composer-1thread": {
+        "w7-laravel-framework-older": {
             "modes": [
                 "taint"
             ],
-            "threads": 1,
-            "skip": 20
+            "skip": 30
         },
-        "w4-laravel-framework-1thread": {
+        "w7-filament-older": {
             "modes": [
                 "plain"
             ],
-            "threads": 1,
             "skip": 20
         },
-        "w4-phpmyadmin-2threads": {
+        "w7-symfony-older": {
             "modes": [
                 "unused"
             ],
-            "threads": 2,
-            "skip": 10
+            "skip": 20,
+            "count": 6
         },
-        "w4-predis-php74": {
-            "modes": [
-                "plain"
-            ],
-            "attributes": {
-                "phpVersion": "7.4"
-            },
-            "skip": 20
-        },
-        "w4-guzzle-php81": {
-            "modes": [
-                "taint"
-            ],
-            "attributes": {
-                "phpVersion": "8.1"
-            }
-        },
-        "w4-Twig-php86": {
+        "w7-Carbon-older": {
             "modes": [
                 "unused"
             ],
-            "attributes": {
-                "phpVersion": "8.6"
-            },
-            "skip": 20
+            "skip": 30
         },
-        "w4-PHP-Parser-level8": {
-            "modes": [
-                "plain"
-            ],
-            "attributes": {
-                "errorLevel": "8"
-            },
-            "skip": 20
-        },
-        "w4-monolog-strict": {
-            "modes": [
-                "plain"
-            ],
-            "attributes": {
-                "ensureArrayStringOffsetsExist": "true",
-                "ensureArrayIntOffsetsExist": "true",
-                "ensureOverrideAttribute": "true"
-            },
-            "skip": 20
-        },
-        "w4-grav-assertions": {
-            "modes": [
-                "plain"
-            ],
-            "attributes": {
-                "memoizeMethodCallResults": "true",
-                "rememberPropertyAssignmentsAfterCall": "false"
-            },
-            "skip": 20
-        },
-        "w4-Carbon-mixed": {
+        "w7-cakephp-older": {
             "modes": [
                 "taint"
             ],
-            "attributes": {
-                "strictBinaryOperands": "true",
-                "sealAllMethods": "false"
-            },
             "skip": 20
         },
-        "w4-shopware-jump": {
+        "w7-relaticle": {
             "modes": [
                 "taint"
-            ],
-            "jump": true,
-            "skip": 10
+            ]
         },
-        "w4-cakephp-jump": {
+        "w7-cli-menu": {
             "modes": [
                 "all"
-            ],
-            "jump": true,
-            "skip": 10
+            ]
+        },
+        "w7-dusk": {
+            "modes": [
+                "plain"
+            ]
+        },
+        "w7-hybridauth": {
+            "modes": [
+                "taint"
+            ]
+        },
+        "w7-passport": {
+            "modes": [
+                "taint"
+            ]
+        },
+        "w7-laravel-auditing": {
+            "modes": [
+                "unused"
+            ]
+        },
+        "w7-prophecy": {
+            "modes": [
+                "all"
+            ]
         }
     },
     "extra_projects": {
-        "w4-composer-1thread": {
-            "repo": "https://github.com/composer/composer",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src/Composer"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 13495,
-                    "sha": "f22ec393f71793ca946a4c6bdd7f39ab965bba69"
-                },
-                {
-                    "number": 13493,
-                    "sha": "89ea0b0b4eb7c713a5a5a3c687d70711a5eea9dd"
-                },
-                {
-                    "number": 13491,
-                    "sha": "ad3cbe03b49986cfb449afbdc21cedb8083dcfec"
-                },
-                {
-                    "number": 13437,
-                    "sha": "6a7b58b777b23fa8c800bb8969fbd6020a8f6c99"
-                },
-                {
-                    "number": 13475,
-                    "sha": "dd37ff69e160d6ea728cf346db35df510bd0b9cd"
-                },
-                {
-                    "number": 13460,
-                    "sha": "8784e72c2c422c0ebb52d46609a6f4caebc766b1"
-                },
-                {
-                    "number": 13479,
-                    "sha": "747398728c7d8305206c2ff33e52c048610ad820"
-                },
-                {
-                    "number": 13435,
-                    "sha": "d188823570c1b64623d06a411133076d1ddf38d1"
-                },
-                {
-                    "number": 13417,
-                    "sha": "dee1c699a2c139e08645b0551f910a25c325cacd"
-                },
-                {
-                    "number": 13418,
-                    "sha": "08cde71f1bafef46a61a14ebbe880a15057efad4"
-                },
-                {
-                    "number": 13412,
-                    "sha": "fc3d0648ef5739337e75465968c01d2476826eeb"
-                },
-                {
-                    "number": 13413,
-                    "sha": "dc2d232abc99f12ee2593d80d27ec574eb3fc658"
-                },
-                {
-                    "number": 13421,
-                    "sha": "69ae7992ab8d4d9d53cb39ec13e09e543bf7ab59"
-                },
-                {
-                    "number": 13427,
-                    "sha": "a60e29138c083b68639346297641cc048417f338"
-                },
-                {
-                    "number": 13438,
-                    "sha": "d88324e19aeefcfb3d3f0d9a0fc0bb63f634b659"
-                },
-                {
-                    "number": 13424,
-                    "sha": "69c34a368cb27187c1613c4e79e2102a8b8b991e"
-                },
-                {
-                    "number": 13423,
-                    "sha": "de29368edaa4d71f01b853dc2ada9d584f8a3e40"
-                },
-                {
-                    "number": 13422,
-                    "sha": "f6c4eb2f9d062b3f002d7005ce195b48224cd21f"
-                },
-                {
-                    "number": 13432,
-                    "sha": "4b87c8eb5001de0b0301f90e1cb2898ec50d33b7"
-                },
-                {
-                    "number": 13431,
-                    "sha": "8e3005eb5b2add45e1714bf6f3c5b57aee2e3e9c"
-                },
-                {
-                    "number": 13400,
-                    "sha": "515bf49fe2e17ce45171f992f33bff7c4ab912f3"
-                },
-                {
-                    "number": 13401,
-                    "sha": "6b45c0a7180861432d4ff3a4d909a77198dc585d"
-                },
-                {
-                    "number": 13392,
-                    "sha": "cdc2055b4ef709ff611620723c558b8e5c72c225"
-                },
-                {
-                    "number": 13391,
-                    "sha": "1c60fccd41f8018a8698e4a1061e533f9ab1c1b0"
-                },
-                {
-                    "number": 13390,
-                    "sha": "7cd2bfc1b63c60f92682987a400797ad0f48c68c"
-                },
-                {
-                    "number": 13382,
-                    "sha": "a5893edfdc67dbab4ecce28a18cb5bf1f3754a6e"
-                },
-                {
-                    "number": 13381,
-                    "sha": "929d1cda0c0d9df17a64c3e2b5e7c77bba71327f"
-                },
-                {
-                    "number": 13379,
-                    "sha": "5417b12fada14150ac82f6a8d8c144488086f6a4"
-                },
-                {
-                    "number": 13380,
-                    "sha": "d04d791002b4100cf04c1ddc863f125feebdb30a"
-                },
-                {
-                    "number": 13378,
-                    "sha": "51b1029751a443f866d6beca4ce2cb496dcd6019"
-                },
-                {
-                    "number": 13388,
-                    "sha": "0dd63b66192f11ba8c873fd5ed8b5a630979839b"
-                },
-                {
-                    "number": 13384,
-                    "sha": "2664266c50355062d87bf3714ebdb9a266c34d2e"
-                },
-                {
-                    "number": 13377,
-                    "sha": "85321667f66ea468c943928cc05b5c7851c437d2"
-                },
-                {
-                    "number": 13373,
-                    "sha": "0b486cdccbd6cfd7f4f8c831e47a38a25818eb53"
-                },
-                {
-                    "number": 13374,
-                    "sha": "fa65ce62f3a406b5bf3cbe95c6ac54facbe7d458"
-                },
-                {
-                    "number": 13375,
-                    "sha": "e56cd986de83371030243c31f7622298eea6ea5b"
-                },
-                {
-                    "number": 13371,
-                    "sha": "ec708bf01b25154c3598d2e3874d9303f59b9ace"
-                },
-                {
-                    "number": 13361,
-                    "sha": "cb0bbdb981984e91f985b0becea05ce282f8c940"
-                },
-                {
-                    "number": 13369,
-                    "sha": "167aa37f2785285842c5c6bcef616e0552f57990"
-                },
-                {
-                    "number": 13360,
-                    "sha": "7fc83d7d28aae4f0f5415e3b6794cb40834205fe"
-                },
-                {
-                    "number": 13366,
-                    "sha": "5580a837d41e64b6d85a3b20bbcad51d5e91bcc9"
-                },
-                {
-                    "number": 13186,
-                    "sha": "5bb4ff9236fb026d684698344a0bf3fe85957e38"
-                },
-                {
-                    "number": 13354,
-                    "sha": "a0bae46d9ddb13537cee37afcb9381bc7450431a"
-                },
-                {
-                    "number": 13362,
-                    "sha": "f5e869d66a2dce7b1662f7ed0b860cfb86402f94"
-                },
-                {
-                    "number": 13358,
-                    "sha": "591c7d86109cb865ad91b57c470b07fcf3054824"
-                },
-                {
-                    "number": 13359,
-                    "sha": "e42259585b0e9aa6b765df19fd0154893dc9d881"
-                },
-                {
-                    "number": 13275,
-                    "sha": "cb9047cc20630f801122ab81fa3c4b6823e59ec3"
-                },
-                {
-                    "number": 13279,
-                    "sha": "8821501fa2eefb43495307d90ce29486787b6d06"
-                },
-                {
-                    "number": 13357,
-                    "sha": "e76a60c1a48fcb3ccf81918b9f8b27a1219ce773"
-                },
-                {
-                    "number": 13356,
-                    "sha": "b890fb323b9b9d0ab25ddf27739a37ee52b88092"
-                },
-                {
-                    "number": 13233,
-                    "sha": "24db79aa81e34a96941a92e927b1317d5c808604"
-                },
-                {
-                    "number": 13285,
-                    "sha": "ed09552b219d4867867ae9d98695c394266911e1"
-                },
-                {
-                    "number": 13355,
-                    "sha": "e0425ae13720a739557ea6873d758091be9f7c68"
-                },
-                {
-                    "number": 13227,
-                    "sha": "01b44727abeca9f719fdc5fc646fadef24ea735d"
-                },
-                {
-                    "number": 13286,
-                    "sha": "c3df2d36159afd4811550c925db39b0a7a3a9913"
-                },
-                {
-                    "number": 13311,
-                    "sha": "41d9ea064ed63e6ed972c7f958c891b1d175e7d6"
-                },
-                {
-                    "number": 13309,
-                    "sha": "c5c4e0440eaf3d5df0452eff075c9cac0e65164d"
-                },
-                {
-                    "number": 13307,
-                    "sha": "1b66b0e0c29f4c93c93b93630a54348064be915b"
-                },
-                {
-                    "number": 13306,
-                    "sha": "c33cc0e5fa0beb4ab5c99960ac624f013940859e"
-                },
-                {
-                    "number": 13304,
-                    "sha": "87adade7f0b9b970009491b546024f1f6dedb823"
-                }
-            ]
-        },
-        "w4-laravel-framework-1thread": {
+        "w7-laravel-framework-older": {
             "repo": "https://github.com/laravel/framework",
             "ref": "13.x",
             "tag": "dev-13.x",
@@ -631,1583 +344,425 @@
                 }
             ]
         },
-        "w4-phpmyadmin-2threads": {
-            "repo": "https://github.com/phpmyadmin/phpmyadmin",
-            "ref": "master",
-            "tag": "dev-master",
+        "w7-filament-older": {
+            "repo": "https://github.com/filamentphp/filament",
+            "ref": "5.x",
+            "tag": "dev-5.x",
             "psalm": {
                 "dirs": [
-                    "src"
+                    "packages"
+                ],
+                "ignore": [
+                    "tests"
                 ]
             },
             "prs": [
                 {
-                    "number": 20503,
-                    "sha": "d091662b51f9e09aedb5199ffb64d2902e837a52"
+                    "number": 21637,
+                    "sha": "b7b3dbe159946272297095b2cb35b2b542a98cc1"
                 },
                 {
-                    "number": 20714,
-                    "sha": "627cb8a34f5bb31d115c3ed14dd94564dea88524"
+                    "number": 21641,
+                    "sha": "98f7a001aa5b43f41b69cea084c86719cacbbf90"
                 },
                 {
-                    "number": 20716,
-                    "sha": "170a04df1c4769f7416e3a7c270347cb758e74e0"
+                    "number": 21627,
+                    "sha": "24ca57ea8af3d470ff41859271da67c91fb9d0d1"
                 },
                 {
-                    "number": 20750,
-                    "sha": "52c92bf1f58c829d76909f7ec67fff44437a3c29"
+                    "number": 21626,
+                    "sha": "9f29c4cb3d6f8d18b61db1c30af0d7a4d76e7dcb"
                 },
                 {
-                    "number": 20294,
-                    "sha": "831e6549ff73550623453ea1f977be74f5053ede"
+                    "number": 21624,
+                    "sha": "b8d3754705ff4f1780f72d90ea5b5aa8af79e9c0"
                 },
                 {
-                    "number": 20660,
-                    "sha": "b64dae098b88cfbf95d70dba8ab991ed01da20bb"
+                    "number": 21625,
+                    "sha": "2491f2aa4eafdbf9ee1386ff8a4c84b42a43b56d"
                 },
                 {
-                    "number": 20667,
-                    "sha": "8e9a38b29032ad04098fe83489f237120a2abe25"
+                    "number": 21640,
+                    "sha": "9b263627c9d201fe9a8db4d3b255bbf7b468647b"
                 },
                 {
-                    "number": 20695,
-                    "sha": "a233aa3c9ba9608fe1066929f5b1c569b434e717"
+                    "number": 21639,
+                    "sha": "5ce251cb71964425525f40cffb77e2d62c806d31"
                 },
                 {
-                    "number": 20713,
-                    "sha": "005ddc113546bcc9fb2dfc0a1b11862144fc8569"
+                    "number": 21638,
+                    "sha": "3c03b74ad121a3666e0866fbdbdd0e282d894b5f"
                 },
                 {
-                    "number": 20682,
-                    "sha": "8586fe4f29569741ae5fc1ff4f512260d9f91f38"
+                    "number": 21622,
+                    "sha": "bb77e1bd0648e742346ccc4afcea420dc2a0b472"
                 },
                 {
-                    "number": 20717,
-                    "sha": "1b12afc31d836f9f20cf75b3c189fb115b4d1172"
+                    "number": 21619,
+                    "sha": "210e55bbc27f9265bc3cedc5b625b5bda72d0ba0"
                 },
                 {
-                    "number": 20741,
-                    "sha": "5aaaf9fa1030da8655f1ac110b13b5a48e589c66"
+                    "number": 21620,
+                    "sha": "e8f1645042b7aa32499e7ef7ff1b3ef3c9add94f"
                 },
                 {
-                    "number": 20719,
-                    "sha": "34d1e7a836bd27a3bc5bdf1436a1a1f97b01037b"
+                    "number": 21618,
+                    "sha": "3f7349383e8cd1d5e3f0b1591ad90d8f6034d102"
                 },
                 {
-                    "number": 20734,
-                    "sha": "b15313ca2d0ba04c7ff2cf3e2092e0771c1e112f"
+                    "number": 21617,
+                    "sha": "efb9d16b7243578e3d1d8774cd23de93c6373c84"
                 },
                 {
-                    "number": 20747,
-                    "sha": "87d1129b3dcf3fc8d4cfc4cd9418d8ba19fb84d7"
+                    "number": 21616,
+                    "sha": "bd33c99761c01f1522028172621822f56d60a4b5"
                 },
                 {
-                    "number": 20733,
-                    "sha": "77f5c6efe1b4a47ffed4999b6d98fbd310f47499"
+                    "number": 21615,
+                    "sha": "4856490ed37f39e794d63101a70b6e1312ac91a8"
                 },
                 {
-                    "number": 20738,
-                    "sha": "b2226636bf84e40c65cf521c14c190358168e0da"
+                    "number": 21614,
+                    "sha": "1c620ce955783eabef7e32f6f5d883d7272eaefb"
                 },
                 {
-                    "number": 20739,
-                    "sha": "8d3014ce5c8b7ee4133fed201ba6320408767e26"
+                    "number": 21602,
+                    "sha": "c8b18af0d978dfae3ad511ec1000d9fa7e259cb7"
                 },
                 {
-                    "number": 20743,
-                    "sha": "b64a0c01b6b40cfeb73084254b9eed604d868b7a"
+                    "number": 21612,
+                    "sha": "6ff1b141294e8423d7fa9796cf1a6d8a669df1ed"
                 },
                 {
-                    "number": 20699,
-                    "sha": "292f1e13839856ad403f6713984109900df0dbca"
+                    "number": 21599,
+                    "sha": "8a61a18f17f26ec7dc258e4d9783106b6e26178a"
                 },
                 {
-                    "number": 20690,
-                    "sha": "521e715943b910ec4a2b06b5746f2f503126aeb3"
+                    "number": 21598,
+                    "sha": "abdd5aaa2e3119dda937bfabfb1d36e2fed5efa2"
                 },
                 {
-                    "number": 20662,
-                    "sha": "0f0b3ea0d152e0b7d8ee61990d1c0899c02c504e"
+                    "number": 21606,
+                    "sha": "da04eb9fc40160f4e3f5f9499c21a5037a018aaa"
                 },
                 {
-                    "number": 20658,
-                    "sha": "5f06adf3a0fc8183e6d4135cdddb73355559899d"
+                    "number": 21605,
+                    "sha": "352d16010f81d9f712a37aa069238dd505999075"
                 },
                 {
-                    "number": 20657,
-                    "sha": "683284acffe074a6b482f51db47b5fa8c468ad4c"
+                    "number": 21608,
+                    "sha": "cf1148c5d3374197a5eb2d1091745263daf86a8f"
                 },
                 {
-                    "number": 20643,
-                    "sha": "d35ebc6d0671e19f1d40bd40e5a8806775d6f3d9"
+                    "number": 21607,
+                    "sha": "041e131aaa7697bdd951d2464e704140df24d8b9"
                 },
                 {
-                    "number": 20639,
-                    "sha": "b2595cf0c993b95ba4cbf71cb8066e66adae9ebc"
+                    "number": 21604,
+                    "sha": "c1b76d229325ec8992f23f774198efa4f43aa864"
                 },
                 {
-                    "number": 20593,
-                    "sha": "6db36e9adec53fd9e7526b830b4b57b5fbfaaa8c"
+                    "number": 21603,
+                    "sha": "92c73b971d4dba70b72e57aaa40c4a3ff821815a"
                 },
                 {
-                    "number": 20621,
-                    "sha": "dde4f1c39b51880a58ae4939647e3aa86263c910"
+                    "number": 21600,
+                    "sha": "c47dd332e2ce8d5f14b4e3e3bf31edd3019d43d0"
                 },
                 {
-                    "number": 20574,
-                    "sha": "d5adf4ea2970e8395d80986e55ff8d8a298456cc"
+                    "number": 21581,
+                    "sha": "aa03c7a409609e7e6ad7bde24e1334d8c188d8a0"
                 },
                 {
-                    "number": 20573,
-                    "sha": "74f4e04326fc84fd6c516168544c9a928393a758"
+                    "number": 21594,
+                    "sha": "dbbcf764f45beecbc1cbe6cfad4d33df9f4e4aae"
                 },
                 {
-                    "number": 20564,
-                    "sha": "60f122d11e79effa4acfb4c3a10e43d7b942e982"
+                    "number": 21586,
+                    "sha": "e5958530b5887afd1bd6a327ef3f71323990f900"
                 },
                 {
-                    "number": 20543,
-                    "sha": "df0f08fd5d85b84968f8742027db5f05dd0e8e80"
+                    "number": 21583,
+                    "sha": "bf0b1dd78302bf687ec592e06edc06f6ceaf1ab7"
                 },
                 {
-                    "number": 20527,
-                    "sha": "24ede9da2d47b9d3a78d17d4337a1e47edc71bbf"
+                    "number": 21584,
+                    "sha": "81e6e6b07233d260fd28f4c3d7386d29dd297855"
                 },
                 {
-                    "number": 20541,
-                    "sha": "519d8f29d346e522288ddc555202bd153aa8e95c"
+                    "number": 21577,
+                    "sha": "32d7b9ce5fb160ca05a78c7328840915dd8e8e87"
                 },
                 {
-                    "number": 20536,
-                    "sha": "a15cd540cfd06cebd297890bedd4b5cfb067a57d"
+                    "number": 21571,
+                    "sha": "a976c2e9c6cbfd894030d0eb11575b47d990e4c2"
                 },
                 {
-                    "number": 20535,
-                    "sha": "d1be38ebaa6af9333ca625b745f62eeeb7b4dc31"
+                    "number": 21578,
+                    "sha": "0db7094c030f50db7b3f7ecbb642cfe8f5bfc707"
                 },
                 {
-                    "number": 20534,
-                    "sha": "51b35910288e36814a1a42e921e58b1e12fb9b18"
+                    "number": 21576,
+                    "sha": "177349708b049423b6f04be3ebaa946fd1bf9bc5"
                 },
                 {
-                    "number": 20532,
-                    "sha": "1b9f22b5bc85f5f5db062e1acb9eff41b62d41c9"
+                    "number": 21579,
+                    "sha": "e878451ffc47d40283a908c6de844ba63e9867a1"
                 },
                 {
-                    "number": 20528,
-                    "sha": "61c1bbb7c6cb50ab88f2a52784643c27da8ae348"
+                    "number": 21572,
+                    "sha": "44b137c73304b7478dac6d107e3fc67b69e12c04"
                 },
                 {
-                    "number": 20524,
-                    "sha": "d250d31a410ba3e11179b9160386775303d704d7"
+                    "number": 21568,
+                    "sha": "c722b88f76acbebcc1583ee95ccfdae78391d79d"
                 },
                 {
-                    "number": 20519,
-                    "sha": "6b00383885570e6daed216d60b99740cf12fc8e1"
+                    "number": 21573,
+                    "sha": "b95aab8ab63a1cddd6fc9639c76ea26ee6b5e2bd"
                 },
                 {
-                    "number": 20520,
-                    "sha": "bfa101820924bf8382bf16743be7ac67464a8f84"
+                    "number": 21569,
+                    "sha": "06029b7da61331082efcd2fd1682797c38d68bb3"
                 },
                 {
-                    "number": 20514,
-                    "sha": "f80ee5387c81125823f0b45b02e50b606a513645"
+                    "number": 21565,
+                    "sha": "035d74fe23e7af742feaf6c5e64841bb2b140476"
                 },
                 {
-                    "number": 20516,
-                    "sha": "25450eacd9aed028b6e684cc967d0c5841ff70a1"
+                    "number": 21570,
+                    "sha": "1c7e5cb4ac26b2835ccd629f86451ebe22bbac58"
                 },
                 {
-                    "number": 20517,
-                    "sha": "cdc90e2a8d9de823c0962e3b34b55c3e73a2fb5f"
+                    "number": 21566,
+                    "sha": "f3f989526671944f4c548087d739a482cad77cd8"
                 },
                 {
-                    "number": 20515,
-                    "sha": "e3e877e8b49ccd4600fcd22f3934e4aeb10adbd1"
+                    "number": 21128,
+                    "sha": "69000e66b8a719c9d77cc32ee00f4b36dd45a3d6"
                 },
                 {
-                    "number": 20504,
-                    "sha": "4995b2bbf9284240597445395ecc1a1622ddf117"
+                    "number": 21133,
+                    "sha": "c0e88ac7901b7cdc921322036d7b496b129e6062"
                 },
                 {
-                    "number": 20502,
-                    "sha": "b5c9de27309bc390397d71beab46b1b9d8295d67"
+                    "number": 21374,
+                    "sha": "0b8c707a242802782dc82b72823808d694715148"
                 },
                 {
-                    "number": 20505,
-                    "sha": "2e69b730e4eedc9b9189ae629a550cf0aec6d266"
+                    "number": 21315,
+                    "sha": "fdc28c4d4a2a057a27a1d1f49841b35a2bfcfbfc"
                 },
                 {
-                    "number": 20501,
-                    "sha": "e9e3cee97f98253365d456837bd785e9294e7eca"
+                    "number": 21220,
+                    "sha": "ba37309100b400eb171d21520ae2f801e208a631"
                 },
                 {
-                    "number": 20498,
-                    "sha": "8a99a104c33c13aded7268e020c463ff4736d741"
+                    "number": 21513,
+                    "sha": "d00e6ddb4c30d26126f9944357fc70394180e466"
                 },
                 {
-                    "number": 20444,
-                    "sha": "469c6560e59579ec0bea7364cb1e63b49f8d98df"
+                    "number": 21548,
+                    "sha": "715108767ac15f44ce4860235fd51ed799faeaa6"
                 },
                 {
-                    "number": 20496,
-                    "sha": "55723b7db74e2a83f48605c48c8e33624998ffc2"
+                    "number": 21528,
+                    "sha": "f86585f3edbd9ec36ac961166738c0f7325ed326"
                 },
                 {
-                    "number": 20494,
-                    "sha": "b7fee09fa6b054a987f0851b5fe51127fa4904ba"
+                    "number": 21551,
+                    "sha": "d628a22859fc8024526dbcd81b391f06a35fa827"
                 },
                 {
-                    "number": 20495,
-                    "sha": "5d44eb92aa8b3baa1c30aaf76ff55bd7f9bcac6f"
+                    "number": 21531,
+                    "sha": "8f5a3ac76e576ef74492c62b1f71a5621cd3e27e"
                 },
                 {
-                    "number": 20492,
-                    "sha": "8b98b05aae49c62fc1cee69d0014e5dce8d3fa05"
+                    "number": 21508,
+                    "sha": "f397a8f8646492ccf5b185f0cd53b25a61334f3a"
                 },
                 {
-                    "number": 20489,
-                    "sha": "21ef436eff4013f6fa2200e072916eca4fc865bb"
+                    "number": 21507,
+                    "sha": "7fbfde1121ad541246c9a90976d15197a27c47dd"
                 },
                 {
-                    "number": 20387,
-                    "sha": "9508038d9e6342fd2ff29ea68707360c87d732e2"
+                    "number": 21473,
+                    "sha": "576c1c0dd17dfbc1bdc9f7fe12b0e82974d492ba"
                 },
                 {
-                    "number": 20413,
-                    "sha": "9e4dc5b5f41f198d674ab554b7e8892256cb1953"
+                    "number": 21481,
+                    "sha": "22199dc697bbc1ba0f1db943e9378f0d3a92767f"
                 },
                 {
-                    "number": 20464,
-                    "sha": "00218efed26210c17759067e11dc053fe1afe791"
+                    "number": 21500,
+                    "sha": "dcfd66cbe41d253979b2bca0289198052e6f792c"
                 }
             ]
         },
-        "w4-predis-php74": {
-            "repo": "https://github.com/predis/predis",
-            "ref": "main",
-            "tag": "dev-main",
+        "w7-symfony-older": {
+            "repo": "https://github.com/symfony/symfony",
+            "ref": "8.3",
+            "tag": "dev-8.3",
             "psalm": {
                 "dirs": [
-                    "src"
+                    "src/Symfony"
+                ],
+                "ignore": [
+                    "src/Symfony/Component/*/Tests"
                 ]
             },
             "prs": [
                 {
-                    "number": 1844,
-                    "sha": "b249601ac9c8a1206eab87aa83914a3e294c65f0"
+                    "number": 71274,
+                    "sha": "6e174992656f679bdc14833ae00a416849b3ff33"
                 },
                 {
-                    "number": 1840,
-                    "sha": "8078fd4b53f32036adf60cb32202635677a95b9a"
+                    "number": 71272,
+                    "sha": "da09496ca13bea360bd748f1a955f805060a7277"
                 },
                 {
-                    "number": 1839,
-                    "sha": "5cdbc60d388df098f4272b6a22ef9996b773a006"
+                    "number": 71256,
+                    "sha": "3f3bfd743af82fd4787475a7f2c9041262c076fe"
                 },
                 {
-                    "number": 1838,
-                    "sha": "2148a38b102690dcc01f9bcb605ae7dbf2237e9a"
+                    "number": 71243,
+                    "sha": "809cba2e59a608b3b4edffa7179670bb98dce337"
                 },
                 {
-                    "number": 1837,
-                    "sha": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330"
+                    "number": 71005,
+                    "sha": "1fcc30260283502df5d88bf556c7ffd7e0ee03c7"
                 },
                 {
-                    "number": 1836,
-                    "sha": "67d4636a3872b1b81be719eab8e5c7d58aa4c63d"
+                    "number": 71004,
+                    "sha": "8cd953204efafbb26a774adcfac49a395986f6bc"
                 },
                 {
-                    "number": 1827,
-                    "sha": "9baa49e6fafadaf81afa174d583c880df70e988d"
+                    "number": 71053,
+                    "sha": "d6c3442246fa274073dc56372f668d20b7586d82"
                 },
                 {
-                    "number": 1828,
-                    "sha": "7a5f3a399a539fd0fdf7ab320683a92b50d0ab2c"
+                    "number": 71147,
+                    "sha": "699cae23cb9e505d9b0623c490d419195189f442"
                 },
                 {
-                    "number": 1834,
-                    "sha": "937d79f77c8cc1a8055606f2e0b360784a576c77"
+                    "number": 71055,
+                    "sha": "e19d83596b985550388cb6514cc0957259f931ba"
                 },
                 {
-                    "number": 1835,
-                    "sha": "b4b99647bd65c7c004f611c31950ffbe632ff387"
+                    "number": 71072,
+                    "sha": "8437891cdbcce98a86382ef2d80b9230e1295b1b"
                 },
                 {
-                    "number": 1833,
-                    "sha": "c290c52b70d88e39dd3c5fc0e6c55b7ebfec5179"
+                    "number": 71177,
+                    "sha": "89be0c11658ed85ebf387d85e71598de4da1fe3f"
                 },
                 {
-                    "number": 1832,
-                    "sha": "dab68a1b93575d49939f76d489959ea30cc410aa"
+                    "number": 71145,
+                    "sha": "151f3760187a3ed4b86ced0f7ce362bcdea2f804"
                 },
                 {
-                    "number": 1829,
-                    "sha": "919d94df992cd8d9ab21de49ffeccc86ee11e2ec"
+                    "number": 71070,
+                    "sha": "26f7b5400a9f75ea42660fd5dc6a9de482f3284f"
                 },
                 {
-                    "number": 1830,
-                    "sha": "4294a2f7761ef55ffb02ec4f28011fafbd59cd1e"
+                    "number": 71195,
+                    "sha": "70555a3b8daab6ada549b96fa26ad00d13d58d93"
                 },
                 {
-                    "number": 1831,
-                    "sha": "dbf493dd5faffe4ad74d60da71fdc216a8d235c1"
+                    "number": 67129,
+                    "sha": "a546a5f6857859e299b63a11fca2fa64d27ae901"
                 },
                 {
-                    "number": 1826,
-                    "sha": "9770f6154fd49a94ffe799aa727d9eb5d7cd9913"
+                    "number": 71194,
+                    "sha": "0aa5c08a77fbb3d60b456b707991b2b3c9b90e62"
                 },
                 {
-                    "number": 1825,
-                    "sha": "093ff43202c71b2610e0e054931f33b4f4872944"
+                    "number": 68363,
+                    "sha": "55bd55ee1f5d8be56a3428c682b40bfac3f84da9"
                 },
                 {
-                    "number": 1824,
-                    "sha": "0830a276f5f42343922f93122b95698489800b9d"
+                    "number": 71175,
+                    "sha": "22dc71228c09e7946ed18c28a2025d8b9de2754c"
                 },
                 {
-                    "number": 1823,
-                    "sha": "56d6d1877c7da0a8814a0cf15be550cc9ab51550"
+                    "number": 71173,
+                    "sha": "6ce585ed5ba433ddfd572aaadaec44cf943c7eff"
                 },
                 {
-                    "number": 1235,
-                    "sha": "cac6d5ca480550b8d8d345024e2c030fc6897f4e"
+                    "number": 71174,
+                    "sha": "b8dde3f5edb3e46e934fc90d82de850274aa8ddd"
                 },
                 {
-                    "number": 1770,
-                    "sha": "3d5dec450ae9b86bd47c0edf79c5a083550b376c"
+                    "number": 71176,
+                    "sha": "ccdb6003be158fd452afeabdfffb7a44e3b20b76"
                 },
                 {
-                    "number": 1822,
-                    "sha": "8b9e066043cd1e6daa193a92ab682c713d7daca8"
+                    "number": 71172,
+                    "sha": "6e6eed8dca83f604081eec2e826fc31671095bed"
                 },
                 {
-                    "number": 1810,
-                    "sha": "ad97f739dd26265120cc04d2184841eef1f14d5c"
+                    "number": 70172,
+                    "sha": "46480f30f5272ba65b7d2a1946eddecaf51650a5"
                 },
                 {
-                    "number": 1821,
-                    "sha": "855cfb2325d62a544dbefdbcbacd6b1d8b7f70e6"
+                    "number": 67981,
+                    "sha": "46e62fef6136281d2f313cfb54eb5de9ebc98f39"
                 },
                 {
-                    "number": 1820,
-                    "sha": "09270f1abc38d2be5b39c401401b654138d93bcd"
+                    "number": 67641,
+                    "sha": "ae15d85a58c57a6e117f3b6a319b3f9b8e3891e3"
                 },
                 {
-                    "number": 1819,
-                    "sha": "9785f0dbb962046f02b3c4065672e950dfe551be"
+                    "number": 67525,
+                    "sha": "4386f39c302fea164e1b21d40340c3a4acfea98f"
                 },
                 {
-                    "number": 1817,
-                    "sha": "386cd7a148f647534c830a8a7b606d4d4ee10cb7"
+                    "number": 71117,
+                    "sha": "ec7a92e95683eccfac3b792ba6c710bba088770b"
                 },
                 {
-                    "number": 1811,
-                    "sha": "e10c066a1e258f531e1a71fc53f87f88cf8c5c3f"
+                    "number": 69265,
+                    "sha": "03c7ffce16f32e79c0e7641628a71e2b67d3eac9"
                 },
                 {
-                    "number": 1816,
-                    "sha": "2f3e37844f5c6bc60480e9f9cb70b8b6a59f2082"
+                    "number": 67064,
+                    "sha": "adda053bb82aa2050134b49ae3a55d0186a9ba91"
                 },
                 {
-                    "number": 1814,
-                    "sha": "c2efedbfb75a1a0bd8f020ff23d6d3045a3d9889"
+                    "number": 71148,
+                    "sha": "b57bbec595596ce0d83ab178af1790d2e810d586"
                 },
                 {
-                    "number": 1815,
-                    "sha": "7ba649d033917b86fbdac1f1162329a86a7d5c60"
+                    "number": 71141,
+                    "sha": "d37b529a58fc06f58deb318947ea3484c40431b3"
                 },
                 {
-                    "number": 1813,
-                    "sha": "42fb217a2a14f5f09235c41da0d55e80e362f37a"
+                    "number": 71137,
+                    "sha": "fe76333fa0e8cf326ea0565e7e4ec64254c76bf7"
                 },
                 {
-                    "number": 1809,
-                    "sha": "a1690fad6021aa679fd75322d5a947ba254543f7"
+                    "number": 71136,
+                    "sha": "6650c63d415ac8ba9973b5d748ec0c6d7d66a38a"
                 },
                 {
-                    "number": 1808,
-                    "sha": "9409eef6ef4aeb7ee96ddbcf5255870cfba3b8a4"
+                    "number": 71134,
+                    "sha": "3768cdcb2d426164acc46d62e48311d4f7ed1d34"
                 },
                 {
-                    "number": 1807,
-                    "sha": "9303c65f3bbef11c383c559e669ba064664220de"
+                    "number": 71094,
+                    "sha": "9cb898b3fae53e3efd27599d2ec68b278ca789cb"
                 },
                 {
-                    "number": 1806,
-                    "sha": "de9a7eb2ff6b6e9ed03e28e0bfef15a5ed7f37a9"
+                    "number": 71087,
+                    "sha": "24c5937975db4e63d3fb092eca3bd3aa5e3f9798"
                 },
                 {
-                    "number": 1802,
-                    "sha": "ab1c56a915445bbdb7df20a451dfc9d776de1186"
-                },
-                {
-                    "number": 1774,
-                    "sha": "ce29d48f8a0ef9628e6f4e663cd6b1099a4c9f3a"
-                },
-                {
-                    "number": 1801,
-                    "sha": "e250ddb66d5daee84e244e6153fc463aeb8f7317"
-                },
-                {
-                    "number": 1772,
-                    "sha": "807708c51765b18c855641e99f5b9c863acdaa8a"
-                },
-                {
-                    "number": 1803,
-                    "sha": "58f5d21f32099f367c08a1f445e48da7d22c1ab7"
-                },
-                {
-                    "number": 1800,
-                    "sha": "0e5b9d9c00b62bfd8a47924c56d1959e57543494"
-                },
-                {
-                    "number": 1794,
-                    "sha": "70357430590c7e06b8925bac5dad8b7e6c4b8bba"
-                },
-                {
-                    "number": 1797,
-                    "sha": "3eb6e58b2719ce9d0fe1b91e426b992f4756d339"
-                },
-                {
-                    "number": 1796,
-                    "sha": "0d9f4cc9a201a20bc28decfd44b86c4a00f77e6b"
-                },
-                {
-                    "number": 1757,
-                    "sha": "9bb13377a3aae52332d78a9047f2fbc80305263b"
-                },
-                {
-                    "number": 1795,
-                    "sha": "5311f526dd6f612decdcfb45552ddba7e42fec30"
-                },
-                {
-                    "number": 1789,
-                    "sha": "09d3d2cf82ebf547d89af2f7f0cfe43d6fb8a002"
-                },
-                {
-                    "number": 1790,
-                    "sha": "7817c2f95c123a697b2ca1c08fbf97b35056dcdc"
-                },
-                {
-                    "number": 1793,
-                    "sha": "bd255019e872cef4a10dd2b2ad122f21bf254081"
-                },
-                {
-                    "number": 1783,
-                    "sha": "a60d7fedee43a5448d7d9a7bafcd42e9f2e8435d"
-                },
-                {
-                    "number": 1778,
-                    "sha": "2fb877b7757718de1fe3fd90377463b5e674d15f"
-                },
-                {
-                    "number": 1773,
-                    "sha": "874b4e62982c541ffeea4dc7227a8965e695462d"
-                },
-                {
-                    "number": 1771,
-                    "sha": "ee9cdbb95b2a75c1a36c8d19cd8e5515453ccd24"
-                },
-                {
-                    "number": 1758,
-                    "sha": "897b238c7eedac0c4d1bb012aeabe304d9a03e9e"
-                },
-                {
-                    "number": 1769,
-                    "sha": "d764a3c5149e10ffdd43182d97e87941f0d9e048"
-                },
-                {
-                    "number": 1768,
-                    "sha": "cc2e56c8b7b24a9446ad0d66f58b3c564a9486db"
-                },
-                {
-                    "number": 1762,
-                    "sha": "b9cf92312263399783787c7b47f8d35172b9bd8b"
-                },
-                {
-                    "number": 1761,
-                    "sha": "725b4568b7af09128a42532fd84d06a462fe2f28"
-                },
-                {
-                    "number": 1755,
-                    "sha": "1cc16c359c4f30a8d7fb32bb316fa42f6c81048d"
+                    "number": 68991,
+                    "sha": "fdca9a00e1e0943a9dad03352dd9cd5fc929508c"
                 }
             ]
         },
-        "w4-guzzle-php81": {
-            "repo": "https://github.com/guzzle/guzzle",
-            "ref": "8.9",
-            "tag": "dev-8.9",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 4288,
-                    "sha": "f8efd0e4f30debb9c67fff43e721b14f2dc25297"
-                },
-                {
-                    "number": 4287,
-                    "sha": "48abc4cdf2a32bdaf588dd48f2e2e97d3790b544"
-                },
-                {
-                    "number": 4276,
-                    "sha": "85033dd7901ca13fdb71aa2d80d04598dafc4fe5"
-                },
-                {
-                    "number": 4275,
-                    "sha": "a9998da32c2c3166f33571bc561c7acfa7002069"
-                },
-                {
-                    "number": 4274,
-                    "sha": "5c33b0673313bb1a219f96f1cb3ca175616a44b4"
-                },
-                {
-                    "number": 4273,
-                    "sha": "ac2ec2fcd602bfef249735d2d9fa6f80285615b3"
-                },
-                {
-                    "number": 4272,
-                    "sha": "91549e0b53dac3f0768c82d02acaa41d55970395"
-                },
-                {
-                    "number": 4250,
-                    "sha": "447f6b1f54589b3d5bb482dc0dc7046b4b1856e5"
-                },
-                {
-                    "number": 4248,
-                    "sha": "4bd9e3905aecf15409bd36dd043fd52ae17d80f5"
-                },
-                {
-                    "number": 4246,
-                    "sha": "f9b2a75f0239f6a19336d61abdf1e631ada394c1"
-                },
-                {
-                    "number": 4245,
-                    "sha": "60ddbc6daba813189584a7a5225ef328119d101a"
-                },
-                {
-                    "number": 4242,
-                    "sha": "0b325afd0183bb2e32aaab26f81a124c3df80979"
-                },
-                {
-                    "number": 4238,
-                    "sha": "ffdea509c6434bd03d67e3b70302f32c08dc2225"
-                }
-            ]
-        },
-        "w4-Twig-php86": {
-            "repo": "https://github.com/twigphp/Twig",
-            "ref": "3.x",
-            "tag": "dev-3.x",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 5165,
-                    "sha": "2da4d7adba9e9586ff6cb529dbab0e406d4dea4b"
-                },
-                {
-                    "number": 5169,
-                    "sha": "f091d8c2b8dbcb899ca61222e25faae4c47ad547"
-                },
-                {
-                    "number": 5124,
-                    "sha": "97de01a947855d7f2d0a5b6aa171389a231fd71a"
-                },
-                {
-                    "number": 5153,
-                    "sha": "d971d2fdd9828e9d41f35fde90b7a8992b5c0804"
-                },
-                {
-                    "number": 5139,
-                    "sha": "d7324561f8b6580d9837060ca79ec36349b833c1"
-                },
-                {
-                    "number": 5149,
-                    "sha": "cc85c64f727c13379bd6b00223abd95f47f16138"
-                },
-                {
-                    "number": 5151,
-                    "sha": "7ffdd5240323d9cc4f68f41e874abf016bec7a27"
-                },
-                {
-                    "number": 5117,
-                    "sha": "5996a6d95ea56b7b0a8fe543f660b9b40263d9f7"
-                },
-                {
-                    "number": 5140,
-                    "sha": "b6b71222241d32966eca0f1870097ec738e58e86"
-                },
-                {
-                    "number": 5141,
-                    "sha": "fac2fb61060bc7a588bbfc327fa6d712714761b2"
-                },
-                {
-                    "number": 5148,
-                    "sha": "34d352d191be02e5c0f3370c91a3355b8ee9ab40"
-                },
-                {
-                    "number": 5138,
-                    "sha": "6ce9014dad67426c5a7743aa6b4d5c348be1d140"
-                },
-                {
-                    "number": 5147,
-                    "sha": "4372e1e10d44d4f6f50f157d258b5692ea26c17e"
-                },
-                {
-                    "number": 5114,
-                    "sha": "141d3d9cddb936e4fc744ac2f73c5aa948c55d8e"
-                },
-                {
-                    "number": 5111,
-                    "sha": "0b0e7966ce4af0a18573f3ca315f5d2981aea258"
-                },
-                {
-                    "number": 5105,
-                    "sha": "e682856772a057ecd6845543c46fb6b28eb8185e"
-                },
-                {
-                    "number": 5107,
-                    "sha": "9c030d54a9b516b6a447678162ad4a5ff62ad8f6"
-                },
-                {
-                    "number": 5109,
-                    "sha": "ad04378cfb0e3b715854dd683fb4f95d347cacca"
-                },
-                {
-                    "number": 5104,
-                    "sha": "43631b6d5ce4e04d70ceeac4b95630051a752a5b"
-                },
-                {
-                    "number": 5076,
-                    "sha": "a82edecf4a966c387939eaa4c9815274ba94f2fb"
-                },
-                {
-                    "number": 5079,
-                    "sha": "efdb5ef770945f4c267f68743f8396ca016cc8df"
-                },
-                {
-                    "number": 5087,
-                    "sha": "3a85948050adc87d8c8b7ab2b3c32869a50433ad"
-                },
-                {
-                    "number": 5088,
-                    "sha": "1a07c47b50a576b73bc523d777aef56ac5c67c7f"
-                },
-                {
-                    "number": 5100,
-                    "sha": "e9b56601893f22b1467989b8f520e844ef7ecd94"
-                },
-                {
-                    "number": 5099,
-                    "sha": "5599a0f96b8265d16c379d229b0c7a651e09ac13"
-                },
-                {
-                    "number": 5098,
-                    "sha": "009f89724edc30350fb19e1a4f4f7109f96ba0ea"
-                },
-                {
-                    "number": 5097,
-                    "sha": "d926e6d1b50a611cb4f3fadef3f2b0ac5689f96e"
-                },
-                {
-                    "number": 5090,
-                    "sha": "2d7b2514b826c032cecec70c5c5996d58bc66ac3"
-                },
-                {
-                    "number": 5089,
-                    "sha": "2bce96493ac8e7f5dd9b2e1c3c9238c09f800545"
-                },
-                {
-                    "number": 5091,
-                    "sha": "b9295e32eab8ff4995a083f6ffc6370d5f5767a4"
-                },
-                {
-                    "number": 5092,
-                    "sha": "34d4d01b592a94b3ff1753f3690b7e743970ab28"
-                },
-                {
-                    "number": 5093,
-                    "sha": "e1a746dca471860cd94a20f32671abac64f3f810"
-                },
-                {
-                    "number": 5096,
-                    "sha": "94b893244a2a7697b361ff1d8dd7447e1e1cc0be"
-                },
-                {
-                    "number": 5095,
-                    "sha": "4897096c2aafd27353e8f589d3b1b2a30c2ad705"
-                },
-                {
-                    "number": 5078,
-                    "sha": "c7a9e141452aac46d7dabc7afabc5e2c00f63ad0"
-                },
-                {
-                    "number": 5077,
-                    "sha": "501222c52ad7b9e9af9d95de7a886c8f814f3362"
-                },
-                {
-                    "number": 5075,
-                    "sha": "24103842ad4b543f8cc55c4d1acfe17234268025"
-                },
-                {
-                    "number": 5074,
-                    "sha": "f7e75a9acaffaec8977c3bbd4d80534de134ce24"
-                },
-                {
-                    "number": 5073,
-                    "sha": "858d4cf6d6156330830b6948ba40cf33dad76447"
-                },
-                {
-                    "number": 5061,
-                    "sha": "9b4227a46d61af731f1667edf43777c21d4c59d7"
-                },
-                {
-                    "number": 5069,
-                    "sha": "06b21ce2273a14cdc13dd2f171c69d99e9b64a8b"
-                },
-                {
-                    "number": 5030,
-                    "sha": "adf073b747a5787bb7208e2d7b002d0d5f3ed382"
-                },
-                {
-                    "number": 5065,
-                    "sha": "ea13f9597301d27de76b752a528159c1450e3704"
-                },
-                {
-                    "number": 5063,
-                    "sha": "2dff366345c85c951c364d664706e7f5376907a1"
-                },
-                {
-                    "number": 5064,
-                    "sha": "4c2126c619f85cf7d4e00ff7bdec901fae24f105"
-                },
-                {
-                    "number": 5027,
-                    "sha": "09e97e54dd0a6fff1945841a2a6e630be7e5f133"
-                },
-                {
-                    "number": 5058,
-                    "sha": "c37365e0d09d1c9d694df8be0799ca9abb84c995"
-                },
-                {
-                    "number": 5062,
-                    "sha": "914668ccf254aef24424088ee9f8402fc01d79b0"
-                },
-                {
-                    "number": 5059,
-                    "sha": "9fe051ef456748b7c408eab7aef0ee1c2700cab5"
-                },
-                {
-                    "number": 5053,
-                    "sha": "75de5ace077dc027c8adf4d65a2d2ea4ad2bee37"
-                },
-                {
-                    "number": 5051,
-                    "sha": "6928dac7353db28b9cb44aad2cfdd25d9653b9dd"
-                },
-                {
-                    "number": 5032,
-                    "sha": "ca302781220dbf6180c248e49f396de177428456"
-                },
-                {
-                    "number": 5056,
-                    "sha": "d8389eb6425f0dc176cd73a1f8bcb8a0c2ebbbf9"
-                },
-                {
-                    "number": 4983,
-                    "sha": "0a25687188a16b3d1f778a993ea79340621dc5e9"
-                },
-                {
-                    "number": 4982,
-                    "sha": "b372d2b16968d1ef2d5d7ac3c6ffb8538d298c12"
-                },
-                {
-                    "number": 5054,
-                    "sha": "36e0503e4830819207890c6590e4ba33be97e221"
-                },
-                {
-                    "number": 5055,
-                    "sha": "38a936742a0aff11c858ad059a07f35602d60c3b"
-                },
-                {
-                    "number": 5050,
-                    "sha": "81352b53892a4532fd547f01af5185ffa41b3d34"
-                },
-                {
-                    "number": 5057,
-                    "sha": "1d60ae46142cb9f1cfdb13ccfa39033cf556a33b"
-                },
-                {
-                    "number": 5049,
-                    "sha": "05455cd996e0d75c11b6265c89970a8861889a8b"
-                }
-            ]
-        },
-        "w4-PHP-Parser-level8": {
-            "repo": "https://github.com/nikic/PHP-Parser",
-            "ref": "master",
-            "tag": "dev-master",
-            "psalm": {
-                "dirs": [
-                    "lib/PhpParser"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 1209,
-                    "sha": "de4244d3d60edae5f385335541c455da9335fefd"
-                },
-                {
-                    "number": 1179,
-                    "sha": "da105abc44bd360e18508b9be07d3c94e5a40418"
-                },
-                {
-                    "number": 1199,
-                    "sha": "5b65a7b566cf42130453e52cb91d2b82aac0d1bf"
-                },
-                {
-                    "number": 1198,
-                    "sha": "629652bf65b156ccfd9efdab721a18a265dc0cde"
-                },
-                {
-                    "number": 1190,
-                    "sha": "24c72b4d84130ea4ae01b926631faf53f6aea7e0"
-                },
-                {
-                    "number": 1191,
-                    "sha": "722d01c1533ea1348d6146a363ae2761f906c7b8"
-                },
-                {
-                    "number": 1195,
-                    "sha": "278137f6fa9835543f1cd2c1bb687068b38be364"
-                },
-                {
-                    "number": 1183,
-                    "sha": "679d41ede0ad4236c22dbb52155aaa1b159b4d5c"
-                },
-                {
-                    "number": 1182,
-                    "sha": "1ee86c89e58a23810602e78ca445784bb7b2ad3e"
-                },
-                {
-                    "number": 1176,
-                    "sha": "8d2b672aff65a1a4dbf7936cec27d19f51989412"
-                },
-                {
-                    "number": 1174,
-                    "sha": "35c417ed73b3cf2a095568776874f46556efbdbe"
-                },
-                {
-                    "number": 1171,
-                    "sha": "651e7a90ca616beba2b9070f91d3a92e53b1f034"
-                },
-                {
-                    "number": 1170,
-                    "sha": "b61a76e704c676ceea00f6f7fcdafee243488266"
-                },
-                {
-                    "number": 1164,
-                    "sha": "93411bf09b25bff03a555cbe64cd25cd20e4b966"
-                },
-                {
-                    "number": 1168,
-                    "sha": "826cc0a34b9b16f5e6bd71e57d59042162d71aff"
-                },
-                {
-                    "number": 1160,
-                    "sha": "5d907dc3c30e379b9168436286e9a2c2f699a2dd"
-                },
-                {
-                    "number": 1159,
-                    "sha": "23c8e363d9546e22afa9053d84846f597954b26c"
-                },
-                {
-                    "number": 1161,
-                    "sha": "1aa08bf07171e5237490f05e9db648f50abfce0a"
-                },
-                {
-                    "number": 1157,
-                    "sha": "fbd47f7ebcbb450138d92642a0a53b72a5285dda"
-                },
-                {
-                    "number": 1155,
-                    "sha": "04ba49c3a26e9b1a5ae3d020d0bb88068860597b"
-                },
-                {
-                    "number": 1156,
-                    "sha": "021f4123ae1d89ef3336c74975125b0153c35c56"
-                },
-                {
-                    "number": 1153,
-                    "sha": "10d6a90b7b6d9300d0b08d398a13f00acaa56377"
-                },
-                {
-                    "number": 1148,
-                    "sha": "2e66ec3fb5eb6b85cfe622573eb9b9ea8b08ba84"
-                },
-                {
-                    "number": 1150,
-                    "sha": "b560dbab8b01cd4da86d9d4b2a693bef36ab39a8"
-                },
-                {
-                    "number": 1141,
-                    "sha": "50f0d9c9d0e3cff1163c959c50aaaaa4a7115f08"
-                },
-                {
-                    "number": 1142,
-                    "sha": "0512478b55d145f728f840bc2f1911277bdd42c7"
-                },
-                {
-                    "number": 1127,
-                    "sha": "8211479b00dbd69efaaf0f578e8b506c84bb650a"
-                },
-                {
-                    "number": 1131,
-                    "sha": "24fb8443fca58946b9dcfcf96d4193175be59ef4"
-                },
-                {
-                    "number": 1130,
-                    "sha": "d82749cbe1c178aad0f0318d0e97020f92ec17e4"
-                },
-                {
-                    "number": 1108,
-                    "sha": "0da2d6679a3df45d6d720aa2e0d4568f82a32e46"
-                },
-                {
-                    "number": 1103,
-                    "sha": "3374502720536d6a2d8c24de12be34ab2820cded"
-                },
-                {
-                    "number": 1101,
-                    "sha": "f4097ddf0c7248d5d80d99537229e3c4f5af76ba"
-                },
-                {
-                    "number": 1098,
-                    "sha": "5ad295a61524fda27c80d4c426052c3e9646c9d1"
-                },
-                {
-                    "number": 1089,
-                    "sha": "66d5018bb758a1f5924452f96c25a19c955b9f2d"
-                },
-                {
-                    "number": 1092,
-                    "sha": "dc47765670927fa0af38f7f95ea5c894099c780a"
-                },
-                {
-                    "number": 1090,
-                    "sha": "8ab65b4adc75172a8390bd9c0ade7e524f22b800"
-                },
-                {
-                    "number": 1088,
-                    "sha": "7fc3bcf97001c4a7aae5c355f0b03e7af54ca728"
-                },
-                {
-                    "number": 1087,
-                    "sha": "acf8f5ef01f7f1efd68032ecced96f9118f1de55"
-                },
-                {
-                    "number": 1082,
-                    "sha": "4964f8d5ddda7409675d54998c93ee2d2158e47b"
-                },
-                {
-                    "number": 1057,
-                    "sha": "c9d0b6c9f2c2c323661d31f7c81a26bf479ae3ff"
-                },
-                {
-                    "number": 1070,
-                    "sha": "14f9c9df7fab294d33cc4eb02207076cf2eb23ed"
-                },
-                {
-                    "number": 1061,
-                    "sha": "fa02db3f30ecdee4142bed51b860e1e3ca20bb5a"
-                },
-                {
-                    "number": 1060,
-                    "sha": "d4fce83c2cb5f8210f9a7ef22dc0678154d7a39b"
-                },
-                {
-                    "number": 1056,
-                    "sha": "45f70ed80aa4315be94656082006909405cba8d6"
-                },
-                {
-                    "number": 1051,
-                    "sha": "f212bb7afbe3f122681acbb70983d49721a76e3b"
-                },
-                {
-                    "number": 1049,
-                    "sha": "4f9dc8b0f50d7bbc6b3197ec5cb2ad928fc10d40"
-                },
-                {
-                    "number": 1046,
-                    "sha": "469377f4a8a55f75741549e3befab990a1f0600d"
-                },
-                {
-                    "number": 1040,
-                    "sha": "74d3f7fc24b2cbf4707655f17fae919478db649d"
-                },
-                {
-                    "number": 1042,
-                    "sha": "05ed79595b4eb1e5c8ee634a8eb66b4eec3ec80c"
-                },
-                {
-                    "number": 1039,
-                    "sha": "954f7a411f9411b16ee08cd8ad34914e20bc3906"
-                },
-                {
-                    "number": 1034,
-                    "sha": "26573ea64f7780185b5214cdc745594296aa3d1e"
-                },
-                {
-                    "number": 1016,
-                    "sha": "ba144371652fc11abb104affdb29a1040a0f41ed"
-                },
-                {
-                    "number": 1012,
-                    "sha": "5973c30a46d899b32fa6f0dc5cf617fbd8765100"
-                },
-                {
-                    "number": 1006,
-                    "sha": "3ef0811e45ba7e91fb0f066af5af7d52c3b24469"
-                },
-                {
-                    "number": 1004,
-                    "sha": "db1963f9eaa6bef01be95dd06fd58e59919d85c1"
-                },
-                {
-                    "number": 998,
-                    "sha": "daaadc3bae458908aa477b90a8932e7da9253f22"
-                },
-                {
-                    "number": 997,
-                    "sha": "d57da64d7cf4ccf3711ed26b334307bbd4811e31"
-                },
-                {
-                    "number": 1000,
-                    "sha": "d327cf2acf22ad3d1fac5a382b7420bb6fd73bb8"
-                },
-                {
-                    "number": 993,
-                    "sha": "c5ee33df86c06b3278c670f64273b1ba768a0744"
-                },
-                {
-                    "number": 985,
-                    "sha": "09691fc86e9e9bf2b936dcc9d1590a3061d223a7"
-                }
-            ]
-        },
-        "w4-monolog-strict": {
-            "repo": "https://github.com/Seldaek/monolog",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src/Monolog"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 2135,
-                    "sha": "b68d165f6e9fe355967ea5d59da48cb0985b25bd"
-                },
-                {
-                    "number": 2132,
-                    "sha": "282aec0c8930089f31fe16ec13948fb9f6de7f6e"
-                },
-                {
-                    "number": 2133,
-                    "sha": "ffda4c9ffdd1360f8b49753bcb8fa45defac0c7c"
-                },
-                {
-                    "number": 2131,
-                    "sha": "a5e4a12b4abf412a437c02129f25158aceb05177"
-                },
-                {
-                    "number": 2124,
-                    "sha": "9cdf3496a9ed7978104857c449c9eb13bd35306d"
-                },
-                {
-                    "number": 2113,
-                    "sha": "8961af49deebc45087fcb65ef068acb3aefe4f73"
-                },
-                {
-                    "number": 2120,
-                    "sha": "77b36a7b72f4c2aea6ff225f57644e193d7ed905"
-                },
-                {
-                    "number": 2119,
-                    "sha": "11fb3d35a5224c9b59625e84cc554205ad8333cc"
-                },
-                {
-                    "number": 2111,
-                    "sha": "434f29212767a96ee6793559a9c2ee3f8b64f39f"
-                },
-                {
-                    "number": 2122,
-                    "sha": "41f5ee024cb95ff3f6dbe3c569b53c1597993cb4"
-                },
-                {
-                    "number": 2125,
-                    "sha": "a7a8bdfccc34ca4c7935bc2c60389f5157178d65"
-                },
-                {
-                    "number": 2130,
-                    "sha": "d37557abf47bc5268b733a568b6d732fe861f6c1"
-                },
-                {
-                    "number": 2121,
-                    "sha": "370b527a4a59980f851b07f4e3f767021f16c8d4"
-                },
-                {
-                    "number": 2114,
-                    "sha": "ebca119037d2937de9c59ce22d2ef50b03f4c947"
-                },
-                {
-                    "number": 2118,
-                    "sha": "978e0321ae776283ac60f0cc486b48a74a126a99"
-                },
-                {
-                    "number": 2129,
-                    "sha": "67731dba521aa4664d3a0ddde4eeebf13549806d"
-                },
-                {
-                    "number": 2127,
-                    "sha": "4ae7f41dc420b1bc3842c636e475ea35767e7bb8"
-                },
-                {
-                    "number": 2128,
-                    "sha": "c4ae8ea8a0c0266ea7e7d2c036050ac6e6dfb61a"
-                },
-                {
-                    "number": 2126,
-                    "sha": "808504b67abfa920ff36ac1ce6e377ff4a364627"
-                },
-                {
-                    "number": 2115,
-                    "sha": "daf2f4f652e85687434322173714cb8968c35ef0"
-                },
-                {
-                    "number": 2116,
-                    "sha": "bb8d5282008d239c9930c59cbe6e47170c769a78"
-                },
-                {
-                    "number": 2108,
-                    "sha": "6d4cf3a1199b8fa9e38fdb540569579354242fc7"
-                },
-                {
-                    "number": 2109,
-                    "sha": "1ecad4877f31a9c018a7fdc5e1d00d39b6211192"
-                },
-                {
-                    "number": 2105,
-                    "sha": "d6ad97f0f85a7888b0a26d9d94404cc21b86eaae"
-                },
-                {
-                    "number": 2106,
-                    "sha": "ab16d7127217a2a3ce73a5cfedf3b3d23748d041"
-                },
-                {
-                    "number": 2087,
-                    "sha": "501359191e8efaa7b02d9c4022ac57916bb75988"
-                },
-                {
-                    "number": 2107,
-                    "sha": "91910811d417c02a6382c6ad05bd3838caac15e7"
-                },
-                {
-                    "number": 2104,
-                    "sha": "09b95283b9e3f1765667ebe1fc3e4745592eee8e"
-                },
-                {
-                    "number": 2102,
-                    "sha": "54d167f5454871d78195a2dc6f4af2094693fb8c"
-                },
-                {
-                    "number": 2103,
-                    "sha": "419a2ffaf1559141d142997f597c25a7ac3cfb8f"
-                },
-                {
-                    "number": 2080,
-                    "sha": "e39395dbe4d542d4d1638df4d770fc20298a4a07"
-                },
-                {
-                    "number": 2086,
-                    "sha": "18faa291524f7b598166efb6adb6d5ebc4c3d090"
-                },
-                {
-                    "number": 2101,
-                    "sha": "b032d5b0676e41749150baf758339a35ce818032"
-                },
-                {
-                    "number": 2084,
-                    "sha": "666dcdbae52a98984f3e64f310b6146105a659dc"
-                },
-                {
-                    "number": 2079,
-                    "sha": "e9a192b883e172cf2b5b4e8a122dab1e9a8545d2"
-                },
-                {
-                    "number": 2097,
-                    "sha": "d60bc8afe8b42fe06696663e94745c66b010dabc"
-                },
-                {
-                    "number": 2094,
-                    "sha": "06110d4f7166b5bc2c9a37ef2b244ccdc0f181af"
-                },
-                {
-                    "number": 2096,
-                    "sha": "befe34f498b042911f388b63bf75131cd3ecbce4"
-                },
-                {
-                    "number": 2083,
-                    "sha": "6583ea310d1489dafc8dd217e758ea454f81bd83"
-                },
-                {
-                    "number": 2100,
-                    "sha": "9eb323db6587c2e91f8fdf884498f708c8a3f4d4"
-                },
-                {
-                    "number": 2099,
-                    "sha": "67029524a43e9759a1f3a5e8f631d0e3eb7e247c"
-                },
-                {
-                    "number": 2089,
-                    "sha": "5cd95deff6006cffde56f85717d8dabd91a147f0"
-                },
-                {
-                    "number": 2098,
-                    "sha": "99980709cd448358e5ff6973ad648dadbdbb5628"
-                },
-                {
-                    "number": 2090,
-                    "sha": "39694a742e56fb249cd5809f6bb685b99bc66047"
-                },
-                {
-                    "number": 2091,
-                    "sha": "adcfdccc975c5576ae93eace151f8bd385584308"
-                },
-                {
-                    "number": 2095,
-                    "sha": "fe905c27980f7b0167f134666e0f56a52982ebf2"
-                },
-                {
-                    "number": 2078,
-                    "sha": "3bed304b1905fed5c30d172872f4d890cbb03c6a"
-                },
-                {
-                    "number": 2076,
-                    "sha": "ce012f8209ea29cda13af0681bcd18ee1807c6c3"
-                },
-                {
-                    "number": 2077,
-                    "sha": "c0e8f4e73b2debf6b568ac85b506925f460ac1ac"
-                },
-                {
-                    "number": 2074,
-                    "sha": "b413dcd09f91bb91312fec7a9e3f89a1115f8455"
-                },
-                {
-                    "number": 2072,
-                    "sha": "aa53cd9bb323bbbccebaf524fcdd6904cff967e9"
-                },
-                {
-                    "number": 2069,
-                    "sha": "d94b61e3cc4ecf63894d6f2bbbbec061e2324cf4"
-                },
-                {
-                    "number": 2071,
-                    "sha": "7e3dac10bf20e92b19fd193cbd8247db23c4cdba"
-                },
-                {
-                    "number": 2070,
-                    "sha": "a6047df8ba7df0389083eabc06b06f2042db1f6c"
-                },
-                {
-                    "number": 2066,
-                    "sha": "c1dd221b137cb2bdc750fb9a709c30b20fd7bd36"
-                },
-                {
-                    "number": 2065,
-                    "sha": "b8f218d6d46502c9090c43cfecb3fc539a4d149a"
-                },
-                {
-                    "number": 2067,
-                    "sha": "2313cc77378f7ffe465657357035bcf4e28072f3"
-                },
-                {
-                    "number": 2068,
-                    "sha": "db9ea92b1180ab9bf0b00c0974e097212a634216"
-                },
-                {
-                    "number": 2061,
-                    "sha": "7bbffd029baabe885f9037f981499eebe3a0ae89"
-                },
-                {
-                    "number": 2063,
-                    "sha": "567b63008910cd3ff8378c3064639f102b229006"
-                }
-            ]
-        },
-        "w4-grav-assertions": {
-            "repo": "https://github.com/getgrav/grav",
-            "ref": "develop",
-            "tag": "dev-develop",
-            "psalm": {
-                "dirs": [
-                    "system/src"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 4501,
-                    "sha": "4000e619301fb81e17c6dc864091fcf657f3123d"
-                },
-                {
-                    "number": 4490,
-                    "sha": "6366306e12f5b9ee583ff311017684465f8af4bf"
-                },
-                {
-                    "number": 4483,
-                    "sha": "07cec705abb8e12de5f93e1f1e894322df7bac9a"
-                },
-                {
-                    "number": 4482,
-                    "sha": "9f3c5b8a565509ce4617e72502e8005d3073bae8"
-                },
-                {
-                    "number": 4480,
-                    "sha": "84dba1c3c6966585719b362e226aaaafc06c0bd5"
-                },
-                {
-                    "number": 4257,
-                    "sha": "ac21d7ff746f7d5ad91363a8dd2a3f76c1199403"
-                },
-                {
-                    "number": 4474,
-                    "sha": "6b9790773bf8973fd23fc97c3d65a6064074eea1"
-                },
-                {
-                    "number": 4472,
-                    "sha": "3f57c1c496f474e21133079e0ca713592c43a6ca"
-                },
-                {
-                    "number": 4466,
-                    "sha": "4054009aa05448f2682aeb1e888010a10f2e16b1"
-                },
-                {
-                    "number": 4465,
-                    "sha": "0555ec33e79f22ac3a4a8d3caf25f5877deb4bdd"
-                },
-                {
-                    "number": 4464,
-                    "sha": "f66b35442730e4ebca2a4e55263a9fd853dfcc26"
-                },
-                {
-                    "number": 4462,
-                    "sha": "00519bd58d24d165096a57d4b270a2f073c89ad2"
-                },
-                {
-                    "number": 4461,
-                    "sha": "77cd8dd44cc3f031e3332fdaa1b2841ef584e487"
-                },
-                {
-                    "number": 4463,
-                    "sha": "19a3d4f1d485833f468d958e958a5a761b7567e7"
-                },
-                {
-                    "number": 4446,
-                    "sha": "8196755ee647b64f4c0b81ab61e45cd6fd2fae05"
-                },
-                {
-                    "number": 4431,
-                    "sha": "c85078c1b5bbc72029c437263691642bd52c5ac0"
-                },
-                {
-                    "number": 4413,
-                    "sha": "6de9883dc0cea6ee3797f8bfb2f2dc039d149c68"
-                },
-                {
-                    "number": 4408,
-                    "sha": "036d7603a63b084d8bb6bbea786bae154c13e9e2"
-                },
-                {
-                    "number": 4360,
-                    "sha": "ea909e6fdda2b5b864503a4bc8e506766fcbe67d"
-                },
-                {
-                    "number": 4357,
-                    "sha": "1a4bf4f84af2c31766782fe37c828ce555cc0ad7"
-                },
-                {
-                    "number": 4343,
-                    "sha": "1e84e429e944eb5f2089a71c9a120dda435669ae"
-                },
-                {
-                    "number": 4333,
-                    "sha": "cd78d6657f65416ba939923e63b70e234725cfc8"
-                },
-                {
-                    "number": 4328,
-                    "sha": "77da474b8b98c79b0b53417f390dc766fef22574"
-                },
-                {
-                    "number": 4326,
-                    "sha": "a33baa0cee97f50b1c48c61ef4776b5fe6cefc85"
-                },
-                {
-                    "number": 4324,
-                    "sha": "86c4d54dd4fb26351c3a84864c75dfcd41d0b40d"
-                },
-                {
-                    "number": 4321,
-                    "sha": "1a09745a20005e2b2a8a54456e31f033f646b370"
-                },
-                {
-                    "number": 4307,
-                    "sha": "653dceef15b853a238ae2ea6b2241439b0017d15"
-                },
-                {
-                    "number": 4318,
-                    "sha": "e0a56e0cb294ddd796b8b783dffcad89394b580c"
-                },
-                {
-                    "number": 4306,
-                    "sha": "5eb2143e5db94d9ec8e6644f3b56ce3b063e9bf4"
-                },
-                {
-                    "number": 4302,
-                    "sha": "013724e39d2c1b4e196c3e2cd23f4b2055abf43e"
-                },
-                {
-                    "number": 4296,
-                    "sha": "edc090003b8640fc813595cad9496778a3f3eab7"
-                },
-                {
-                    "number": 4292,
-                    "sha": "c116a9d44d131dc0b80ddab07ebe9e837bc93f5f"
-                },
-                {
-                    "number": 4286,
-                    "sha": "aefe4760b637bc5a1b5b2e5206270a28187b8059"
-                },
-                {
-                    "number": 4278,
-                    "sha": "51770b7c030e8f369eb61675e10a0efabcde4afc"
-                },
-                {
-                    "number": 4275,
-                    "sha": "47df24c3d9d47705174bcc0448785a7f27379314"
-                },
-                {
-                    "number": 4265,
-                    "sha": "8567d270176664b8c5595a48dab009f9cae70d87"
-                },
-                {
-                    "number": 4266,
-                    "sha": "f70cd04487438d966567c4cfe092d5b9ecde7f14"
-                },
-                {
-                    "number": 4262,
-                    "sha": "f58b3ea8d5a649729b600842281adb62ef74165c"
-                },
-                {
-                    "number": 4259,
-                    "sha": "48a86336f9dbcfec557359bc46507a91390a5989"
-                },
-                {
-                    "number": 4253,
-                    "sha": "ac987a212d834edda7742a1c79b817a38bc60c72"
-                },
-                {
-                    "number": 4240,
-                    "sha": "e00dbb04f7630480edd617aae11fa515c1c71a13"
-                },
-                {
-                    "number": 4243,
-                    "sha": "d7d982149b43d945f2aff7f1401c89aff745c9f2"
-                },
-                {
-                    "number": 4242,
-                    "sha": "4ba59e43c72ecda107c0bc336d4a63e3efa2832c"
-                },
-                {
-                    "number": 4244,
-                    "sha": "d1f356a96a59b965a8b31974decb97e3ad11b8a4"
-                },
-                {
-                    "number": 4231,
-                    "sha": "3c0d3cb204009a0825e05a9fc82fbd75190c6775"
-                },
-                {
-                    "number": 4223,
-                    "sha": "49242d45f9a150d4f287b650a5431cc9588c6a47"
-                },
-                {
-                    "number": 4218,
-                    "sha": "ddf762b3109cd1033b2bebd0e2da35c70dd0241d"
-                },
-                {
-                    "number": 4221,
-                    "sha": "6ef07cd4831f081bcdaa6148aff685a5e1b80845"
-                },
-                {
-                    "number": 4220,
-                    "sha": "d2881d99c2336f8dbe87f5d87bf93a6cf39b1e32"
-                },
-                {
-                    "number": 4219,
-                    "sha": "338227c9d914c32b35c2b8101ffb48a479b009ed"
-                },
-                {
-                    "number": 4214,
-                    "sha": "027e5c225ef1d100af31ef990aee9ae4a8268bfd"
-                },
-                {
-                    "number": 4212,
-                    "sha": "b73776464f5b7a70cb45c3c101b7614118340083"
-                },
-                {
-                    "number": 4211,
-                    "sha": "5837ba307e8bba3e8ecc402fb3f35a8c98a8b3eb"
-                },
-                {
-                    "number": 4209,
-                    "sha": "be4e7870fd20e4d60bb9ac3953e4123505b1aba3"
-                },
-                {
-                    "number": 4203,
-                    "sha": "682c3d864e379246d0372639f288fd51a4d5ce6f"
-                },
-                {
-                    "number": 4206,
-                    "sha": "de111ed9e9ed01339df1f4efa765e4789f6ce9b4"
-                },
-                {
-                    "number": 4194,
-                    "sha": "f3e27b8aa966952422ad13153000d2a4ff784fa6"
-                },
-                {
-                    "number": 4164,
-                    "sha": "3f3dfd59c648cefa850bfa8db6755ed3af5ba9fd"
-                },
-                {
-                    "number": 4160,
-                    "sha": "e2af17bd7c707f6c9c43c54353d99e3a8c488a8e"
-                },
-                {
-                    "number": 4157,
-                    "sha": "e817610bfe2c86300ae88d27c1c9b7e99dff6ba3"
-                }
-            ]
-        },
-        "w4-Carbon-mixed": {
+        "w7-Carbon-older": {
             "repo": "https://github.com/briannesbitt/Carbon",
             "ref": "master",
             "tag": "dev-master",
@@ -2459,259 +1014,7 @@
                 }
             ]
         },
-        "w4-shopware-jump": {
-            "repo": "https://github.com/shopware/shopware",
-            "ref": "trunk",
-            "tag": "dev-trunk",
-            "psalm": {
-                "dirs": [
-                    "src/Core"
-                ]
-            },
-            "prs": [
-                {
-                    "number": 24663,
-                    "sha": "b0ecedd8003d07d102adada79fc7234d160abf02"
-                },
-                {
-                    "number": 23835,
-                    "sha": "425b7deda09864ad8cb6ec5d49c4e012402a42bb"
-                },
-                {
-                    "number": 24562,
-                    "sha": "dcc89771466485be5c57fabbd977d62873453062"
-                },
-                {
-                    "number": 24167,
-                    "sha": "2d98d19b2966d207f6f61985770ae89cb88a22a5"
-                },
-                {
-                    "number": 24582,
-                    "sha": "8cec641722338f6fbcad970085c8b6d1236cf43b"
-                },
-                {
-                    "number": 24745,
-                    "sha": "919b7828a2d6e509010be59cbf6aba2ab50ade65"
-                },
-                {
-                    "number": 24022,
-                    "sha": "03ca7d8fa5e03c68eb74d7926ff099bd9db3d306"
-                },
-                {
-                    "number": 24578,
-                    "sha": "4544b2f746a5dc73d209eb00b0d83f1fea65fa7a"
-                },
-                {
-                    "number": 24619,
-                    "sha": "92382e4a3e4ca5d28da7b19c6e038d36fd41d782"
-                },
-                {
-                    "number": 24662,
-                    "sha": "2bdc7cd34a5c9fa5f608042cfcdc3b78d7e8b865"
-                },
-                {
-                    "number": 24672,
-                    "sha": "0a1db46635fb8b5abeb185c4b654d16a7e053bb2"
-                },
-                {
-                    "number": 24455,
-                    "sha": "cc28852d4c62c3899f730fd01a47f81d568b47d1"
-                },
-                {
-                    "number": 24722,
-                    "sha": "498c5294dc7b87116723d15cad0a3be92ab5d682"
-                },
-                {
-                    "number": 24307,
-                    "sha": "b25f9e1cd275e71261ba40d12c46dc90197fbcec"
-                },
-                {
-                    "number": 24316,
-                    "sha": "8b288a85f1a7491552549b2b8cc7c3c690f5417a"
-                },
-                {
-                    "number": 24661,
-                    "sha": "7e9b99ea83e76bc71edad90d266b9958ed3fc317"
-                },
-                {
-                    "number": 24110,
-                    "sha": "63fcd1199469d93e37b07d32ff5ee5696b201424"
-                },
-                {
-                    "number": 24197,
-                    "sha": "5ac0a421da8052d3c1cd99637881b0e0416a4c8b"
-                },
-                {
-                    "number": 24209,
-                    "sha": "2354d507879504c2d9e0b879d7eaa2745f9c1602"
-                },
-                {
-                    "number": 24516,
-                    "sha": "a2c7086b10a0d2d4c8e7b97867e34f24c41f316c"
-                },
-                {
-                    "number": 24645,
-                    "sha": "cb3c7fee502fb9cdf2476b951f3d9f1b46e30e4f"
-                },
-                {
-                    "number": 24612,
-                    "sha": "e1d085cced1ac267fd0d95cf2906798fb3ccfe27"
-                },
-                {
-                    "number": 24574,
-                    "sha": "32d084860bb836eeab9119ad75323fe20800f39c"
-                },
-                {
-                    "number": 24648,
-                    "sha": "a5ccda9eb9466c045c456fa7c9da767ec49fbe6a"
-                },
-                {
-                    "number": 24681,
-                    "sha": "e1315243246a0a9167146c2f3649ec91ce6de1fc"
-                },
-                {
-                    "number": 24706,
-                    "sha": "174d9f1b1f9660da3707aa89573a008c8224b197"
-                },
-                {
-                    "number": 24402,
-                    "sha": "3f854b72188a8471346b2d330459b301403ad43b"
-                },
-                {
-                    "number": 22898,
-                    "sha": "c6d6eb229651c67e0f9ee2ba4738bce8b8146147"
-                },
-                {
-                    "number": 24385,
-                    "sha": "a6eee7715e9f711a5f55429bc996df45d319f5bc"
-                },
-                {
-                    "number": 23093,
-                    "sha": "10366530201f8ffcf6073b275101a916f7ea15a6"
-                },
-                {
-                    "number": 24541,
-                    "sha": "e263754378737e7418926e1eeb7c5676b24a05ef"
-                },
-                {
-                    "number": 24542,
-                    "sha": "549366d22d0c7d46b83c64142916be5f2c1e93fa"
-                },
-                {
-                    "number": 24221,
-                    "sha": "33b946a35d6bc1eb7a6aaa4d21a63462c991523c"
-                },
-                {
-                    "number": 24572,
-                    "sha": "3ba190ec074dc0b0c3576f3cff500aab32f63028"
-                },
-                {
-                    "number": 23606,
-                    "sha": "65e0cccdf598a78653b62d5ec67af042a7439ae1"
-                },
-                {
-                    "number": 24631,
-                    "sha": "d79551d6a0ec4f2146dab43653e63d641bbc3a43"
-                },
-                {
-                    "number": 24606,
-                    "sha": "46e515e2e90e444b8e348418a8d53aeff918a603"
-                },
-                {
-                    "number": 23614,
-                    "sha": "97099c7ff16b2de2c843295fc3f24caeaacfd5ad"
-                },
-                {
-                    "number": 24642,
-                    "sha": "fa635ed811aff0bc4e6d4c2372c5330ac6268490"
-                },
-                {
-                    "number": 24595,
-                    "sha": "963e218237cbee298a67c75817a38b36fc9ce5f3"
-                },
-                {
-                    "number": 24024,
-                    "sha": "ae99c7d6d46084bcad779d79700339307961d407"
-                },
-                {
-                    "number": 24056,
-                    "sha": "83ec12d6a3768e2da3b226b67a0080166d4c44f9"
-                },
-                {
-                    "number": 24590,
-                    "sha": "127fce5e11559ef125a16e8424769b787a8d1074"
-                },
-                {
-                    "number": 24245,
-                    "sha": "e341d333fb9f3c60f002ff668e9bdd45547e7b17"
-                },
-                {
-                    "number": 23215,
-                    "sha": "06e92e1125f6332c50398c30e7e908f4941821fa"
-                },
-                {
-                    "number": 24194,
-                    "sha": "86dacf221a594375b1da6204d4fbdee4517726bd"
-                },
-                {
-                    "number": 24486,
-                    "sha": "858ef9855518c2cb24421de2726e1b02bbf88cf7"
-                },
-                {
-                    "number": 24615,
-                    "sha": "3f2eda7d1aa76bd3c1ec30ebe11a4761334bc122"
-                },
-                {
-                    "number": 24278,
-                    "sha": "58f2d98b6df16e864baa44bb24ae935ff54cc46a"
-                },
-                {
-                    "number": 24504,
-                    "sha": "fc55b0671f64d98579dfc08bcf6fa696bafa63f7"
-                },
-                {
-                    "number": 21741,
-                    "sha": "dbd2436311b34099420d83c82b2d672b025510c5"
-                },
-                {
-                    "number": 24266,
-                    "sha": "ccd56726ccaef0d3548f62f569f4f38ee5adbd44"
-                },
-                {
-                    "number": 24620,
-                    "sha": "d2aff5f27b33efbd6b7a6284878cb1202bbae275"
-                },
-                {
-                    "number": 23732,
-                    "sha": "8be889e43cbe3d3090517ba67af6cc1a4288c128"
-                },
-                {
-                    "number": 23465,
-                    "sha": "bbb05e083eece0d1dc12241031ea24581c14f904"
-                },
-                {
-                    "number": 24247,
-                    "sha": "1d77e05e20d1aa91461140d395f4883d249af33d"
-                },
-                {
-                    "number": 24129,
-                    "sha": "f7ee53c1d5e1d8bfe1cc82be606e5846c4e756ac"
-                },
-                {
-                    "number": 23708,
-                    "sha": "fd616816b7e02dc7422e6fd058cd4eddc6f2e264"
-                },
-                {
-                    "number": 24570,
-                    "sha": "8d0f1d0532aa2ae6bfd5a28e4149cad4d7da8a1f"
-                },
-                {
-                    "number": 23982,
-                    "sha": "82dbcbce99ecf2befb6f6fbe409692eac12b01e5"
-                }
-            ]
-        },
-        "w4-cakephp-jump": {
+        "w7-cakephp-older": {
             "repo": "https://github.com/cakephp/cakephp",
             "ref": "5.x",
             "tag": "dev-5.x",
@@ -2960,6 +1263,1782 @@
                 {
                     "number": 20014,
                     "sha": "b4271c91e94c1eb3ea15183cd2b358c604c270b3"
+                }
+            ]
+        },
+        "w7-relaticle": {
+            "repo": "https://github.com/relaticle/relaticle",
+            "ref": "main",
+            "tag": "dev-main",
+            "psalm": {
+                "dirs": [
+                    "app",
+                    "packages/Chat/src",
+                    "packages/SystemAdmin/src",
+                    "packages/Documentation/src",
+                    "packages/OnboardSeed/src",
+                    "packages/ImportWizard/src",
+                    "packages/EmailIntegration/src",
+                    "packages/Enrichment/src",
+                    "packages/Cloud/src",
+                    "packages/CustomAttributes/src",
+                    "database/factories",
+                    "database/seeders"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 1601,
+                    "sha": "9d57f445d0aed821e3ff6692f12c368b3b6517e7"
+                },
+                {
+                    "number": 1600,
+                    "sha": "7b3d986790938f24b841ff732b04e4698144a4c8"
+                },
+                {
+                    "number": 1597,
+                    "sha": "a059639346d36dedaee12ec0f672af118edcbfc9"
+                },
+                {
+                    "number": 1595,
+                    "sha": "30b1d750a3ea06322db5819bcef79440e03981dd"
+                },
+                {
+                    "number": 1592,
+                    "sha": "e35ecbac6027c6c1fb72093f3e4aa1a4f98c5207"
+                },
+                {
+                    "number": 1584,
+                    "sha": "ddd99262d718472d552a4c88b65dcdc5baf35c40"
+                },
+                {
+                    "number": 1576,
+                    "sha": "1ca34c270f3387bde5fb18a36401a93e8825c44b"
+                },
+                {
+                    "number": 1550,
+                    "sha": "b68224419b2b1c57f9263ec82928d88e0a456546"
+                },
+                {
+                    "number": 1547,
+                    "sha": "04f32f112ff00702497b289b02f2c98012ace9a6"
+                },
+                {
+                    "number": 1546,
+                    "sha": "6b112ec09a1fe126642a309655c3434aea04e378"
+                },
+                {
+                    "number": 1545,
+                    "sha": "f1f44847b2ae4c4fbb360f340d39381793091d23"
+                },
+                {
+                    "number": 1544,
+                    "sha": "88a1fb99b480063c79b180ef226f3c4dbde11576"
+                },
+                {
+                    "number": 1542,
+                    "sha": "0874f2529a9bf8ab0fd603125614f9a96835a993"
+                },
+                {
+                    "number": 1474,
+                    "sha": "fd854c3270cb453f56fff8468aaec0bc80290630"
+                },
+                {
+                    "number": 1540,
+                    "sha": "c47ea27d77dfc1af97b835ea39589456e80ccb13"
+                },
+                {
+                    "number": 1538,
+                    "sha": "097b0911350d7dcf06637fd1a485db4eee26a59b"
+                },
+                {
+                    "number": 1523,
+                    "sha": "c4fde43212cdaccfd4d2b53cf47b068e39c20b23"
+                },
+                {
+                    "number": 1522,
+                    "sha": "bae7b801c93f4cdc3653b837b410f2703152a99d"
+                },
+                {
+                    "number": 1521,
+                    "sha": "70622416b8a2d955b3431fa65bacbecd225ef024"
+                },
+                {
+                    "number": 1537,
+                    "sha": "03aebe15f73175ea3dedb419468b04ab8d4b90a9"
+                },
+                {
+                    "number": 1536,
+                    "sha": "b0683103a706a31d8395944f6512a1a87c6f02ae"
+                },
+                {
+                    "number": 1534,
+                    "sha": "65788b100568ff0cc0614aec3e97a3118a9632b4"
+                },
+                {
+                    "number": 1530,
+                    "sha": "e7453342e5f54cfdb7625692f6ae4d56bc26c525"
+                },
+                {
+                    "number": 1519,
+                    "sha": "c518b22f18349a5cf77a2ea1645a41233c706ecb"
+                },
+                {
+                    "number": 1533,
+                    "sha": "9ee4df8ac2a86eee00d7dc40a245ce78883a64d5"
+                },
+                {
+                    "number": 1524,
+                    "sha": "3206b3cfa24bd32170323a132ba43d0bbadbc9ef"
+                },
+                {
+                    "number": 1520,
+                    "sha": "e73e3ce930b6841517c1e5539dd507440496c649"
+                },
+                {
+                    "number": 1518,
+                    "sha": "b6d73f2dfef4a670cc886a2087b19c3eb1bba027"
+                },
+                {
+                    "number": 1508,
+                    "sha": "242c3b6b1e2b00c0a16c1057a7a1378ee279d3e2"
+                },
+                {
+                    "number": 1516,
+                    "sha": "b4a001d59497bd4a36a918620363999974eb49db"
+                },
+                {
+                    "number": 1515,
+                    "sha": "bbe67a543c6f5e7ba4fc9ef5ee2168f66cefa03a"
+                },
+                {
+                    "number": 1514,
+                    "sha": "c029bd1dbafa762173ee7a48229c0ffbc14b18c3"
+                },
+                {
+                    "number": 1513,
+                    "sha": "cc69e04e49d962177a57334215f03af4c3c6d830"
+                },
+                {
+                    "number": 1512,
+                    "sha": "a1f4b6cc8ad5535184b185a415284651ac4d9d98"
+                },
+                {
+                    "number": 1505,
+                    "sha": "c884b4c07aea71a42759260f18c8cdbf14ab0ec6"
+                },
+                {
+                    "number": 1509,
+                    "sha": "9f46924f8dfd659a0844e6a9ffd6b1f49abe08e2"
+                },
+                {
+                    "number": 1511,
+                    "sha": "a178e0b3efcf536d1f5b15cc4a3d69256c83453f"
+                },
+                {
+                    "number": 1504,
+                    "sha": "2b3c41fc7ed414ba3b69774aaab6f5d922925e6b"
+                },
+                {
+                    "number": 1506,
+                    "sha": "6d4f13e2fb8e7295027e1c04905ac3efd0b9c364"
+                },
+                {
+                    "number": 1501,
+                    "sha": "155da83074f11872dbab206fc1e9c5dec260a154"
+                },
+                {
+                    "number": 1502,
+                    "sha": "0587740f9fc59deab2be27755342f78f4f8e5787"
+                },
+                {
+                    "number": 1500,
+                    "sha": "b725e98a34c0d72b4c1e36c765ef208ae7a4bbe2"
+                },
+                {
+                    "number": 1499,
+                    "sha": "207a682f5f30b5a0459a89077fa2386388972477"
+                },
+                {
+                    "number": 1498,
+                    "sha": "9a5ef04328ecccdc79e2b61687ab2d552d0efac0"
+                },
+                {
+                    "number": 1495,
+                    "sha": "a3c3815394c5a6e3d6e21111bb46a3e8a03f0b76"
+                },
+                {
+                    "number": 1496,
+                    "sha": "ba8b80d13836dbf3e83f99f770254dbbed15a4ec"
+                },
+                {
+                    "number": 1497,
+                    "sha": "72de33be8d8e1e325fd2d34c5cb9cedf8313792f"
+                },
+                {
+                    "number": 1493,
+                    "sha": "08d38535be5fd1ed5651a3e73b9155ab2d57d04b"
+                },
+                {
+                    "number": 1492,
+                    "sha": "b216da1301abd3ace6996e6067b02d9b35d65d1a"
+                },
+                {
+                    "number": 1491,
+                    "sha": "c9eb099c0e4fc426054efd5c4e249ef5587ab4dc"
+                },
+                {
+                    "number": 1490,
+                    "sha": "8d0ce27fb11214278263d28558275ba15d9f841e"
+                },
+                {
+                    "number": 1489,
+                    "sha": "e5695ebb94a54447bb516df6bdea4bdfd61ce7d0"
+                },
+                {
+                    "number": 1488,
+                    "sha": "14993cd6adaf5fd33217569b1a90452fc22c33cf"
+                },
+                {
+                    "number": 1483,
+                    "sha": "0096bb4dfdde9748e81efd17b811a075c984275d"
+                },
+                {
+                    "number": 1487,
+                    "sha": "1e1cb9c732f708f7770b7e677d0780ec5891a2d7"
+                },
+                {
+                    "number": 1486,
+                    "sha": "a78a7803d04e0379151d5b887164501ba90ac67b"
+                },
+                {
+                    "number": 1485,
+                    "sha": "3fd8444804fb4f36f7be5f15ab9d70ec28a14513"
+                },
+                {
+                    "number": 1480,
+                    "sha": "8da26a048331f5955536fbf48abb6bc9010b843a"
+                },
+                {
+                    "number": 1482,
+                    "sha": "00ce33ff073be91264e50be55cf641dfcb5675e1"
+                },
+                {
+                    "number": 1481,
+                    "sha": "a033d20ae3d7802644e33c6ef63463c59929f397"
+                }
+            ]
+        },
+        "w7-cli-menu": {
+            "repo": "https://github.com/php-school/cli-menu",
+            "ref": "master",
+            "tag": "dev-master",
+            "psalm": {
+                "dirs": [
+                    "src"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 294,
+                    "sha": "0fcc763521c7b27412ba3871cb9c8918744065b3"
+                },
+                {
+                    "number": 291,
+                    "sha": "8aecfa3ef60cc2da53acb4aea6c16ad2c6d78dae"
+                },
+                {
+                    "number": 290,
+                    "sha": "362ce9f799ab7a27bea62b730f09ced84f68e590"
+                },
+                {
+                    "number": 288,
+                    "sha": "6b3e0589a53ce57535e8248847474c5c03d0362c"
+                },
+                {
+                    "number": 289,
+                    "sha": "c4f99386c00b31b7787765f9ff60793a5a1e0965"
+                },
+                {
+                    "number": 287,
+                    "sha": "62875da13c4f66ca641da55d10cfa7eaefedc311"
+                },
+                {
+                    "number": 286,
+                    "sha": "b018db22932d6bd9e4e17dba369b69e271cf3d24"
+                },
+                {
+                    "number": 285,
+                    "sha": "a4a99a562d960107ff17b43ef8308cac091af86e"
+                },
+                {
+                    "number": 284,
+                    "sha": "328e64a765049273f1821fa3c1bc7cc34e0350d1"
+                },
+                {
+                    "number": 283,
+                    "sha": "b1cc7a3caaf5e1e6fd12772a6f339d5347ea7ad2"
+                },
+                {
+                    "number": 275,
+                    "sha": "835c28ef599f237eeb0a8920c1a6a471cedc139a"
+                },
+                {
+                    "number": 274,
+                    "sha": "0cdb162e1b67d1fb67d07ffad83ac94e8c9f17fb"
+                },
+                {
+                    "number": 273,
+                    "sha": "e2a03f734c706293b3ff3c7d1dd17f851dd3ada0"
+                },
+                {
+                    "number": 272,
+                    "sha": "d8f30ddb345735b6f0ba01aeb851ee9d9a85c46f"
+                },
+                {
+                    "number": 271,
+                    "sha": "70a8c9a296d4c4096d1300d44f28205a3d6873ea"
+                },
+                {
+                    "number": 268,
+                    "sha": "70b73ee9104f0dda7d52fa0de73962e0eeaaf89b"
+                },
+                {
+                    "number": 267,
+                    "sha": "266336a268bbd280238a039ce1d6512f286d3c21"
+                },
+                {
+                    "number": 265,
+                    "sha": "8472f6d741ff8c7f2357c3c4e013cfaabb20fcc1"
+                },
+                {
+                    "number": 260,
+                    "sha": "d2272fc93e408b95bfef94f800df488ac62f15dc"
+                },
+                {
+                    "number": 254,
+                    "sha": "4899fab0f72a4ecded1f867a94853f0b3f9b0304"
+                },
+                {
+                    "number": 253,
+                    "sha": "bad5e0177f2b3ada6dc14eee4011fee4001b7679"
+                },
+                {
+                    "number": 252,
+                    "sha": "112d36f9f3065a2f2ad389c19a2bbec0389c5ca3"
+                },
+                {
+                    "number": 251,
+                    "sha": "5b4abeedbe07fc57b82769705f0d7d455a27fde2"
+                },
+                {
+                    "number": 248,
+                    "sha": "f03460dddd18b4d37ea4959c2451d1d39dd20845"
+                },
+                {
+                    "number": 242,
+                    "sha": "d5a96a5d39183b15021b470bcaaf2532660e5674"
+                },
+                {
+                    "number": 241,
+                    "sha": "31fc3d49ea6a6b433946baec8802ffb966b8971c"
+                },
+                {
+                    "number": 240,
+                    "sha": "2c357e17c47ed2e42f7d8b89f8b7fd47a3874f5a"
+                },
+                {
+                    "number": 236,
+                    "sha": "44815c8d91c1ba56da44268b20727e636b55ad62"
+                },
+                {
+                    "number": 235,
+                    "sha": "aab3b017cdc667b04350b3b55c102114fadf5f9b"
+                },
+                {
+                    "number": 234,
+                    "sha": "1acf6fc8053f92b03282d54331bd72ab98ecab1c"
+                },
+                {
+                    "number": 232,
+                    "sha": "5362114bc1f34283fbf800e20f8cc301fb8aa59d"
+                },
+                {
+                    "number": 231,
+                    "sha": "aed18392ea9f6fd0f0a1abc6625217888583c008"
+                },
+                {
+                    "number": 230,
+                    "sha": "d97347eb195ffb9de843439f8de7eff90bfa1fc2"
+                },
+                {
+                    "number": 225,
+                    "sha": "0adb34e2448d2d59553c12fce421d4d9047715cd"
+                },
+                {
+                    "number": 226,
+                    "sha": "1b9dfac460f7947bfbf59d82616e9428fcbc45d3"
+                },
+                {
+                    "number": 224,
+                    "sha": "ffeee28896ef191880163ba18cf2dbf11544ceab"
+                },
+                {
+                    "number": 223,
+                    "sha": "36767e4bacd057704c4c84b34b395b4ebf7a6dba"
+                },
+                {
+                    "number": 221,
+                    "sha": "0283b181c42c49d9a18c719b6cd8c1fca9c6c64c"
+                },
+                {
+                    "number": 220,
+                    "sha": "b7872dd3b9bf1f5c1f8475b5087050a27455e198"
+                },
+                {
+                    "number": 216,
+                    "sha": "4a0bb52877599cf61be74f026166d3737f0ec287"
+                },
+                {
+                    "number": 214,
+                    "sha": "4992019c020d32b937aba977be1021dd771a018d"
+                },
+                {
+                    "number": 215,
+                    "sha": "389ef37dff5eb2807fdcae00b58b0a8f37784c0b"
+                },
+                {
+                    "number": 213,
+                    "sha": "91e23484954f418ef71263f53ffa025fc1ab0292"
+                },
+                {
+                    "number": 212,
+                    "sha": "95df7b96c59d39d165c6e6c4a2e7649ec08e199b"
+                },
+                {
+                    "number": 211,
+                    "sha": "0902895ec1aad55654f76e11532ff1ec81adee36"
+                },
+                {
+                    "number": 210,
+                    "sha": "da5a0b78202784cce428285fe5a352b170e08906"
+                },
+                {
+                    "number": 195,
+                    "sha": "a9e6a348f94a2425bd38d39c8c0855286b315223"
+                },
+                {
+                    "number": 199,
+                    "sha": "771bc24b328723a24fccc61a1ba6f8cb89adf7c6"
+                },
+                {
+                    "number": 198,
+                    "sha": "52d4b9f00b91472688c7d233e22238e4b8c167e0"
+                },
+                {
+                    "number": 196,
+                    "sha": "37763d14cb1c1d75bce4756356d04addb2aae979"
+                },
+                {
+                    "number": 192,
+                    "sha": "4618e398a49eb1bed743d8835f4615c441aa58b5"
+                },
+                {
+                    "number": 194,
+                    "sha": "1b782072193504f542cee90a95d347fdc3e94174"
+                },
+                {
+                    "number": 193,
+                    "sha": "cc01e4d31d16ec3bbeff09812256403ac5adae9b"
+                },
+                {
+                    "number": 189,
+                    "sha": "dcc4766299c96c854019c1e9dc023a7a20de9cbd"
+                },
+                {
+                    "number": 187,
+                    "sha": "42aad08f87f6b2558f9a4229038f7aef396d3354"
+                },
+                {
+                    "number": 186,
+                    "sha": "3c4db9002c6804c1b25274c2de44c11262727096"
+                },
+                {
+                    "number": 183,
+                    "sha": "d80c749196380142dfbfab4f0f98e11605d3dbfe"
+                },
+                {
+                    "number": 180,
+                    "sha": "9b16a298ed1ed8aa447d1dff9fcb4ce9124454d0"
+                },
+                {
+                    "number": 181,
+                    "sha": "528484bca0d939a40fdb30edc9349b5d1a03d234"
+                },
+                {
+                    "number": 179,
+                    "sha": "e492ec8fa3d1cde857ee8127cb489038983fc055"
+                }
+            ]
+        },
+        "w7-dusk": {
+            "repo": "https://github.com/laravel/dusk",
+            "ref": "8.x",
+            "tag": "dev-8.x",
+            "psalm": {
+                "dirs": [
+                    "src"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 1240,
+                    "sha": "dd95e9bb93f624f5eeaaa14fb16c7cffd03f5d42"
+                },
+                {
+                    "number": 1239,
+                    "sha": "a2f00311fd136905ae6afca6df2b60fc76c5d02a"
+                },
+                {
+                    "number": 1234,
+                    "sha": "ada43de83769b22a7fbbd3a7d390470efd97643f"
+                },
+                {
+                    "number": 1232,
+                    "sha": "e89ca010b2586d791d9a7141d9101a411deb3e33"
+                },
+                {
+                    "number": 1231,
+                    "sha": "a907d9a8a3a3e5c3387dc7a0f9cda3b2298e4abc"
+                },
+                {
+                    "number": 1230,
+                    "sha": "23f49df0447b018a38c7aac0662410331b9cc552"
+                },
+                {
+                    "number": 1229,
+                    "sha": "672ffda8e4c930cb51bd68077b74f032d77a9b99"
+                },
+                {
+                    "number": 1228,
+                    "sha": "a4c14e49bce242189a76ee9e8ae476d6d7c96a4f"
+                },
+                {
+                    "number": 1227,
+                    "sha": "0fd819a5cfcba50038ceb69167d2aae588ceb282"
+                },
+                {
+                    "number": 1226,
+                    "sha": "497fa2f6c2ff180ac2ca0d7aff0ac8eb5b7f6f8d"
+                },
+                {
+                    "number": 1225,
+                    "sha": "5e46200074274fbcec79415dc3e52be6d469aa20"
+                },
+                {
+                    "number": 1224,
+                    "sha": "cfea7e3ac723a998555bce0536ef09cdbf40342e"
+                },
+                {
+                    "number": 1223,
+                    "sha": "a12cbd9d33d44006ba08e36407cb9f19ac73e944"
+                },
+                {
+                    "number": 1220,
+                    "sha": "c1a7b7a215fc250bfec19f1105aca54ff654f24d"
+                },
+                {
+                    "number": 1221,
+                    "sha": "4f5ba9523a9ddccebe426f84161777f256469df4"
+                },
+                {
+                    "number": 1222,
+                    "sha": "d2657a350aaa9e0d0f24090776859411a1a73d3a"
+                },
+                {
+                    "number": 1219,
+                    "sha": "c4d814bf4d417a49fdb8a2e60cd05a906d00fae7"
+                },
+                {
+                    "number": 1218,
+                    "sha": "81b130aeae9f1a5fc30e4df57cadd17ee5409d86"
+                },
+                {
+                    "number": 1216,
+                    "sha": "b5495b99a0dfcb24e1f10d24360c96e7811c4349"
+                },
+                {
+                    "number": 1215,
+                    "sha": "bcda61f20f4cc5ccd44f18d6036e0b6e47dd881e"
+                },
+                {
+                    "number": 1214,
+                    "sha": "897bfcb0718a38c6361373018d5dc378c078595a"
+                },
+                {
+                    "number": 1212,
+                    "sha": "92a52f0808b7e2af6ba13a8b8232f35cd088b75a"
+                },
+                {
+                    "number": 1211,
+                    "sha": "8e4e9c79d757ec32bea8b911f77d580a5645673d"
+                },
+                {
+                    "number": 1210,
+                    "sha": "2faf701f487817a94936d61495bf34fec89c6304"
+                },
+                {
+                    "number": 1209,
+                    "sha": "3928c0c412b171ed156abc1782ac4cef530957d4"
+                },
+                {
+                    "number": 1208,
+                    "sha": "32031ac4bd97c34682fef2fae7afcfc101bff9fc"
+                },
+                {
+                    "number": 1205,
+                    "sha": "1d4b28d17a6ecd8c67b88fbf2e8cea22c5cbe988"
+                },
+                {
+                    "number": 1204,
+                    "sha": "cf874b0862540263d41d1ecaa37cd2805a4f23ad"
+                },
+                {
+                    "number": 1203,
+                    "sha": "5c5bd638cc35d72afd48a926ed34263f3c60e7f1"
+                },
+                {
+                    "number": 1200,
+                    "sha": "1b7ae4745a3fee190abdf235396cecbb03d18f8c"
+                },
+                {
+                    "number": 1198,
+                    "sha": "e7fd48762c6a82ad2cd311db07587aa2a97ce143"
+                },
+                {
+                    "number": 1196,
+                    "sha": "3af5ef090edb1607c8cbb6a9c1164da702821c0f"
+                },
+                {
+                    "number": 1193,
+                    "sha": "f9f75666bed46d1ebca13792447be6e753f4e790"
+                },
+                {
+                    "number": 1192,
+                    "sha": "96274d4ad353990d3a25c6bf663b90d29f99368b"
+                },
+                {
+                    "number": 1191,
+                    "sha": "5143ff485affefc759751c124a0c428019d1d9ca"
+                },
+                {
+                    "number": 1189,
+                    "sha": "57b5c1dd0480464b8fd8828eafd260bf0624bbed"
+                },
+                {
+                    "number": 1188,
+                    "sha": "3e6548a0e183b408d7af4cf50cd6a50b66061add"
+                },
+                {
+                    "number": 1187,
+                    "sha": "ed25dbb6f43be301632a97541d1b4d71d6059ba5"
+                },
+                {
+                    "number": 1184,
+                    "sha": "5c3beee54f91f575f50cadcd7e5d44c80cc9a9aa"
+                },
+                {
+                    "number": 1183,
+                    "sha": "9dc7387a6af0f273f028697d40b9e2b0c167f777"
+                },
+                {
+                    "number": 1181,
+                    "sha": "33a4211c7b63ffe430bf30ec3c014012dcb6dfa6"
+                },
+                {
+                    "number": 1174,
+                    "sha": "077d448cd993a08f97bfccf0ea3d6478b3908f7e"
+                },
+                {
+                    "number": 1169,
+                    "sha": "6a30757fe0a40f9529e572d35b8c8a5efbb25e00"
+                },
+                {
+                    "number": 1167,
+                    "sha": "bb701836357bf6f6c6658ef90b5a0f8232affb0f"
+                },
+                {
+                    "number": 1165,
+                    "sha": "541ca2d2004ae4ed04446b9e712b68180fca158c"
+                },
+                {
+                    "number": 1156,
+                    "sha": "4a838a065dbac8b5cbc5ed1ff67cecd58e2f2a01"
+                },
+                {
+                    "number": 1158,
+                    "sha": "f0e6870170965566483eebc9117116d2b2f4692b"
+                },
+                {
+                    "number": 1157,
+                    "sha": "28c9fce3900625522afc2468a9117cdf44f919c1"
+                },
+                {
+                    "number": 1154,
+                    "sha": "8ddd53a74c2e6f9c3b68cf8189dad44077b585b0"
+                },
+                {
+                    "number": 1131,
+                    "sha": "a399aa31c1c9cef793ad747403017e56df77396c"
+                },
+                {
+                    "number": 1149,
+                    "sha": "c667db6d8795f0ccc8f63d54a7780ce8a0cc3d3c"
+                },
+                {
+                    "number": 1148,
+                    "sha": "fde2ae6c1b32d2f8dbdcff300bbd6e2ccffb1bb4"
+                },
+                {
+                    "number": 1147,
+                    "sha": "3cebce591871b6aa58225468b127303e50f86b27"
+                },
+                {
+                    "number": 1145,
+                    "sha": "983368a2a315255b77b449cdb66a1c2f2f60ace9"
+                },
+                {
+                    "number": 1143,
+                    "sha": "a5f70c87bed0caca1ce2401df5496c6bcdb55c63"
+                },
+                {
+                    "number": 1141,
+                    "sha": "5bff1e8dd87ec653a2202475377152e5d14fde40"
+                },
+                {
+                    "number": 1134,
+                    "sha": "a830a06481689b103f671e4cdc4e786fe4e589c6"
+                },
+                {
+                    "number": 1133,
+                    "sha": "c256c1d73276893f14402635a12fb2e02206ef4f"
+                },
+                {
+                    "number": 1132,
+                    "sha": "f0bf5fcf12bb8d88382513a4673c53123a2322f4"
+                },
+                {
+                    "number": 1130,
+                    "sha": "509dc7c14b2184d01d30b0aa8fc85eefd197e8d2"
+                }
+            ]
+        },
+        "w7-hybridauth": {
+            "repo": "https://github.com/hybridauth/hybridauth",
+            "ref": "master",
+            "tag": "dev-master",
+            "psalm": {
+                "dirs": [
+                    "src"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 1460,
+                    "sha": "7175957e50e1e77d81ed96f003b23eb1e394b5d5"
+                },
+                {
+                    "number": 1457,
+                    "sha": "16ea242b1344d7540585cc27f5e856c18fee195b"
+                },
+                {
+                    "number": 1455,
+                    "sha": "c9a6f761859e393bb96d161c1e4a7481c36f5d35"
+                },
+                {
+                    "number": 1434,
+                    "sha": "db9ee0cdb4d43ff432f3832754ed6838a1e04b18"
+                },
+                {
+                    "number": 1453,
+                    "sha": "879f3f74498d8542b10b8059b6b42f5c69210951"
+                },
+                {
+                    "number": 1454,
+                    "sha": "4c28b2f6e5b4a22bd957c07fc1f377fd40046683"
+                },
+                {
+                    "number": 1452,
+                    "sha": "4671259f0e6a5ff4c193337fe55500558ac3d444"
+                },
+                {
+                    "number": 1443,
+                    "sha": "84852a35227c53c1c1716a3301e8ea4edb1e006a"
+                },
+                {
+                    "number": 1441,
+                    "sha": "d5667267011ff3fc8409ab239afddc623c6311fe"
+                },
+                {
+                    "number": 1437,
+                    "sha": "fbdd6efcd7084ee68c0e8c2e63616849b6043c8c"
+                },
+                {
+                    "number": 1439,
+                    "sha": "197f880a2ac88b53ffc877eedc1e395e385c9a5a"
+                },
+                {
+                    "number": 1436,
+                    "sha": "c6184bf92404394e918353a0ea0d35a97ac3b0fe"
+                },
+                {
+                    "number": 1431,
+                    "sha": "9449686baf2593739129a24e515a60908738ea8d"
+                },
+                {
+                    "number": 1416,
+                    "sha": "de165416c79146f11283ba7feb6b50b4b263ec22"
+                },
+                {
+                    "number": 1429,
+                    "sha": "585645cd544bfbc481ee2adf415bf7e5c4b05b6e"
+                },
+                {
+                    "number": 1423,
+                    "sha": "14276d0f60530fe7a7d7629a8c63288ab92853da"
+                },
+                {
+                    "number": 1424,
+                    "sha": "e494360179ad1041e9c03eec9f54fc3660dd0990"
+                },
+                {
+                    "number": 1399,
+                    "sha": "8a312b29c25010d91f35465d46b191c7c89c5489"
+                },
+                {
+                    "number": 1411,
+                    "sha": "bd5724ea71eb254e32128e38fe55509562ab0c44"
+                },
+                {
+                    "number": 1414,
+                    "sha": "f04727dcd70243869b33a7e35b5185b7442004f5"
+                },
+                {
+                    "number": 1405,
+                    "sha": "724a3f11436bd1d44ec5b725131b059d18c3f168"
+                },
+                {
+                    "number": 1406,
+                    "sha": "028fcb25559acaa3ac2367c2e0a278369507a441"
+                },
+                {
+                    "number": 1415,
+                    "sha": "2380fc2f24518a78d28548f44b61f9d5def69259"
+                },
+                {
+                    "number": 1410,
+                    "sha": "fe9be578950318a9e341a81eef72e84966cb1f02"
+                },
+                {
+                    "number": 1383,
+                    "sha": "9466734d94e347d9afd0bcb63971a70153add856"
+                },
+                {
+                    "number": 1386,
+                    "sha": "920fd6575f051c134d5b582dad53077a618cf7c1"
+                },
+                {
+                    "number": 1382,
+                    "sha": "a7a0052d29d895687f4d6e81cde92d43ed1d94f7"
+                },
+                {
+                    "number": 1381,
+                    "sha": "14fbd7ad0efa9171ffb0b90d3be6f058fafdcebe"
+                },
+                {
+                    "number": 1377,
+                    "sha": "c84f58d4533ecef3acf240c3261ca4a683fe382d"
+                },
+                {
+                    "number": 1366,
+                    "sha": "502ad72dcebeed502d8973366b3a82008dba0795"
+                },
+                {
+                    "number": 1329,
+                    "sha": "e38ef6ac03dff725f5f8a866de33e6dac6ed0e95"
+                },
+                {
+                    "number": 1354,
+                    "sha": "339f914400349cb76d6ea9d233c9045fea6f02eb"
+                },
+                {
+                    "number": 1325,
+                    "sha": "2bcafd32241337775db6eaf32057f94b0165aeda"
+                },
+                {
+                    "number": 1360,
+                    "sha": "0717bf6039538f12cb6f9e667f51b313277b450c"
+                },
+                {
+                    "number": 1341,
+                    "sha": "1d17157382a60494f112fffb463f84dc4ec4f236"
+                },
+                {
+                    "number": 1326,
+                    "sha": "cda2ddac102c29872164677fe92900bfef2eb15c"
+                },
+                {
+                    "number": 1337,
+                    "sha": "2a3c26e07f1ca9e4b9bb4c28a11ad12fb1c71595"
+                },
+                {
+                    "number": 1323,
+                    "sha": "6e46057f0d2fb0a5633bf40d0b2f842b855196ae"
+                },
+                {
+                    "number": 1322,
+                    "sha": "a4f795648d5181e8ccb5f434353609e81f04ba8d"
+                },
+                {
+                    "number": 1316,
+                    "sha": "a1b7477cc9ca5c3bec6bf7ee3c0309f8a05f6ece"
+                },
+                {
+                    "number": 1305,
+                    "sha": "e579e4e8c94c35777eba7d7cf7a430b0a6f3fa05"
+                },
+                {
+                    "number": 1311,
+                    "sha": "7e61596b5b3faadddd2b2a3a80f6ac94c57cc3a1"
+                },
+                {
+                    "number": 1307,
+                    "sha": "b966db16cd9aacfe58f9fdc75402d6b360ea889c"
+                },
+                {
+                    "number": 1303,
+                    "sha": "a8530d659244c343cab235e8292ae1b5802d9d34"
+                },
+                {
+                    "number": 1297,
+                    "sha": "4fe511170697293b99d2acd92077ebb2a74bd458"
+                },
+                {
+                    "number": 1295,
+                    "sha": "843dcd3194682071af0ec37322dcfed5e4124e10"
+                },
+                {
+                    "number": 1286,
+                    "sha": "97a84fa772ba4f2f46c2344cf4184ce98e4a6ce3"
+                },
+                {
+                    "number": 1262,
+                    "sha": "58a9b3dcc9a7220df3259179ef3cce72a2ce1bd5"
+                },
+                {
+                    "number": 1294,
+                    "sha": "90d0db8d1ee7fd9daf9967d8fdb2a013a498891d"
+                },
+                {
+                    "number": 1275,
+                    "sha": "d06beb0ac97994a0877f394bb3e12592b0a52e10"
+                },
+                {
+                    "number": 1283,
+                    "sha": "d3b113e4ef647f60b806f43240ccd6e55e6ce048"
+                },
+                {
+                    "number": 1282,
+                    "sha": "4f1d6fb656670d22b313b6fadb940c5bbffb42f5"
+                },
+                {
+                    "number": 1280,
+                    "sha": "9ff5d6a1dc49b6b01d8a3a8c0e06353df7306659"
+                },
+                {
+                    "number": 1277,
+                    "sha": "b7898d38a984d016f68e86bad3805363ee0c91e8"
+                },
+                {
+                    "number": 1263,
+                    "sha": "609c6042ce6b0189831f2972b0dcd3826b20dbec"
+                },
+                {
+                    "number": 1255,
+                    "sha": "f721c88bbbace7b540f019edd602af3c43985db5"
+                },
+                {
+                    "number": 1257,
+                    "sha": "05d0a65550622cb4434856091000dff9c2104b3e"
+                },
+                {
+                    "number": 1254,
+                    "sha": "edec9a920394bb387a2d2d4b97bfc65793e663d9"
+                },
+                {
+                    "number": 1251,
+                    "sha": "222ab4e6ee6ffd81caa77283142f3aa97afa5863"
+                },
+                {
+                    "number": 1248,
+                    "sha": "035f1af658b65b0e978ef7d40dc1b905c143ac1d"
+                }
+            ]
+        },
+        "w7-passport": {
+            "repo": "https://github.com/laravel/passport",
+            "ref": "13.x",
+            "tag": "dev-13.x",
+            "psalm": {
+                "dirs": [
+                    "src",
+                    "database/factories"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 1979,
+                    "sha": "7cda164b7879d05797eea87bcedd440ae8da83c5"
+                },
+                {
+                    "number": 1978,
+                    "sha": "ca414ea8d1bbf43657bba84a13f7e2ff59409d40"
+                },
+                {
+                    "number": 1977,
+                    "sha": "ae3bb6fe0762be4e81e52495d33c5425214cf9ef"
+                },
+                {
+                    "number": 1976,
+                    "sha": "1b2d0a9da8e8fd2ef6d0b2485300f2c387492d26"
+                },
+                {
+                    "number": 1974,
+                    "sha": "59bb9b5b937d0ceacb3e9d69644c3ae1898314de"
+                },
+                {
+                    "number": 1973,
+                    "sha": "4c7b4545b675a6120b19924ba706726559f3e69f"
+                },
+                {
+                    "number": 1971,
+                    "sha": "1c92a854cf7bc2f5dc56a35394c34adc80169214"
+                },
+                {
+                    "number": 1972,
+                    "sha": "e0faf6c1254cef51125595119819c7e78971ba28"
+                },
+                {
+                    "number": 1970,
+                    "sha": "e50cd07dd2db8af8d551b8de3a4b3ac22ed99410"
+                },
+                {
+                    "number": 1969,
+                    "sha": "12cafd6c7fc8debbacaae71919cfb45332379ecf"
+                },
+                {
+                    "number": 1968,
+                    "sha": "727568215b6c1423f890059c25a1320a44b392af"
+                },
+                {
+                    "number": 1961,
+                    "sha": "aa6d8376c1565e38bfeee0bdba671f5363b5eae6"
+                },
+                {
+                    "number": 1960,
+                    "sha": "d8469aadfda6ab372b4aae602fe8e794f60a5f44"
+                },
+                {
+                    "number": 1956,
+                    "sha": "cd4755d6b80b9eae0ae290909750e8e73e8a4752"
+                },
+                {
+                    "number": 1953,
+                    "sha": "77c13d7b41645e92cf61a6f3028efe8e5bf516f9"
+                },
+                {
+                    "number": 1955,
+                    "sha": "f9c9947fb3373d134cbfd223c0e7c70a31e84604"
+                },
+                {
+                    "number": 1954,
+                    "sha": "83c6209286eaa47de355af3220b97638258824c6"
+                },
+                {
+                    "number": 1951,
+                    "sha": "f5f5e9f64559dd52339daa0d6102cb1c30e4a0d7"
+                },
+                {
+                    "number": 1952,
+                    "sha": "7607e6c74189ab977bd49ed3f4d392c341af8f7f"
+                },
+                {
+                    "number": 1950,
+                    "sha": "6a288ed447a40958b7ae01685980265812c48962"
+                },
+                {
+                    "number": 1949,
+                    "sha": "1f263c7cfd84877cf00d92e460bce85698d454c3"
+                },
+                {
+                    "number": 1947,
+                    "sha": "0ef386145ea2d5bdf0e09f25046d79d38d0b9ec2"
+                },
+                {
+                    "number": 1946,
+                    "sha": "ff770b30016c08ef177539a9f312f6d1feb95c50"
+                },
+                {
+                    "number": 1945,
+                    "sha": "fe069acef0e1be32fbd80d33304f7affaa85f0f1"
+                },
+                {
+                    "number": 1944,
+                    "sha": "f7df84a61c94ec053dddad92b891736bcaf86647"
+                },
+                {
+                    "number": 1942,
+                    "sha": "a65383ffcbaa414efa034027dfdd278cd194749d"
+                },
+                {
+                    "number": 1943,
+                    "sha": "3ee77e4c9e9521f8d7a1c99db62c4fde316faae2"
+                },
+                {
+                    "number": 1939,
+                    "sha": "63118b38b508d5605a0e3b5468d447bf540ea7d2"
+                },
+                {
+                    "number": 1937,
+                    "sha": "980ed27da1da67408754b7e0c13989fe05327d9e"
+                },
+                {
+                    "number": 1936,
+                    "sha": "87608729a291dfcae6027887de5effec16ebf979"
+                },
+                {
+                    "number": 1935,
+                    "sha": "da0310a7b472e437e963ea2b049509a3d0068b23"
+                },
+                {
+                    "number": 1933,
+                    "sha": "6dc25f124324bd72201f2677532dd6c9866a9033"
+                },
+                {
+                    "number": 1931,
+                    "sha": "a613ac44d67957962d487649eb217295804b9880"
+                },
+                {
+                    "number": 1928,
+                    "sha": "cbb58f2f59af9946791172f1bf143e53269b910b"
+                },
+                {
+                    "number": 1922,
+                    "sha": "599e2ed31e8fb5dff122bd2b4bac3cc4f817f41c"
+                },
+                {
+                    "number": 1921,
+                    "sha": "6535d2c558595d7518c694022379c1117d318e36"
+                },
+                {
+                    "number": 1915,
+                    "sha": "6df408bc8b33866b1b18a51bc1a08c0f2b1c9c71"
+                },
+                {
+                    "number": 1913,
+                    "sha": "ea020190123953426a439f0267c6cfa478f6e6e7"
+                },
+                {
+                    "number": 1911,
+                    "sha": "90053dc4ba681c076855779250109bb624f961f6"
+                },
+                {
+                    "number": 1910,
+                    "sha": "ed8956c2321985d2b75f9fe822bdd87cebc78af7"
+                },
+                {
+                    "number": 1906,
+                    "sha": "16c45794c6a6176792fdf555f986aa1b944d9081"
+                },
+                {
+                    "number": 1905,
+                    "sha": "f4f85e3122c7c6ef375f8bd5395bc7c88801fcc5"
+                },
+                {
+                    "number": 1902,
+                    "sha": "0c016c9e27db700d1a51b73c7582e5235f9c43d2"
+                },
+                {
+                    "number": 1901,
+                    "sha": "ca14d978801d328dc5b425af37781db9fcbace8c"
+                },
+                {
+                    "number": 1897,
+                    "sha": "1894e49bb26b3ede0d6c03bf88e23ddda7d520ce"
+                },
+                {
+                    "number": 1893,
+                    "sha": "d97be1147f3dc2857e5a5cc4be0842c3ed46c5d8"
+                },
+                {
+                    "number": 1891,
+                    "sha": "d5bff1040c764da679d96edbed1705b542b33c3d"
+                },
+                {
+                    "number": 1892,
+                    "sha": "d46000e308f83ed3e992536db5ae427f21518be1"
+                },
+                {
+                    "number": 1890,
+                    "sha": "43dfc9a069d98e4dafdf23b949d018c7bcc9781e"
+                },
+                {
+                    "number": 1887,
+                    "sha": "e9cc1d54eaf173d96bcc6263212738618beb70e0"
+                },
+                {
+                    "number": 1880,
+                    "sha": "81c3dc70e9fcc5782aedfdbb9a1649de9038376d"
+                },
+                {
+                    "number": 1886,
+                    "sha": "729ac2a22bb74c6389a1a60e9900198af5547d97"
+                },
+                {
+                    "number": 1882,
+                    "sha": "993165331a0f0bf90835d2069e33f9e5810139b8"
+                },
+                {
+                    "number": 1885,
+                    "sha": "b704230f1c2147846c786a8ba47d715893be200f"
+                },
+                {
+                    "number": 1879,
+                    "sha": "b3c549d519dbf50be4eae563a267dd1553736041"
+                },
+                {
+                    "number": 1876,
+                    "sha": "de00e4767b8f7207437fb8e54f17c33468074422"
+                },
+                {
+                    "number": 1873,
+                    "sha": "8f3dfb3517fa915c24c044f72d815a5333e62729"
+                },
+                {
+                    "number": 1869,
+                    "sha": "4fb62f4f56dbd771ec855933f8c120d5ee4f7ec1"
+                },
+                {
+                    "number": 1871,
+                    "sha": "98173ac70d1b50c4d2ba37d8216e0f41b9f1a443"
+                },
+                {
+                    "number": 1867,
+                    "sha": "10423e2c0bd1c9a6b3c4daa89f278e35bdce3bf8"
+                }
+            ]
+        },
+        "w7-laravel-auditing": {
+            "repo": "https://github.com/owen-it/laravel-auditing",
+            "ref": "master",
+            "tag": "dev-master",
+            "psalm": {
+                "dirs": [
+                    "src"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 1064,
+                    "sha": "384d0b3b0b38a096a473a4204028fc3cdcf2629f"
+                },
+                {
+                    "number": 1068,
+                    "sha": "1850c0245e78ad754e0d7f52224155fabc1edea1"
+                },
+                {
+                    "number": 1069,
+                    "sha": "da755bc6b17f10da30f08bbe08c9bf346a93c259"
+                },
+                {
+                    "number": 1066,
+                    "sha": "85c00f4311db3f622ba1dfa8c7cfb31b3e9dd340"
+                },
+                {
+                    "number": 1062,
+                    "sha": "0c900a413a9fb8906fc8af9b37741931ab163607"
+                },
+                {
+                    "number": 1063,
+                    "sha": "69d37e6dc1c447c618d5b156bf0aa9eb94e1d82d"
+                },
+                {
+                    "number": 1061,
+                    "sha": "3f7136466b42c0745b2bb5288f06d929a37c9aab"
+                },
+                {
+                    "number": 1059,
+                    "sha": "31b73b73e73888bc6a7c307805fb22f7d653639f"
+                },
+                {
+                    "number": 1040,
+                    "sha": "4fb70d295a04a63ff2c00947a76c42aac1654741"
+                },
+                {
+                    "number": 1057,
+                    "sha": "65b7cb3451ef0835b9003287ee0de1bb5aa981d2"
+                },
+                {
+                    "number": 1056,
+                    "sha": "fa5a22e73fc37a2dc72cfa7148feb43b74e8e56c"
+                },
+                {
+                    "number": 1054,
+                    "sha": "4268b7abab1d24cb6b188fc72773fde3ea6b1c0b"
+                },
+                {
+                    "number": 1055,
+                    "sha": "a712249729dbe8191f20f39b47016abbfc39652b"
+                },
+                {
+                    "number": 1050,
+                    "sha": "34e8a21890082a7a353894a4acdeb2d301dbe0d4"
+                },
+                {
+                    "number": 1047,
+                    "sha": "6a55a4c5fac001f0dc62eac30cbffd81a54fecd4"
+                },
+                {
+                    "number": 1049,
+                    "sha": "c4a15aba93a5e034f08234c6437ce1f08d89abce"
+                },
+                {
+                    "number": 1046,
+                    "sha": "c516bdfe516f450a067f2036ec1f6088227962e5"
+                },
+                {
+                    "number": 1044,
+                    "sha": "1ce5500542fca98f6e240cbab82e0295eda11e83"
+                },
+                {
+                    "number": 1036,
+                    "sha": "73e710f50bdb2720ee38b01b884e0f045152eba2"
+                },
+                {
+                    "number": 1034,
+                    "sha": "f20cf3e227efae0447f7105530751c7e718f45ff"
+                },
+                {
+                    "number": 1025,
+                    "sha": "0f67b5247b991f532dfe69e1ea2fe52f59a6287b"
+                },
+                {
+                    "number": 1023,
+                    "sha": "c57fbec4985aaeee53cb17d48f8c95317fca320b"
+                },
+                {
+                    "number": 1021,
+                    "sha": "177715ebfe23d084394182db62a03df23a31c8fc"
+                },
+                {
+                    "number": 954,
+                    "sha": "f92602d1b3f53df29ddd577290e9d735ea707c53"
+                },
+                {
+                    "number": 1012,
+                    "sha": "1317c83d82b8d863350d518efda4ca23b3aabd91"
+                },
+                {
+                    "number": 962,
+                    "sha": "2d1e4bf5585cfb8f68c29529eb8d3f5fef63f9fd"
+                },
+                {
+                    "number": 1010,
+                    "sha": "8155c267547b5ee4a76607f1f0a46d4f78f49a63"
+                },
+                {
+                    "number": 1007,
+                    "sha": "288c496848d6c7b1a427a4b2265af275bca39801"
+                },
+                {
+                    "number": 1006,
+                    "sha": "717d3076e7bbf9461c568cdb7885fd2ac62a3485"
+                },
+                {
+                    "number": 1003,
+                    "sha": "7339563cca50aeac6c322e8654cff803a081d91c"
+                },
+                {
+                    "number": 1001,
+                    "sha": "2c2b9c7ee68eec0aea9ef1a49b8557afa8c4cb02"
+                },
+                {
+                    "number": 963,
+                    "sha": "40fbbe1f211b67b2aba90ac6176db00b600afbd3"
+                },
+                {
+                    "number": 944,
+                    "sha": "792f8e29d6ecdcd5bf60ac06be8af5c05ed638f8"
+                },
+                {
+                    "number": 999,
+                    "sha": "b5c8a04b332c1f3aebf880699c5346a4b2fbce54"
+                },
+                {
+                    "number": 998,
+                    "sha": "f7899338f61c1c0da0e46b6393969a150ca1ab78"
+                },
+                {
+                    "number": 1000,
+                    "sha": "a241d880661eb7855093bc9135d88a4aa64098a6"
+                },
+                {
+                    "number": 994,
+                    "sha": "4a212b12b074b8a66c5eb59b423d9f2387f0178e"
+                },
+                {
+                    "number": 995,
+                    "sha": "f7cbe09e1d532e1ba1a4b88792bdd5e28c2252a1"
+                },
+                {
+                    "number": 997,
+                    "sha": "2a5b584210bb613e89b524bca06e6de743e7eaaa"
+                },
+                {
+                    "number": 996,
+                    "sha": "c2938cdec9ee8feeb5b4d925d22282feb6487a9e"
+                },
+                {
+                    "number": 989,
+                    "sha": "559b391e2ebf46a734b3f82d4f18faf425107054"
+                },
+                {
+                    "number": 986,
+                    "sha": "2d5f2b1fe49f6e3b07967f240ccd70ef14056ccc"
+                },
+                {
+                    "number": 987,
+                    "sha": "4581ec7f178c349fe49cca8a7328f5197c0200db"
+                },
+                {
+                    "number": 988,
+                    "sha": "a6b756154f0f3e30af68f730eb2fe66f178a3105"
+                },
+                {
+                    "number": 985,
+                    "sha": "87e048144f6430101bac4de217c7e8d89f1f2d74"
+                },
+                {
+                    "number": 981,
+                    "sha": "23ff144bbf2bdc726ad82eb1dbd3d66504c6af49"
+                },
+                {
+                    "number": 959,
+                    "sha": "9357577514120015961e1ae90f0ee3b6d6193de6"
+                },
+                {
+                    "number": 948,
+                    "sha": "28ecd2d5cc05c3619f99af42611877f54371af20"
+                },
+                {
+                    "number": 943,
+                    "sha": "22682dd5c800aab90ef261530098625e26a66709"
+                },
+                {
+                    "number": 940,
+                    "sha": "49001f7003445bd17d4ef0b958c912faeff7ab7e"
+                },
+                {
+                    "number": 939,
+                    "sha": "5dd40361418bece7396a3809278d69005f622f6a"
+                },
+                {
+                    "number": 921,
+                    "sha": "c22b1e3274d069a5fe80ba888d5155df48b38288"
+                },
+                {
+                    "number": 938,
+                    "sha": "60de6dc81dc670592df87f01f400c7ea0b7711b6"
+                },
+                {
+                    "number": 937,
+                    "sha": "0b636e70d17655733a12ab0866032f87ff7b24ec"
+                },
+                {
+                    "number": 917,
+                    "sha": "fe0e33a636d2fdab8e3f9b4b9541671577255b14"
+                },
+                {
+                    "number": 933,
+                    "sha": "0ec27626dc0464dbada9422bb89b1de06954126b"
+                },
+                {
+                    "number": 935,
+                    "sha": "af71f964aa430610400ecc98a532e9f4283ca37e"
+                },
+                {
+                    "number": 934,
+                    "sha": "04b7cae8c5a1317e747656bff60fc92155f69ebc"
+                },
+                {
+                    "number": 932,
+                    "sha": "f772602f4e5c0739de091e11c7c0fd1884c3e006"
+                },
+                {
+                    "number": 929,
+                    "sha": "f236e42c6cf8ba6264499e205d59d4c0b37d1def"
+                }
+            ]
+        },
+        "w7-prophecy": {
+            "repo": "https://github.com/phpspec/prophecy",
+            "ref": "master",
+            "tag": "dev-master",
+            "psalm": {
+                "dirs": [
+                    "src/Prophecy"
+                ]
+            },
+            "prs": [
+                {
+                    "number": 675,
+                    "sha": "a3a8c70772ee5e714527bf75f399685691fbc781"
+                },
+                {
+                    "number": 673,
+                    "sha": "511ebb48a76eb24bfcc23d3091680ca48648313f"
+                },
+                {
+                    "number": 671,
+                    "sha": "437cc8941c274ea4994706f7394767acea3ddd07"
+                },
+                {
+                    "number": 660,
+                    "sha": "c76e02e32c096c7ca77bff11527a6f7139fd6d54"
+                },
+                {
+                    "number": 668,
+                    "sha": "7f40b584f8f67281b5474b5b367ce26a457f4d87"
+                },
+                {
+                    "number": 662,
+                    "sha": "bbb7122d4be4dbb569e9c7af0453ed70b334a441"
+                },
+                {
+                    "number": 664,
+                    "sha": "a20142fd30701c8c9f910a03bda9d465ecdfd8bd"
+                },
+                {
+                    "number": 666,
+                    "sha": "90bf10cabb58fa2afaba98cca150af7a5efafb91"
+                },
+                {
+                    "number": 665,
+                    "sha": "ca6a691da49db3306d61065cc841a3e5ddc95e33"
+                },
+                {
+                    "number": 657,
+                    "sha": "8d83b0be87a461f5b6a9a387628ac495c16f37d5"
+                },
+                {
+                    "number": 656,
+                    "sha": "1ec73fed2639a8720a7a4bd558cab877a4ac6be8"
+                },
+                {
+                    "number": 655,
+                    "sha": "53538f0a150189a7e9ac0ff13dd658fea554f32e"
+                },
+                {
+                    "number": 637,
+                    "sha": "222e40dcfb22b65ffa4c9097eaf0c4120950e71f"
+                },
+                {
+                    "number": 650,
+                    "sha": "605d6089dd84dc82fd51ff835c8dedd138a1f5c8"
+                },
+                {
+                    "number": 651,
+                    "sha": "8229156f32d9b7ac6b3efd18365d470b6b5acc1a"
+                },
+                {
+                    "number": 648,
+                    "sha": "74b26bc75b7899509cb4c28e7ee606a3ca1d4c00"
+                },
+                {
+                    "number": 649,
+                    "sha": "094c7f5023e2f62c7738ca92f7fd08bda8d22114"
+                },
+                {
+                    "number": 647,
+                    "sha": "8aae81cdd23875b8df576421a77123f6f19b07e5"
+                },
+                {
+                    "number": 644,
+                    "sha": "9f47e7e30cb23beaa8d29a70faf95a3522b85052"
+                },
+                {
+                    "number": 643,
+                    "sha": "f4edb7ae793bf3c7b9d867bc10a726d27a76b5e1"
+                },
+                {
+                    "number": 642,
+                    "sha": "2ee35163ca7b334e7c8c7b6cf5fccbd49b3ddccc"
+                },
+                {
+                    "number": 639,
+                    "sha": "35f1adb388946d92e6edab2aa2cb2b60e132ebd5"
+                },
+                {
+                    "number": 638,
+                    "sha": "7594ec2f6507dd6a5feaf4fa50c391d5274a5838"
+                },
+                {
+                    "number": 635,
+                    "sha": "53ab8cee442a4e9f9827aaec92b023af841783c5"
+                },
+                {
+                    "number": 634,
+                    "sha": "0c72ccb5f82f9663db11f5be6818ec901fd53489"
+                },
+                {
+                    "number": 625,
+                    "sha": "00954b1d97fbc17939f7981a794daa2502d0f6c5"
+                },
+                {
+                    "number": 632,
+                    "sha": "f4255120464a266faa42ee04f47f29eab143d1bb"
+                },
+                {
+                    "number": 633,
+                    "sha": "c5d07b9cd14f055647859309c52fca63a59e8fbb"
+                },
+                {
+                    "number": 613,
+                    "sha": "e3810e5e638cd91f6f6d82059c60ad85f2b3ffb1"
+                },
+                {
+                    "number": 630,
+                    "sha": "ae18dbc63d65d22032e8b798c2fb56f569e6f09c"
+                },
+                {
+                    "number": 631,
+                    "sha": "0d809f6a27e0f6e810c82986d8c8707674d7a17d"
+                },
+                {
+                    "number": 628,
+                    "sha": "d1235b29eda1b4b38a9de8f980a87e0053ae0815"
+                },
+                {
+                    "number": 627,
+                    "sha": "196305b05d6e1d2e7cd4ebb84ddccc7371ca084d"
+                },
+                {
+                    "number": 626,
+                    "sha": "0160eb23c1979823e21fa3723a3e753b9ca50dcf"
+                },
+                {
+                    "number": 618,
+                    "sha": "f9e07be0992e7bf1cad210829055b99318df142f"
+                },
+                {
+                    "number": 619,
+                    "sha": "061a2fd92b9076f3deae1196c7e991b418f45a16"
+                },
+                {
+                    "number": 614,
+                    "sha": "bce45deab908198868823b75ce22f6b8623f6ced"
+                },
+                {
+                    "number": 616,
+                    "sha": "016d7770cf4ca93ab8fcc30511f31003b1f8bdcd"
+                },
+                {
+                    "number": 605,
+                    "sha": "8b82dd992e97d6ea8faabb522d6a990616c11d2f"
+                },
+                {
+                    "number": 608,
+                    "sha": "03cfe36857643bd13ba00442fcb857b2ba2d64a3"
+                },
+                {
+                    "number": 612,
+                    "sha": "f560293561050c86f069f55218853324351b4ca5"
+                },
+                {
+                    "number": 609,
+                    "sha": "098f8850e4bd800b7734c65b2c8c10b28d87f10e"
+                },
+                {
+                    "number": 597,
+                    "sha": "e0ae0992aafbc5dee4337a700a44a8d04fbd2ccf"
+                },
+                {
+                    "number": 604,
+                    "sha": "81686101ad9d419c2f306de8e225ca6445686aed"
+                },
+                {
+                    "number": 603,
+                    "sha": "66e10e9b82ace4e2597e6b502607a564101abfaf"
+                },
+                {
+                    "number": 602,
+                    "sha": "b8c65e1e6c8cc4f3dd686f1b954cb42f46c1877c"
+                },
+                {
+                    "number": 598,
+                    "sha": "510207eb33fbba88dd1c7c6965898509fd9bb2b9"
+                },
+                {
+                    "number": 601,
+                    "sha": "474bf4b1c77d0a0ffd6fa684870839539e34caa5"
+                },
+                {
+                    "number": 600,
+                    "sha": "d741b37e46b222ed7570440b20d52fe6f79d540f"
+                },
+                {
+                    "number": 572,
+                    "sha": "1c8983d7f9e423943d1461c4955e235b7bcd08b7"
+                },
+                {
+                    "number": 594,
+                    "sha": "39a1c27cfacf11545c3a53292bf106dc09effe7d"
+                },
+                {
+                    "number": 585,
+                    "sha": "aa07de8e375e4fbad7e5f2efa0de68890b6a3bf4"
+                },
+                {
+                    "number": 592,
+                    "sha": "6458bc2e4aeb242506b2100dc94ab546347055f1"
+                },
+                {
+                    "number": 583,
+                    "sha": "acb41a51b204a267ff77f81783ac112ceb5bb8ce"
+                },
+                {
+                    "number": 589,
+                    "sha": "a0ce23166cec33aeb981050ee4ff572dcbf67532"
+                },
+                {
+                    "number": 577,
+                    "sha": "2937f441022858ee52368ad4473fd5d3048327c1"
+                },
+                {
+                    "number": 573,
+                    "sha": "97737958e3f346b5e3271bc935f9bce3045fb745"
+                },
+                {
+                    "number": 588,
+                    "sha": "c7c08eca69f7f17818a96909a316533fdf261915"
+                },
+                {
+                    "number": 582,
+                    "sha": "dee8d711cb5e3aec4278f0d2b81becd8740e8425"
+                },
+                {
+                    "number": 580,
+                    "sha": "5f25b416ee7387ee771641949702c79f93b80e43"
                 }
             ]
         }
