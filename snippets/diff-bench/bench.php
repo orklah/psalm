@@ -45,7 +45,7 @@ function sh(string $command, ?string $cwd = null, bool $check = true): string
 
 // ---- the project and its commits
 $prs = $project['prs'] ?? null;
-if ($prs !== null) {
+if ($prs !== null || isset($setup['mutations'])) {
     sh('git clone -q --filter=blob:none ' . escapeshellarg($project['repo']) . ' ' . escapeshellarg($dir));
 } else {
     if (!is_dir("$work/$name.git")) {
@@ -66,7 +66,7 @@ $commits = $prs !== null ? [] : array_reverse(array_values(array_filter(explode(
     $dir,
 )))));
 
-$write_config = static function (string $extra = '') use ($corpus_path, $name, $mode, $dir, $setup): void {
+$write_config = static function (string $extra = '', ?string $php_version = null) use ($corpus_path, $name, $mode, $dir, $setup): void {
     $xml = sh('php ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/perf/perf.php') . ' config --corpus '
         . escapeshellarg($corpus_path) . ' --project ' . escapeshellarg($name)
         . (($setup['library_plugins'] ?? false) ? '' : ' --no-library-plugins'));
@@ -84,6 +84,10 @@ $write_config = static function (string $extra = '') use ($corpus_path, $name, $
     foreach ($setup['attributes'] ?? [] as $attribute => $value) {
         $xml = preg_replace('/\s' . $attribute . '="[^"]*"/', '', $xml, 1);
         $xml = str_replace("<psalm\n", "<psalm\n    $attribute=\"$value\"\n", $xml);
+    }
+    if ($php_version !== null) {
+        $xml = preg_replace('/\sphpVersion="[^"]*"/', '', $xml, 1);
+        $xml = str_replace("<psalm\n", "<psalm\n    phpVersion=\"$php_version\"\n", $xml);
     }
     if ($extra !== '') {
         $xml = str_replace('</psalm>', $extra . '</psalm>', $xml);
@@ -290,7 +294,7 @@ $step = static function (string $label) use ($dir, $place, $run, $minus, $brief,
 
 // ---- pull requests: --diff on the base, as the author had it, then on the result of the pull request
 if ($prs !== null) {
-    $deadline = time() + 60 * (int) ($request['minutes'] ?? 60);
+    $deadline = time() + 60 * (int) ($setup["minutes"] ?? $request["minutes"] ?? 60);
     $todo = [];
     $skip = (int) ($setup['skip'] ?? 0);
     foreach ($prs as $pr) {
@@ -395,24 +399,51 @@ foreach (explode("\n", trim(sh("git ls-files -- $paths $ignored", $dir))) as $fi
     }
 }
 $names = array_keys(MUTATIONS);
+shuffle($names);
+$deadline = time() + 60 * (int) ($setup["minutes"] ?? $request["minutes"] ?? 60);
+$batch = (int) ($setup['batch'] ?? 1);
+$pending = [];
 $done = 0;
 $tries = 0;
 while ($done < $mutation_count && $tries < $mutation_count * 30) {
     $tries++;
     $mutation = $names[$done % count($names)];
-    $text = mutate($mutation, $dir, $files, $write_config);
+    if ($mutation === 'killed') {
+        // what an interrupted run leaves in the cache
+        $seconds = mt_rand(10, 10 * max(2, (int) end($rows)['diff'])) / 10;
+        sh('cd ' . escapeshellarg($dir) . " && PSALM_ALLOW_XDEBUG=1 timeout -s KILL $seconds php $php_flags " . escapeshellarg("$psalm/psalm")
+            . " --root=" . escapeshellarg($dir) . " -c psalm-perf.xml --threads=$threads --diff; sleep 1", null, false);
+        $text = "after $seconds s";
+    } elseif ($mutation === 'concurrent') {
+        // two runs writing the same cache
+        $one = 'PSALM_ALLOW_XDEBUG=1 php ' . $php_flags . ' ' . escapeshellarg("$psalm/psalm") . ' --root=' . escapeshellarg($dir) . ' -c psalm-perf.xml --threads=2 --diff';
+        sh('cd ' . escapeshellarg($dir) . " && ($one & sleep 0." . mt_rand(0, 9) . "; $one & wait)", null, false);
+        $text = 'twice';
+    } else {
+        // few files have an enum, an attribute or an include
+        for ($try = 0, $text = null; $text === null && $try < 400; $try++) {
+            $text = mutate($mutation, $dir, $files, $write_config);
+        }
+    }
     if ($text === null) {
-        if ($tries % 30 === 0) {
-            // nothing in the project for this one
-            $names = array_values(array_diff($names, [$mutation]));
-            if ($names === []) {
-                break;
-            }
+        // nothing in the project for this one
+        $names = array_values(array_diff($names, [$mutation]));
+        if ($names === []) {
+            break;
         }
         continue;
     }
     $done++;
-    $step("mutation $mutation: $text");
+    $pending[] = "$mutation: $text";
+    if ($done < $mutation_count && count($pending) < $batch && mt_rand(0, $batch) > 0) {
+        continue;
+    }
+    $step('mutation ' . implode(' + ', $pending));
+    $pending = [];
+    if (time() > $deadline) {
+        echo "stopped after $done of $mutation_count mutations\n";
+        break;
+    }
     // half of the time the next mutation comes on top of this one, else the tree goes back first
     if (mt_rand(0, 1) === 0) {
         $checkout('HEAD');

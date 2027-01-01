@@ -18,6 +18,11 @@ const MUTATIONS = [
     'function_delete' => 1, 'delete_file' => 1, 'rename_file' => 1, 'class_moved' => 1, 'class_flags' => 1,
     'class_added' => 1, 'constructor_assignment' => 1, 'body_echo' => 1, 'config' => 1, 'composer_lock' => 1,
     'vendor_signature' => 1, 'property_default' => 1, 'body_return' => 1, 'taint_source' => 1, 'call_removed' => 1,
+    'constant_value' => 1, 'function_shadow' => 1, 'class_shadow' => 1, 'class_duplicate' => 1, 'alias_added' => 1, 'class_renamed' => 1,
+    'class_casing' => 1, 'enum_case' => 1, 'attribute_removed' => 1, 'abstract_method' => 1, 'magic_added' => 1, 'static_toggle' => 1, 'by_ref' => 1,
+    'param_default' => 1, 'variadic' => 1, 'property_removed' => 1, 'property_visibility' => 1, 'property_readonly' => 1, 'purity_added' => 1,
+    'class_doc_tag' => 1, 'include_removed' => 1, 'use_removed' => 1, 'method_moved' => 1, 'syntax_error' => 1, 'emptied' => 1, 'touched' => 1,
+    'killed' => 1, 'concurrent' => 1, 'php_version' => 1,
 ];
 
 $vendor_originals = [];
@@ -51,6 +56,13 @@ function mutate(string $mutation, string $dir, array $files, Closure $write_conf
         $write_config("    <issueHandlers><$handler errorLevel=\"suppress\"/></issueHandlers>\n");
 
         return "suppress $handler";
+    }
+
+    if ($mutation === 'php_version') {
+        $version = ['8.1', '8.3', '8.4', '8.5'][mt_rand(0, 3)];
+        $write_config('', $version);
+
+        return $version;
     }
 
     if ($mutation === 'composer_lock') {
@@ -331,6 +343,217 @@ function mutate(string $mutation, string $dir, array $files, Closure $write_conf
                 'type_alias' => preg_replace('/(@(?:psalm|phpstan)-type\s+\w+\s*=?\s*)(\w)/', '$1 int|$2', $text, 1),
             }];
             break;
+        case 'constant_value':
+            $c = pick(array_values(array_filter($finder->findInstanceOf($stmts, Stmt\Const_::class), static fn(Node $c): bool => true)));
+            $d = pick($finder->find($stmts, static fn(Node $n): bool => $n instanceof Node\Expr\FuncCall && $n->name instanceof Node\Name
+                && strtolower($n->name->toString()) === 'define' && isset($n->args[1])));
+            if ($c === null && $d === null) {
+                return null;
+            }
+            $value = ['12345', "'mutation'", 'null', "['a' => 1]"][mt_rand(0, 3)];
+            $what = $c !== null ? $c->consts[0]->name->name : 'line ' . $d->getStartLine();
+            $replace($c !== null ? $c->consts[0]->value : $d->args[1]->value, $value);
+            break;
+        case 'function_shadow':
+            // a function of the namespace now answers the unqualified calls of every file of the namespace
+            $calls = $finder->find($stmts, static fn(Node $n): bool => $n instanceof Node\Expr\FuncCall && $n->name instanceof Node\Name && $n->name->isUnqualified());
+            $n = pick($finder->findInstanceOf($stmts, Stmt\Namespace_::class));
+            $c = pick($calls);
+            if ($c === null || $n === null || $n->name === null) {
+                return null;
+            }
+            $what = $n->name->toString() . '\\' . $c->name->toString();
+            $new = "$dir/" . explode('/', $file)[0] . '/MutationFunction' . mt_rand(1, 1000) . '.php';
+            if (count(explode('/', $file)) === 1) {
+                return null;
+            }
+            file_put_contents($new, "<?php\n\nnamespace {$n->name->toString()};\n\nfunction {$c->name->toString()}(int ...\$a): int { return count(\$a); }\n");
+
+            return "$file $what";
+        case 'class_shadow':
+        case 'class_duplicate':
+        case 'alias_added':
+            // a class with the name another file uses, in the namespace of this one
+            $n = pick($finder->findInstanceOf($stmts, Stmt\Namespace_::class));
+            $c = pick($classes);
+            $used = pick(array_values(array_filter($finder->findInstanceOf($stmts, Node\Name::class), static fn(Node $x): bool => $x->isUnqualified()
+                && preg_match('/^[A-Z]\w+$/', $x->toString()) === 1)));
+            if ($n === null || $n->name === null || $c === null || $used === null) {
+                return null;
+            }
+            $name = $mutation === 'class_duplicate' ? $c->name->name : $used->toString();
+            $what = $n->name->toString() . '\\' . $name;
+            file_put_contents(dirname($path) . '/Mutation' . mt_rand(1, 1000) . '.php', "<?php\n\nnamespace {$n->name->toString()};\n\n"
+                . ($mutation === 'alias_added'
+                    ? "class_alias(\\stdClass::class, '" . $n->name->toString() . '\\' . $name . "Alias');\nclass_alias(\\ArrayObject::class, '" . $n->name->toString() . '\\' . $name . "');\n"
+                    : "class $name { public int \$mutation = 1; public function mutation(): string { return 'a'; } }\n"));
+
+            return "$file $what";
+        case 'class_renamed':
+        case 'class_casing':
+            $c = pick($classes);
+            if ($c === null) {
+                return null;
+            }
+            $what = $c->name->name;
+            $replace($c->name, $mutation === 'class_casing' ? strtoupper($c->name->name) : $c->name->name . 'Renamed');
+            break;
+        case 'enum_case':
+            $c = pick($finder->findInstanceOf($stmts, Stmt\EnumCase::class));
+            if ($c === null) {
+                return null;
+            }
+            $what = $c->name->name;
+            $replace($c, '');
+            break;
+        case 'attribute_removed':
+            $c = pick($finder->findInstanceOf($stmts, Node\AttributeGroup::class));
+            if ($c === null) {
+                return null;
+            }
+            $what = 'line ' . $c->getStartLine();
+            $replace($c, '');
+            break;
+        case 'abstract_method':
+            $c = pick(array_values(array_filter($classes, static fn(Node $c): bool => ($c->flags & Modifiers::ABSTRACT) !== 0)));
+            if ($c === null) {
+                return null;
+            }
+            $what = $c->name->name;
+            $edits[] = [$c->getEndFilePos(), $c->getEndFilePos(), "    abstract protected function mutation(int \$a): string;\n"];
+            break;
+        case 'magic_added':
+            $c = pick($classes);
+            if ($c === null) {
+                return null;
+            }
+            $what = $c->name->name;
+            $edits[] = [$c->getEndFilePos(), $c->getEndFilePos(), [
+                "    public function __get(string \$n): int { return 1; }\n",
+                "    public function __call(string \$n, array \$a): string { return \$n; }\n",
+                "    public function __toString(): string { return 'a'; }\n",
+                "    public static function __callStatic(string \$n, array \$a): string { return \$n; }\n",
+            ][mt_rand(0, 3)]];
+            break;
+        case 'static_toggle':
+        case 'by_ref':
+        case 'param_default':
+        case 'variadic':
+            $m = pick(array_values(array_filter($methods, static fn(Node $m): bool => match ($mutation) {
+                'static_toggle' => $m instanceof Stmt\ClassMethod,
+                'param_default' => array_filter($m->params, static fn(Node $p): bool => $p->default !== null) !== [],
+                default => isset($m->params[0]) && !$m->params[0]->byRef && !$m->params[0]->variadic && $m->params[0]->flags === 0
+                    && ($mutation === 'by_ref' || count($m->params) === 1 && $m->params[0]->default === null),
+            })));
+            if ($m === null) {
+                return null;
+            }
+            $what = $m->name->name;
+            if ($mutation === 'static_toggle') {
+                $at = strrpos(substr($code, 0, $m->name->getStartFilePos()), 'function');
+                if ($m->isStatic()) {
+                    $from = strrpos(substr($code, 0, $at), 'static');
+                    $edits[] = [$from, $from + 6, ''];
+                } else {
+                    $edits[] = [$at, $at, 'static '];
+                }
+            } elseif ($mutation === 'param_default') {
+                $p = pick(array_values(array_filter($m->params, static fn(Node $p): bool => $p->default !== null)));
+                $edits[] = [$p->var->getEndFilePos() + 1, $p->getEndFilePos() + 1, ''];
+            } else {
+                $at = $m->params[0]->var->getStartFilePos();
+                $edits[] = [$at, $at, $mutation === 'by_ref' ? '&' : '...'];
+            }
+            break;
+        case 'property_removed':
+        case 'property_visibility':
+        case 'property_readonly':
+            $p = pick(array_values(array_filter($finder->findInstanceOf($stmts, Stmt\Property::class), static fn(Node $p): bool => match ($mutation) {
+                'property_visibility' => ($p->flags & (Modifiers::PUBLIC | Modifiers::PROTECTED)) !== 0,
+                'property_readonly' => $p->type !== null && $p->props[0]->default === null && ($p->flags & (Modifiers::READONLY | Modifiers::STATIC)) === 0,
+                default => true,
+            })));
+            if ($p === null) {
+                return null;
+            }
+            $what = $p->props[0]->name->name;
+            if ($mutation === 'property_removed') {
+                $replace($p, '');
+            } elseif ($mutation === 'property_readonly') {
+                $edits[] = [$p->type->getStartFilePos(), $p->type->getStartFilePos(), 'readonly '];
+            } else {
+                $word = ($p->flags & Modifiers::PUBLIC) !== 0 ? 'public' : 'protected';
+                $at = strpos($code, $word, $p->getStartFilePos());
+                $edits[] = [$at, $at + strlen($word), 'private'];
+            }
+            break;
+        case 'purity_added':
+            $m = pick(array_values(array_filter($methods, static fn(Node $m): bool => $m->getDocComment() === null && $m->attrGroups === [])));
+            if ($m === null) {
+                return null;
+            }
+            $what = $m->name->name;
+            $tag = ['@psalm-pure', '@psalm-mutation-free', '@internal', '@deprecated', '@psalm-taint-source input', '@return never', '@no-named-arguments',
+                '@psalm-taint-escape html', '@throws \\LogicException'][mt_rand(0, 8)];
+            $what .= " $tag";
+            $edits[] = [$m->getStartFilePos(), $m->getStartFilePos(), "/** $tag */\n    "];
+            break;
+        case 'class_doc_tag':
+            // one line of the docblock of a class-like: a template, a mixin, a magic property or method, an import...
+            $n = pick($finder->find($stmts, static fn(Node $n): bool => $n instanceof Stmt\ClassLike
+                && preg_match('/^\s*\*\s*@(?!author|see|link|since|package|copyright|license)\S.*$/m', $n->getDocComment()?->getText() ?? '') === 1));
+            if ($n === null) {
+                return null;
+            }
+            $doc = $n->getDocComment();
+            preg_match_all('/^\s*\*\s*@(?!author|see|link|since|package|copyright|license)\S.*\n/m', $doc->getText(), $m);
+            if ($m[0] === []) {
+                return null;
+            }
+            $line = $m[0][mt_rand(0, count($m[0]) - 1)];
+            $what = trim($line);
+            $edits[] = [$doc->getStartFilePos(), $doc->getEndFilePos() + 1, str_replace($line, '', $doc->getText())];
+            break;
+        case 'include_removed':
+            $s = pick($finder->find($stmts, static fn(Node $s): bool => $s instanceof Stmt\Expression && $s->expr instanceof Node\Expr\Include_));
+            if ($s === null) {
+                return null;
+            }
+            $what = 'line ' . $s->getStartLine();
+            $replace($s, '');
+            break;
+        case 'use_removed':
+            $s = pick($finder->findInstanceOf($stmts, Stmt\Use_::class));
+            if ($s === null) {
+                return null;
+            }
+            $what = $s->uses[0]->name->toString();
+            $replace($s, '');
+            break;
+        case 'method_moved':
+            // the line of each method changes, and the last one becomes the first
+            $c = pick(array_values(array_filter($finder->findInstanceOf($stmts, Stmt\ClassLike::class), static fn(Node $c): bool => count($c->getMethods()) > 1)));
+            if ($c === null) {
+                return null;
+            }
+            $all = $c->getMethods();
+            $last = $all[count($all) - 1];
+            $from = $last->getDocComment()?->getStartFilePos() ?? $last->getStartFilePos();
+            $at = $all[0]->getDocComment()?->getStartFilePos() ?? $all[0]->getStartFilePos();
+            $what = $last->name->name;
+            $edits[] = [$at, $at, substr($code, $from, $last->getEndFilePos() + 1 - $from) . "\n\n    "];
+            $edits[] = [$from, $last->getEndFilePos() + 1, ''];
+            break;
+        case 'syntax_error':
+            $edits[] = [strlen($code), strlen($code), "\nclass {"];
+            break;
+        case 'emptied':
+            $edits[] = [0, strlen($code), "<?php\n"];
+            break;
+        case 'touched':
+            touch($path, time() + 5);
+
+            return $file;
         case 'class_moved':
             $n = pick($finder->findInstanceOf($stmts, Stmt\Namespace_::class));
             if ($n === null || $n->name === null) {
