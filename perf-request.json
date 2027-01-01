@@ -1,1 +1,1 @@
-{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "682256f36113863de02c8388fd49a592bad51c55", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "no draft, cleaned"}
+{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "9bf6b876c58296cf633e59f699431622f075ca17", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "tuples kept"}
