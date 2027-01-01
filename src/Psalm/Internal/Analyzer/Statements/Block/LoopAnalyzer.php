@@ -53,6 +53,7 @@ use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
+use Psalm\Type\Atomic\TNonspecificLiteralString;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Reconciler;
@@ -430,8 +431,8 @@ final class LoopAnalyzer
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
             // the second pass starts with widened types (see widenStartTypes()), which cover most of what the next
-            // iterations start with: the third one is for a type the second one is the first to find
-            $max_passes = 2;
+            // iterations start with: the others are for a kind of value the last one is the first to find
+            $max_passes = 5;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped || ($starts_with_draft && self::$is_draft_partial);
             // what the variables held where the pass being checked started, before the conditions
@@ -706,7 +707,7 @@ final class LoopAnalyzer
                     break;
                 }
 
-                if ($i === 1 && !$has_new_kind) {
+                if ($i > 0 && !$has_new_kind) {
                     break;
                 }
 
@@ -756,6 +757,7 @@ final class LoopAnalyzer
                     $not_carried_var_ids,
                     $carried_vars?->copies ?? [],
                     $type_variable_tracker,
+                    $i > 0,
                 );
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
 
@@ -849,6 +851,7 @@ final class LoopAnalyzer
                     $not_carried_var_ids,
                     [],
                     $type_variable_tracker,
+                    $i > 0,
                 );
             }
 
@@ -2543,6 +2546,7 @@ final class LoopAnalyzer
      * @param array<string, Union> $vars_at_last_start
      * @param list<string> $not_carried_var_ids
      * @param array<string, array<string, true>> $copies the variables each variable is a copy of
+     * @param bool $widens_literals whether the values of a second pass were new too (`$flags = $flags | $flag`)
      */
     private static function widenStartTypes(
         Context $context,
@@ -2550,6 +2554,7 @@ final class LoopAnalyzer
         array $not_carried_var_ids,
         array $copies,
         TypeVariableTracker $type_variable_tracker,
+        bool $widens_literals,
     ): void {
         // each iteration moves a value one variable further (`$a = $b; $b = $c;`)
         do {
@@ -2608,6 +2613,16 @@ final class LoopAnalyzer
         $widened = LoopTypeWidener::getWidenedLists($vars_at_start, $context->vars_in_scope, $widened);
         $widened = LoopTypeWidener::getWidenedNestedArrays($vars_at_start, $context->vars_in_scope, $widened);
         $widened += LoopTypeWidener::getWidenedStrings($vars_at_start, $context->vars_in_scope, true);
+
+        if ($widens_literals) {
+            foreach ($vars_at_start as $var_id => $start_type) {
+                $type = $widened[$var_id] ?? $context->vars_in_scope[$var_id] ?? null;
+
+                if ($type !== null) {
+                    $widened[$var_id] = LoopTypeWidener::widenNewLiterals($start_type, $type);
+                }
+            }
+        }
 
         // in place: a variable keeps the references it shares
         foreach ($widened as $var_id => $type) {
@@ -3172,9 +3187,7 @@ final class LoopAnalyzer
 
     /**
      * Whether a type holds what another one holds no value of the same kind of: literals of a kind don't stand for the
-     * others, and arrays of any shape are of the same kind
-     *
-     * @psalm-mutation-free
+     * others, and arrays are of the same kind when what they hold is
      */
     private static function hasNewKind(Union $type, ?Union $start_type): bool
     {
@@ -3187,6 +3200,15 @@ final class LoopAnalyzer
         }
 
         foreach ($type->types as $key => $atomic) {
+            // no taint goes through a string known to be one of the code
+            if ($atomic instanceof TString
+                && !$atomic instanceof TLiteralString
+                && !$atomic instanceof TNonspecificLiteralString
+                && ($start_type->types['string'] ?? null) instanceof TNonspecificLiteralString
+            ) {
+                return true;
+            }
+
             if (!isset($start_type->types[$key])
                 && !$atomic instanceof TKeyedArray
                 && !$atomic instanceof TArray
@@ -3203,7 +3225,14 @@ final class LoopAnalyzer
             }
         }
 
-        return false;
+        if (!$type->hasArray() || !$start_type->hasArray()) {
+            return false;
+        }
+
+        $items = LoopTypeWidener::getArrayItems($type);
+        $start_items = LoopTypeWidener::getArrayItems($start_type);
+
+        return $items !== null && $start_items !== null && self::hasNewKind($items, $start_items);
     }
 
     /**

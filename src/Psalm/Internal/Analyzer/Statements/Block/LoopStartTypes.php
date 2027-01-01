@@ -12,15 +12,11 @@ use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Type;
 use Psalm\Type\Atomic\TArray;
-use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TIntRange;
 use Psalm\Type\Atomic\TKeyedArray;
-use Psalm\Type\Atomic\TLiteralFloat;
 use Psalm\Type\Atomic\TLiteralInt;
-use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TNonEmptyArray;
-use Psalm\Type\Atomic\TString;
 use Psalm\Type\Union;
 
 use function array_filter;
@@ -108,9 +104,7 @@ final class LoopStartTypes
 
             // the declared type of a property covers what is written to it
             if ($written_to instanceof Expr\Variable) {
-                $type = $value !== null
-                    ? $this->getTypeOnceWritten($type, $offsets, $value) ?? self::forgetLiterals($type)
-                    : self::forgetLiterals($type);
+                $type = $value !== null ? $this->getTypeOnceWritten($type, $offsets, $value) ?? $type : $type;
             }
 
             if ($this->statements_analyzer->data_flow_graph && $value !== null) {
@@ -123,22 +117,6 @@ final class LoopStartTypes
         }
 
         return $this->types[$name] = $type;
-    }
-
-    private static function forgetLiterals(Union $type): Union
-    {
-        $types = [];
-
-        foreach ($type->types as $atomic) {
-            $types[] = match (true) {
-                $atomic instanceof TLiteralInt => new TInt(),
-                $atomic instanceof TLiteralString => new TString(),
-                $atomic instanceof TLiteralFloat => new TFloat(),
-                default => $atomic,
-            };
-        }
-
-        return $type->setTypes(Type::combineUnionTypes(new Union($types), null)->types);
     }
 
     /**

@@ -17,6 +17,7 @@ use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TNonEmptyNonspecificLiteralString;
 use Psalm\Type\Atomic\TNonspecificLiteralString;
+use Psalm\Type\Atomic\TString;
 use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Union;
 
@@ -286,6 +287,45 @@ final class LoopTypeWidener
             : TKeyedArray::make($kept_properties, null, [Type::getListKey(), $widened_value], true);
 
         return $end_type->setTypes($other_types);
+    }
+
+    /**
+     * What the arrays of the type hold, null without one
+     */
+    public static function getArrayItems(Union $type): ?Union
+    {
+        $items = null;
+
+        foreach (self::getArrayValues($type) as $value) {
+            $items = Type::combineUnionTypes($items, $value->setPossiblyUndefined(false));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Any value instead of the literals the variable did not start with
+     */
+    public static function widenNewLiterals(Union $start_type, Union $end_type): Union
+    {
+        $end_type = self::widenArrayValues($start_type, $end_type, self::widenNewLiterals(...));
+        $types = [];
+        $has_new_literals = false;
+
+        foreach ($end_type->types as $key => $atomic) {
+            $is_new = !isset($start_type->types[$key]);
+            $types[] = match (true) {
+                $is_new && $atomic instanceof TLiteralInt => new TInt(),
+                $is_new && $atomic instanceof TLiteralString => new TString(),
+                default => $atomic,
+            };
+            $has_new_literals = $has_new_literals || ($is_new
+                && ($atomic instanceof TLiteralInt || $atomic instanceof TLiteralString));
+        }
+
+        return $has_new_literals
+            ? $end_type->setTypes(Type::combineUnionTypes(new Union($types), null)->types)
+            : $end_type;
     }
 
     /**

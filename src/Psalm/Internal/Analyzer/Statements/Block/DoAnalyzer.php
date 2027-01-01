@@ -14,7 +14,9 @@ use Psalm\Internal\Analyzer\ScopeAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Clause;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
+use Psalm\Internal\Parser\NodeWalker;
 use Psalm\Internal\Perf;
+use Psalm\Internal\PhpVisitor\NodeCleanerVisitor;
 use Psalm\Internal\Scope\LoopScope;
 use Psalm\Issue\CodeIssue;
 use Psalm\Issue\UndefinedGlobalVariable;
@@ -357,6 +359,9 @@ final class DoAnalyzer
 
         $issues = IssueBuffer::clearRecordingLevel();
         IssueBuffer::stopRecording();
+
+        // what the first iteration made of the body (the offsets it checked too) is no longer true of the next ones
+        (new NodeWalker(new NodeCleanerVisitor($statements_analyzer->node_data)))->traverse($stmt->stmts);
 
         // the loop analysis makes the edits again, with the types of all the iterations
         FileManipulationBuffer::restoreEdits($edits_before);
