@@ -158,7 +158,7 @@ final class TypeCombiner
      * Any greater number of literals of one kind is merged to their scalar type. 512 keeps every set of a 9-bit
      * mask, such as capability sets.
      */
-    public const LITERAL_LIMIT = 512;
+    public const LITERAL_LIMIT = 32;
 
     /**
      * The number of literals an entry of the keyed arrays holds from which combineObjectlikeEntry() gathers them:

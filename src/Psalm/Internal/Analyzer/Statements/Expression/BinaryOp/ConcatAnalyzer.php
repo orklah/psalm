@@ -74,7 +74,7 @@ use function substr;
  */
 final class ConcatAnalyzer
 {
-    private const MAX_LITERALS = 64;
+    private const MAX_LITERALS = 16;
 
     /**
      * The taints a value can't have once appended to $prefix, if $prefix is the start of a URL fixing its origin: a

@@ -666,12 +666,12 @@ final class Config
 
     public int $max_avg_path_length = 70;
 
-    public int $max_shaped_array_size = 100;
+    public int $max_shaped_array_size = 20;
 
     /**
      * How many array shapes a union keeps apart before combining them into one
      */
-    public int $max_disjoint_shapes = 8;
+    public int $max_disjoint_shapes = 2;
 
     public float $long_scan_warning = 10.0;
 
