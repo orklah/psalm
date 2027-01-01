@@ -1,148 +1,588 @@
 {
-    "sha": "3b61a8572b93c014f9f40cc85ea5b3cdf1797a21",
+    "sha": "6d95df979b1f3c84baeee6f2d1fca85174204ef9",
     "projects": [
-        "laravel",
-        "lexik-jwt",
-        "monolog-tests",
-        "orm-tests",
-        "symfony",
-        "tempest",
-        "wordpress",
-        "phpunit"
+        "pr-guzzle",
+        "pr-monolog",
+        "pr-FreshRSS"
     ],
     "modes": [
-        "plain",
-        "taint"
+        "plain"
     ],
-    "commits": 5,
-    "mutations": 10,
-    "seed": 11,
+    "prs": 3,
+    "minutes": 60,
+    "commits": 0,
+    "mutations": 0,
+    "seed": 1,
     "threads": 4,
-    "setups": {
-        "laravel": {
-            "modes": [
-                "plain",
-                "taint"
-            ]
-        },
-        "lexik-jwt": {
-            "modes": [
-                "plain",
-                "taint"
-            ],
-            "plugins": [
-                "Psalm\\SymfonyPsalmPlugin\\Plugin"
-            ],
-            "commits": 5,
-            "mutations": 34
-        },
-        "monolog-tests": {
-            "modes": [
-                "taint",
-                "unused"
-            ],
-            "dev": true,
-            "plugins": [
-                "Psalm\\PhpUnitPlugin\\Plugin"
-            ]
-        },
-        "orm-tests": {
-            "dev": true,
-            "plugins": [
-                "Psalm\\PhpUnitPlugin\\Plugin"
-            ],
-            "modes": [
-                "plain"
-            ]
-        },
-        "pixelfed": {
-            "modes": [
-                "plain"
-            ],
-            "library_plugins": true,
-            "locked": true,
-            "commits": 2,
-            "mutations": 2
-        },
-        "part-db": {
-            "modes": [
-                "plain"
-            ],
-            "library_plugins": true,
-            "locked": true,
-            "commits": 2,
-            "mutations": 2
-        },
-        "symfony": {
-            "modes": [
-                "plain"
-            ],
-            "commits": 3,
-            "mutations": 6
-        },
-        "wordpress": {
-            "modes": [
-                "plain"
-            ]
-        },
-        "tempest": {
-            "modes": [
-                "plain"
-            ],
-            "commits": 3,
-            "mutations": 5
-        },
-        "phpunit": {
-            "modes": [
-                "unused"
-            ]
-        }
-    },
     "extra_projects": {
-        "lexik-jwt": {
-            "repo": "https://github.com/lexik/LexikJWTAuthenticationBundle",
-            "ref": "8d614e1406ffabd36b1de5d3560e2dcc9db75e79",
-            "tag": "3.2.0",
+        "pr-guzzle": {
+            "repo": "https://github.com/guzzle/guzzle",
+            "ref": "8.9",
+            "tag": "dev-8.9",
             "psalm": {
                 "dirs": [
-                    "Command",
-                    "DependencyInjection",
-                    "Encoder",
-                    "Event",
-                    "EventListener",
-                    "Exception",
-                    "Helper",
-                    "OpenApi",
-                    "Response",
-                    "Security",
-                    "Services",
-                    "Signature",
-                    "Subscriber",
-                    "TokenExtractor"
+                    "src"
                 ]
-            }
+            },
+            "prs": [
+                {
+                    "number": 4288,
+                    "sha": "f8efd0e4f30debb9c67fff43e721b14f2dc25297"
+                },
+                {
+                    "number": 4287,
+                    "sha": "48abc4cdf2a32bdaf588dd48f2e2e97d3790b544"
+                },
+                {
+                    "number": 4276,
+                    "sha": "85033dd7901ca13fdb71aa2d80d04598dafc4fe5"
+                },
+                {
+                    "number": 4275,
+                    "sha": "a9998da32c2c3166f33571bc561c7acfa7002069"
+                },
+                {
+                    "number": 4274,
+                    "sha": "5c33b0673313bb1a219f96f1cb3ca175616a44b4"
+                },
+                {
+                    "number": 4273,
+                    "sha": "ac2ec2fcd602bfef249735d2d9fa6f80285615b3"
+                },
+                {
+                    "number": 4272,
+                    "sha": "91549e0b53dac3f0768c82d02acaa41d55970395"
+                },
+                {
+                    "number": 4250,
+                    "sha": "447f6b1f54589b3d5bb482dc0dc7046b4b1856e5"
+                },
+                {
+                    "number": 4248,
+                    "sha": "4bd9e3905aecf15409bd36dd043fd52ae17d80f5"
+                },
+                {
+                    "number": 4246,
+                    "sha": "f9b2a75f0239f6a19336d61abdf1e631ada394c1"
+                },
+                {
+                    "number": 4245,
+                    "sha": "60ddbc6daba813189584a7a5225ef328119d101a"
+                },
+                {
+                    "number": 4242,
+                    "sha": "0b325afd0183bb2e32aaab26f81a124c3df80979"
+                },
+                {
+                    "number": 4238,
+                    "sha": "ffdea509c6434bd03d67e3b70302f32c08dc2225"
+                }
+            ]
         },
-        "monolog-tests": {
+        "pr-monolog": {
             "repo": "https://github.com/Seldaek/monolog",
-            "ref": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
-            "tag": "3.12.1",
+            "ref": "main",
+            "tag": "dev-main",
             "psalm": {
                 "dirs": [
-                    "src",
-                    "tests"
+                    "src/Monolog"
                 ]
-            }
+            },
+            "prs": [
+                {
+                    "number": 2135,
+                    "sha": "b68d165f6e9fe355967ea5d59da48cb0985b25bd"
+                },
+                {
+                    "number": 2132,
+                    "sha": "282aec0c8930089f31fe16ec13948fb9f6de7f6e"
+                },
+                {
+                    "number": 2133,
+                    "sha": "ffda4c9ffdd1360f8b49753bcb8fa45defac0c7c"
+                },
+                {
+                    "number": 2131,
+                    "sha": "a5e4a12b4abf412a437c02129f25158aceb05177"
+                },
+                {
+                    "number": 2124,
+                    "sha": "9cdf3496a9ed7978104857c449c9eb13bd35306d"
+                },
+                {
+                    "number": 2113,
+                    "sha": "8961af49deebc45087fcb65ef068acb3aefe4f73"
+                },
+                {
+                    "number": 2120,
+                    "sha": "77b36a7b72f4c2aea6ff225f57644e193d7ed905"
+                },
+                {
+                    "number": 2119,
+                    "sha": "11fb3d35a5224c9b59625e84cc554205ad8333cc"
+                },
+                {
+                    "number": 2111,
+                    "sha": "434f29212767a96ee6793559a9c2ee3f8b64f39f"
+                },
+                {
+                    "number": 2122,
+                    "sha": "41f5ee024cb95ff3f6dbe3c569b53c1597993cb4"
+                },
+                {
+                    "number": 2125,
+                    "sha": "a7a8bdfccc34ca4c7935bc2c60389f5157178d65"
+                },
+                {
+                    "number": 2130,
+                    "sha": "d37557abf47bc5268b733a568b6d732fe861f6c1"
+                },
+                {
+                    "number": 2121,
+                    "sha": "370b527a4a59980f851b07f4e3f767021f16c8d4"
+                },
+                {
+                    "number": 2114,
+                    "sha": "ebca119037d2937de9c59ce22d2ef50b03f4c947"
+                },
+                {
+                    "number": 2118,
+                    "sha": "978e0321ae776283ac60f0cc486b48a74a126a99"
+                },
+                {
+                    "number": 2129,
+                    "sha": "67731dba521aa4664d3a0ddde4eeebf13549806d"
+                },
+                {
+                    "number": 2127,
+                    "sha": "4ae7f41dc420b1bc3842c636e475ea35767e7bb8"
+                },
+                {
+                    "number": 2128,
+                    "sha": "c4ae8ea8a0c0266ea7e7d2c036050ac6e6dfb61a"
+                },
+                {
+                    "number": 2126,
+                    "sha": "808504b67abfa920ff36ac1ce6e377ff4a364627"
+                },
+                {
+                    "number": 2115,
+                    "sha": "daf2f4f652e85687434322173714cb8968c35ef0"
+                },
+                {
+                    "number": 2116,
+                    "sha": "bb8d5282008d239c9930c59cbe6e47170c769a78"
+                },
+                {
+                    "number": 2108,
+                    "sha": "6d4cf3a1199b8fa9e38fdb540569579354242fc7"
+                },
+                {
+                    "number": 2109,
+                    "sha": "1ecad4877f31a9c018a7fdc5e1d00d39b6211192"
+                },
+                {
+                    "number": 2105,
+                    "sha": "d6ad97f0f85a7888b0a26d9d94404cc21b86eaae"
+                },
+                {
+                    "number": 2106,
+                    "sha": "ab16d7127217a2a3ce73a5cfedf3b3d23748d041"
+                },
+                {
+                    "number": 2087,
+                    "sha": "501359191e8efaa7b02d9c4022ac57916bb75988"
+                },
+                {
+                    "number": 2107,
+                    "sha": "91910811d417c02a6382c6ad05bd3838caac15e7"
+                },
+                {
+                    "number": 2104,
+                    "sha": "09b95283b9e3f1765667ebe1fc3e4745592eee8e"
+                },
+                {
+                    "number": 2102,
+                    "sha": "54d167f5454871d78195a2dc6f4af2094693fb8c"
+                },
+                {
+                    "number": 2103,
+                    "sha": "419a2ffaf1559141d142997f597c25a7ac3cfb8f"
+                },
+                {
+                    "number": 2080,
+                    "sha": "e39395dbe4d542d4d1638df4d770fc20298a4a07"
+                },
+                {
+                    "number": 2086,
+                    "sha": "18faa291524f7b598166efb6adb6d5ebc4c3d090"
+                },
+                {
+                    "number": 2101,
+                    "sha": "b032d5b0676e41749150baf758339a35ce818032"
+                },
+                {
+                    "number": 2084,
+                    "sha": "666dcdbae52a98984f3e64f310b6146105a659dc"
+                },
+                {
+                    "number": 2079,
+                    "sha": "e9a192b883e172cf2b5b4e8a122dab1e9a8545d2"
+                },
+                {
+                    "number": 2097,
+                    "sha": "d60bc8afe8b42fe06696663e94745c66b010dabc"
+                },
+                {
+                    "number": 2094,
+                    "sha": "06110d4f7166b5bc2c9a37ef2b244ccdc0f181af"
+                },
+                {
+                    "number": 2096,
+                    "sha": "befe34f498b042911f388b63bf75131cd3ecbce4"
+                },
+                {
+                    "number": 2083,
+                    "sha": "6583ea310d1489dafc8dd217e758ea454f81bd83"
+                },
+                {
+                    "number": 2100,
+                    "sha": "9eb323db6587c2e91f8fdf884498f708c8a3f4d4"
+                },
+                {
+                    "number": 2099,
+                    "sha": "67029524a43e9759a1f3a5e8f631d0e3eb7e247c"
+                },
+                {
+                    "number": 2089,
+                    "sha": "5cd95deff6006cffde56f85717d8dabd91a147f0"
+                },
+                {
+                    "number": 2098,
+                    "sha": "99980709cd448358e5ff6973ad648dadbdbb5628"
+                },
+                {
+                    "number": 2090,
+                    "sha": "39694a742e56fb249cd5809f6bb685b99bc66047"
+                },
+                {
+                    "number": 2091,
+                    "sha": "adcfdccc975c5576ae93eace151f8bd385584308"
+                },
+                {
+                    "number": 2095,
+                    "sha": "fe905c27980f7b0167f134666e0f56a52982ebf2"
+                },
+                {
+                    "number": 2078,
+                    "sha": "3bed304b1905fed5c30d172872f4d890cbb03c6a"
+                },
+                {
+                    "number": 2076,
+                    "sha": "ce012f8209ea29cda13af0681bcd18ee1807c6c3"
+                },
+                {
+                    "number": 2077,
+                    "sha": "c0e8f4e73b2debf6b568ac85b506925f460ac1ac"
+                },
+                {
+                    "number": 2074,
+                    "sha": "b413dcd09f91bb91312fec7a9e3f89a1115f8455"
+                },
+                {
+                    "number": 2072,
+                    "sha": "aa53cd9bb323bbbccebaf524fcdd6904cff967e9"
+                },
+                {
+                    "number": 2069,
+                    "sha": "d94b61e3cc4ecf63894d6f2bbbbec061e2324cf4"
+                },
+                {
+                    "number": 2071,
+                    "sha": "7e3dac10bf20e92b19fd193cbd8247db23c4cdba"
+                },
+                {
+                    "number": 2070,
+                    "sha": "a6047df8ba7df0389083eabc06b06f2042db1f6c"
+                },
+                {
+                    "number": 2066,
+                    "sha": "c1dd221b137cb2bdc750fb9a709c30b20fd7bd36"
+                },
+                {
+                    "number": 2065,
+                    "sha": "b8f218d6d46502c9090c43cfecb3fc539a4d149a"
+                },
+                {
+                    "number": 2067,
+                    "sha": "2313cc77378f7ffe465657357035bcf4e28072f3"
+                },
+                {
+                    "number": 2068,
+                    "sha": "db9ea92b1180ab9bf0b00c0974e097212a634216"
+                },
+                {
+                    "number": 2061,
+                    "sha": "7bbffd029baabe885f9037f981499eebe3a0ae89"
+                },
+                {
+                    "number": 2063,
+                    "sha": "567b63008910cd3ff8378c3064639f102b229006"
+                }
+            ]
         },
-        "orm-tests": {
-            "repo": "https://github.com/doctrine/orm",
-            "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a",
-            "tag": "3.7.6",
+        "pr-FreshRSS": {
+            "repo": "https://github.com/FreshRSS/FreshRSS",
+            "ref": "edge",
+            "tag": "dev-edge",
             "psalm": {
                 "dirs": [
-                    "src",
-                    "tests/Tests"
+                    "app",
+                    "lib"
                 ]
-            }
+            },
+            "prs": [
+                {
+                    "number": 10058,
+                    "sha": "7d1f1fa48f392929f63cb777495acf9b4a8c15d6"
+                },
+                {
+                    "number": 8825,
+                    "sha": "ecb0d6cf5b759cf205e03097d8461959ea365b32"
+                },
+                {
+                    "number": 10082,
+                    "sha": "0315aaf5969486df906386bced5a675fce0798b4"
+                },
+                {
+                    "number": 10056,
+                    "sha": "46ae84d003b71b51ebef634414afdacd83dac436"
+                },
+                {
+                    "number": 10069,
+                    "sha": "e944253084fa9606410661f3547a242755f25ef6"
+                },
+                {
+                    "number": 10079,
+                    "sha": "188727d7915e9841e4be547152e1611bccb7f750"
+                },
+                {
+                    "number": 10073,
+                    "sha": "612e498723d358490de7e3a0d0057d34f1e9f925"
+                },
+                {
+                    "number": 10080,
+                    "sha": "11fea5fd7e89d88c5292b5d5d96b63198fb20716"
+                },
+                {
+                    "number": 10078,
+                    "sha": "a9accaca6c07638593f147b60a48debedb398a41"
+                },
+                {
+                    "number": 10075,
+                    "sha": "926e1864a809168b2f4fedc055b81c04f02a3c5f"
+                },
+                {
+                    "number": 10070,
+                    "sha": "22bb1c40558b5177392cce6f95222f9ec8620423"
+                },
+                {
+                    "number": 10071,
+                    "sha": "8e636ee5a277caff4ac8bda20fad5f966b4a963f"
+                },
+                {
+                    "number": 10077,
+                    "sha": "be4bd4b48d36969106484c80b5357a97da662dc0"
+                },
+                {
+                    "number": 10076,
+                    "sha": "b2deec47f34310eb8e36d6d1fc69a8e52aecea61"
+                },
+                {
+                    "number": 10060,
+                    "sha": "7e09ca0212a9dd7ce3b5a83d1ea9caced66bfc2a"
+                },
+                {
+                    "number": 10074,
+                    "sha": "e69f8e26884843837b3f7a9f92521bbeee8504b4"
+                },
+                {
+                    "number": 10072,
+                    "sha": "02601cef630edda00d81df11d60ed93a23759f1e"
+                },
+                {
+                    "number": 10067,
+                    "sha": "58977be3d9fd11fbf8d1bcd4a97ca6d4eee01325"
+                },
+                {
+                    "number": 10049,
+                    "sha": "6a40570de00d868599122467739e3e297ed72c49"
+                },
+                {
+                    "number": 10059,
+                    "sha": "f31db9524e5082519a08b0bf63097752dfe1064b"
+                },
+                {
+                    "number": 10053,
+                    "sha": "8a3560db13489cd0c127e721a865fe0b19e2a147"
+                },
+                {
+                    "number": 10064,
+                    "sha": "c6ddfc8aeb64a3de5173a0630e93e12f48978e48"
+                },
+                {
+                    "number": 10054,
+                    "sha": "ca66a6d6e093d983cdf2789af968c26b77d4fd3d"
+                },
+                {
+                    "number": 9757,
+                    "sha": "558a33a27563cd2168cb06d1a58cb3e13a12449e"
+                },
+                {
+                    "number": 10062,
+                    "sha": "27cca6528ade4d9a8211d51b90272496acb3bd5b"
+                },
+                {
+                    "number": 10055,
+                    "sha": "78a4617874bca2259e2b6fa1c5e93207a9186d03"
+                },
+                {
+                    "number": 10043,
+                    "sha": "a4bcad132aa2f79adf2db7162e605e6ddfeb01c2"
+                },
+                {
+                    "number": 10048,
+                    "sha": "5007a0aaf303ced388bbe939c848946bc49f784e"
+                },
+                {
+                    "number": 10015,
+                    "sha": "9bf634b0fbe096f57c82bdf7ab0b806e44797549"
+                },
+                {
+                    "number": 10050,
+                    "sha": "2d38d921fd6fdc8c48dc9bada3d000a533f1815b"
+                },
+                {
+                    "number": 9946,
+                    "sha": "83ca0465d08ac125e8c3446ac73cfa5660ceae2f"
+                },
+                {
+                    "number": 10041,
+                    "sha": "5c344bc609c561a93a9175cf67a277a4319f3c4d"
+                },
+                {
+                    "number": 10039,
+                    "sha": "d1e93adb89914ab78d98f12b145fbc887f0567ad"
+                },
+                {
+                    "number": 10032,
+                    "sha": "45103dc795db5c4c04d7f38b2b10a959cb45308e"
+                },
+                {
+                    "number": 10031,
+                    "sha": "9b8a48585b4a50eb94435f7badbe9ef4a900ed90"
+                },
+                {
+                    "number": 10037,
+                    "sha": "e3f8ea434b2dc5a7c1752c29ada03e967a90296c"
+                },
+                {
+                    "number": 10040,
+                    "sha": "1691cf9c815376874d42ef6a0b32f7e853a8dee6"
+                },
+                {
+                    "number": 10042,
+                    "sha": "ecad3d5fa9f9e58978cb44b86557caca08a646db"
+                },
+                {
+                    "number": 10029,
+                    "sha": "11dadc6c661421c266ca3270b42fb968675d344f"
+                },
+                {
+                    "number": 10030,
+                    "sha": "e70791fc0f99de8a90ba2cbd2e2b243de3f8ac79"
+                },
+                {
+                    "number": 9983,
+                    "sha": "8ea8502b4a26b7989fbea697ae309635e1d07c51"
+                },
+                {
+                    "number": 10036,
+                    "sha": "f0b53e6c2d249ed544b8a362d771a6e9f10bf027"
+                },
+                {
+                    "number": 9514,
+                    "sha": "fbaa7b734050d4ab63e3843bfb867cff4af3a726"
+                },
+                {
+                    "number": 10035,
+                    "sha": "1326e76d55f55cce26bb5b761eb9efdf430350ec"
+                },
+                {
+                    "number": 9252,
+                    "sha": "b4d157001d48d851388a5c82c32e93402088a569"
+                },
+                {
+                    "number": 10010,
+                    "sha": "a74633192c9f1ccf2a45d538acc3267b4482d8d3"
+                },
+                {
+                    "number": 10019,
+                    "sha": "7d561938b2acade14f36fd96166c0ac17deaeadb"
+                },
+                {
+                    "number": 9993,
+                    "sha": "e3af6240befd1ab2b55b38e31b1296793d89e0e0"
+                },
+                {
+                    "number": 10025,
+                    "sha": "1b70d85f6cb32e909aa0c9a296bfcb206dc0304b"
+                },
+                {
+                    "number": 10026,
+                    "sha": "684f130c7a5e69fd515bc76223fdefe90d8793e2"
+                },
+                {
+                    "number": 10017,
+                    "sha": "43b48de1a0e5c97344f85214991643fd3b018e52"
+                },
+                {
+                    "number": 10016,
+                    "sha": "0f92cb9ac260e70878dcb2216d06810cdb35d159"
+                },
+                {
+                    "number": 10022,
+                    "sha": "8a5644f059727b1cbaede7b391f3f91aac95e71d"
+                },
+                {
+                    "number": 10021,
+                    "sha": "d097fb794bf61eb806ad0deccf4623744b27b330"
+                },
+                {
+                    "number": 10008,
+                    "sha": "cbd7b625996c9a8c693b8b339e3d426e989862b3"
+                },
+                {
+                    "number": 10004,
+                    "sha": "c974ded5f60123de38862dbfff9414779071cc47"
+                },
+                {
+                    "number": 9997,
+                    "sha": "aaf54b65bddf1813378e41863b03edb8864ad193"
+                },
+                {
+                    "number": 10006,
+                    "sha": "e9719f3a1935f7839abdaeb631a86bbb42e8871d"
+                },
+                {
+                    "number": 10009,
+                    "sha": "44c3acc5801d9eaef99724a824eabac96b278d0e"
+                },
+                {
+                    "number": 10005,
+                    "sha": "06359e9245456f932ee12e32c8b5706e763ae2b8"
+                }
+            ]
         }
     }
 }
