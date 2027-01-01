@@ -1,1 +1,1 @@
-{"sha": "d7bb1c17029abcb1b8ab7a622db52445a2e247d9", "projects": ["drupal","symfony"], "note": "taint: probe: limits of the walk"}
+{"sha": "7a3974003cda158274661e107a2519eb733e95c8", "projects": ["drupal","symfony","wordpress","laravel"], "note": "taint limits: profile of the assembly"}
