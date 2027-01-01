@@ -1,1 +1,1 @@
-{"base":"7a3974003cda158274661e107a2519eb733e95c8","head":"faa8095e2687bb3fb7191a345137bd07e3fec7f4","rounds":2,"jobs":["drupal","symfony","wordpress","laravel"],"note":"combine memo, key without the data flow"}
+{"base":"faa8095e2687bb3fb7191a345137bd07e3fec7f4","head":"3b0378b4771a0926d2622a0ed8b37fa8479dda61","rounds":2,"jobs":["drupal","symfony","wordpress"],"note":"expand memo against the combine memo"}
