@@ -39,7 +39,7 @@ $stmts = function (int $loops, int $n, string $in) use (&$stmts, $r, $pick, $add
                 11 => "{$in}for (\$z = 6; \$z; --\$z) {\n$body$in}\n",
             };
         } elseif ($k < 11 && strlen($in) < 20) {
-            $o .= "{$in}if (rand(0, 1) === 1) {\n" . $stmts($loops, 1 + $r(2), $in . '    ') . ($loops && $r(4) === 0 ? "$in    " . $pick(['continue', 'continue', 'break', 'return']) . ";\n" : '') . "$in}" . ($r(2) ? " else {\n" . $stmts($loops, 1 + $r(2), $in . '    ') . "$in}" : '') . "\n";
+            $o .= "{$in}if (rand(0, 1) === 1) {\n" . $stmts($loops, 1 + $r(2), $in . '    ') . ($loops && $r(4) === 0 ? "$in    " . $pick(['continue', 'continue', 'break', 'return', 'throw new Exception', $loops > 1 ? 'break 2' : 'break', $loops > 1 ? 'continue 2' : 'break']) . ";\n" : '') . "$in}" . ($r(2) ? " else {\n" . $stmts($loops, 1 + $r(2), $in . '    ') . "$in}" : '') . "\n";
         } else {
             $o .= $in . $add() . "\n";
         }
@@ -51,11 +51,15 @@ for ($f = 0; $f < (int) $argv[2]; $f++) {
     $o .= "/** @param list<int|string> \$l */\nfunction f$f(array \$l): void {\n    \$k = 'k'; \$z = 0; \$p = null; \$n = " . $r(4) . "; \$s = " . $pick(['""', '"a"', '"0"']) . "; \$g = " . $pick(['0', '1']) . "; \$m = []; \$q = [];\n";
     for ($i = 1 + $r(2); $i > 0; $i--) {
         $body = $stmts(1, 2 + $r(4), '        ');
+        $try = $r(3) === 0;
+        $o .= $try ? "    try {\n" : '';
         $o .= match ($r(6)) {
             0, 1, 2 => "    foreach (\$l as \$k) {\n$body    }\n", 3 => "    do {\n$body    } while (rand(0, 2) !== 1);\n",
             4 => "    \$z = 3;\n    do {\n$body        if (rand(0, 6) === 1) { break; }\n    } while (--\$z);\n", 5 => "    while (rand(0, 2) !== 1) {\n$body    }\n",
         };
-        $o .= "    /** @psalm-trace \$n, \$s, \$g, \$m, \$q, \$p */\n    rand(0, 1);\n";
+        $trace = "    /** @psalm-trace \$n, \$s, \$g, \$m, \$q, \$p */\n    rand(0, 1);\n";
+        $o .= $try ? "    \$n = 0; \$s = ''; \$g = 0; \$m = []; \$q = [];\n    } catch (Exception \$e) {\n$trace    } finally {\n$trace    }\n" : '';
+        $o .= $trace;
     }
     $o .= "    foreach (\$q as \$i) {\n        \$t = \$i['t'] ?? 'none';\n        \$c = \$i['c'] ?? 'none';\n        \$d = \$i['d'] ?? 'none';\n        /** @psalm-trace \$t, \$c, \$d */\n        rand(0, 1);\n"
         . "        if (\$c === true) {\n            \$e = \$i['t'] ?? 'none';\n            /** @psalm-trace \$e, \$d */\n            rand(0, 1);\n        }\n    }\n"

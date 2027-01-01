@@ -46,6 +46,7 @@ function fits(string $k, array $atoms): bool {
         if ($k === 'E' && preg_match('/^(array|list)/', $a) && (!str_contains($a, '{') || $a === 'array{}' || !preg_match('/[{ ][^?{}:<,]+: /', $a) && !str_starts_with($a, 'list{'))) { return true; }
         if ($k === 'E' && preg_match('/^list\{[^,]*\?/', $a)) { return true; }
         if ($k === 'E' && preg_match('/^(array|list)\{(.*)\}$/', $a, $m) && !required($m[2])) { return true; }
+        if ($k === 'E' && preg_match('/^(array|list)</', $a)) { return true; }
         if ($k[0] === 'i' && $k !== 'i') { $v = (int) substr($k, 1);
             if ($a === 'int' || $a === (string) $v) { return true; }
             if (preg_match('/^int<(min|-?\d+), (max|-?\d+)>$/', $a, $m) && ($m[1] === 'min' || $v >= (int) $m[1]) && ($m[2] === 'max' || $v <= (int) $m[2])) { return true; } }
