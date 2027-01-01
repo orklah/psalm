@@ -7,7 +7,7 @@ permissions:
 env:
   BASE: 1dcbc515db
   FIRST: 89d6328c57
-  HEAD_REF: 230fbeb0df3443c8769b895cb472d7f7af3e57a4
+  HEAD_REF: 4609bb417491911c54e65f1b705fe623e7f8889e
 defaults:
   run:
     shell: bash
@@ -20,9 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         id: ["049", "132", "249", "351", "399", "478", "843"]
-        side: ["base 1", "first 1", "head 1"]
-        # stopped after 1500 s
-        exclude: [{id: "132", side: "base 1"}]
+        side: ["head 1"]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
