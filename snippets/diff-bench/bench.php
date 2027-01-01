@@ -132,17 +132,27 @@ foreach ($corpus['php_ini'] as $k => $v) {
 }
 
 /** @return array{wall: float, issues: list<string>|null, stats: mixed, log: string} */
-$run = static function (string $label, string $options) use ($dir, $psalm, $php_flags, $threads): array {
+// {"trace": ["class in lowercase", "end of the path of a file"]}: needs the branch diff-trace
+$trace = isset($setup['trace']) ? 'PSALM_TRACE_CLASS=' . escapeshellarg($setup['trace'][0]) . ' PSALM_TRACE_PATH=' . escapeshellarg($setup['trace'][1])
+    . ' PSALM_TRACE_FILE=' . escapeshellarg("$dir-trace.txt") . ' ' : '';
+$run = static function (string $label, string $options) use ($dir, $psalm, $php_flags, $threads, $trace): array {
+    if ($trace !== '') {
+        file_put_contents("$dir-trace.txt", "");
+    }
     $report = "$dir-$label.json";
     $stats = "$dir-$label-stats.json";
     @unlink($report);
     @unlink($stats);
     $start = microtime(true);
-    $log = sh("cd " . escapeshellarg($dir) . " && PSALM_ALLOW_XDEBUG=1 PSALM_DIFF_STATS=" . escapeshellarg($stats)
+    $log = sh("cd " . escapeshellarg($dir) . " && $trace" . "PSALM_ALLOW_XDEBUG=1 PSALM_DIFF_STATS=" . escapeshellarg($stats)
         . " timeout -k 20 1500 php $php_flags " . escapeshellarg("$psalm/psalm") . ' --root=' . escapeshellarg($dir)
         . " -c psalm-perf.xml --ignore-baseline --threads=" . $threads . " --output-format=console --show-info=true"
         . ' --report=' . escapeshellarg($report) . " $options", null, false);
     $wall = microtime(true) - $start;
+    if ($trace !== '') {
+        $lines = explode("\n", trim((string) file_get_contents("$dir-trace.txt")));
+        echo "TRACE $label $options\n", implode("\n", array_slice(array_map(static fn(string $l): string => "TRACE   $l", $lines), 0, 25)), "\n";
+    }
     $issues = null;
     if (is_file($report) && str_contains($log, 'Checks took')) {
         $issues = [];
