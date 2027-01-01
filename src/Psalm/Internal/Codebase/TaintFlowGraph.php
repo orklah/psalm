@@ -3113,6 +3113,41 @@ final class TaintFlowGraph extends DataFlowGraph
         return self::getPredecessorPath($previous_source) . ' -> ' . self::describe($source);
     }
 
+    /** @var array<string, array<string, array{int, int}>> */
+    public static array $probe_counts = [];
+
+    public static function probeKind(Union $type): string
+    {
+        $no_taint = $no_taint_but_string = true;
+        $nested = false;
+        foreach ($type->types as $atomic) {
+            if ($atomic instanceof \Psalm\Type\Atomic\TLiteralString) {
+                $no_taint = false;
+            } elseif (!($atomic instanceof \Psalm\Type\Atomic\TBool
+                || $atomic instanceof \Psalm\Type\Atomic\TNull
+                || $atomic instanceof \Psalm\Type\Atomic\TLiteralInt
+                || $atomic instanceof \Psalm\Type\Atomic\TLiteralFloat
+                || $atomic instanceof \Psalm\Type\Atomic\TEnumCase)
+            ) {
+                $no_taint = $no_taint_but_string = false;
+                $nested = $nested || $atomic instanceof TKeyedArray || $atomic instanceof TArray
+                    || $atomic instanceof \Psalm\Type\Atomic\TClosure;
+            }
+        }
+
+        return ($no_taint ? 'bool, null, literal number, enum' : ($no_taint_but_string ? 'literal string'
+            : ($nested ? 'array or closure' : 'other'))) . ($type->parent_nodes ? '' : ', no parent nodes');
+    }
+
+    public static function probeCount(string $where, string $kind, int $start): void
+    {
+        $time = \hrtime(true) - $start;
+        self::$probe_counts[$where][$kind] ??= [0, 0];
+        self::$probe_counts[$where][$kind][0]++;
+        // (an analysis of an inherited body below is not a part of it)
+        self::$probe_counts[$where][$kind][1] += $time < 2_000_000 ? $time : 0;
+    }
+
     private static bool $probed = false;
     private static float $resolve_start = 0.0;
 
@@ -3134,19 +3169,22 @@ final class TaintFlowGraph extends DataFlowGraph
             return;
         }
         self::$probed = true;
+        foreach (self::$probe_counts as $where => $kinds) {
+            foreach ($kinds as $kind => [$n, $time]) {
+                self::probeLine(\sprintf('count %s %s: %d, %.2f s', $where, $kind, $n, $time / 1e9));
+            }
+        }
         $file = \sys_get_temp_dir() . '/probe-places.json';
-        $low = ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6, 'WIDENING_STATES' => 8, 'FORGETTING_STATES' => 64];
         $variants = [
             'none' => [],
-            'mask' => ['mask' => 1],
-            'simple only' => ['mask' => 2, 'simple' => 2],
-            'mask and simple' => ['mask' => 2, 'simple' => 1],
             'keys 1' => ['MAX_CONVERGENCE_KEYS' => 1],
-            'mask, keys 1' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1],
-            'mask, low' => ['mask' => 2] + $low,
-            'mask, keys 1, converging 1' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 1],
-            'mask, innermost keys' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'WIDENING_STATES' => 0],
-            'mask, no keys' => ['mask' => 2, 'MAX_CONVERGENCE_KEYS' => 1, 'WIDENING_STATES' => 0, 'FORGETTING_STATES' => 0],
+            'keys 1, converging 8' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 8],
+            'keys 1, converging 6' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6],
+            'keys 1, converging 4' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 4],
+            'keys 1, converging 3' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 3],
+            'keys 1, converging 6, forgetting 64' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6, 'FORGETTING_STATES' => 64],
+            'keys 1, converging 6, widening 12, forgetting 32' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6, 'WIDENING_STATES' => 12, 'FORGETTING_STATES' => 32],
+            'keys 1, converging 6, forgetting 16' => ['MAX_CONVERGENCE_KEYS' => 1, 'CONVERGING_STATES' => 6, 'FORGETTING_STATES' => 16],
             'none again' => [],
         ];
         foreach ($variants as $variant => $limits) {

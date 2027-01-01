@@ -4864,6 +4864,23 @@ final class AssignmentAnalyzer
         Context $context,
         int $removed_taints,
     ): void {
+        $probe_start = \hrtime(true);
+        $probe_kind = \Psalm\Internal\Codebase\TaintFlowGraph::probeKind($assign_value_type);
+        self::analyzeAssignValueDataFlowProbed($statements_analyzer, $codebase, $assign_var, $assign_value, $assign_expr, $assign_value_type, $var_id, $context, $removed_taints);
+        \Psalm\Internal\Codebase\TaintFlowGraph::probeCount('analyzeAssignValueDataFlow', $probe_kind, $probe_start);
+    }
+
+    private static function analyzeAssignValueDataFlowProbed(
+        StatementsAnalyzer $statements_analyzer,
+        Codebase $codebase,
+        PhpParser\Node\Expr $assign_var,
+        ?PhpParser\Node\Expr $assign_value,
+        ?PhpParser\Node\Expr $assign_expr,
+        Union &$assign_value_type,
+        string $var_id,
+        Context $context,
+        int $removed_taints,
+    ): void {
         if (!$statements_analyzer->data_flow_graph
             || !$context->vars_in_scope[$var_id]->parent_nodes) {
             return;

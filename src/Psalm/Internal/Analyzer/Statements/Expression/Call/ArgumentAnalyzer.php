@@ -3262,6 +3262,30 @@ final class ArgumentAnalyzer
         ?int $unpacked_argument_offset = null,
         bool $converts_to_string = false,
     ): void {
+        $probe_start = \hrtime(true);
+        $probe_kind = \Psalm\Internal\Codebase\TaintFlowGraph::probeKind($input_type);
+        self::processTaintednessProbed($statements_analyzer, $cased_method_id, $method_id, $argument_offset, $arg_location, $function_call_location, $function_storage, $function_param, $input_type, $expr, $context, $specialize_taint, $in_call_map, $argument_name, $unpacked_argument_offset, $converts_to_string);
+        \Psalm\Internal\Codebase\TaintFlowGraph::probeCount('processTaintedness', $probe_kind, $probe_start);
+    }
+
+    private static function processTaintednessProbed(
+        StatementsAnalyzer $statements_analyzer,
+        string $cased_method_id,
+        ?MethodIdentifier $method_id,
+        int $argument_offset,
+        CodeLocation $arg_location,
+        CodeLocation $function_call_location,
+        ?FunctionLikeStorage $function_storage,
+        FunctionLikeParameter $function_param,
+        Union $input_type,
+        PhpParser\Node\Expr $expr,
+        Context $context,
+        bool $specialize_taint,
+        bool $in_call_map,
+        ?string $argument_name = null,
+        ?int $unpacked_argument_offset = null,
+        bool $converts_to_string = false,
+    ): void {
         $codebase = $statements_analyzer->codebase;
 
         if ($unpacked_argument_offset !== null) {

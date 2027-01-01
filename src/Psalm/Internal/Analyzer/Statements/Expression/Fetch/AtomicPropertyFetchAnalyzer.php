@@ -1186,6 +1186,21 @@ final class AtomicPropertyFetchAnalyzer
         bool $in_assignment,
         ?Context $context = null,
     ): void {
+        $probe_start = \hrtime(true);
+        $probe_kind = \Psalm\Internal\Codebase\TaintFlowGraph::probeKind($type);
+        self::processTaintsProbed($statements_analyzer, $stmt, $type, $property_id, $class_storage, $in_assignment, $context);
+        \Psalm\Internal\Codebase\TaintFlowGraph::probeCount('processTaints', $probe_kind, $probe_start);
+    }
+
+    private static function processTaintsProbed(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr\PropertyFetch $stmt,
+        Union &$type,
+        string $property_id,
+        ClassLikeStorage $class_storage,
+        bool $in_assignment,
+        ?Context $context = null,
+    ): void {
         if (!$statements_analyzer->data_flow_graph) {
             return;
         }
