@@ -15,7 +15,6 @@ use function count;
 use function in_array;
 use function is_array;
 use function is_string;
-use function max;
 use function preg_match_all;
 use function str_contains;
 
@@ -37,12 +36,12 @@ final class LoopCarriedVars
     public array $read = [];
 
     /**
-     * How many levels of offsets each variable is added to at (1 for `$a[] = 1`, 2 for `$a[$k][] = 1`), where that
-     * reads nothing of it
+     * The levels at which each variable is pushed to (1 for `$a[] = 1`, 2 for `$a[$k][] = 1`), where it is only added
+     * to; none for `$a[$k] = 1` or `$a++`
      *
-     * @var array<string, int>
+     * @var array<string, array<int, true>>
      */
-    public array $added_depths = [];
+    public array $pushed_levels = [];
 
     /**
      * The variables each variable is a copy of
@@ -401,7 +400,7 @@ final class LoopCarriedVars
                 $this->addCopies($expr->var->name, $expr->expr);
             }
 
-            return $this->assign($expr->var, $this->expr($expr->expr, $state), 0, $expr->expr);
+            return $this->assign($expr->var, $this->expr($expr->expr, $state), [], $expr->expr);
         }
 
         if ($expr instanceof Expr\AssignRef) {
@@ -534,7 +533,7 @@ final class LoopCarriedVars
                 return $this->addTo(
                     $expr->var,
                     $expr instanceof Expr\AssignOp ? $this->expr($expr->expr, $state) : $state,
-                    0,
+                    [],
                 );
             }
         }
@@ -588,9 +587,10 @@ final class LoopCarriedVars
 
     /**
      * @param array<string, true> $state
+     * @param list<Expr|null> $offsets those of the target assigned to
      * @return array<string, true>
      */
-    private function assign(Expr $target, array $state, int $depth = 0, ?Expr $value = null): array
+    private function assign(Expr $target, array $state, array $offsets = [], ?Expr $value = null): array
     {
         if ($target instanceof Expr\Variable && is_string($target->name)) {
             $this->addWrite($target, $value);
@@ -617,10 +617,10 @@ final class LoopCarriedVars
         }
 
         if ($target instanceof Expr\ArrayDimFetch) {
-            $this->addWrite($target, $depth === 0 ? $value : null);
+            $this->addWrite($target, $offsets === [] ? $value : null);
             $state = $target->dim !== null ? $this->expr($target->dim, $state) : $state;
 
-            return $this->addTo($target->var, $state, $depth + 1);
+            return $this->addTo($target->var, $state, [$target->dim, ...$offsets]);
         }
 
         $this->addWrite($target, $value);
@@ -650,20 +650,27 @@ final class LoopCarriedVars
 
     /**
      * @param array<string, true> $state
+     * @param list<Expr|null> $offsets those of the target assigned to
      * @return array<string, true>
      */
-    private function addTo(Expr $target, array $state, int $depth): array
+    private function addTo(Expr $target, array $state, array $offsets): array
     {
         if ($target instanceof Expr\Variable && is_string($target->name)) {
             if (!isset($state[$target->name])) {
                 $this->read[$target->name] ??= false;
-                $this->added_depths[$target->name] = max($this->added_depths[$target->name] ?? 0, $depth);
+                $this->pushed_levels[$target->name] ??= [];
+
+                foreach ($offsets as $level => $offset) {
+                    if ($offset === null) {
+                        $this->pushed_levels[$target->name][$level + 1] = true;
+                    }
+                }
             }
 
             return $state;
         }
 
-        return $target instanceof Expr\ArrayDimFetch ? $this->assign($target, $state, $depth) : $this->expr($target, $state);
+        return $target instanceof Expr\ArrayDimFetch ? $this->assign($target, $state, $offsets) : $this->expr($target, $state);
     }
 
     private function readAll(Expr $expr): void

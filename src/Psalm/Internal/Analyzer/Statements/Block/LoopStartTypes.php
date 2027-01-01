@@ -24,6 +24,7 @@ use Psalm\Type\Union;
 
 use function array_shift;
 use function array_unshift;
+use function count;
 use function in_array;
 use function is_numeric;
 use function is_string;
@@ -277,7 +278,10 @@ final class LoopStartTypes
 
         if ($expr instanceof Expr\Variable && is_string($expr->name) && $expr->name !== 'this') {
             // what this iteration assigned to it may not be what it starts with
-            return $this->getTypeOfVar($expr->name);
+            $type = $this->getTypeOfVar($expr->name);
+
+            // a condition around the copy may have narrowed anything else
+            return $type !== null && count($type->types) === 1 && !$type->hasMixed() && !$type->hasBool() ? $type : null;
         }
 
         if ($expr instanceof Expr\Ternary && $expr->if !== null) {

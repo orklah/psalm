@@ -694,7 +694,7 @@ final class LoopAnalyzer
                     $continue_context,
                     $pass_start_types,
                     $not_carried_var_ids,
-                    $carried_vars?->copies ?? [],
+                    $i > 0 ? $carried_vars?->copies ?? [] : [],
                     $type_variable_tracker,
                 );
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
@@ -792,7 +792,7 @@ final class LoopAnalyzer
                 );
             }
 
-            foreach ($carried_vars?->added_depths ?? [] as $name => $depth) {
+            foreach ($carried_vars?->pushed_levels ?? [] as $name => $pushed_levels) {
                 $type = $continue_context->vars_in_scope['$' . $name] ?? null;
                 $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
 
@@ -800,7 +800,7 @@ final class LoopAnalyzer
                     $continue_context->vars_in_scope['$' . $name] = LoopTypeWidener::getTypeAddedTo(
                         $type_before ?? $type,
                         $type,
-                        $depth,
+                        $pushed_levels,
                         $type_variable_tracker,
                     );
                 }

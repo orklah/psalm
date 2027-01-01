@@ -23,6 +23,7 @@ use Psalm\Type\Union;
 use function array_any;
 use function array_filter;
 use function array_intersect_key;
+use function array_keys;
 use function array_map;
 use function array_reverse;
 use function count;
@@ -286,16 +287,16 @@ final class LoopTypeWidener
     /**
      * What a loop that only adds to a variable leaves in it: any number of what one iteration adds
      *
-     * @param int $depth how many levels of offsets it is added to at
+     * @param array<int, true> $pushed_levels the levels at which it is pushed to, 1 for the variable itself
      */
     public static function getTypeAddedTo(
         Union $start_type,
         Union $end_type,
-        int $depth,
+        array $pushed_levels,
         TypeVariableTracker $type_variable_tracker,
     ): Union {
-        if ($depth > 0) {
-            return self::widenAddedLists($end_type, $depth);
+        if ($end_type->hasArray()) {
+            return self::widenPushedLists($end_type, $pushed_levels, 1);
         }
 
         $start = ['' => $start_type];
@@ -306,27 +307,31 @@ final class LoopTypeWidener
             ?? $end_type;
     }
 
-    private static function widenAddedLists(Union $type, int $depth): Union
+    /**
+     * @param array<int, true> $pushed_levels
+     */
+    private static function widenPushedLists(Union $type, array $pushed_levels, int $level): Union
     {
         $types = [];
+        $has_deeper_levels = $pushed_levels !== [] && max(array_keys($pushed_levels)) > $level;
 
         foreach ($type->types as $atomic) {
             if ($atomic instanceof TKeyedArray) {
                 $properties = $atomic->properties;
                 $fallback_params = $atomic->fallback_params;
 
-                if ($depth > 1) {
+                if ($has_deeper_levels) {
                     $properties = array_map(
-                        static fn(Union $value): Union => self::widenAddedLists($value, $depth - 1),
+                        static fn(Union $value): Union => self::widenPushedLists($value, $pushed_levels, $level + 1),
                         $properties,
                     );
 
                     if ($fallback_params !== null) {
-                        $fallback_params[1] = self::widenAddedLists($fallback_params[1], $depth - 1);
+                        $fallback_params[1] = self::widenPushedLists($fallback_params[1], $pushed_levels, $level + 1);
                     }
                 }
 
-                if ($atomic->is_list && !$atomic->is_callable) {
+                if ($atomic->is_list && !$atomic->is_callable && isset($pushed_levels[$level])) {
                     $value = $fallback_params[1] ?? null;
 
                     foreach ($properties as $property) {
@@ -336,14 +341,19 @@ final class LoopTypeWidener
                     $atomic = $value === null
                         ? $atomic
                         : ($atomic->isNonEmpty() ? Type::getNonEmptyListAtomic($value) : Type::getListAtomic($value));
-                } elseif ($depth > 1 || $atomic->hasDisjointMembers()) {
+                } elseif ($has_deeper_levels || $atomic->hasDisjointMembers()) {
                     // another iteration may add what this one did not: the shapes are no longer disjoint
-                    $atomic = TKeyedArray::make($properties, $atomic->class_strings, $fallback_params);
+                    $atomic = TKeyedArray::make(
+                        $properties,
+                        $atomic->class_strings,
+                        $fallback_params,
+                        $atomic->is_list,
+                    );
                 }
-            } elseif ($atomic instanceof TArray && $depth > 1) {
+            } elseif ($atomic instanceof TArray && $has_deeper_levels) {
                 $atomic = $atomic->setTypeParams([
                     $atomic->type_params[0],
-                    self::widenAddedLists($atomic->type_params[1], $depth - 1),
+                    self::widenPushedLists($atomic->type_params[1], $pushed_levels, $level + 1),
                 ]);
             }
 
