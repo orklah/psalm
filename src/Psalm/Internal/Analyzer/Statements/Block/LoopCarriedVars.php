@@ -34,6 +34,13 @@ final class LoopCarriedVars
      */
     private array $read = [];
 
+    /**
+     * The variables each variable is a copy of
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $copies = [];
+
     private bool $reads_any = false;
 
     /**
@@ -48,9 +55,10 @@ final class LoopCarriedVars
      * @param list<Stmt> $stmts
      * @param array<Expr> $post_expressions
      * @param list<string> $assigned_var_ids what the loop assigns before the conditions
-     * @return array{array<string, bool>, array<string, true>|null}|null the variables read, and with $reads_at_breaks those a
-     *                   break leaves with what its own iteration assigned (null without a break); null when any
-     *                   variable may be read: through its name, a reference...
+     * @return array{array<string, bool>, array<string, true>|null, array<string, array<string, true>>}|null the variables
+     *                   read, with $reads_at_breaks those a break leaves with what its own iteration assigned (null
+     *                   without a break), and the variables each one is a copy of; null when any variable may be read:
+     *                   through its name, a reference...
      */
     public static function collect(
         array $conditions,
@@ -77,7 +85,7 @@ final class LoopCarriedVars
             $self->expr($expr, $state);
         }
 
-        return $self->reads_any ? null : [$self->read, $at_breaks];
+        return $self->reads_any ? null : [$self->read, $at_breaks, $self->copies];
     }
 
     /**
@@ -354,11 +362,8 @@ final class LoopCarriedVars
         }
 
         if ($expr instanceof Expr\Assign) {
-            if ($expr->var instanceof Expr\Variable
-                || $expr->var instanceof Expr\List_
-                || $expr->var instanceof Expr\Array_
-            ) {
-                return $this->assign($expr->var, $this->expr($expr->expr, $state));
+            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
+                $this->addCopies($expr->var->name, $expr->expr);
             }
 
             return $this->assign($expr->var, $this->expr($expr->expr, $state));
@@ -463,6 +468,21 @@ final class LoopCarriedVars
         }
 
         return $this->children($expr, $state);
+    }
+
+    private function addCopies(string $to, Expr $expr): void
+    {
+        if ($expr instanceof Expr\Variable && is_string($expr->name)) {
+            $this->copies[$to][$expr->name] = true;
+        } elseif ($expr instanceof Expr\Ternary) {
+            $this->addCopies($to, $expr->if ?? $expr->cond);
+            $this->addCopies($to, $expr->else);
+        } elseif ($expr instanceof Expr\BinaryOp\Coalesce) {
+            $this->addCopies($to, $expr->left);
+            $this->addCopies($to, $expr->right);
+        } elseif ($expr instanceof Expr\Assign) {
+            $this->addCopies($to, $expr->expr);
+        }
     }
 
     /**

@@ -86,7 +86,7 @@ final class LoopTypeWidener
      * @return array<string, Union>
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    public static function getWidenedStrings(array $vars_at_start, array $vars_at_end): array
+    public static function getWidenedStrings(array $vars_at_start, array $vars_at_end, bool $only_extended): array
     {
         $widened_var_types = [];
 
@@ -95,7 +95,7 @@ final class LoopTypeWidener
                 continue;
             }
 
-            $widened_type = self::widenGrowingStrings($vars_at_start[$var_id], $end_type, false);
+            $widened_type = self::widenGrowingStrings($vars_at_start[$var_id], $end_type, $only_extended);
 
             if ($widened_type !== $end_type) {
                 $widened_var_types[$var_id] = $widened_type;

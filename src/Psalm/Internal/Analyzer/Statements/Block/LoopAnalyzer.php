@@ -32,6 +32,7 @@ use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scope\LoopScope;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\LoopTypeWidener;
+use Psalm\Internal\Type\TypeVariableTracker;
 use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
 use Psalm\Internal\TypeVisitor\DetailsMissingFromIdCollector;
 use Psalm\Issue\CodeIssue;
@@ -481,25 +482,8 @@ final class LoopAnalyzer
             $first_pass_issues = $recorded_issues;
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
-            // the data flow of the last pass is linked to the reads of the first one by one more pass
-            $max_passes = $is_in_draft ? ($known_first_pass === null ? 0 : 1) : $assignment_depth;
-            $draft_pass_added = !$starts_with_draft && $known_first_pass === null;
-            $data_flow_pass_added = false;
-            $ends_as_started = false;
-            $widening_passes = 0;
-            $string_passes = 0;
-            $growing_string_var_ids = [];
-            $propagation_passes = 0;
-            // each pass starts over with the same type for these: they carry nothing to the next one
-            $feeding_var_ids = array_diff_key(
-                $assignment_mapper->getFeedingVarIds(),
-                array_flip($not_carried_var_ids),
-            );
-            $max_propagation_passes = count($feeding_var_ids);
-            $previously_changed_feeding_var_ids = [];
-            $bitwise_var_ids = $assignment_mapper->getBitwiseVarIds();
-            $bitwise_passes = 0;
-            $widening_bounds = null;
+            // the second pass starts with widened types (see widenStartTypes()), which cover the next iterations
+            $max_passes = $is_in_draft && $known_first_pass === null ? 0 : 1;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped
                 || $starts_with_draft
@@ -788,6 +772,13 @@ final class LoopAnalyzer
                     self::startNextClosureCall($loop_scope, $continue_context, $pre_loop_context);
                 }
 
+                self::widenStartTypes(
+                    $continue_context,
+                    $pass_start_types,
+                    $not_carried_var_ids,
+                    $carried_vars[2] ?? [],
+                    $type_variable_tracker,
+                );
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
 
                 $analyzer->setMixedCountsForFile($statements_analyzer->getFilePath(), $original_mixed_counts);
@@ -841,11 +832,6 @@ final class LoopAnalyzer
 
                 $continue_context->clauses = $pre_loop_context->clauses;
 
-                // only compared when the pass may be followed by one for the data-flow graph
-                $vars_at_pass_start = $statements_analyzer->data_flow_graph && !$data_flow_pass_added
-                    ? Context::copyVarsWithoutReferences($continue_context->vars_in_scope)
-                    : [];
-
                 self::analyzeBody(
                     $statements_analyzer,
                     $stmts,
@@ -876,194 +862,17 @@ final class LoopAnalyzer
 
                 $issues_at_stops += self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
-                // a range the passes keep shifting (`$i += rand(1, 3)`) would go further on the iterations not
-                // analysed: its bound is moved to the next int the loop compares it with (`if ($i < 10) $i++`) and
-                // the body analysed once more with it. The pass after that one starts with what the widened pass
-                // ended with, which gets back the bounds the body enforces (`$i = min(10, $i + 1)`). A range that
-                // still goes past that is widened again, and then unbounded.
-                if ($i + 1 === $max_passes && $widening_passes < 4) {
-                    $widened_var_types = [];
+            }
 
-                    if ($widening_passes !== 1) {
-                        $vars_at_end = self::getVarsStartingNextIteration(
-                            $continue_context,
-                            $loop_scope,
-                            $post_expression_var_ids,
-                        );
-                        $vars_at_start = self::getStartTypesOfChangedVars(
-                            $pass_start_types,
-                            $vars_at_end,
-                            $not_carried_var_ids,
-                        );
-
-                        $widened_var_types = LoopTypeWidener::getWidenedIntRanges(
-                            $vars_at_start,
-                            $vars_at_end,
-                            null,
-                            $type_variable_tracker,
-                        );
-
-                        if ($widened_var_types && $widening_passes !== 3) {
-                            $widening_bounds ??= self::getWideningBounds($loop_nodes);
-
-                            $widened_var_types = LoopTypeWidener::getWidenedIntRanges(
-                                $vars_at_start,
-                                $vars_at_end,
-                                $widening_bounds,
-                                $type_variable_tracker,
-                            );
-                        }
-
-                        $widened_var_types = LoopTypeWidener::getWidenedLists(
-                            $vars_at_start,
-                            $vars_at_end,
-                            $widened_var_types,
-                        );
-                        $widened_var_types = LoopTypeWidener::getWidenedNestedArrays(
-                            $vars_at_start,
-                            $vars_at_end,
-                            $widened_var_types,
-                        );
-                    }
-
-                    if ($widened_var_types || $widening_passes === 1) {
-                        // in place: a variable keeps the references it shares
-                        foreach ($widened_var_types as $var_id => $widened_type) {
-                            $continue_context->vars_in_scope[$var_id] = $widened_type;
-                        }
-                        ++$max_passes;
-                        ++$widening_passes;
-                        // the pass after the widened one only goes on if that one changed something: started as it did,
-                        // it would go the same way
-                        $force_pass = $widened_var_types !== [];
-                    } else {
-                        $widening_passes = 4;
-                    }
-                }
-
-                // a string each pass changes (`$s .= 'a'`) would be another one still on the iterations not analysed.
-                // One more pass tells it from one the passes were too few to settle (`$s = 'ab'`); if it changes
-                // again its literals are widened to any literal string
-                if ($i + 1 === $max_passes && $string_passes < 2) {
-                    $vars_at_end = self::getVarsStartingNextIteration(
-                        $continue_context,
-                        $loop_scope,
-                        $post_expression_var_ids,
-                    );
-                    $widened_strings = LoopTypeWidener::getWidenedStrings(
-                        self::getStartTypesOfChangedVars(
-                            $pass_start_types,
-                            $vars_at_end,
-                            $not_carried_var_ids,
-                        ),
-                        $vars_at_end,
-                    );
-
-                    if ($string_passes === 0 && $widened_strings) {
-                        $growing_string_var_ids = $widened_strings;
-                        ++$max_passes;
-                    } elseif ($string_passes === 1) {
-                        $widened_strings = array_intersect_key($widened_strings, $growing_string_var_ids);
-
-                        foreach ($widened_strings as $var_id => $widened_type) {
-                            $continue_context->vars_in_scope[$var_id] = $widened_type;
-                        }
-
-                        if ($widened_strings !== []) {
-                            ++$max_passes;
-                            $force_pass = true;
-                        }
-                    }
-
-                    ++$string_passes;
-                }
-
-                // the passes counted from the assignment map don't cover every chain of copies (`$a = $b; $b = $c;
-                // $c = "s";`): a type still changing in the last pass is carried by one more pass to the variables it
-                // goes into, to where it is read and to the breaks. Along a chain, the variables a pass changes aren't
-                // those the previous one changed: the same ones changing again keep changing on their own
-                // (`$e[$k] = [$e[$k] ?? null]`) and would never settle.
-                if ($i + 1 === $max_passes && $propagation_passes < $max_propagation_passes) {
-                    $changed_feeding_var_ids = self::getChangedVarIds(
-                        $feeding_var_ids,
-                        $pass_start_types,
-                        self::getVarsStartingNextIteration($continue_context, $loop_scope, $post_expression_var_ids),
-                    );
-
-                    if ($changed_feeding_var_ids
-                        && $changed_feeding_var_ids !== $previously_changed_feeding_var_ids
-                    ) {
-                        ++$max_passes;
-                        ++$propagation_passes;
-                    }
-
-                    $previously_changed_feeding_var_ids = $changed_feeding_var_ids;
-                }
-
-                // each pass of `$flags |= $flag` can combine one more literal into the others. Eight more passes
-                // are enough for independent flags to outgrow the literals a union keeps and become an int
-                if ($i + 1 === $max_passes
-                    && $bitwise_passes < 8
-                    && self::getChangedVarIds(
-                        $bitwise_var_ids,
-                        $pass_start_types,
-                        self::getVarsStartingNextIteration($continue_context, $loop_scope, $post_expression_var_ids),
-                    )
-                ) {
-                    ++$max_passes;
-                    ++$bitwise_passes;
-                }
-
-                // what the iterations of the inner loops the draft did not analyse left in a variable
-                if ($i + 1 === $max_passes && !$draft_pass_added && !$is_in_draft) {
-                    $draft_pass_added = true;
-                    // an iteration starts without the items and properties it does not start with
-                    $vars_at_end = array_filter(
-                        array_diff_key(
-                            self::getVarsStartingNextIteration(
-                                $continue_context,
-                                $loop_scope,
-                                $post_expression_var_ids,
-                            ),
-                            array_flip($not_carried_var_ids),
-                        ),
-                        static fn(string $var_id): bool => isset($pass_start_types[$var_id])
-                            || self::isLoopVar($var_id),
-                        ARRAY_FILTER_USE_KEY,
-                    );
-
-                    if (self::getChangedVarIds(
-                        array_fill_keys(array_keys($vars_at_end), true),
-                        $pass_start_types,
-                        $vars_at_end,
-                    ) !== [] || ($known_first_pass !== null && self::startedWithMore(
-                        array_intersect_key($known_first_pass[0], $vars_at_end),
-                        $pass_start_types,
-                        $vars_at_end,
-                        $original_parent_context->vars_in_scope,
-                        $loop_context->vars_in_scope,
-                    ))) {
-                        ++$max_passes;
-                    } else {
-                        $ends_as_started = true;
-                    }
-                }
-
-                if ($i + 1 === $max_passes
-                    && !$data_flow_pass_added
-                    && $statements_analyzer->data_flow_graph
-                    && self::hasNewParentNodes($vars_at_pass_start, $continue_context->vars_in_scope)
-                    // the variables each pass starts over are the same at the start of the next one
-                    && self::hasChangesBesides(
-                        $not_carried_var_ids,
-                        $vars_at_pass_start,
-                        $continue_context->vars_in_scope,
-                    )
-                ) {
-                    ++$max_passes;
-                    $data_flow_pass_added = true;
-                    $force_pass = true;
-                }
+            if (!$settled && $max_passes !== 0) {
+                // what still grows goes on growing on the iterations not analysed
+                self::widenStartTypes(
+                    $continue_context,
+                    $pass_start_types,
+                    $not_carried_var_ids,
+                    [],
+                    $type_variable_tracker,
+                );
             }
 
             // the check before a pass adds what the previous one possibly defined: the last pass has none after it
@@ -1086,7 +895,7 @@ final class LoopAnalyzer
                     $continue_context,
                     $pre_loop_context,
                     $not_carried_var_ids,
-                    $settled || $is_in_draft || $ends_as_started,
+                    true,
                 );
 
                 if ($is_in_draft) {
@@ -3002,6 +2811,71 @@ final class LoopAnalyzer
         }
 
         return [$start_types, $possibly_defined];
+    }
+
+    /**
+     * Widens what keeps changing from an iteration to the next one: a counter, a growing list or string
+     *
+     * @param array<string, Union> $vars_at_last_start
+     * @param list<string> $not_carried_var_ids
+     * @param array<string, array<string, true>> $copies the variables each variable is a copy of
+     */
+    private static function widenStartTypes(
+        Context $context,
+        array $vars_at_last_start,
+        array $not_carried_var_ids,
+        array $copies,
+        TypeVariableTracker $type_variable_tracker,
+    ): void {
+        // each iteration moves a value one variable further (`$a = $b; $b = $c;`)
+        do {
+            $has_changed = false;
+
+            foreach ($copies as $to => $from_names) {
+                $type = $context->vars_in_scope['$' . $to] ?? null;
+
+                if ($type === null || in_array('$' . $to, $not_carried_var_ids, true)) {
+                    continue;
+                }
+
+                foreach ($from_names as $from => $_) {
+                    $from_type = $context->vars_in_scope['$' . $from] ?? null;
+
+                    if ($from_type === null || in_array('$' . $from, $not_carried_var_ids, true)) {
+                        continue;
+                    }
+
+                    $combined = Type::combineUnionTypes($type, $from_type)->setPossiblyUndefined(
+                        ($type->flags & Union::POSSIBLY_UNDEFINED) !== 0,
+                    );
+
+                    if (!self::startTheSame($combined, $type)) {
+                        $context->vars_in_scope['$' . $to] = $type = $combined;
+                        $has_changed = true;
+                    }
+                }
+            }
+        } while ($has_changed);
+
+        $vars_at_start = self::getStartTypesOfChangedVars(
+            $vars_at_last_start,
+            $context->vars_in_scope,
+            $not_carried_var_ids,
+        );
+        $widened = LoopTypeWidener::getWidenedIntRanges(
+            $vars_at_start,
+            $context->vars_in_scope,
+            null,
+            $type_variable_tracker,
+        );
+        $widened = LoopTypeWidener::getWidenedLists($vars_at_start, $context->vars_in_scope, $widened);
+        $widened = LoopTypeWidener::getWidenedNestedArrays($vars_at_start, $context->vars_in_scope, $widened);
+        $widened += LoopTypeWidener::getWidenedStrings($vars_at_start, $context->vars_in_scope, true);
+
+        // in place: a variable keeps the references it shares
+        foreach ($widened as $var_id => $type) {
+            $context->vars_in_scope[$var_id] = $type;
+        }
     }
 
     /**
