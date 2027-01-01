@@ -1,1 +1,1 @@
-{"base": "61d33c1735cbc47433828314c32f1d0aa708624d", "head": "304cec70a1a71614b40dc51c265c5006394b3022", "rounds": 2, "jobs": [], "note": "memo on assembly 4, 15 projects"}
+{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "c29e1c6dcecb61c32b30fe0bec2d1333b68e2c93", "rounds": 1, "jobs": ["wordpress","symfony","drupal"], "note": "liveness"}
