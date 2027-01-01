@@ -2,12 +2,12 @@ name: Operands of a condition analysed once, same results
 on:
   push:
     branches: [condition-operands-ci]
-    paths: [.github/workflows/cond.yml, cond/fuzz.php]
+    paths: [.github/workflows/cond.yml]
 permissions:
   contents: read
 env:
   BASE: 99b081e8972a899b2a51a6399148818d2dc3d70f
-  HEAD_SHA: 1f3d5fd8b4c579e1fafc757da76e2a84129e5551
+  HEAD_SHA: 760d841f615ad4768499e43903a31267f677a186
   PSALM_ALLOW_XDEBUG: "1"
 defaults:
   run:
@@ -49,7 +49,12 @@ jobs:
           for i in $(seq 1 8); do
             seed=$((${{ matrix.shard }} * 1000 + i)); mkdir -p p$seed
             echo '<?xml version="1.0"?><psalm errorLevel="1" runTaintAnalysis="true" findUnusedCode="true"><projectFiles><file name="a.php"/></projectFiles></psalm>' > p$seed/psalm.xml
-            php harness/cond/fuzz.php $seed 60 p$seed/a.php; cp p$seed/a.php out/$seed.php
+            case $((i % 4)) in
+              1) php harness/cond/fuzz.php $seed 60 p$seed/a.php;;
+              2) php harness/cond/fuzz2.php $seed 60 p$seed/a.php;;
+              *) php harness/cond/neg.php $seed 250 p$seed/a.php;;
+            esac
+            cp p$seed/a.php out/$seed.php
             for v in base head; do
               (cd p$seed && timeout 240 php -d memory_limit=6G -d opcache.enable_cli=1 ../psalm-$v/psalm -c psalm.xml --no-cache --no-progress --threads=1 --show-info=true --report=$v.json > $v.log 2>&1) &
             done; wait
@@ -105,6 +110,12 @@ jobs:
           else
             run base base 4; run head head 4; run base base2 4
             echo CONTROL; php -d memory_limit=-1 harness/cond/report-cmp.php out/base.json out/base2.json
+            case '${{ matrix.project }}' in laravel|symfony)
+              run base base3 3; run head head3 3
+              echo ORDER base 4/3; php -d memory_limit=-1 harness/cond/report-cmp.php out/base.json out/base3.json
+              echo ORDER head 4/3; php -d memory_limit=-1 harness/cond/report-cmp.php out/head.json out/head3.json
+              echo ORDER base/head 3; php -d memory_limit=-1 harness/cond/report-cmp.php out/base3.json out/head3.json;;
+            esac
           fi
           echo COMPARISON; php -d memory_limit=-1 harness/cond/report-cmp.php out/base.json out/head.json
           gzip out/*.json
