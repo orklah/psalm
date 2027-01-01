@@ -74,9 +74,9 @@ jobs:
             d=psalm; [ $v = head ] || d=psalm-base
             rc=0
             (cd project && /usr/bin/time -v -o "$o/time-$v.txt" php -d memory_limit=-1 "${flags[@]}" \
-              ../$d/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=1 \
-              --output-format=compact --report="$o/report-$v.json" --memory-limit=12G) > /dev/null 2> "$o/psalm.stderr" < /dev/null || rc=$?
-            grep -E "User time|Maximum" "$o/time-$v.txt"; [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm.stderr"; exit 1; }
+              ../$d/psalm --root="$PWD" -c psalm-perf.xml --no-cache --no-progress --ignore-baseline --threads=$(jq -r ".threads_$v // 1" ../harness/taint-places-request.json) \
+              --output-format=compact --report="$o/report-$v.json" --memory-limit=12G) > /dev/null 2> "$o/psalm-$v.stderr" < /dev/null || rc=$?
+            grep -E "User time|Maximum" "$o/time-$v.txt"; [ "$rc" = 0 ] || [ "$rc" = 2 ] || { tail -n 20 "$o/psalm-$v.stderr"; exit 1; }
           done
           gzip "$o"/report-*.json
       - if: always()
