@@ -1,0 +1,41 @@
+name: Self-analysis of the packed storages
+
+# The issues of Psalm on its own code, without plugins nor taints: what the packed storages add to those of their base.
+
+on:
+  push:
+    paths:
+      - .github/workflows/packed-storages-self.yml
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: base, ref: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61 }
+          - { version: head, ref: b915f6144636febbedc16012ae05b088b024b526 }
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=-1, opcache.enable_cli=1
+          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
+      - uses: actions/checkout@v4
+        with: { repository: orklah/psalm, ref: "${{ matrix.ref }}" }
+      - run: composer update -o --no-interaction --no-progress
+        env: { COMPOSER_ROOT_VERSION: dev-master }
+      - run: |
+          php -r '$d = new DOMDocument; $d->load("psalm.xml.dist"); foreach (iterator_to_array($d->getElementsByTagName("plugins")) as $p) { $p->parentNode->removeChild($p); } $d->save("psalm-self.xml");'
+          ./psalm -c psalm-self.xml --no-cache --no-progress --output-format=compact --monochrome --no-taint-analysis > self.txt 2>&1 || true
+          tail -n 15 self.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "self-${{ matrix.version }}", path: self.txt, retention-days: 7 }
