@@ -135,7 +135,37 @@ final class LoopCarriedVars
             $self->statement($expr, $state);
         }
 
+        foreach ($self->writes as $name => $writes) {
+            // what is added to an int another iteration assigned (`$a -= 3; if ($b) { $a = 5; }`)
+            if (($self->read[$name] ?? null) === false && self::isCountedAndAssigned($writes)) {
+                $self->read[$name] = true;
+            }
+        }
+
         return $self->reads_any ? null : $self;
+    }
+
+    /**
+     * @param list<array{Expr, Expr|null}> $writes
+     * @psalm-mutation-free
+     */
+    private static function isCountedAndAssigned(array $writes): bool
+    {
+        $is_counted = false;
+        $is_assigned = false;
+
+        foreach ($writes as [$target, $value]) {
+            if ($value instanceof Expr\PreInc || $value instanceof Expr\PreDec
+                || $value instanceof Expr\PostInc || $value instanceof Expr\PostDec
+                || ($value instanceof Expr\AssignOp && !$value instanceof Expr\AssignOp\Concat)
+            ) {
+                $is_counted = true;
+            } elseif ($target instanceof Expr\Variable && !$value instanceof Expr\AssignOp) {
+                $is_assigned = true;
+            }
+        }
+
+        return $is_counted && $is_assigned;
     }
 
     /**

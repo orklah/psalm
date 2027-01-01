@@ -1784,6 +1784,24 @@ final class ForeachTest extends TestCase
                         /** @psalm-check-type-exact $flags = 0|1|4|5 */;
                     }',
             ],
+            'intAssignedByAnotherIterationIsAddedTo' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $count = 0;
+                        foreach ($names as $name) {
+                            for ($i = 0; $i < 3; $i++) {
+                                if ($name === "a") {
+                                    $count -= 3;
+                                }
+                                if ($name === "b") {
+                                    $count = 5;
+                                }
+                            }
+                        }
+                        if ($count === 2) {}
+                    }',
+            ],
             'jumpOutOfTheStatementAroundLeavesWhatThePreviousIterationsAdded' => [
                 'code' => '<?php
                     /** @param list<string> $names */
