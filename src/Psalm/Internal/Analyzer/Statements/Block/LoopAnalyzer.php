@@ -296,6 +296,7 @@ final class LoopAnalyzer
             $is_carried = static fn(string $var_id): bool => $carried_vars === null
                 || $var_id[0] !== '$'
                 || isset($carried_vars[0][self::getRootVarId($var_id)])
+                    && $carried_vars[0][self::getRootVarId($var_id)]
                 || ($carried_vars[1] !== null && !isset($carried_vars[1][self::getRootVarId($var_id)]))
                 || isset($loop_context->references_in_scope['$' . self::getRootVarId($var_id)])
                 || isset($loop_context->references_to_external_scope['$' . self::getRootVarId($var_id)])
@@ -873,6 +874,20 @@ final class LoopAnalyzer
                     [],
                     $type_variable_tracker,
                 );
+            }
+
+            foreach ($carried_vars[3] ?? [] as $name => $depth) {
+                $type = $continue_context->vars_in_scope['$' . $name] ?? null;
+                $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
+
+                if ($type !== null && $type !== $type_before && !$is_carried('$' . $name)) {
+                    $continue_context->vars_in_scope['$' . $name] = LoopTypeWidener::getTypeAddedTo(
+                        $type_before ?? $type,
+                        $type,
+                        $depth,
+                        $type_variable_tracker,
+                    );
+                }
             }
 
             // the check before a pass adds what the previous one possibly defined: the last pass has none after it

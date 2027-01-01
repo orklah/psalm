@@ -284,6 +284,76 @@ final class LoopTypeWidener
     }
 
     /**
+     * What a loop that only adds to a variable leaves in it: any number of what one iteration adds
+     *
+     * @param int $depth how many levels of offsets it is added to at
+     */
+    public static function getTypeAddedTo(
+        Union $start_type,
+        Union $end_type,
+        int $depth,
+        TypeVariableTracker $type_variable_tracker,
+    ): Union {
+        if ($depth > 0) {
+            return self::widenAddedLists($end_type, $depth);
+        }
+
+        $start = ['' => $start_type];
+        $end = ['' => $end_type];
+
+        return self::getWidenedIntRanges($start, $end, null, $type_variable_tracker)['']
+            ?? self::getWidenedStrings($start, $end, false)['']
+            ?? $end_type;
+    }
+
+    private static function widenAddedLists(Union $type, int $depth): Union
+    {
+        $types = [];
+
+        foreach ($type->types as $atomic) {
+            if ($atomic instanceof TKeyedArray) {
+                $properties = $atomic->properties;
+                $fallback_params = $atomic->fallback_params;
+
+                if ($depth > 1) {
+                    $properties = array_map(
+                        static fn(Union $value): Union => self::widenAddedLists($value, $depth - 1),
+                        $properties,
+                    );
+
+                    if ($fallback_params !== null) {
+                        $fallback_params[1] = self::widenAddedLists($fallback_params[1], $depth - 1);
+                    }
+                }
+
+                if ($atomic->is_list && !$atomic->is_callable) {
+                    $value = $fallback_params[1] ?? null;
+
+                    foreach ($properties as $property) {
+                        $value = Type::combineUnionTypes($value, $property->setPossiblyUndefined(false));
+                    }
+
+                    $atomic = $value === null
+                        ? $atomic
+                        : ($atomic->isNonEmpty() ? Type::getNonEmptyListAtomic($value) : Type::getListAtomic($value));
+                } elseif ($depth > 1 || $atomic->hasDisjointMembers()) {
+                    // another iteration may add what this one did not: the shapes are no longer disjoint
+                    $atomic = TKeyedArray::make($properties, $atomic->class_strings, $fallback_params);
+                }
+            } elseif ($atomic instanceof TArray && $depth > 1) {
+                $atomic = $atomic->setTypeParams([
+                    $atomic->type_params[0],
+                    self::widenAddedLists($atomic->type_params[1], $depth - 1),
+                ]);
+            }
+
+            $types[] = $atomic;
+        }
+
+        return $type->setTypes($types);
+    }
+
+    /**
      * A value each pass nests once more (`$node = ['next' => $node]`) would be nested deeper still on the iterations
      * not analysed: below the depth it started with, the keys it nests under can hold any array.
      *
