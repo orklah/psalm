@@ -380,11 +380,7 @@ final class LoopAnalyzer
             // where its last pass started, which saves the passes getting there again at each nesting level. What a
             // break leaves is taken from the first pass, as the first iteration does it (see BreakAnalyzer), so a loop
             // with a break starts over.
-            $loop_id = $outermost_loop_scope !== $loop_scope
-                && $first_node
-                && !in_array(ScopeAnalyzer::ACTION_BREAK, $final_actions, true)
-                    ? spl_object_id($first_node)
-                    : null;
+            $loop_id = null;
 
             if ($loop_id !== null && isset($outermost_loop_scope->inner_loop_start_vars[$loop_id])) {
                 [$start_types, $start_possibly_defined] = $outermost_loop_scope->inner_loop_start_vars[$loop_id];
@@ -453,16 +449,7 @@ final class LoopAnalyzer
                 $known_first_pass = null;
             }
 
-            $starts_with_draft = !$is_in_draft
-                && $known_first_pass === null
-                && !$loop_scope->iterations_are_closure_calls
-                && self::hasLoop($stmts)
-                // no other pass is expected otherwise
-                && array_any(
-                    $assignment_mapper->getWrittenVarIds() + $assignment_mapper->getDefinedVarIds(),
-                    static fn(bool $_, string $var_id): bool => $is_carried($var_id)
-                        && !in_array($var_id, $always_assigned_before_loop_body_vars, true),
-                );
+            $starts_with_draft = false;
 
             if ($known_first_pass !== null) {
                 [$types_left, $var_ids_forgotten, $var_ids_changed, $list_key_bound_lists] = $known_first_pass;
