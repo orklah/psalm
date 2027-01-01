@@ -3918,54 +3918,6 @@ final class UnusedCodeTest extends TestCase
                     echo (new Child())->name();',
                 'ignored_issues' => ['MixedMethodCall'],
             ],
-            'methodsOfChildrenWithTheSameConstructorThatOnlyTheirParentCalls' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (method_exists($this, "boot")) { echo (string) $this->boot(); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider { public function boot(): string { echo "a"; return "a"; } }
-                    final class B extends Provider { public function boot(): string { echo "b"; return "b"; } }
-                    final class C extends Provider { public function boot(): string { echo "c"; return "c"; } }
-                    echo (new A())->name(), (new B())->name(), (new C())->name();',
-                'ignored_issues' => ['MixedMethodCall'],
-            ],
-            'propertiesOfChildrenWithTheSameConstructorThatOnlyTheirParentReads' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (isset($this->extra)) { echo (string) $this->extra; }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider { public string $extra = "a"; }
-                    final class B extends Provider { public string $extra = "b"; }
-                    final class C extends Provider { public string $extra = "c"; }
-                    echo (new A())->name(), (new B())->name(), (new C())->name();',
-                'ignored_issues' => ['MixedPropertyFetch', 'UndefinedThisPropertyFetch'],
-            ],
-            'callablesOfChildrenWithTheSameConstructorThatOnlyTheirParentGives' => [
-                'code' => '<?php
-                    abstract class Provider {
-                        protected string $name;
-                        public function __construct() {
-                            $this->name = "a";
-                            if (method_exists($this, "boot")) { echo implode("", array_map([$this, "boot"], [1])); }
-                        }
-                        public function name(): string { return $this->name; }
-                    }
-                    final class A extends Provider { public function boot(int $i): string { return "a" . $i; } }
-                    final class B extends Provider { public function boot(int $i): string { return "b" . $i; } }
-                    final class C extends Provider { public function boot(int $i): string { return "c" . $i; } }
-                    echo (new A())->name(), (new B())->name(), (new C())->name();',
-                'ignored_issues' => ['MixedArgumentTypeCoercion'],
-            ],
             'staticMethodOfAChildThatOnlyTheConstructorOfItsParentCalls' => [
                 'code' => '<?php
                     abstract class Provider {

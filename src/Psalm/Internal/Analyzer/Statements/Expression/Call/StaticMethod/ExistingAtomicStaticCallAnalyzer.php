@@ -12,7 +12,6 @@ use Psalm\Context;
 use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\AttributesAnalyzer;
 use Psalm\Internal\Analyzer\ClassAnalyzer;
-use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ByRefArgumentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\CallPurityResolver;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
@@ -505,10 +504,6 @@ final class ExistingAtomicStaticCallAnalyzer
         $context->self = $appearing_method_id->fq_class_name;
 
         $statements_analyzer->getFileAnalyzer()->getMethodMutations($appearing_method_id, $context);
-
-        if ($appearing_method_id->method_name === '__construct') {
-            ConstructorInterpreter::recordRun($appearing_method_id, $context);
-        }
 
         // the locals, and what the constructor of the ancestor learns about `$this`, hold only inside it
         foreach ($vars_in_scope as $var_id => $type) {

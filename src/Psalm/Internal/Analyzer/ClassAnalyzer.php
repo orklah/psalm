@@ -2496,19 +2496,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     }
                 }
 
-                // the code of an ancestor records its uses itself: what the class adds is the methods run for it
-                foreach ($interpreter->called_on as $called_method_id) {
-                    $codebase->methodExists(
-                        $called_method_id,
-                        $fq_class_name_lc . '::__construct',
-                        null,
-                        null,
-                        $this->getFilePath(),
-                        false,
-                        false,
-                    );
-                }
-
                 // analysed again when what the constructor runs changes
                 foreach ($interpreter->called as $called_method_id => $_) {
                     $codebase->file_reference_provider->addMethodDependencyToClassMember(
@@ -2528,8 +2515,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 return;
             }
 
-            $actual = [];
-            ConstructorInterpreter::startPass();
             $method_context = clone $class_context;
             $method_context->collect_initializations = true;
             $method_context->collect_nonprivate_initializations = !$uninitialized_private_properties;
@@ -2631,9 +2616,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                     }
                 }
 
-                $actual[$property_id] = $end_type->initialized
-                    && $property_storage === $constructor_class_property_storage;
-
                 if ($property_storage->location
                     && $error_location
                     && (!$end_type->initialized || $property_storage !== $constructor_class_property_storage)
@@ -2646,16 +2628,6 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                         $uninitialized_private_properties,
                     );
                 }
-            }
-
-            if ($interpreter->doubt === null) {
-                $this->learnFromCompletePass(
-                    $interpreter,
-                    $interpreted,
-                    $actual,
-                    $method_context->constructor_exits,
-                    $needs_complete_pass === 'unanalyzed code',
-                );
             }
 
             // recorded issues may be discarded (a loop keeps only those of its last pass): check again next time
@@ -2847,48 +2819,15 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $codebase->diff_methods
                 || $codebase->collect_locations
                 || $this->getFileAnalyzer()->project_analyzer->record_references => 'records references',
-            !$inherits_constructor && $constructor_analyzer->has_unanalyzed_code => 'unanalyzed code',
-            $inherits_constructor
-                && $codebase->classlike_storage_provider->get($constructor_appearing_fqcln)->deprecated
-                    => 'deprecated constructor class',
-            $codebase->code_use_graph->record_edges && $interpreter->uses_members_of_the_class
-                => 'uses members of the class',
+            !$inherits_constructor && ($constructor_analyzer->has_unanalyzed_code || $constructor_analyzer->body_skipped)
+                => 'unanalyzed code',
+            $interpreter->reads_unset => 'reads unset',
             $interpreter->reads_untyped => 'reads untyped',
             $interpreter->reads_written_elsewhere => 'reads written elsewhere',
-            default => $interpreter->getUncovered(),
+            default => null,
         };
 
         return [$interpreter, $interpreted, $why];
-    }
-
-    /**
-     * @param array<string, ?bool> $interpreted
-     * @param array<string, bool> $actual
-     */
-    private function learnFromCompletePass(
-        ConstructorInterpreter $interpreter,
-        array $interpreted,
-        array $actual,
-        ConstructorExits $exits,
-        bool $stops_itself,
-    ): void {
-        if ($exits->analysis_stopped) {
-            if (!$stops_itself) {
-                $interpreter->distrust();
-            }
-
-            return;
-        }
-
-        foreach ($interpreted as $property_id => $is_set) {
-            if ($is_set !== null && $is_set !== $actual[$property_id]) {
-                $interpreter->distrust();
-
-                return;
-            }
-        }
-
-        $interpreter->cover();
     }
 
     /**

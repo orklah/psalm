@@ -75,19 +75,6 @@ final class BodyCompiler
     public const INSTANCE_BRANCH = 21;
     /** [READ_UNDER_ISSET, property]: isset() and the like read something in the value of the property */
     public const READ_UNDER_ISSET = 22;
-    /** [CALLABLE, method name]: `[$this, 'method']` */
-    public const CALLABLE = 23;
-
-    /** The operations whose second item is the name of a property */
-    public const OF_A_PROPERTY = [
-        self::ASSIGN => true,
-        self::READ => true,
-        self::SET => true,
-        self::MAY_SET => true,
-        self::NOT_SET => true,
-        self::UNSET => true,
-        self::READ_UNDER_ISSET => true,
-    ];
 
     /** @var list<array<int, mixed>> */
     private array $ops = [];
@@ -772,12 +759,6 @@ final class BodyCompiler
 
             $this->argsOfUnknownCallee($expr->args);
         } elseif ($expr instanceof Expr\Array_) {
-            $method_name = ($expr->items[1] ?? null)?->value;
-
-            if ($method_name instanceof Node\Scalar\String_ && self::isThis($expr->items[0]->value ?? null)) {
-                $this->ops[] = [self::CALLABLE, $method_name->value];
-            }
-
             foreach ($expr->items as $item) {
                 if ($item->key !== null) {
                     $this->expr($item->key);

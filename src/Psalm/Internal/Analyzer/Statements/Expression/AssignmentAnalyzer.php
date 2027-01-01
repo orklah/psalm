@@ -21,7 +21,6 @@ use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\CommentAnalyzer;
 use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
-use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Analyzer\Statements\Block\ForeachAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\ArrayAssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\InstancePropertyAssignmentAnalyzer;
@@ -4382,18 +4381,6 @@ final class AssignmentAnalyzer
         $prop_name = InstancePropertyFetchAnalyzer::getPropertyName($statements_analyzer, $assign_var);
 
         $assign_var->setAttribute(InstancePropertyAssignmentAnalyzer::WRITE_CHARGED, false);
-
-        if (!$assign_var->name instanceof PhpParser\Node\Identifier) {
-            ConstructorInterpreter::recordDynamicWrite(
-                $statements_analyzer,
-                $assign_var,
-                $prop_name !== null
-                    || InstancePropertyAssignmentAnalyzer::getPossiblePropertyNames(
-                        $statements_analyzer,
-                        $assign_var,
-                    ) !== [],
-            );
-        }
 
         if ($prop_name !== null) {
             InstancePropertyAssignmentAnalyzer::analyze(

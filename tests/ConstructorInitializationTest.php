@@ -311,21 +311,6 @@ final class ConstructorInitializationTest extends TestCase
                 }',
             ['PropertyNotSetInConstructor:5', 'PropertyNotSetInConstructor:9'],
         ];
-        yield 'typeOfAPropertyThatOneChildDeclaresAgain' => [
-            '<?php
-                abstract class A {
-                    /** @var int */
-                    protected $code = 0;
-                    protected int $p;
-                    public function __construct() { echo str_repeat("a", $this->code); }
-                }
-                class B extends A {}
-                class C extends A {
-                    /** @var int|bool */
-                    protected $code = 0;
-                }',
-            ['PropertyNotSetInConstructor:8', 'PropertyNotSetInConstructor:9', 'InvalidScalarArgument:6'],
-        ];
         yield 'uninitializedPropertyReadInTheConstructorOfAParent' => [
             '<?php
                 class A {
