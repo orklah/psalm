@@ -399,7 +399,7 @@ final class LoopAnalyzer
 
             // the second pass starts with widened types (see widenStartTypes()), which nearly always cover the next
             // iterations: the third one is for the others, but for an inner loop, which each pass around it analyses again
-            $max_passes = $loop_parent_context->loop_scope === null ? 2 : 1;
+            $max_passes = 1;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped;
             // what the variables held where the pass being checked started, before the conditions
