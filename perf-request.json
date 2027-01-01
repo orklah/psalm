@@ -1,1 +1,1 @@
-{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "a72f751bb230f0eb5652b32d0d664014e008115e", "rounds": 2, "jobs": [], "note": "taint limits: one key per node"}
+{"base": "7a3974003cda158274661e107a2519eb733e95c8", "head": "468bd4ff165d88091d7a246dc494a48adad73372", "rounds": 2, "jobs": [], "note": "taint limits: low limits"}
