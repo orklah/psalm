@@ -46,10 +46,15 @@ use Psalm\Node\Expr\BinaryOp\VirtualBooleanAnd;
 use Psalm\Storage\Assertion;
 use Psalm\Type;
 use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\TArray;
+use Psalm\Type\Atomic\TBool;
 use Psalm\Type\Atomic\TFloat;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TKeyedArray;
+use Psalm\Type\Atomic\TLiteralInt;
+use Psalm\Type\Atomic\TLiteralString;
 use Psalm\Type\Atomic\TNull;
+use Psalm\Type\Atomic\TString;
 use Psalm\Type\Reconciler;
 use Psalm\Type\Union;
 use UnexpectedValueException;
@@ -423,8 +428,9 @@ final class LoopAnalyzer
             $first_pass_issues = $recorded_issues;
             $issues_at_stops = self::getIssuesAtStop($statements_analyzer, $recorded_issues);
 
-            // the second pass starts with widened types (see widenStartTypes()), which cover the next iterations
-            $max_passes = 1;
+            // the second pass starts with widened types (see widenStartTypes()), which cover most of what the next
+            // iterations start with: the third one is for a type the second one is the first to find
+            $max_passes = 2;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped || ($starts_with_draft && self::$is_draft_partial);
             // what the variables held where the pass being checked started, before the conditions
@@ -438,6 +444,7 @@ final class LoopAnalyzer
                 $vars_to_remove = [];
                 // what the variables known before the loop start the next pass with
                 $next_pass_types = [];
+                $has_new_kind = false;
 
                 $loop_scope->iteration_count++;
 
@@ -552,6 +559,8 @@ final class LoopAnalyzer
                                 )
                             ) {
                                 $has_changes = true;
+                                $has_new_kind = $has_new_kind
+                                    || self::hasNewKind($next_type, $pass_start_types[$var_id] ?? null);
                             }
                         }
                     } else {
@@ -565,6 +574,8 @@ final class LoopAnalyzer
                                 ))
                         ) {
                             $has_changes = true;
+                            $has_new_kind = $has_new_kind
+                                || self::hasNewKind($type, $loop_var_types_at_start[$var_id] ?? null);
                         }
 
                         $vars_to_remove[] = $var_id;
@@ -655,6 +666,8 @@ final class LoopAnalyzer
                                 ))
                         ) {
                             $has_changes = true;
+                            $has_new_kind = $has_new_kind
+                                || self::hasNewKind($type, $loop_var_types_at_start[$var_id] ?? null);
                         }
                     }
                 }
@@ -689,6 +702,10 @@ final class LoopAnalyzer
                 if ($is_in_draft) {
                     self::$is_draft_partial = true;
 
+                    break;
+                }
+
+                if ($i === 1 && !$has_new_kind) {
                     break;
                 }
 
@@ -823,7 +840,7 @@ final class LoopAnalyzer
                 $issues_at_stops += self::getIssuesAtStop($statements_analyzer, $recorded_issues);
             }
 
-            if (!$settled && $max_passes !== 0) {
+            if (!$settled) {
                 // what still grows goes on growing on the iterations not analysed
                 self::widenStartTypes(
                     $continue_context,
@@ -3137,6 +3154,42 @@ final class LoopAnalyzer
         return $type->equals($other_type, true, false)
             && !array_diff_key($type->parent_nodes, $other_type->parent_nodes)
             && !array_diff_key($other_type->parent_nodes, $type->parent_nodes);
+    }
+
+    /**
+     * Whether a type holds what another one holds no value of the same kind of: literals of a kind don't stand for the
+     * others, and arrays of any shape are of the same kind
+     *
+     * @psalm-mutation-free
+     */
+    private static function hasNewKind(Union $type, ?Union $start_type): bool
+    {
+        if ($start_type === null) {
+            return true;
+        }
+
+        if ($start_type->hasMixed()) {
+            return false;
+        }
+
+        foreach ($type->types as $key => $atomic) {
+            if (!isset($start_type->types[$key])
+                && !$atomic instanceof TKeyedArray
+                && !$atomic instanceof TArray
+                && !array_any(
+                    $start_type->types,
+                    static fn(Atomic $start): bool => $atomic instanceof TInt
+                        ? $start instanceof TInt && !$start instanceof TLiteralInt
+                        : ($atomic instanceof TString
+                            ? $start instanceof TString && !$start instanceof TLiteralString
+                            : $atomic instanceof TBool && $start::class === TBool::class),
+                )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
