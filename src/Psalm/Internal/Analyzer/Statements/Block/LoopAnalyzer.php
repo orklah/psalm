@@ -295,9 +295,10 @@ final class LoopAnalyzer
             // what the next iteration assigns before it reads it: what a pass leaves in it starts no other one
             $is_carried = static fn(string $var_id): bool => $carried_vars === null
                 || $var_id[0] !== '$'
-                || isset($carried_vars[0][self::getRootVarId($var_id)])
-                    && $carried_vars[0][self::getRootVarId($var_id)]
-                || ($carried_vars[1] !== null && !isset($carried_vars[1][self::getRootVarId($var_id)]))
+                || isset($carried_vars->read[self::getRootVarId($var_id)])
+                    && $carried_vars->read[self::getRootVarId($var_id)]
+                || ($carried_vars->assigned_at_breaks !== null
+                    && !isset($carried_vars->assigned_at_breaks[self::getRootVarId($var_id)]))
                 || isset($loop_context->references_in_scope['$' . self::getRootVarId($var_id)])
                 || isset($loop_context->references_to_external_scope['$' . self::getRootVarId($var_id)])
                 || in_array('$' . self::getRootVarId($var_id), $loop_context->references_in_scope, true);
@@ -315,6 +316,39 @@ final class LoopAnalyzer
             $analyzer = $statements_analyzer->codebase->analyzer;
 
             $original_mixed_counts = $analyzer->getMixedCountsForFile($statements_analyzer->getFilePath());
+
+            $predicted_types = [];
+
+            if ($carried_vars !== null) {
+                // a clause on what the loop writes holds where it starts, not where the next iteration does
+                foreach ($assignment_mapper->getWrittenVarIds() as $var_id => $_) {
+                    if ($is_carried($var_id)) {
+                        $loop_context->removeVarFromConflictingClauses($var_id);
+                    }
+                }
+
+                foreach ($carried_vars->writes as $name => $_) {
+                    $var_id = '$' . $name;
+
+                    if ($is_carried($var_id)
+                        && isset($loop_context->vars_in_scope[$var_id])
+                        && !in_array($var_id, $always_assigned_before_loop_body_vars, true)
+                    ) {
+                        $predicted_types[$var_id] = LoopStartTypes::predict(
+                            $statements_analyzer,
+                            $loop_context,
+                            $carried_vars->writes,
+                            $name,
+                        );
+                    }
+                }
+
+                $predicted_types = array_filter($predicted_types);
+
+                foreach ($predicted_types as $var_id => $type) {
+                    $loop_context->vars_in_scope[$var_id] = $type;
+                }
+            }
 
             // record all the vars that existed before we did the first pass through the loop
             $pre_loop_context = clone $loop_context;
@@ -777,7 +811,7 @@ final class LoopAnalyzer
                     $continue_context,
                     $pass_start_types,
                     $not_carried_var_ids,
-                    $carried_vars[2] ?? [],
+                    $carried_vars?->copies ?? [],
                     $type_variable_tracker,
                 );
                 $pass_start_types = Context::copyVarsWithoutReferences($continue_context->vars_in_scope);
@@ -876,7 +910,7 @@ final class LoopAnalyzer
                 );
             }
 
-            foreach ($carried_vars[3] ?? [] as $name => $depth) {
+            foreach ($carried_vars?->added_depths ?? [] as $name => $depth) {
                 $type = $continue_context->vars_in_scope['$' . $name] ?? null;
                 $type_before = $pre_loop_context->vars_in_scope['$' . $name] ?? null;
 

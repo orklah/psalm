@@ -33,7 +33,7 @@ final class LoopCarriedVars
      *
      * @var array<string, bool>
      */
-    private array $read = [];
+    public array $read = [];
 
     /**
      * How many levels of offsets each variable is added to at (1 for `$a[] = 1`, 2 for `$a[$k][] = 1`), where that
@@ -41,14 +41,28 @@ final class LoopCarriedVars
      *
      * @var array<string, int>
      */
-    private array $added_depths = [];
+    public array $added_depths = [];
 
     /**
      * The variables each variable is a copy of
      *
      * @var array<string, array<string, true>>
      */
-    private array $copies = [];
+    public array $copies = [];
+
+    /**
+     * What is written to each variable, where it is written; null for what isn't the value of an expression
+     *
+     * @var array<string, list<array{Expr, Expr|null}>>
+     */
+    public array $writes = [];
+
+    /**
+     * The variables every break leaves with what its own iteration assigned, null without a break
+     *
+     * @var array<string, true>|null
+     */
+    public ?array $assigned_at_breaks = null;
 
     private bool $reads_any = false;
 
@@ -64,11 +78,8 @@ final class LoopCarriedVars
      * @param list<Stmt> $stmts
      * @param array<Expr> $post_expressions
      * @param list<string> $assigned_var_ids what the loop assigns before the conditions
-     * @return array{array<string, bool>, array<string, true>|null, array<string, array<string, true>>, array<string, int>}|null the variables
-     *                   read, with $reads_at_breaks those a break leaves with what its own iteration assigned (null
-     *                   without a break), the variables each one is a copy of, and how many levels of offsets each is added
-     *                   to at; null when any variable may be read:
-     *                   through its name, a reference...
+     * @param bool $reads_at_breaks whether a break leaves the loop with what the previous iteration left in a variable
+     * @return self|null null when any variable may be read: through its name, a reference...
      */
     public static function collect(
         array $conditions,
@@ -77,7 +88,7 @@ final class LoopCarriedVars
         array $assigned_var_ids,
         bool $is_do,
         bool $reads_at_breaks,
-    ): ?array {
+    ): ?self {
         $self = new self();
         $state = array_fill_keys($assigned_var_ids, true);
 
@@ -87,7 +98,7 @@ final class LoopCarriedVars
 
         $self->breaks[] = [];
         $self->stmts($stmts, $state);
-        $at_breaks = $reads_at_breaks ? self::merge($self->breaks[0]) : null;
+        $self->assigned_at_breaks = $reads_at_breaks ? self::merge($self->breaks[0]) : null;
         $self->breaks = [];
 
         foreach ([...($is_do ? $conditions : []), ...$post_expressions] as $expr) {
@@ -95,7 +106,7 @@ final class LoopCarriedVars
             $self->statement($expr, $state);
         }
 
-        return $self->reads_any ? null : [$self->read, $at_breaks, $self->copies, $self->added_depths];
+        return $self->reads_any ? null : $self;
     }
 
     /**
@@ -216,13 +227,13 @@ final class LoopCarriedVars
 
             $end = self::merge($ends);
 
-            if ($stmt->finally === null) {
-                return $end;
+            if ($stmt->finally !== null) {
+                // it runs with what the try had assigned so far, and what it leaves after an exception is only found by
+                // the next pass
+                $this->reads_any = true;
             }
 
-            $after_finally = $this->stmts($stmt->finally->stmts, $state);
-
-            return $end === null || $after_finally === null ? null : $end + $after_finally;
+            return $end;
         }
 
         if ($stmt instanceof Stmt\Break_ || $stmt instanceof Stmt\Continue_) {
@@ -376,7 +387,7 @@ final class LoopCarriedVars
                 $this->addCopies($expr->var->name, $expr->expr);
             }
 
-            return $this->assign($expr->var, $this->expr($expr->expr, $state));
+            return $this->assign($expr->var, $this->expr($expr->expr, $state), 0, $expr->expr);
         }
 
         if ($expr instanceof Expr\AssignRef) {
@@ -387,7 +398,21 @@ final class LoopCarriedVars
             return $state;
         }
 
+        if ($expr instanceof Expr\PreInc || $expr instanceof Expr\PreDec
+            || $expr instanceof Expr\PostInc || $expr instanceof Expr\PostDec
+        ) {
+            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
+                $this->writes[$expr->var->name][] = [$expr->var, $expr];
+            }
+
+            return $this->expr($expr->var, $state);
+        }
+
         if ($expr instanceof Expr\AssignOp) {
+            if ($expr->var instanceof Expr\Variable && is_string($expr->var->name)) {
+                $this->writes[$expr->var->name][] = [$expr->var, $expr];
+            }
+
             return $this->expr($expr->var, $this->expr($expr->expr, $state));
         }
 
@@ -479,6 +504,10 @@ final class LoopCarriedVars
             || $expr instanceof Expr\PostInc || $expr instanceof Expr\PostDec
         ) {
             if ($expr->var instanceof Expr\Variable) {
+                if (is_string($expr->var->name)) {
+                    $this->writes[$expr->var->name][] = [$expr->var, $expr];
+                }
+
                 return $this->addTo(
                     $expr->var,
                     $expr instanceof Expr\AssignOp ? $this->expr($expr->expr, $state) : $state,
@@ -533,9 +562,10 @@ final class LoopCarriedVars
      * @param array<string, true> $state
      * @return array<string, true>
      */
-    private function assign(Expr $target, array $state, int $depth = 0): array
+    private function assign(Expr $target, array $state, int $depth = 0, ?Expr $value = null): array
     {
         if ($target instanceof Expr\Variable && is_string($target->name)) {
+            $this->writes[$target->name][] = [$target, $value];
             $state[$target->name] = true;
 
             return $state;
@@ -559,6 +589,10 @@ final class LoopCarriedVars
         }
 
         if ($target instanceof Expr\ArrayDimFetch) {
+            if ($target->var instanceof Expr\Variable && is_string($target->var->name)) {
+                $this->writes[$target->var->name][] = [$target, $value];
+            }
+
             $state = $target->dim !== null ? $this->expr($target->dim, $state) : $state;
 
             return $this->addTo($target->var, $state, $depth + 1);
