@@ -10,7 +10,6 @@ use PhpParser\Node\Stmt;
 
 use function array_fill_keys;
 use function array_intersect_key;
-use function array_slice;
 use function array_splice;
 use function count;
 use function in_array;
