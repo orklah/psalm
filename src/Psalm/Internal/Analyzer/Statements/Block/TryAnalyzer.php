@@ -1255,12 +1255,13 @@ final class TryAnalyzer
             $case_scope->addEarlierBreakVars($break_vars_before_try);
         }
 
-        // an exception goes on from this finally to the one around it
-        if ($context->finally_scope !== null && !$finally_context->has_returned) {
+        // an exception goes on from this finally to the one around it, or to a catch
+        if (($context->finally_scope !== null || $context->try_scope !== null) && !$finally_context->has_returned) {
             foreach ($finally_context->vars_in_scope as $var_id => $type) {
                 if (isset($context->types_assigned_in_try[$var_id])
                     || $type !== ($old_context->vars_in_scope[$var_id] ?? null)
                 ) {
+                    self::addTypeToCatches($context, $var_id, $type, $codebase);
                     self::addTypeToFinally($context, $var_id, $type, $codebase);
                 }
             }
@@ -1332,10 +1333,12 @@ final class TryAnalyzer
     ): void {
         $statements_analyzer->node_data->startTrial();
         $edits_before = IssueBuffer::startDiscardedRecording();
+        $statements_analyzer->taint_flow_graph?->startAnalysisAgain();
 
         try {
             $statements_analyzer->analyze($finally->stmts, $context);
         } finally {
+            $statements_analyzer->taint_flow_graph?->endAnalysisAgain();
             IssueBuffer::stopDiscardedRecording($edits_before);
             $statements_analyzer->node_data->rollbackTrial();
         }

@@ -57465,6 +57465,52 @@ final class TaintTest extends TestCase
                     proc_open(command([], (string) ($_GET["x"] ?? "")), [], $pipes);',
                 'error_message' => 'TaintedShell',
             ],
+            'taintReachingAFinallyAfterSeveralIterationsIsSeen' => [
+                'code' => '<?php
+                    /** @param list<int> $l */
+                    function f(array $l): void {
+                        $d = rand(0, 1) ? 1 : null;
+                        $x = 0;
+                        $y = (string) $_GET["a"];
+                        $s = "";
+                        foreach ($l as $_) {
+                            foreach ([1, 2] as $_) {
+                                $y = $x;
+                            }
+                            while (rand(0, 3) !== 1) {
+                                try {
+                                    $x = $d;
+                                } finally {
+                                    echo $s;
+                                    $d = (string) $_GET["b"];
+                                }
+                            }
+                            $s .= is_string($y) ? $y : "z";
+                        }
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'finallyEnteredWithASafeValueAtTheEndOfTheTryStaysTainted' => [
+                'code' => '<?php
+                    function thrower(): void {
+                        if (rand(0, 1)) {
+                            throw new Exception();
+                        }
+                    }
+
+                    function f(): void {
+                        $value = "";
+                        try {
+                            $value = (string) $_GET["a"];
+                            thrower();
+                            $value = (string) strlen("ab");
+                        } finally {
+                            $end = time();
+                            echo $value, $end;
+                        }
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
             'unpackedProgramOfACommandInAFinallyIsTainted' => [
                 'code' => '<?php // --taint-analysis
                     /** @param list<string> $args */
