@@ -1,1 +1,1 @@
-{"sha": "e122f2b3dd3a4ce9f5b12c819b906c16d0f09bb9", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "taint: memory version"}
+{"sha": "a72f751bb230f0eb5652b32d0d664014e008115e", "tests_from": "19cb3e3c11d96fef6c1aaa168b1eae5769b8a64f", "php": ["8.4"], "note": "taint limits a"}
