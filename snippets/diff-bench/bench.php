@@ -289,6 +289,29 @@ if ($prs !== null) {
         }
         $run('diff', '--diff');
         $checkout($pr['sha']);
+        // how many answers a run without a cache gives for the same code, and whether those of --diff are among them
+        if (isset($request['repeat'])) {
+            $variants = [];
+            for ($n = 0; $n < (int) $request['repeat']; $n++) {
+                $variants['full ' . $n] = $brief($run('full', '--no-cache')['issues'] ?? []);
+                $checkout($pr['sha'] . '~1');
+                sh('rm -rf ' . escapeshellarg("$dir-cache"), null, false);
+                $run('diff', '--diff');
+                $checkout($pr['sha']);
+                $variants['diff ' . $n] = $brief($run('diff', '--diff')['issues'] ?? []);
+            }
+            $all = array_unique(array_merge(...array_values($variants)));
+            $groups = [];
+            foreach ($variants as $k => $v) {
+                $absent = array_values(array_diff($all, $v));
+                sort($absent);
+                $groups[json_encode([count($v), $absent], JSON_UNESCAPED_SLASHES)][] = $k;
+            }
+            foreach ($groups as $absent => $runs) {
+                echo 'VARIANT ', implode(', ', $runs), ' ', $absent, "\n";
+            }
+            continue;
+        }
         $dependencies = trim(sh("git diff --name-only {$pr['sha']}~1 {$pr['sha']} -- composer.json composer.lock", $dir, false));
         $step("#{$pr['number']} " . count($pr['files']) . ' files'
             . ($dependencies === '' ? '' : ' (also ' . str_replace("\n", ', ', $dependencies) . ')'));
