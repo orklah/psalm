@@ -1,8 +1,7 @@
-name: Psalter on 1000 projects
+name: Profile psalter on slow projects
 on:
   push:
-    branches: [all-1000/psalter]
-    paths: [bins.json]
+    branches: [all-1000/psalter-profile]
 permissions:
   contents: read
 env:
@@ -11,25 +10,14 @@ defaults:
   run:
     shell: bash
 jobs:
-  plan:
+  profile:
+    name: ${{ matrix.id }}
     runs-on: ubuntu-latest
-    outputs:
-      bins: ${{ steps.p.outputs.bins }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - id: p
-        run: echo "bins=$(jq -c . bins.json)" >> "$GITHUB_OUTPUT"
-  psalter:
-    name: ${{ matrix.b.name }}
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 16
       matrix:
-        b: ${{ fromJSON(needs.plan.outputs.bins) }}
+        id: ["132", "752", "351", "843", "399", "211", "202", "057", "041", "265", "249", "301"]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -39,19 +27,21 @@ jobs:
           ini-file: production
           tools: composer:v2
           coverage: none
-          extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
+          extensions: excimer, intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: |
           git init -q psalm
           git -C psalm fetch -q --depth 1 https://github.com/vimeo/psalm "$PSALM_REF"
           git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          php instrument.php psalm
       - env:
-          IDS: ${{ matrix.b.ids }}
-        run: bash bin.sh "$IDS"
+          ID: ${{ matrix.id }}
+        run: |
+          read -r repo sha < <(jq -r --arg i "$ID" '.[] | select(.id[0:3] == $i) | "\(.repo) \(.sha)"' projects.json)
+          bash profile.sh "$repo" "$sha"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: psalter-${{ matrix.b.name }}
+          name: profile-${{ matrix.id }}
           path: out
-          compression-level: 0
           retention-days: 30
