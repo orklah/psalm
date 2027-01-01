@@ -18,6 +18,13 @@ $commit_count = (int) $commit_count;
 $mutation_count = (int) $mutation_count;
 
 $corpus = json_decode((string) file_get_contents($corpus_path), true, 512, JSON_THROW_ON_ERROR);
+$request = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/diff-request.json'), true, 512, JSON_THROW_ON_ERROR);
+// the plugins of each project, and whether it keeps its require-dev: {"library_plugins": true, "plugins": ["Class"], "dev": true}
+$setup = $request['setups'][$name] ?? [];
+$commit_count = (int) ($setup['commits'] ?? $commit_count);
+$mutation_count = (int) ($setup['mutations'] ?? $mutation_count);
+$corpus['projects'] = array_replace_recursive($corpus['projects'], $request['extra_projects'] ?? []);
+file_put_contents($corpus_path, json_encode($corpus, JSON_THROW_ON_ERROR));
 $project = $corpus['projects'][$name];
 $dir = "$work/$name-$mode";
 @mkdir($out, 0777, true);
@@ -53,9 +60,16 @@ $commits = array_reverse(array_values(array_filter(explode("\n", sh(
     $dir,
 )))));
 
-$write_config = static function (string $extra = '') use ($corpus_path, $name, $mode, $dir, $project): void {
+$write_config = static function (string $extra = '') use ($corpus_path, $name, $mode, $dir, $setup): void {
     $xml = sh('php ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/perf/perf.php') . ' config --corpus '
-        . escapeshellarg($corpus_path) . ' --project ' . escapeshellarg($name) . ' --no-library-plugins');
+        . escapeshellarg($corpus_path) . ' --project ' . escapeshellarg($name)
+        . (($setup['library_plugins'] ?? false) ? '' : ' --no-library-plugins'));
+    if (isset($setup['plugins'])) {
+        $extra .= '<plugins>' . implode('', array_map(
+            static fn(string $class): string => '<pluginClass class="' . $class . '"/>',
+            $setup['plugins'],
+        )) . '</plugins>';
+    }
     $xml = preg_replace('/\s+(findUnusedCode|runTaintAnalysis)="[^"]*"/', '', $xml);
     $xml = str_replace("<psalm\n", "<psalm\n    cacheDirectory=\"$dir-cache\"\n"
         . '    runTaintAnalysis="' . (in_array($mode, ['taint', 'all'], true) ? 'true' : 'false') . "\"\n"
@@ -67,12 +81,15 @@ $write_config = static function (string $extra = '') use ($corpus_path, $name, $
 };
 
 $installed_for = null;
-$checkout = static function (string $sha) use ($dir, $project, &$installed_for, $write_config): void {
+$checkout = static function (string $sha) use ($dir, $project, $setup, &$installed_for, $write_config): void {
     sh("git -c advice.detachedHead=false checkout -q -f $sha && git clean -q -fd -e vendor -e psalm-perf.xml -e composer.lock", $dir);
     $composer = (string) @file_get_contents("$dir/composer.json");
     if ($composer !== '') {
         $data = json_decode($composer, true);
-        unset($data['require-dev']);
+        $no_dev = ($setup['dev'] ?? false) ? '' : '--no-dev';
+        if ($no_dev !== '') {
+            unset($data['require-dev']);
+        }
         file_put_contents(
             "$dir/composer.json",
             json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
@@ -80,10 +97,12 @@ $checkout = static function (string $sha) use ($dir, $project, &$installed_for, 
         $autoload = json_encode($data['autoload'] ?? null);
         $version = 'COMPOSER_ROOT_VERSION=' . escapeshellarg(ltrim((string) $project['tag'], 'v'));
         if ($installed_for === null) {
-            sh("$version composer update --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction"
+            sh(isset($project['before_install']) && ($setup['locked'] ?? false)
+                ? $project['before_install']
+                : "$version composer update $no_dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction"
                 . ' --no-progress', $dir);
         } elseif ($installed_for !== $autoload) {
-            sh("$version composer dump-autoload --no-dev --no-scripts --no-plugins --ignore-platform-reqs", $dir);
+            sh("$version composer dump-autoload $no_dev --no-scripts --no-plugins --ignore-platform-reqs", $dir);
         }
         $installed_for = $autoload;
     }
@@ -104,7 +123,7 @@ $run = static function (string $label, string $options) use ($dir, $psalm, $php_
     $start = microtime(true);
     $log = sh("cd " . escapeshellarg($dir) . " && PSALM_ALLOW_XDEBUG=1 PSALM_DIFF_STATS=" . escapeshellarg($stats)
         . " timeout -k 20 1500 php $php_flags " . escapeshellarg("$psalm/psalm") . ' --root=' . escapeshellarg($dir)
-        . " -c psalm-perf.xml --no-progress --ignore-baseline --threads=" . $threads . " --output-format=console --show-info=true"
+        . " -c psalm-perf.xml --ignore-baseline --threads=" . $threads . " --output-format=console --show-info=true"
         . ' --report=' . escapeshellarg($report) . " $options", null, false);
     $wall = microtime(true) - $start;
     $issues = null;
@@ -117,7 +136,14 @@ $run = static function (string $label, string $options) use ($dir, $psalm, $php_
         sort($issues);
     }
 
+    preg_match_all('~^.*(?:--diff has no effect|files to analyze).*$~m', $log, $notes);
     $counts = is_file($stats) ? json_decode((string) file_get_contents($stats), true) : null;
+    if (isset($counts['components'])) {
+        static $last_components = null;
+        $counts['changed_components'] = $last_components === null ? [] : array_keys(array_diff_assoc($counts['components'], $last_components) + array_diff_key($last_components, $counts['components']));
+        $last_components = $counts['components'];
+        unset($counts['components']);
+    }
     if (isset($counts['reasons'])) {
         // the first change found for each file, by what changed
         $changes = array_count_values($counts['reasons']);
@@ -134,6 +160,7 @@ $run = static function (string $label, string $options) use ($dir, $psalm, $php_
         'wall' => round($wall, 2),
         'issues' => $issues,
         'stats' => $counts,
+        'notes' => $notes[0],
         'log' => $issues === null ? substr($log, -4000) : '',
     ];
 };
@@ -176,7 +203,7 @@ $place = static function (array $briefs): array {
 $step = static function (string $label) use ($dir, $place, $run, $minus, $brief, &$rows, $details, $out, $name, $mode): void {
     $full = $run('full', '--no-cache');
     $diff = $run('diff', '--diff');
-    $row = ['step' => $label, 'full' => $full['wall'], 'diff' => $diff['wall'], 'stats' => $diff['stats'],
+    $row = ['step' => $label, 'full' => $full['wall'], 'diff' => $diff['wall'], 'stats' => $diff['stats'], 'notes' => $diff['notes'],
         'issues' => $full['issues'] === null ? null : count($full['issues'])];
     if ($full['issues'] === null || $diff['issues'] === null) {
         $row['status'] = $full['issues'] === null && $diff['issues'] === null ? 'both-crash'

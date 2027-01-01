@@ -26,7 +26,7 @@ jobs:
       - id: p
         run: |
           jq . diff-request.json
-          echo "matrix=$(jq -c '{include: [.projects[] as $p | .modes[] as $m | {project: $p, mode: $m}]}' diff-request.json)" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(jq -c '{include: [. as $r | .projects[] as $p | ($r.setups[$p].modes // $r.modes)[] as $m | {project: $p, mode: $m}]}' diff-request.json)" >> "$GITHUB_OUTPUT"
           echo "sha=$(jq -r .sha diff-request.json)" >> "$GITHUB_OUTPUT"
   bench:
     needs: plan
@@ -50,7 +50,11 @@ jobs:
           coverage: none
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, opcache, igbinary
       - env: {COMPOSER_ROOT_VERSION: dev-master}
-        run: composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+        run: |
+          composer update --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
+          package=$(jq -r --arg p "${{ matrix.project }}" '.setups[$p].package // empty' harness/diff-request.json)
+          if [ -n "$package" ]; then composer require --working-dir=psalm --update-no-dev --no-scripts --no-interaction --no-progress "$package"; fi
+          composer show --working-dir=psalm | grep -iE 'plugin|webmozart' || true
       - name: Replay
         run: |
           yq -o=json harness/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"

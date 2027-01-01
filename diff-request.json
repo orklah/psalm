@@ -1,1 +1,20 @@
-{"sha":"0ab844ece54a3d91146c0b98e6cf9bb5bd3e83b9","projects":["symfony","laravel"],"modes":["plain","taint","unused"],"commits":20,"mutations":34,"seed":7,"threads":4,"note":"v5, final sha"}
+{
+  "sha": "8f2737950c4e66930e3e5109fcd2c0b372371aaa",
+  "projects": ["laravel", "lexik-jwt", "monolog-tests", "orm-tests", "pixelfed", "part-db", "wordpress"],
+  "modes": ["plain", "unused"],
+  "commits": 12, "mutations": 34, "seed": 11, "threads": 4,
+  "setups": {
+    "laravel": {"modes": ["plain"], "commits": 4, "mutations": 4},
+    "lexik-jwt": {"modes": ["plain", "taint", "unused"], "plugins": ["Psalm\\SymfonyPsalmPlugin\\Plugin"]},
+    "monolog-tests": {"modes": ["plain", "taint", "unused"], "dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
+    "orm-tests": {"dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
+    "pixelfed": {"modes": ["plain"], "library_plugins": true, "locked": true, "commits": 2, "mutations": 2},
+    "part-db": {"modes": ["plain"], "library_plugins": true, "locked": true, "commits": 2, "mutations": 2},
+    "wordpress": {"modes": ["plain"], "package": "psalm/plugin-wordpress", "plugins": ["Psalm\\WordPressPlugin\\Plugin"], "commits": 2, "mutations": 2}
+  },
+  "extra_projects": {
+    "lexik-jwt": {"repo": "https://github.com/lexik/LexikJWTAuthenticationBundle", "ref": "8d614e1406ffabd36b1de5d3560e2dcc9db75e79", "tag": "3.2.0", "psalm": {"dirs": ["Command", "DependencyInjection", "Encoder", "Event", "EventListener", "Exception", "Helper", "OpenApi", "Response", "Security", "Services", "Signature", "Subscriber", "TokenExtractor"]}},
+    "monolog-tests": {"repo": "https://github.com/Seldaek/monolog", "ref": "b68d165f6e9fe355967ea5d59da48cb0985b25bd", "tag": "3.12.1", "psalm": {"dirs": ["src", "tests"]}},
+    "orm-tests": {"repo": "https://github.com/doctrine/orm", "ref": "4487f850401c0e1f27891cce5897fa90b3055c2a", "tag": "3.7.6", "psalm": {"dirs": ["src", "tests/Tests"]}}
+  }
+}
