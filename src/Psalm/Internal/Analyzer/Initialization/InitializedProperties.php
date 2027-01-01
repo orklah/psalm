@@ -11,13 +11,16 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassLike;
 use Psalm\Codebase;
+use Psalm\Internal\Analyzer\ClassAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\Call\StaticCallAnalyzer;
 use Psalm\Internal\MethodIdentifier;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Storage\FunctionLikeStorage;
 use UnexpectedValueException;
 
 use function array_intersect_key;
+use function array_map;
 use function array_pop;
 use function count;
 use function is_array;
@@ -39,10 +42,7 @@ final class InitializedProperties
     /** @var array<lowercase-string, true> the methods called on `$this`, followed or not */
     public array $called = [];
 
-    /** Whether the constructor of the class reads a property before giving it a value */
-    public bool $reads_unset = false;
-
-    /** Whether the code does something that is not followed */
+    /** Whether the code does something that is not followed, or reads what only a complete pass reports */
     private bool $gives_up = false;
 
     private int $nodes = 0;
@@ -82,9 +82,14 @@ final class InitializedProperties
         }
 
         $set = $this->initialized;
-        $this->follow($constructor_id, $set, true);
+        $ends = $this->follow($constructor_id, $set, true);
 
-        return $this->gives_up ? null : $set;
+        if ($this->gives_up) {
+            return null;
+        }
+
+        // no object is left without a value by a constructor that always throws
+        return $ends ? $set : array_map(static fn(): bool => true, $this->class_storage->declaring_property_ids);
     }
 
     /**
@@ -131,7 +136,15 @@ final class InitializedProperties
                         break;
                     }
 
-                    $end = self::meet($end, $this->run($if->stmts, $set + self::proves($if->cond, true)));
+                    $then = $this->run($if->stmts, $set + self::proves($if->cond, true));
+                    $end = self::meet($end, $then);
+
+                    if ($this->isInstanceCheck($if->cond)) {
+                        $goes_on = false;
+
+                        break;
+                    }
+
                     $set += self::proves($if->cond, false);
                 }
 
@@ -268,6 +281,18 @@ final class InitializedProperties
         return $set;
     }
 
+    /** Whether the condition is `$this instanceof X` with a parent or an interface of the class */
+    private function isInstanceCheck(Expr $cond): bool
+    {
+        return $cond instanceof Expr\Instanceof_
+            && $cond->class instanceof Name
+            && self::isThis($cond->expr)
+            && $this->codebase->classExtendsOrImplements(
+                $this->class_storage->name,
+                (string) ($cond->class->getAttribute('resolvedName') ?? $cond->class),
+            );
+    }
+
     /** @return list<Expr> */
     private static function getComparedWithNull(Expr\BinaryOp $comparison): array
     {
@@ -322,12 +347,13 @@ final class InitializedProperties
         $name = self::getPropertyName($expr);
 
         if ($name !== null) {
-            // only a complete pass reports it
-            $this->reads_unset = $this->reads_unset
-                || (!isset($set[$name])
-                    && $this->in_constructor
-                    && $this->self === $this->class_storage->name
-                    && isset($this->class_storage->declaring_property_ids[$name]));
+            $declaring_class = $this->class_storage->declaring_property_ids[$name] ?? null;
+
+            // only a complete pass reports these reads
+            if ($declaring_class !== null && $this->self === $this->class_storage->name) {
+                $this->gives_up = (!isset($set[$name]) && $this->in_constructor)
+                    || $this->codebase->classlike_storage_provider->get($declaring_class)->properties[$name]->type === null;
+            }
 
             return true;
         }
@@ -649,9 +675,14 @@ final class InitializedProperties
         $storage = $this->codebase->classlike_storage_provider->get($declaring_id->fq_class_name);
 
         if ($declaring_id->method_name === '__construct') {
-            // a built-in class sets what it declares
+            if ($storage->stubbed) {
+                $this->setPropertiesOfStubs($storage, $set);
+
+                return true;
+            }
+
             foreach ($storage->properties as $name => $property) {
-                if ($property->is_promoted || !$storage->user_defined || $storage->stubbed) {
+                if ($property->is_promoted) {
                     $set[$name] = true;
                 }
             }
@@ -696,6 +727,41 @@ final class InitializedProperties
         [$this->self, $this->code_class, $this->in_constructor, $this->returns, $this->breaks] = $caller;
 
         return $this->join($end, $set);
+    }
+
+    /**
+     * A built-in class sets the properties it declares, and those of the ones it extends
+     *
+     * @param Set $set
+     */
+    private function setPropertiesOfStubs(ClassLikeStorage $storage, array &$set): void
+    {
+        if ($storage->location !== null
+            && ClassAnalyzer::hasStubbedUserlandConstructor($storage, $this->codebase->config)
+        ) {
+            $this->gives_up = true;
+
+            return;
+        }
+
+        $storages = $this->codebase->classlike_storage_provider;
+        $self_storage = $storages->get($this->self);
+
+        foreach ([$storage->name, ...$storage->parent_classes] as $class_name) {
+            $stub = $storages->get($class_name);
+
+            if (!$stub->stubbed) {
+                break;
+            }
+
+            foreach (ClassAnalyzer::getWithUsedTraits($this->codebase, $stub) as $declaring_storage) {
+                foreach ($declaring_storage->properties as $name => $_) {
+                    if (StaticCallAnalyzer::isPropertyOf($self_storage, $name, $declaring_storage)) {
+                        $set[$name] = true;
+                    }
+                }
+            }
+        }
     }
 
     private static function neverReturns(FunctionLikeStorage $storage): bool

@@ -2756,7 +2756,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         $properties = new InitializedProperties($codebase, $storage, $this->class, $initialized, $follows_nonprivate);
         $set = $properties->find();
 
-        if ($set === null || $properties->reads_unset) {
+        if ($set === null) {
             return null;
         }
 

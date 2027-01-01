@@ -98,8 +98,7 @@ final class ConstructorInitializationTest extends TestCase
             [
                 'Base::$p', 'Base::$r',
                 'A1::$p', 'A1::$r', 'A2::$p', 'A2::$r',
-                // `$this instanceof Marker` is not followed
-                'M1::$p', 'M1::$r', 'M2::$p', 'M2::$r',
+                'M1::$p', 'M2::$p',
                 'O1::$p', 'O1::$r', 'O1::$s', 'O2::$p', 'O2::$r', 'O2::$s',
                 'P1::$own', 'P1::$p', 'P1::$r', 'P1::$s', 'P2::$own', 'P2::$p', 'P2::$r', 'P2::$s',
                 'D1::$r', 'R1::$p', 'R1::$r',
