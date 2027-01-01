@@ -1784,6 +1784,22 @@ final class ForeachTest extends TestCase
                         /** @psalm-check-type-exact $flags = 0|1|4|5 */;
                     }',
             ],
+            'breakOutOfAnInnerLoopDoesNotLeaveAtEachIteration' => [
+                'code' => '<?php
+                    /** @param list<int> $l */
+                    function f(array $l): void {
+                        $n = 2;
+                        foreach ($l as $_) {
+                            while ($n-- > 0) {
+                                if (rand(0, 1) === 1) {
+                                    $n = 3;
+                                    break 2;
+                                }
+                            }
+                        }
+                        /** @psalm-check-type-exact $n = int<min, 3> */
+                    }',
+            ],
             'intAssignedByAnotherIterationIsAddedTo' => [
                 'code' => '<?php
                     /** @param list<string> $names */

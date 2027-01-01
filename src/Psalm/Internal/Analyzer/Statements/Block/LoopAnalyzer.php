@@ -1452,6 +1452,11 @@ final class LoopAnalyzer
 
         $first_assigned_after_stop = self::forgetWhatTheCodeNotAnalysedWrites($statements_analyzer, $continue_context);
 
+        // a `break 2` in an inner loop that may not reach it doesn't leave at each iteration
+        if ($body_end_is_reached && $loop_scope->final_actions === [ScopeAnalyzer::ACTION_BREAK]) {
+            $loop_scope->final_actions[] = ScopeAnalyzer::ACTION_NONE;
+        }
+
         // the conditions and the next pass don't run right after what the body assigned
         $loop_scope->pass_assigned_types = [];
 
