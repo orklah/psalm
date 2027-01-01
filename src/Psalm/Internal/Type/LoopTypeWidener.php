@@ -27,6 +27,7 @@ use function array_intersect_key;
 use function array_keys;
 use function array_map;
 use function array_reverse;
+use function array_values;
 use function count;
 use function in_array;
 use function max;
@@ -42,6 +43,8 @@ use const PHP_INT_MAX;
  */
 final class LoopTypeWidener
 {
+    private const MAX_FLAG_SETS = 128;
+
     /**
      * The variables whose int range at the end of an iteration, or that of an array value they hold, goes past the
      * ints it started it with, with that side moved to the next of the bounds, or unbounded
@@ -305,10 +308,22 @@ final class LoopTypeWidener
 
         return self::getWidenedIntRanges($start, $end, null, $type_variable_tracker)['']
             ?? self::getWidenedStrings($start, $end, false)['']
-            // each iteration may add another flag (`$flags |= $flag`)
             ?? ($end_type->allIntLiterals() && !$end_type->equals($start_type)
-                ? Type::getInt()->setParentNodes($end_type->parent_nodes)
+                ? self::getTypeOfFlags($end_type)
                 : $end_type);
+    }
+
+    /**
+     * What any number of iterations adding flags may leave (`$flags |= $flag`)
+     */
+    private static function getTypeOfFlags(Union $type): Union
+    {
+        $flags = array_values(array_map(static fn(TLiteralInt $int): int => $int->value, $type->getLiteralInts()));
+        $sets = $flags !== [] && min($flags) >= 0
+            ? TypeParser::getComputedIntsFromMask($flags, max_sets: self::MAX_FLAG_SETS)
+            : null;
+
+        return $type->setTypes($sets ?? [new TInt()]);
     }
 
     /**
