@@ -40,7 +40,7 @@ fi
 [ -z "$pre" ] || bash -c "$pre"
 # shellcheck disable=SC2086
 php ../config.php "$PWD" $ignore; [ -z "$once" ] || sed -i 's/<psalm /<psalm respectIncludeOnce="true" /' psalm-l6.xml
-extra=(); [ -z "$threads" ] || extra=(--threads="$threads")
+extra=(); [ -z "$threads" ] || extra=(--threads="$threads"); [ "$threads" != auto ] || extra=()
 vd=${vd:-vendor}
 # The state psalter starts from, line endings left alone.
 rm -rf .git; git init -q; echo '* -text' > .git/info/attributes; g() { git -c core.autocrlf=false -c core.quotepath=off -c user.name=ci -c user.email=ci@localhost -c gc.auto=0 "$@"; }
@@ -57,7 +57,7 @@ link() { # the classes that PHP refuses to load
   timeout -k 10 900 php ../link.php ../select.json "$a" "$out/link-$1.tsv" > ../link.log 2>&1 || { echo "link $1: exit $?"; tail -c 2000 ../link.log | tee "$out/link-$1.failed"; }
   sort -o "$out/link-$1.tsv" "$out/link-$1.tsv"
 }
-limit=3000; read -r bin threads _ <<< "$SIDE"; extra=(--threads="$threads")
+limit=3000; read -r bin threads _ <<< "$SIDE"; extra=(--threads="$threads"); [ "$threads" != auto ] || extra=()
 ( while sleep 5; do awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%d\n",(t-a)/1024}' /proc/meminfo; done > "$out/mem" ) & m=$!
 t=$SECONDS e=0
 case $bin in

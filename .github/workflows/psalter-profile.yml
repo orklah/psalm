@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        id: ["049", "132", "249", "351", "399", "478", "843"]
-        side: ["head 1"]
+        id: ["049"]
+        side: ["base auto a", "base auto b", "base auto c", "base auto d", "base auto e", "base auto f", "head auto a", "head auto b", "head auto c", "head auto d", "head auto e", "head auto f"]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
