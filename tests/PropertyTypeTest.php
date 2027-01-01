@@ -1544,7 +1544,8 @@ final class PropertyTypeTest extends TestCase
 
         ksort($passes);
 
-        self::assertSame(['Command::__construct' => 2, 'Command::init' => 2], $passes);
+        // the code of the constructor is enough
+        self::assertSame([], $passes);
 
         self::assertSame(
             ['PropertyNotSetInConstructor:2', 'PropertyNotSetInConstructor:3'],

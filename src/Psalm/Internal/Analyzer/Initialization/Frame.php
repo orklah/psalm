@@ -26,8 +26,6 @@ final class Frame
     /** Whether the complete pass reports the properties that the code reads before they are set */
     public bool $is_constructor;
 
-    public bool $has_read_unset = false;
-
     /**
      * @param string $self the class the method appears in
      * @param string $code_class the class or the trait whose code has the method

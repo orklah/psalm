@@ -24,7 +24,6 @@ use Psalm\FileManipulation;
 use Psalm\Internal\Algebra\FormulaGenerator;
 use Psalm\Internal\Analyzer\FunctionLike\ReturnTypeAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLike\ReturnTypeCollector;
-use Psalm\Internal\Analyzer\Initialization\ConstructorInterpreter;
 use Psalm\Internal\Analyzer\Statements\DeclareAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\InstancePropertyAssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentAnalyzer;
@@ -1001,11 +1000,6 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         if (!$check_stmts && !$context->collect_initializations) {
             $this->body_skipped = true;
 
-            if ($storage instanceof MethodStorage) {
-                ConstructorInterpreter::$distrusted[strtolower($storage->defining_fqcln . '::' . (string) $storage->cased_name)]
-                    = true;
-            }
-
             $statements_analyzer->skipAll(
                 $function_stmts,
                 $context,
@@ -1082,11 +1076,6 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         $statements_analyzer->analyze($function_stmts, $context, $global_context);
         $this->analysis_stopped = $statements_analyzer->analysis_stopped;
         $this->has_unanalyzed_code = $statements_analyzer->hasUnanalyzedCode();
-
-        if ($this->has_unanalyzed_code && $storage instanceof MethodStorage) {
-            ConstructorInterpreter::$distrusted[strtolower($storage->defining_fqcln . '::' . (string) $storage->cased_name)]
-                = true;
-        }
 
         if ($this->analysis_stopped) {
             if ($context->constructor_exits !== null) {

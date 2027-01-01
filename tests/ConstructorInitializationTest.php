@@ -143,7 +143,8 @@ final class ConstructorInitializationTest extends TestCase
                     /** @param array<string, int> $values */
                     public function __construct(array $values) { foreach ($values as $k => $v) { $this->$k = $v; } }
                 }',
-            ['ByUnknownName::$p'],
+            // the types would tell the name
+            ['ByName::$p', 'ByUnknownName::$p'],
         ];
         yield 'privatePropertiesOfTheSameName' => [
             '<?php
@@ -209,6 +210,8 @@ final class ConstructorInitializationTest extends TestCase
                     }
                 }',
             [
+                // the types would tell that these two set it
+                'AlwaysTrue::$p', 'EveryCase::$p',
                 'IfWithoutElse::$p', 'EarlyReturn::$p', 'SwitchWithoutDefault::$p', 'LoopOverUnknown::$p',
                 'CatchWithout::$p',
             ],
@@ -234,7 +237,8 @@ final class ConstructorInitializationTest extends TestCase
                     public function __construct(int $x) { if ($x) { $this->p = 1; } else { $this->fail(); } }
                     private function fail(): void { throw new Exception(); }
                 }',
-            ['A4::$p'],
+            // the types would tell that A3 calls a method that never returns
+            ['A3::$p', 'A4::$p'],
         ];
         yield 'waysToCallAMethodOfThis' => [
             '<?php
@@ -310,21 +314,6 @@ final class ConstructorInitializationTest extends TestCase
                     }
                 }',
             ['PropertyNotSetInConstructor:5', 'PropertyNotSetInConstructor:9'],
-        ];
-        yield 'typeOfAPropertyThatOneChildDeclaresAgain' => [
-            '<?php
-                abstract class A {
-                    /** @var int */
-                    protected $code = 0;
-                    protected int $p;
-                    public function __construct() { echo str_repeat("a", $this->code); }
-                }
-                class B extends A {}
-                class C extends A {
-                    /** @var int|bool */
-                    protected $code = 0;
-                }',
-            ['PropertyNotSetInConstructor:8', 'PropertyNotSetInConstructor:9', 'InvalidScalarArgument:6'],
         ];
         yield 'uninitializedPropertyReadInTheConstructorOfAParent' => [
             '<?php
