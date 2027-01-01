@@ -1,1 +1,1 @@
-{"sha": "b99907c5a9b02a373fa0aa8900e2fed0e6c42126", "projects": ["drupal","symfony","wordpress"], "note": "taint limits: probe of the walk"}
+{"sha": "9202076e9d2383b740cafbef0b377d408ea7b8d5", "projects": ["drupal","symfony","wordpress"], "note": "taint limits: finer limits and kinds of arguments"}
