@@ -49,7 +49,7 @@ function buildConfig(array $project, bool $libraryPlugins = true): string
     $attributes = [
         'errorLevel' => '1',
         'resolveFromConfigFile' => 'true',
-        'findUnusedCode' => 'true',
+        'findUnusedCode' => 'false',
         'findUnusedBaselineEntry' => 'false',
         'findUnusedIssueHandlerSuppression' => 'false',
         ...($psalm['attributes'] ?? []),
