@@ -95,6 +95,51 @@ final class TypeComparisonResult
     public array $empty_construction_types = [];
 
     /**
+     * Whether no comparison wrote anything in it yet, but for $scalar_type_match_found
+     *
+     * @psalm-mutation-free
+     */
+    public function isNew(): bool
+    {
+        return $this->type_coerced === null
+            && $this->type_coerced_from_mixed === null
+            && $this->type_coerced_from_as_mixed === null
+            && $this->type_coerced_from_scalar === null
+            && $this->to_string_cast === null
+            && $this->callable_by_reference_mismatch === null
+            && !$this->has_undeclared_key
+            && $this->hasOnlyFlags();
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    public function hasOnlyFlags(): bool
+    {
+        return $this->mismatch_reasons === null
+            && $this->replacement_union_type === null
+            && $this->replacement_atomic_type === null
+            && $this->type_variable_lower_bounds === []
+            && $this->type_variable_upper_bounds === []
+            && $this->empty_construction_types === [];
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    public function takeFlags(self $result): void
+    {
+        $this->scalar_type_match_found = $result->scalar_type_match_found;
+        $this->type_coerced = $result->type_coerced;
+        $this->type_coerced_from_mixed = $result->type_coerced_from_mixed;
+        $this->type_coerced_from_as_mixed = $result->type_coerced_from_as_mixed;
+        $this->type_coerced_from_scalar = $result->type_coerced_from_scalar;
+        $this->to_string_cast = $result->to_string_cast;
+        $this->callable_by_reference_mismatch = $result->callable_by_reference_mismatch;
+        $this->has_undeclared_key = $result->has_undeclared_key;
+    }
+
+    /**
      * Takes the type-variable bounds recorded by the comparison of a part (an array value, a shape entry).
      *
      * @psalm-external-mutation-free
