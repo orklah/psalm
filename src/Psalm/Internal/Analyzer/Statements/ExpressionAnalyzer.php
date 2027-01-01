@@ -133,6 +133,23 @@ final class ExpressionAnalyzer
         ?TemplateResult $template_result = null,
         bool $assigned_to_reference = false,
     ): bool {
+        \Psalm\Internal\OnceProbe::enter($stmt, $statements_analyzer->getFilePath());
+        try {
+            return self::analyzeX($statements_analyzer, $stmt, $context, $array_assignment, $from_stmt, $template_result, $assigned_to_reference);
+        } finally {
+            \Psalm\Internal\OnceProbe::leave();
+        }
+    }
+
+    public static function analyzeX(
+        StatementsAnalyzer $statements_analyzer,
+        PhpParser\Node\Expr $stmt,
+        Context $context,
+        bool $array_assignment = false,
+        ?PhpParser\Node\Stmt $from_stmt = null,
+        ?TemplateResult $template_result = null,
+        bool $assigned_to_reference = false,
+    ): bool {
         if ($statements_analyzer->node_data->isEvaluated($stmt)) {
             return true;
         }

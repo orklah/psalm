@@ -453,6 +453,25 @@ abstract class FunctionLikeAnalyzer extends SourceAnalyzer
         bool $add_mutations = false,
         array &$byref_vars = [],
     ): ?bool {
+        if ($this->function instanceof Closure || $this->function instanceof ArrowFunction) {
+            return $this->analyzeX($context, $type_provider, $global_context, $add_mutations, $byref_vars);
+        }
+
+        \Psalm\Internal\OnceProbe::enterFunction($this, $this->function, $context->collect_initializations || $context->collect_mutations || $add_mutations ? 'init' : (isset($context->vars_in_scope['$__inherited_body_for']) ? 'inherited' : ($this->getFilePath() !== $this->getRootFilePath() ? 'trait' : 'normal')));
+        try {
+            return $this->analyzeX($context, $type_provider, $global_context, $add_mutations, $byref_vars);
+        } finally {
+            \Psalm\Internal\OnceProbe::leaveFunction();
+        }
+    }
+
+    public function analyzeX(
+        Context $context,
+        NodeDataProvider $type_provider,
+        ?Context $global_context = null,
+        bool $add_mutations = false,
+        array &$byref_vars = [],
+    ): ?bool {
         $storage = $this->storage;
 
         // the variables at the returns of an earlier analysis of the body are not those of this one: it may follow

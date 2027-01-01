@@ -560,6 +560,7 @@ final class ProjectAnalyzer
      */
     public function check(string $base_dir, bool $is_diff = false, ?array $selected_files = null): void
     {
+        \Psalm\Internal\OnceProbe::start();
         if (!$base_dir) {
             throw new InvalidArgumentException('Cannot work with empty base_dir');
         }

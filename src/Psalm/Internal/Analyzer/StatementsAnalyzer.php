@@ -1558,6 +1558,19 @@ final class StatementsAnalyzer extends SourceAnalyzer
         Context $context,
         ?Context $global_context,
     ): ?bool {
+        \Psalm\Internal\OnceProbe::enter($stmt, $this->getFilePath());
+        try {
+            return $this->analyzeStatementX($stmt, $context, $global_context);
+        } finally {
+            \Psalm\Internal\OnceProbe::leave();
+        }
+    }
+
+    private function analyzeStatementX(
+        PhpParser\Node\Stmt $stmt,
+        Context $context,
+        ?Context $global_context,
+    ): ?bool {
         // it never runs, and its name is the one of another class-like
         if ($stmt instanceof PhpParser\Node\Stmt\ClassLike
             && $stmt->name !== null
