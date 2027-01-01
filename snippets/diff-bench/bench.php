@@ -23,6 +23,7 @@ $request = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/diff-r
 $setup = $request['setups'][$name] ?? [];
 $commit_count = (int) ($setup['commits'] ?? $commit_count);
 $mutation_count = (int) ($setup['mutations'] ?? $mutation_count);
+$threads = (string) ($setup['threads'] ?? $threads);
 $corpus['projects'] = array_replace_recursive($corpus['projects'], $request['extra_projects'] ?? []);
 file_put_contents($corpus_path, json_encode($corpus, JSON_THROW_ON_ERROR));
 $project = $corpus['projects'][$name];
@@ -79,6 +80,11 @@ $write_config = static function (string $extra = '') use ($corpus_path, $name, $
     $xml = str_replace("<psalm\n", "<psalm\n    cacheDirectory=\"$dir-cache\"\n"
         . '    runTaintAnalysis="' . (in_array($mode, ['taint', 'all'], true) ? 'true' : 'false') . "\"\n"
         . '    findUnusedCode="' . (in_array($mode, ['unused', 'all'], true) ? 'true' : 'false') . "\"\n", $xml);
+    // {"phpVersion": "7.4"}: the attributes of the config to add or to replace
+    foreach ($setup['attributes'] ?? [] as $attribute => $value) {
+        $xml = preg_replace('/\s' . $attribute . '="[^"]*"/', '', $xml, 1);
+        $xml = str_replace("<psalm\n", "<psalm\n    $attribute=\"$value\"\n", $xml);
+    }
     if ($extra !== '') {
         $xml = str_replace('</psalm>', $extra . '</psalm>', $xml);
     }
@@ -235,8 +241,20 @@ $step = static function (string $label) use ($dir, $place, $run, $minus, $brief,
         $row['added'] = count($minus($place($extra_brief), $place($lost_brief)));
         if ($row['status'] !== 'same') {
             // a run that does not give the same issues twice is no reference
-            $again = $run('full', '--no-cache');
-            $row['full_is_stable'] = $again['issues'] === $full['issues'];
+            $row['full_is_stable'] = true;
+            $known = $full['issues'];
+            $always = $full['issues'];
+            for ($n = 0; $n < 5; $n++) {
+                $again = $run('full', '--no-cache')['issues'] ?? [];
+                $row['full_is_stable'] = $row['full_is_stable'] && $again === $full['issues'];
+                $known = array_merge($known, $minus($again, $known));
+                $always = $minus($always, $minus($always, $again));
+                // each difference is one that the runs without a cache have between them
+                $row['explained'] = $minus($extra, $known) === [] && $minus($lost, $minus($lost, $always)) === [];
+                if ($row['explained']) {
+                    break;
+                }
+            }
             fwrite($details, "\n#### $label {$row['status']} stable=" . var_export($row['full_is_stable'], true) . "\n");
             foreach (array_slice($lost_brief, 0, 60) as $l) {
                 fwrite($details, "- $l\n");
@@ -264,19 +282,31 @@ $step = static function (string $label) use ($dir, $place, $run, $minus, $brief,
 if ($prs !== null) {
     $deadline = time() + 60 * (int) ($request['minutes'] ?? 60);
     $todo = [];
+    $skip = (int) ($setup['skip'] ?? 0);
     foreach ($prs as $pr) {
         $sha = $pr['sha'];
         $files = trim(sh("git diff --name-only $sha~1 $sha -- $paths $ignored", $dir, false));
         if (str_starts_with($files, 'fatal') || $files === '') {
             continue;
         }
+        if ($skip-- > 0) {
+            continue;
+        }
         $todo[] = [...$pr, 'files' => explode("\n", $files)];
-        if (count($todo) >= (int) ($request['prs'] ?? 10)) {
+        if (count($todo) >= (int) ($setup['count'] ?? $request['prs'] ?? 10)) {
             break;
         }
     }
 
-    foreach (array_reverse($todo) as $i => $pr) {
+    $todo = array_reverse($todo);
+    // without the run on the base, in any order: what a change of branch does to the cache
+    $jump = $setup['jump'] ?? false;
+    if ($jump) {
+        mt_srand((int) $seed);
+        shuffle($todo);
+    }
+
+    foreach ($todo as $i => $pr) {
         $checkout($pr['sha'] . '~1');
         if ($i === 0) {
             $a = $run('full', '--no-cache');
@@ -287,7 +317,9 @@ if ($prs !== null) {
                 exit(1);
             }
         }
-        $run('diff', '--diff');
+        if (!$jump || $i === 0) {
+            $run('diff', '--diff');
+        }
         $checkout($pr['sha']);
         // how many answers a run without a cache gives for the same code, and whether those of --diff are among them
         if (isset($request['repeat'])) {
