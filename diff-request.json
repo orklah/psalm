@@ -1,10 +1,10 @@
 {
-  "sha": "8f2737950c4e66930e3e5109fcd2c0b372371aaa",
-  "projects": ["laravel", "lexik-jwt", "monolog-tests", "orm-tests", "pixelfed", "part-db", "wordpress"],
+  "sha": "08579404620ec659a31a2ec28162111a291c6f78",
+  "projects": ["laravel", "lexik-jwt"],
   "modes": ["plain", "unused"],
   "commits": 12, "mutations": 34, "seed": 11, "threads": 4,
   "setups": {
-    "laravel": {"modes": ["plain"], "commits": 4, "mutations": 4},
+    "laravel": {"modes": ["plain"], "commits": 3, "mutations": 4},
     "lexik-jwt": {"modes": ["plain", "taint", "unused"], "plugins": ["Psalm\\SymfonyPsalmPlugin\\Plugin"]},
     "monolog-tests": {"modes": ["plain", "taint", "unused"], "dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
     "orm-tests": {"dev": true, "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]},
