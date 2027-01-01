@@ -57,14 +57,13 @@ link() { # the classes that PHP refuses to load
   timeout -k 10 900 php ../link.php ../select.json "$a" "$out/link-$1.tsv" > ../link.log 2>&1 || { echo "link $1: exit $?"; tail -c 2000 ../link.log | tee "$out/link-$1.failed"; }
   sort -o "$out/link-$1.tsv" "$out/link-$1.tsv"
 }
-one() { # <side> <psalm dir> [php options]
-  local n=$1 d=$2 t=$SECONDS e=0; shift 2
-  base "$@" "../$d/psalter" --no-diff --issues=all > "$out/$n.log" 2> "$out/$n.stderr" || e=$?
-  echo "| $ID $repo | $n | exit $e | $((SECONDS - t)) s |" | tee -a "$GITHUB_STEP_SUMMARY"
-  g diff > "$out/$n.diff"; g checkout -q -- .
-}
-[ "$limit" -le 1500 ] || limit=1500
-one fix-1 psalm-fix; one base-1 psalm; one fix-2 psalm-fix
-for a in base-1 fix-2; do cmp "$out/fix-1.diff" "$out/$a.diff" && echo "$ID: fix-1 and $a give the same diff ($(wc -l < "$out/$a.diff") lines)" | tee -a "$GITHUB_STEP_SUMMARY"; done
-diff "$out/base-1.diff" "$out/fix-1.diff" | head -60
-xz -T0 "$out"/*.diff
+limit=3000; read -r bin threads <<< "$SIDE"; extra=(--threads="$threads")
+( while sleep 5; do awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%d\n",(t-a)/1024}' /proc/meminfo; done > "$out/mem" ) & m=$!
+t=$SECONDS e=0
+case $bin in
+  psalm) base ../psalm/psalm --output-format=compact --report-show-info=false > "$out/log" 2> "$out/stderr" || e=$?;;
+  *) d=psalm; [ "$bin" = base ] || d=psalm-fix; base "../$d/psalter" --no-diff --issues=all > "$out/log" 2> "$out/stderr" || e=$?;;
+esac
+kill $m
+echo "| $ID | $SIDE threads | exit $e | $((SECONDS - t)) s | $(sort -n "$out/mem" | tail -1) MB used at most on the runner | $(grep -aoE 'used [0-9.,]+[MG]B of memory' "$out/log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+g diff > "$out/diff"; wc -l "$out/diff"; xz -T0 "$out/diff"; tail -c 300 "$out/stderr"

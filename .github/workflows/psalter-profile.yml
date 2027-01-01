@@ -11,13 +11,13 @@ defaults:
     shell: bash
 jobs:
   ab:
-    name: ${{ matrix.id }}
+    name: ${{ matrix.side }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        id: ["132", "752", "351", "843", "399", "265", "249", "273", "049", "478", "422", "029"]
+        side: ["psalm 1", "psalm 4", "base 1", "fix 1", "fix 4"]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -35,13 +35,14 @@ jobs:
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
           cp -r psalm psalm-fix; php patch.php psalm-fix
       - env:
-          ID: ${{ matrix.id }}
+          ID: "057"
+          SIDE: ${{ matrix.side }}
         run: |
           read -r repo sha < <(jq -r --arg i "$ID" '.[] | select(.id[0:3] == $i) | "\(.repo) \(.sha)"' projects.json)
           bash ab.sh "$repo" "$sha"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ab-${{ matrix.id }}
+          name: ab-${{ matrix.side }}
           path: out
           retention-days: 30
