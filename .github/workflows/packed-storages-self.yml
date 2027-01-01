@@ -19,8 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: base, ref: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61, tool: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61 }
-          - { version: head, ref: b915f6144636febbedc16012ae05b088b024b526, tool: cfb5d2c3e8de218d10e37482123fa6e7219ae02f }
+          - { version: base, ref: d0e9732c57eb5c9c5462e02a1d56bcc6ce570f61 }
+          - { version: head, ref: cfb5d2c3e8de218d10e37482123fa6e7219ae02f }
     steps:
       - uses: shivammathur/setup-php@v2
         with:
@@ -31,17 +31,13 @@ jobs:
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, xml, dom, simplexml, tokenizer, opcache
       - uses: actions/checkout@v4
         with: { repository: orklah/psalm, ref: "${{ matrix.ref }}" }
-      - uses: actions/checkout@v4
-        with: { repository: orklah/psalm, ref: "${{ matrix.tool }}", path: tool }
       - run: |
-          mv tool ../tool
           composer update -o --no-interaction --no-progress
-          composer update -o --no-interaction --no-progress --working-dir=../tool
-          [ ! -f ../tool/poc-tools/appends.php ] || php ../tool/poc-tools/appends.php ../tool
+          [ ! -f poc-tools/appends.php ] || php poc-tools/appends.php .
         env: { COMPOSER_ROOT_VERSION: dev-master }
       - run: |
           php -r '$d = new DOMDocument; $d->load("psalm.xml.dist"); foreach (iterator_to_array($d->getElementsByTagName("plugins")) as $p) { $p->parentNode->removeChild($p); } $d->save("psalm-self.xml");'
-          ../tool/psalm --root="$PWD" -c psalm-self.xml --no-cache --no-progress --output-format=compact --monochrome --no-taint-analysis > self.txt 2>&1 || true
+          ./psalm -c psalm-self.xml --no-cache --no-progress --output-format=compact --monochrome --no-taint-analysis > self.txt 2>&1 || true
           tail -n 15 self.txt
       - uses: actions/upload-artifact@v4
         with: { name: "self-${{ matrix.version }}", path: self.txt, retention-days: 7 }
