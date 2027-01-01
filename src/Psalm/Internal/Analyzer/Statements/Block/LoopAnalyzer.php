@@ -432,7 +432,8 @@ final class LoopAnalyzer
 
             // the second pass starts with widened types (see widenStartTypes()), which cover most of what the next
             // iterations start with: the others are for a kind of value the last one is the first to find
-            $max_passes = 5;
+            // (the passes of a loop around go over this one too)
+            $max_passes = $loop_parent_context->loop_scope === null ? 4 : 2;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped || ($starts_with_draft && self::$is_draft_partial);
             // what the variables held where the pass being checked started, before the conditions
@@ -3187,9 +3188,9 @@ final class LoopAnalyzer
 
     /**
      * Whether a type holds what another one holds no value of the same kind of: literals of a kind don't stand for the
-     * others, and arrays are of the same kind when what they hold is
+     * others, and arrays are of the same kind when their items, but for the arrays they hold, are
      */
-    private static function hasNewKind(Union $type, ?Union $start_type): bool
+    private static function hasNewKind(Union $type, ?Union $start_type, bool $checks_items = true): bool
     {
         if ($start_type === null) {
             return true;
@@ -3225,14 +3226,10 @@ final class LoopAnalyzer
             }
         }
 
-        if (!$type->hasArray() || !$start_type->hasArray()) {
-            return false;
-        }
+        $items = $checks_items ? LoopTypeWidener::getArrayItems($type) : null;
+        $start_items = $items !== null ? LoopTypeWidener::getArrayItems($start_type) : null;
 
-        $items = LoopTypeWidener::getArrayItems($type);
-        $start_items = LoopTypeWidener::getArrayItems($start_type);
-
-        return $items !== null && $start_items !== null && self::hasNewKind($items, $start_items);
+        return $items !== null && $start_items !== null && self::hasNewKind($items, $start_items, false);
     }
 
     /**
