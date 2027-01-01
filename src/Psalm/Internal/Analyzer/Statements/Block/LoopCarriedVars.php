@@ -52,11 +52,18 @@ final class LoopCarriedVars
 
     /**
      * What is written to each variable or property of one (`this->a`), where it is written: the value of an expression,
-     * `$a++` or `$a .= 'b'` itself, or null for another value. A variable given to a call is written too.
+     * `$a++` or `$a .= 'b'` itself, or null for another value.
      *
      * @var array<string, list<array{Expr, Expr|null}>>
      */
     public array $writes = [];
+
+    /**
+     * The variables and properties given to a call, which may take them by reference
+     *
+     * @var array<string, true>
+     */
+    public array $given = [];
 
     /**
      * The variables every break leaves with what its own iteration assigned, null without a break
@@ -595,8 +602,7 @@ final class LoopCarriedVars
 
             foreach (is_array($child) ? $child : [$child] as $item) {
                 if ($item instanceof Node\Arg) {
-                    // maybe by reference
-                    $this->addWrite($item->value, null);
+                    $this->addGiven($item->value);
                 }
 
                 if ($item instanceof Expr) {
@@ -669,6 +675,21 @@ final class LoopCarriedVars
             $this->writes[$name][] = [$target, $value];
         } elseif ($written instanceof Expr\PropertyFetch) {
             $this->addWrite($written->var, null);
+        }
+    }
+
+    private function addGiven(Expr $expr): void
+    {
+        while ($expr instanceof Expr\ArrayDimFetch || $expr instanceof Expr\PropertyFetch) {
+            if (($name = self::getName($expr)) !== null) {
+                $this->given[$name] = true;
+            }
+
+            $expr = $expr->var;
+        }
+
+        if (($name = self::getName($expr)) !== null) {
+            $this->given[$name] = true;
         }
     }
 

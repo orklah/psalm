@@ -19,6 +19,7 @@ use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralFloat;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
+use Psalm\Type\Atomic\TNonEmptyArray;
 use Psalm\Type\Atomic\TString;
 use Psalm\Type\Union;
 
@@ -200,13 +201,13 @@ final class LoopStartTypes
         }
 
         if ($offset === null) {
-            return Type::combineUnionTypes($type, new Union([Type::getListAtomic($written)]));
+            return Type::combineUnionTypes($type, new Union([Type::getNonEmptyListAtomic($written)]));
         }
 
         $key = $this->getTypeOf($offset);
 
         return $key !== null && ($key->isInt() || $key->isString()) && !$key->hasLiteralValue()
-            ? Type::combineUnionTypes($type, new Union([new TArray([$key, $written])]))
+            ? Type::combineUnionTypes($type, new Union([new TNonEmptyArray([$key, $written])]))
             : null;
     }
 
@@ -297,6 +298,7 @@ final class LoopStartTypes
 
             // a condition around the copy may have narrowed anything else
             return $type !== null && count($type->types) === 1 && !$type->hasMixed() && !$type->hasBool()
+                && !$type->isNull() && !$type->hasArrayKey() && !$type->hasScalar()
                 ? $type->setPossiblyUndefined(false)
                 : null;
         }

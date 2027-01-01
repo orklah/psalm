@@ -88,6 +88,7 @@ use function str_starts_with;
 use function strcspn;
 use function substr;
 
+use const ARRAY_FILTER_USE_BOTH;
 use const ARRAY_FILTER_USE_KEY;
 
 /**
@@ -336,8 +337,8 @@ final class LoopAnalyzer
             // what reading a variable adds to its data flow comes from what the iteration started with
             $is_only_read = static fn(string $var_id): bool => $carried_vars !== null
                 && preg_match('/^\$(\w+)(->\w+)?$/', $var_id, $matches) === 1
-                && !isset($carried_vars->writes[$matches[1]])
-                && !isset($carried_vars->writes[substr($var_id, 1)]);
+                && !isset(($carried_vars->writes + $carried_vars->given)[$matches[1]])
+                && !isset(($carried_vars->writes + $carried_vars->given)[substr($var_id, 1)]);
 
             // record all the vars that existed before we did the first pass through the loop
             $pre_loop_context = clone $loop_context;
@@ -2568,7 +2569,20 @@ final class LoopAnalyzer
                         continue;
                     }
 
-                    $combined = Type::combineUnionTypes($type, $from_type)->setPossiblyUndefined(
+                    // the last pass already copied what the variable started it with, where the code around lets it
+                    $from_start_types = $vars_at_last_start['$' . $from]->types ?? [];
+                    $new_types = array_filter(
+                        $from_type->types,
+                        static fn(Atomic $atomic, string $key): bool => !isset($from_start_types[$key])
+                            || !$from_start_types[$key]->equals($atomic, false),
+                        ARRAY_FILTER_USE_BOTH,
+                    );
+
+                    if ($new_types === []) {
+                        continue;
+                    }
+
+                    $combined = Type::combineUnionTypes($type, $from_type->setTypes($new_types))->setPossiblyUndefined(
                         ($type->flags & Union::POSSIBLY_UNDEFINED) !== 0,
                     );
 
