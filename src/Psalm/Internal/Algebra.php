@@ -68,7 +68,7 @@ final class Algebra
      * The most clauses of a formula that Psalm reasons about clause by clause: simplifyCNF() compares its clauses
      * pairwise, so a condition that gives more is not carried forward
      */
-    public const MAX_FORMULA_CLAUSES = 32;
+    public const MAX_FORMULA_CLAUSES = 256;
 
     /**
      * The most clauses that combining formulas may create: a product of formulas, or the expansion of a negation.
