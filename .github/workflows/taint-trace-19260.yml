@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 env:
-  BASE: 77d42f64bcff1a409e89ae1ee30b731201bf8730
-  HEAD: f9602f9adf81a4bf4414b1d8cd7fe6af083e47c8
+  BASE: f05a728e2ada4b8ab991dddfcd1eea932d9cc459
+  HEAD: 2422e921b715d010672a632db57437d185445f37
 
 jobs:
   trace:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [symfony, drupal, wordpress]
+        project: [laravel, symfony, drupal, wordpress]
         variant: [plain]
     env:
       COMPOSER_ROOT_VERSION: dev-master
