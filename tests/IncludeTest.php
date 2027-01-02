@@ -5141,12 +5141,53 @@ final class IncludeTest extends TestCase
         yield 'read by the file including one whose include path starts with a variable' => [
             'files' => [
                 'inc.php' => '<?php
-                    $title = "a";',
+                    $title = "a";
+                    $unused = "b";',
                 'page.php' => '<?php
                     $dir = __DIR__;
                     require $dir . "/inc.php";',
                 'main.php' => '<?php
                     require __DIR__ . "/page.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'may be read again by files including each other by paths starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    require_once dirname(__FILE__, (int) getenv("LEVELS")) . "/main.php";
+                    $title = "a";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'read by a file whose include path ends with a name in another case' => [
+            'files' => [
+                'Inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/Inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['Inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'may be read by another file included by a path starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";
+                    require $dir . "/footer.php";',
+                'footer.php' => '<?php
                     echo $title;',
             ],
             'expected_issues' => [],
@@ -5261,6 +5302,48 @@ final class IncludeTest extends TestCase
             ],
             'expected_issues' => ['inc.php: UnusedVariable@3'],
         ];
+    }
+
+    public function testVariableIsKeptOnceTheReloadedIncluderIncludesTheFileByAPathStartingWithAVariable(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->reportUnusedVariables();
+        $codebase->config->throw_exception = false;
+        $included = (string) getcwd() . DIRECTORY_SEPARATOR . 'inc.php';
+        $includer = (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php';
+        $this->addFile($included, '<?php $title = "a";');
+        $this->addFile($includer, '<?php echo "b";');
+        $this->analyzeFilesInOrder(['inc.php', 'main.php']);
+        $this->assertSame(['UnusedVariable'], array_map(
+            static fn(IssueData $issue): string => $issue->type,
+            IssueBuffer::getIssuesDataForFile($included),
+        ));
+
+        $this->addFile($includer, '<?php $dir = __DIR__; require $dir . "/inc.php"; echo $title;');
+        $codebase->reloadFiles($this->project_analyzer, [$includer], true);
+        IssueBuffer::clear();
+
+        $this->analyzeFilesInOrder(['inc.php']);
+        $this->assertSame([], IssueBuffer::getIssuesDataForFile($included));
+    }
+
+    public function testVariableIsKeptByAPathStartingWithAVariableAfterAnotherProjectWasAnalysed(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->reportUnusedVariables();
+        $this->addFile((string) getcwd() . DIRECTORY_SEPARATOR . 'other.php', '<?php $title = "a";');
+        $this->assertSame(['other.php: UnusedVariable@1'], $this->analyzeFilesInOrder(['other.php']));
+
+        $this->setUp();
+
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->reportUnusedVariables();
+        $this->addFile((string) getcwd() . DIRECTORY_SEPARATOR . 'inc.php', '<?php $title = "a";');
+        $this->addFile(
+            (string) getcwd() . DIRECTORY_SEPARATOR . 'main.php',
+            '<?php $dir = __DIR__; require $dir . "/inc.php"; echo $title;',
+        );
+        $this->assertSame([], $this->analyzeFilesInOrder(['inc.php', 'main.php']));
     }
 
     public function testVariableIsUnusedOnceTheReloadedIncluderNoLongerReadsIt(): void

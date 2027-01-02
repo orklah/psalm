@@ -760,6 +760,7 @@ class FileAnalyzer extends SourceAnalyzer
         FileManipulationBuffer::clearCache();
         FunctionLikeAnalyzer::clearCache();
         IncludedBodies::clearCache();
+        IncluderReads::clearCache();
         ClassLikeStorageProvider::deleteAll();
         FileStorageProvider::deleteAll();
         FileReferenceProvider::clearCache();

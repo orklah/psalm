@@ -15,7 +15,6 @@ use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Storage\FileStorage;
 use WeakMap;
 
-use function array_any;
 use function array_sum;
 use function spl_object_id;
 use function str_ends_with;
@@ -88,6 +87,8 @@ final class IncluderReads
         $answers = self::$answers[$included_file_storage] ?? [];
 
         if (!isset($answers[$var_id])) {
+            // files including each other may read it
+            self::$answers[$included_file_storage] = [$var_id => true] + $answers;
             $answers[$var_id] = self::findRead($codebase, $included_file_storage, $var_id);
             self::$answers[$included_file_storage] = $answers;
         }
@@ -182,7 +183,7 @@ final class IncluderReads
 
                 if ($i === 0) {
                     // the code including the file goes on with the variable
-                    if (self::mayBeIncluded($codebase, $includer_storage)) {
+                    if (self::mayRead($codebase, $includer_storage->file_path, $var_id)) {
                         return true;
                     }
 
@@ -276,22 +277,6 @@ final class IncluderReads
         }
 
         return $includers;
-    }
-
-    /**
-     * Whether a file may include this one, and doesn't only use its classes
-     */
-    private static function mayBeIncluded(Codebase $codebase, FileStorage $file_storage): bool
-    {
-        $file_storage_provider = $codebase->file_storage_provider;
-        $file_path_lc = strtolower($file_storage->file_path);
-
-        return self::getFilesThatMayInclude($file_path_lc) !== []
-            || array_any(
-                $file_storage->required_by_file_paths,
-                static fn(string $includer_path): bool => $file_storage_provider->has($includer_path)
-                    && isset($file_storage_provider->get($includer_path)->required_file_paths[$file_path_lc]),
-            );
     }
 
     /**
