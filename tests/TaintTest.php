@@ -21,6 +21,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use Psalm\CodeLocation;
 use Psalm\CodeLocation\Raw;
+use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\Config\IssueHandler;
 use Psalm\Context;
@@ -129,6 +130,50 @@ final class TaintTest extends TestCase
         $this->analyzeFile('somefile.php', new Context(), false);
 
         $this->assertSame([], IssueBuffer::getIssuesData());
+    }
+
+    public function testTaintOfAnInstancePropertyReadWithDifferentClassCasing(): void
+    {
+        $this->testConfig->throw_exception = false;
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, '<?php
+            class Preview { public string $type = ""; }
+
+            function fill(Preview $p): void { $p->type = (string) $_GET["type"]; }
+
+            function show(preview $p): void { echo $p->type; }');
+        $this->project_analyzer->trackTaintedInputs();
+        $this->analyzeFile($file_path, new Context(), false);
+
+        $issues = array_map(
+            static fn(IssueData $issue): string => $issue->type . ' on line ' . $issue->line_from,
+            IssueBuffer::getIssuesDataForFile($file_path),
+        );
+        sort($issues);
+
+        self::assertSame(
+            ['InvalidClass on line 6', 'PossiblyInvalidCast on line 4', 'TaintedHtml on line 6', 'TaintedTextWithQuotes on line 6'],
+            $issues,
+        );
+    }
+
+    public function testPropertyFlowNodeIdsIgnoreOnlyClassCasing(): void
+    {
+        $property_id = 'Preview::$Type[Key::$Other]';
+        $fetch = DataFlowNode::getForPropertyFetch($property_id);
+        $inherited = DataFlowNode::getForInheritedProperty($property_id);
+
+        self::assertSame($property_id, $fetch->label);
+        self::assertSame($property_id, $inherited->label);
+        self::assertSame('RelayNode', DataFlowNode::getForPropertyFetch('RelayNode')->id);
+        foreach (['database Rows::$Type', 'database[E:Items.Rows::$Type]'] as $store) {
+            self::assertSame($store, DataFlowNode::getForPropertyFetch($store)->id);
+        }
+        self::assertSame('RelayNode inherited', DataFlowNode::getForInheritedProperty('RelayNode')->id);
+        self::assertSame(
+            ['preview::$Type[Key::$Other]', 'preview::$Type[Key::$Other] inherited'],
+            [$fetch->id, $inherited->id],
+        );
     }
 
     public function testUnsupportedArrayReferenceBindingDoesNotAffectUnusedVariableWithTaintAnalysis(): void
@@ -4227,6 +4272,47 @@ final class TaintTest extends TestCase
                 static fn(IssueData $issue): bool => str_starts_with($issue->type, 'Tainted'),
             )),
         );
+    }
+
+    public function testPluginPropertyAssignmentWithDifferentClassCasing(): void
+    {
+        $file_path = self::$src_dir_path . 'somefile.php';
+        $this->addFile($file_path, '<?php
+            final class Preview { public string $type = ""; }
+
+            function fill(): void { $type = $_GET["type"]; }
+
+            function show(Preview $p): void { echo $p->type; }');
+        $this->project_analyzer->trackTaintedInputs();
+
+        $handler = new class implements AfterExpressionAnalysisInterface {
+            #[Override]
+            public static function afterExpressionAnalysis(AfterExpressionAnalysisEvent $event): ?bool
+            {
+                $expr = $event->getExpr();
+                $source = $event->getStatementsSource();
+
+                if ($expr instanceof ArrayDimFetch) {
+                    $type = $source->getNodeTypeProvider()->getType($expr);
+                    foreach ($type->parent_nodes ?? [] as $parent_node) {
+                        $event->getCodebase()->addTaintPath(
+                            $source,
+                            $parent_node,
+                            Codebase::getTaintPropertyNode('preview::$type'),
+                        );
+                    }
+                }
+
+                return null;
+            }
+        };
+        $codebase = $this->project_analyzer->getCodebase();
+        $socket = new PluginRegistrationSocket($codebase->config, $codebase);
+        $socket->registerHooksFromClass($handler::class);
+
+        $this->expectException(CodeException::class);
+        $this->expectExceptionMessage('TaintedHtml');
+        $this->analyzeFile($file_path, new Context(), false);
     }
 
     public function testPluginsRemoveTaintsFromEachReadOfAPropertyWithATaintSource(): void
@@ -8834,6 +8920,14 @@ final class TaintTest extends TestCase
                     }
                 }
                 Signer::sign((string) $_GET["d"]);',
+            'constantReadInADifferentlyCasedNamespace' => '
+                namespace App {
+                    const KEY = "0123456789abcdef";
+                }
+                namespace {
+                    hash_hmac("sha256", (string) $_GET["a"], \App\KEY); // TaintedHardcodedSecret
+                    hash_hmac("sha256", (string) $_GET["b"], \APP\KEY); // TaintedHardcodedSecret
+                }',
             // openssl reads the key of `file://` and a path from that file; public keys and certificates aren't secrets
             'privateKeyFilesAndPublicKeys' => '
                 const KEY_DIR = "/etc/ssl/private";
@@ -15660,6 +15754,15 @@ final class TaintTest extends TestCase
                         echo (string) $row->$name;
                     }',
             ],
+            'safePropertyWrittenWithDifferentClassCasing' => [
+                'code' => '<?php
+                    class Preview { public string $type = ""; }
+
+                    /** @psalm-suppress InvalidClass */
+                    function fill(preview $p): void { $p->type = "safe"; }
+
+                    function show(Preview $p): void { echo $p->type; }',
+            ],
             'propertyOfAnotherSpecializedObjectIsNotAssignedUnderAVariableName' => [
                 'code' => '<?php
                     /** @psalm-taint-specialize */
@@ -19053,6 +19156,21 @@ final class TaintTest extends TestCase
                     Runner::run(Runner::get(), (string) $_GET['a']);
                     PHP,
             ],
+            'recursiveTypeAliasBesideMixedPassedToMixed' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @psalm-type Tuple = array{0: string, 1?: array<string, mixed>, 2?: array<Tuple>} */
+                    final class A {
+                        /** @param Tuple $tuple */
+                        public function f(array $tuple): void {
+                            g($tuple);
+                        }
+                    }
+                    function g(mixed $value): void {
+                        echo gettype($value);
+                    }
+                    PHP,
+            ],
             'untaintedRecursiveFunction' => [
                 'code' => '<?php
                     function f(string $s, int $depth): string {
@@ -19390,6 +19508,108 @@ final class TaintTest extends TestCase
                     $s = $_GET["x"];
                     if (is_string($s) && is_numeric($s)) {
                         render($s);
+                    }',
+            ],
+            'numericArrayItemConcatenatedAfterSql' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        if (is_numeric($input["min"])) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . $input["min"]);
+                        }
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => (string) $_GET["min"]]);',
+            ],
+            'numericArrayItemConcatenatedBeforeSql' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        if (is_numeric($input["min"])) {
+                            $pdo->query($input["min"] . " UNION SELECT 1");
+                        }
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => (string) $_GET["min"]]);',
+            ],
+            'numericArrayItemOrADefaultConcatenatedToSql' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        if (!isset($input["min"]) || is_numeric($input["min"])) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . ($input["min"] ?? "0"));
+                        }
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => (string) $_GET["min"]]);',
+            ],
+            'arrayItemConcatenatedToSqlWhereATernaryChecksIt' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        $pdo->query("SELECT * FROM t WHERE a > " . (is_numeric($input["min"]) ? $input["min"] : "0"));
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => (string) $_GET["min"]]);',
+            ],
+            'numericPropertyConcatenatedToSql' => [
+                'code' => '<?php
+                    final class Filter {
+                        public string $value = "";
+
+                        public function query(PDO $pdo): void {
+                            if (is_numeric($this->value)) {
+                                $pdo->query("SELECT * FROM t WHERE a > " . $this->value);
+                            }
+                        }
+                    }
+
+                    $filter = new Filter();
+                    $filter->value = (string) $_GET["min"];
+                    $filter->query(new PDO("sqlite::memory:"));',
+            ],
+            'numericStaticPropertyConcatenatedToSql' => [
+                'code' => '<?php
+                    final class Filter {
+                        public static string $value = "";
+                    }
+
+                    function search(PDO $pdo): void {
+                        if (is_numeric(Filter::$value)) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . Filter::$value);
+                        }
+                    }
+
+                    Filter::$value = (string) $_GET["min"];
+                    search(new PDO("sqlite::memory:"));',
+            ],
+            'numericNullsafePropertyConcatenatedToSql' => [
+                'code' => '<?php
+                    final class Filter {
+                        public string $value = "";
+                    }
+
+                    function search(PDO $pdo, ?Filter $filter): void {
+                        if ($filter === null || is_numeric($filter->value)) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . $filter?->value);
+                        }
+                    }
+
+                    $filter = new Filter();
+                    $filter->value = (string) $_GET["min"];
+                    search(new PDO("sqlite::memory:"), $filter);',
+            ],
+            'numericPropertyThatIsATaintSourceConcatenatedToSql' => [
+                'code' => '<?php
+                    final class Filter {
+                        /** @psalm-taint-source input */
+                        public string $value = "";
+                    }
+
+                    function search(PDO $pdo, Filter $filter): void {
+                        if (is_numeric($filter->value)) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . $filter->value);
+                        }
                     }',
             ],
             'sleepSinkNotTaintedByLiteralNarrowing' => [
@@ -24910,6 +25130,47 @@ final class TaintTest extends TestCase
     public static function providerInvalidCodeParse(): array
     {
         return [
+            'taintedClosureInARecursiveTypeAliasBesideMixed' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @psalm-type Tree = array{n: Tree|null, m: mixed, f: Closure(): string} */
+                    final class Trees {
+                        /** @param Tree $tree */
+                        public static function check(array $tree, bool $flag): void {
+                            $child = ['n' => $tree['n'], 'm' => $tree['m'], 'f' => bad(...)];
+                            $callbacks = ['n' => $flag ? $tree['n'] : $child, 'm' => $tree['m'], 'f' => $tree['f']];
+                            echo run_all($callbacks);
+                        }
+                    }
+                    /** @psalm-flow ($callbacks()) -> return */
+                    function run_all(mixed $callbacks): string { return ''; }
+                    /** @psalm-taint-source input */
+                    function bad(): string { return ''; }
+                    PHP,
+                'error_message' => 'TaintedHtml',
+                'php_version' => '8.1',
+            ],
+            'taintedClosureInAnArrayInARecursiveTypeAliasBesideMixed' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @psalm-type Tree = array{n: Tree|null, m: mixed, f: array{f: Closure(): string}} */
+                    final class Trees {
+                        /** @param Tree $tree */
+                        public static function check(array $tree, bool $flag): void {
+                            $child = ['n' => $tree['n'], 'm' => $tree['m'], 'f' => ['f' => bad(...)]];
+                            $child = ['n' => $flag ? $tree['n'] : $child, 'm' => $tree['m'], 'f' => $tree['f']];
+                            $callbacks = ['n' => $flag ? $tree['n'] : $child, 'm' => $tree['m'], 'f' => $tree['f']];
+                            echo run_all($callbacks);
+                        }
+                    }
+                    /** @psalm-flow ($callbacks()) -> return */
+                    function run_all(mixed $callbacks): string { return ''; }
+                    /** @psalm-taint-source input */
+                    function bad(): string { return ''; }
+                    PHP,
+                'error_message' => 'TaintedHtml',
+                'php_version' => '8.1',
+            ],
             'taintedDynamicPropertyOfAClonedObject' => [
                 'code' => '<?php
                     #[AllowDynamicProperties]
@@ -28968,6 +29229,17 @@ final class TaintTest extends TestCase
 
                     $name = "trim";
                     echo implode("", array_map($name, strings()));',
+                'error_message' => 'TaintedHtml',
+            ],
+            'arrayMapOfAClosureOrANameReturnsTheTaintsOfTheNamedFunction' => [
+                'code' => '<?php // --taint-analysis
+                    /** @return list<string> */
+                    function strings(): array { return [(string) $_GET["a"]]; }
+
+                    function same(string $s): string { return $s; }
+
+                    $callback = rand(0, 1) ? (static fn(string $_s): string => "safe") : "same";
+                    echo implode("", array_map($callback, strings()));',
                 'error_message' => 'TaintedHtml',
             ],
             'callableOfAFunctionWithAKeySink' => [
@@ -44815,6 +45087,40 @@ final class TaintTest extends TestCase
                     }',
                 'error_message' => 'TaintedHtml',
             ],
+            'taintInstancePropertyWrittenWithDifferentClassCasing' => [
+                'code' => '<?php
+                    class Preview { public string $type = ""; }
+
+                    /** @psalm-suppress InvalidClass */
+                    function fill(preview $p): void { $p->type = (string) $_GET["type"]; }
+
+                    function show(Preview $p): void { echo $p->type; }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintInstancePropertyReadWithDifferentDocblockClassCasing' => [
+                'code' => '<?php
+                    class Preview { public string $type = ""; }
+
+                    function fill(Preview $p): void { $p->type = (string) $_GET["type"]; }
+
+                    /**
+                     * @param preview $p
+                     * @psalm-suppress InvalidClass
+                     */
+                    function show($p): void { echo $p->type; }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintInheritedPropertyReadWithDifferentClassCasing' => [
+                'code' => '<?php
+                    class BasePreview { public string $type = ""; }
+                    final class Preview extends BasePreview {}
+
+                    function fill(Preview $p): void { $p->type = (string) $_GET["type"]; }
+
+                    /** @psalm-suppress InvalidClass */
+                    function show(preview $p): void { echo $p->type; }',
+                'error_message' => 'TaintedHtml',
+            ],
             'taintThePropertyOfASubclassWithTheExtraArgumentItGivesTheMethodItOverrides' => [
                 'code' => '<?php
                     class ArrayStorage {
@@ -50599,6 +50905,16 @@ final class TaintTest extends TestCase
 
                     (new Sub())->set((string) $_GET["title"]);
                     echo Sub::$title;',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintStaticPropertyReadWithDifferentClassCasing' => [
+                'code' => '<?php
+                    class Preview { public static string $type = ""; }
+
+                    Preview::$type = (string) $_GET["type"];
+
+                    /** @psalm-suppress InvalidClass */
+                    function show(): void { echo preview::$type; }',
                 'error_message' => 'TaintedHtml',
             ],
             'taintAStaticPropertySetThroughASubclassReadThroughAnother' => [
@@ -56990,6 +57306,100 @@ final class TaintTest extends TestCase
                         shell_exec("echo " . $value . " done");
                     }',
                 'error_message' => 'TaintedShell',
+            ],
+            'shellSurvivesConcatenatingANumericArrayItem' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function run(array $input): void {
+                        // "1\n" is numeric
+                        if (is_numeric($input["n"])) {
+                            shell_exec("echo " . $input["n"]);
+                        }
+                    }
+
+                    run(["n" => (string) $_GET["n"]]);',
+                'error_message' => 'TaintedShell',
+            ],
+            'concatenatedArrayItemThatIsNotNarrowed' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        if (is_numeric($input["max"])) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . $input["min"]);
+                        }
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => (string) $_GET["min"], "max" => "1"]);',
+                'error_message' => 'TaintedSql',
+            ],
+            'numericArrayItemTaintedThroughAReference' => [
+                'code' => '<?php
+                    function fill(mixed &$value): void {
+                        $value = (string) $_GET["min"];
+                    }
+
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        if (is_numeric($input["min"])) {
+                            fill($input["min"]);
+                        }
+                        $pdo->query("SELECT * FROM t WHERE a > " . implode(", ", $input));
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => "1"]);',
+                'error_message' => 'TaintedSql',
+            ],
+            'numericArrayItemTaintedInALoop' => [
+                'code' => '<?php
+                    /** @param array<string, string> $input */
+                    function search(PDO $pdo, array $input): void {
+                        $input["min"] = "1";
+                        while (rand(0, 1)) {
+                            $pdo->query("SELECT * FROM t WHERE a > " . $input["min"]);
+                            $input["min"] = (string) $_GET["min"];
+                        }
+                    }
+
+                    search(new PDO("sqlite::memory:"), []);',
+                'error_message' => 'TaintedSql',
+            ],
+            'literalsOnlyADocblockGivesInANestedConcatenation' => [
+                'code' => '<?php
+                    /** @param "asc"|"desc" $dir */
+                    function order(PDO $pdo, string $dir, string $limit): void {
+                        $pdo->query("SELECT * FROM t ORDER BY a " . $dir . " LIMIT " . $limit);
+                    }
+
+                    order(new PDO("sqlite::memory:"), (string) $_GET["dir"], "10");',
+                'error_message' => 'TaintedSql',
+            ],
+            'concatenatedArrayItemThatIsAnIntOnlyInADocblock' => [
+                'code' => '<?php
+                    /** @param array<string, int> $input */
+                    function search(PDO $pdo, $input): void {
+                        $pdo->query("SELECT * FROM t WHERE a > " . $input["min"]);
+                    }
+
+                    search(new PDO("sqlite::memory:"), ["min" => $_GET["min"]]);',
+                'error_message' => 'TaintedSql',
+            ],
+            'concatenatedNumericStringOrObjectWithATaintedToString' => [
+                'code' => '<?php
+                    final class Value {
+                        public function __construct(private string $value) {}
+
+                        public function __toString(): string {
+                            return $this->value;
+                        }
+                    }
+
+                    /** @param numeric-string|Value $value */
+                    function search(PDO $pdo, string|Value $value): void {
+                        $pdo->query("SELECT * FROM t WHERE a > " . $value);
+                    }
+
+                    search(new PDO("sqlite::memory:"), new Value((string) $_GET["min"]));',
+                'error_message' => 'TaintedSql',
             ],
             'shellSurvivesNumericParam' => [
                 'code' => '<?php
