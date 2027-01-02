@@ -219,12 +219,14 @@ final class UnusedAssignmentRemover
             && $assignment->var instanceof PhpParser\Node\Expr\Variable
             && $assignment->var->getStartFilePos() === $var_location->raw_file_start
         ) {
-            FileManipulationBuffer::add($var_location->file_path, [self::getStatementRemoval(
-                $codebase->file_provider->getContents($var_location->file_path),
-                $stmt,
-            )]);
-
-            return;
+            return [
+                'var_id' => $var_id,
+                'location' => $var_location,
+                'stmt' => $stmt,
+                'assignment' => $assignment,
+                'removes_statement' => true,
+                'is_value_used' => false,
+            ];
         }
 
         $is_value_used = false;
