@@ -4415,6 +4415,25 @@ final class TryCatchTest extends TestCase
                         return $x;
                     }',
             ],
+            'variableTheFinallyNarrowsAfterAGotoOutOfTheTry' => [
+                'code' => '<?php
+                    function f(?string $s, bool $b): string
+                    {
+                        try {
+                            if ($b) {
+                                goto done;
+                            }
+                        } finally {
+                            if ($s === null) {
+                                throw new Exception();
+                            }
+                        }
+
+                        done:
+
+                        return $s;
+                    }',
+            ],
             'labelAfterATryWhoseFinallyStopsTheGoto' => [
                 'code' => '<?php
                     function f(bool $b): int

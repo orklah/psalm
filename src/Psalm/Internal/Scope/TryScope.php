@@ -104,6 +104,13 @@ final class TryScope
     public ?array $types_assigned_by_finally = [];
 
     /**
+     * What the finally narrows without assigning it, by a check that leaves the block where it fails
+     *
+     * @var array<string, Union>
+     */
+    public array $types_narrowed_by_finally = [];
+
+    /**
      * @param Context $context_before the state the body starts from
      * @psalm-mutation-free
      */

@@ -42,6 +42,7 @@ use Psalm\Internal\Analyzer\Statements\StaticAnalyzer;
 use Psalm\Internal\Analyzer\Statements\UnsetAnalyzer;
 use Psalm\Internal\Analyzer\Statements\UnusedAssignmentRemover;
 use Psalm\Internal\Analyzer\Statements\UnusedExpressionAnalyzer;
+use Psalm\Internal\Clause;
 use Psalm\Internal\Codebase\CliOutput;
 use Psalm\Internal\Codebase\CombinedFlowGraph;
 use Psalm\Internal\Codebase\TaintFlowGraph;
@@ -90,6 +91,7 @@ use Psalm\Type\Union;
 use Throwable;
 use UnexpectedValueException;
 
+use function array_any;
 use function array_diff_assoc;
 use function array_diff_key;
 use function array_filter;
@@ -240,7 +242,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
     /** @var array<int, array{int, Context}> the offset of the label and the context at each goto that jumps back, by offset */
     private array $jumps_back = [];
 
-    /** @var array<string, list<Context>> the contexts at the gotos not known to jump back, by label */
+    /** @var array<string, array<int, Context>> the context at each goto not known to jump back, by label and offset */
     private array $jumps_forward = [];
 
     private int $depth = 0;
@@ -748,41 +750,69 @@ final class StatementsAnalyzer extends SourceAnalyzer
         unset($this->jumps_forward[$label->name->name]);
 
         foreach ($jump_contexts as $jump_context) {
-            $left_try_scopes = [];
+            $vars_at_jump = $jump_context->vars_in_scope;
 
+            // the goto runs the finally of each try it leaves
             for ($scope = $jump_context->try_scope; $scope && $scope !== $context->try_scope; $scope = $scope->outer) {
-                $left_try_scopes[] = $scope;
+                $vars_at_jump = TryScope::getVarsAfterFinallyBlocks($vars_at_jump, [$scope]);
+
+                // a finally that always leaves stops the goto
+                if ($vars_at_jump === null) {
+                    continue 2;
+                }
+
+                $vars_at_jump = [
+                    ...$vars_at_jump,
+                    ...array_intersect_key($scope->types_narrowed_by_finally, $vars_at_jump),
+                ];
             }
 
-            $vars_at_jump = TryScope::getVarsAfterFinallyBlocks($jump_context->vars_in_scope, $left_try_scopes);
+            // what only the way to the label knows is not known after it, nor after the block the label is in
+            $clauses = [];
 
-            // a finally that always leaves stops the goto
-            if ($vars_at_jump === null) {
-                continue;
-            }
-
-            $clauses_at_jump = [];
-
-            foreach ($jump_context->clauses as $clause) {
-                $clauses_at_jump[$clause->hash] = true;
-            }
-
-            // what is known on one way only is not known after the label, nor after the block the label is in
             foreach ($context->clauses as $clause) {
-                if (!isset($clauses_at_jump[$clause->hash])) {
-                    foreach ($clause->possibilities as $var_id => $_) {
-                        $context->removeVarFromConflictingClauses($var_id, is_written: false);
-                    }
+                if (array_any(
+                    $jump_context->clauses,
+                    static fn(Clause $clause_at_jump): bool => $clause->contains($clause_at_jump),
+                ) || array_any(
+                    $clause->possibilities,
+                    fn(array $_, string $var_id): bool => isset($vars_at_jump[$var_id])
+                        && Context::filterClauses($var_id, [$clause], $vars_at_jump[$var_id], $this, false),
+                )) {
+                    $clauses[] = $clause;
+                    continue;
+                }
+
+                foreach ($clause->possibilities as $var_id => $_) {
+                    $context->removeVarFromConflictingClauses($var_id, is_written: false);
                 }
             }
 
             if ($context->has_returned) {
+                // a variable only the way that left defines is not defined after the block the label is in
+                foreach ($context->vars_in_scope as $var_id => $_) {
+                    if (!isset($vars_at_jump[$var_id]) && ExpressionIdentifier::isPlainVarId($var_id)) {
+                        $context->possibly_assigned_var_ids[$var_id] = true;
+                    }
+                }
+
                 $context->has_returned = false;
                 $context->vars_in_scope = $vars_at_jump;
                 $context->clauses = $jump_context->clauses;
+                $context->references_in_scope = $jump_context->references_in_scope;
+                $context->referenced_counts = $jump_context->referenced_counts;
+                $context->references_to_external_scope = $jump_context->references_to_external_scope;
+                $context->references_possibly_bound_to = $jump_context->references_possibly_bound_to;
 
                 continue;
             }
+
+            $context->clauses = $clauses;
+            $context->detachReferencesReboundWhere(
+                $jump_context->references_in_scope,
+                $this,
+                $this->outermost_statements,
+            );
 
             foreach ($context->vars_in_scope as $var_id => $type) {
                 $type_at_jump = $vars_at_jump[$var_id] ?? null;
@@ -790,8 +820,6 @@ final class StatementsAnalyzer extends SourceAnalyzer
                 if ($type_at_jump === $type) {
                     continue;
                 }
-
-                $context->removeVarFromConflictingClauses($var_id, is_written: false);
 
                 if ($type_at_jump !== null) {
                     $context->vars_in_scope[$var_id] = Type::combineUnionTypes($type, $type_at_jump, $this->codebase);
@@ -1708,7 +1736,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
             if ($label_offset !== null) {
                 $this->jumps_back[$stmt->getStartFilePos()] = [$label_offset, clone $context];
             } else {
-                $this->jumps_forward[$stmt->name->name][] = clone $context;
+                $this->jumps_forward[$stmt->name->name][$stmt->getStartFilePos()] = clone $context;
             }
         } elseif ($stmt instanceof PhpParser\Node\Stmt\Label) {
             $this->addVarsOfJumpsForward($stmt, $context);

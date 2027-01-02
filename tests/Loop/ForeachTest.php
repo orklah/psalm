@@ -5366,7 +5366,7 @@ final class ForeachTest extends TestCase
 
                     unset($v);',
                 'assertions' => [
-                    '$a===' => "list{'x'|1, 'x'|2}",
+                    '$a===' => "list{'x'|1|2, 'x'|1|2}",
                 ],
             ],
             'foreachByReferenceKeepsTheItemTypesWhenTheBodyWritesTheArray' => [

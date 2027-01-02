@@ -1386,6 +1386,7 @@ final class TryAnalyzer
         $try_scope->types_assigned_by_finally = $finally_context->has_returned
             ? null
             : array_intersect_key($finally_context->vars_in_scope, $finally_context->assigned_var_ids);
+        $try_scope->types_narrowed_by_finally = $finally_narrowed_var_ids;
 
         // a property a call in the finally may have written holds what the finally narrows it to after the call
         $finally_changed_var_ids = array_diff_assoc(

@@ -1008,6 +1008,81 @@ final class ReturnTypeTest extends TestCase
                         return 3;
                     }',
             ],
+            'conditionKnownBeforeAGotoHoldsAfterItsLabel' => [
+                'code' => '<?php
+                    function narrowedAtTheGoto(?string $a, ?string $b): string {
+                        if ($a === null && $b === null) {
+                            return "";
+                        }
+                        if ($a === null) {
+                            goto end;
+                        }
+                        echo $a;
+                        end:
+                        if ($a === null) {
+                            return $b;
+                        }
+                        return $a;
+                    }
+
+                    function narrowedAfterTheGoto(?string $a, ?string $b, bool $c): string {
+                        if ($a === null && $b === null) {
+                            return "";
+                        }
+                        if ($c) {
+                            goto end;
+                        }
+                        if ($a === "x") {
+                            return "";
+                        }
+                        end:
+                        if ($a === null) {
+                            return $b;
+                        }
+                        return $a;
+                    }',
+            ],
+            'conditionOfAGotoHoldsAfterALabelThatFollowsAReturn' => [
+                'code' => '<?php
+                    function f(?string $a, ?string $b): string {
+                        if ($a !== null || $b !== null) {
+                            goto end;
+                        }
+                        return "";
+                        end:
+                        if ($a === null) {
+                            return $b;
+                        }
+                        return $a;
+                    }',
+            ],
+            'referenceBoundOnTheWayAGotoSkips' => [
+                'code' => '<?php
+                    function beforeAReturn(bool $b): int {
+                        $x = 1;
+                        $z = 2;
+                        if ($b) {
+                            goto done;
+                        }
+                        $y = &$x;
+                        echo $y;
+                        return 0;
+                        done:
+                        $y = &$z;
+                        return $x + $y;
+                    }
+
+                    function beforeTheLabel(bool $b): int {
+                        $x = 1;
+                        if ($b) {
+                            goto done;
+                        }
+                        $y = &$x;
+                        $y++;
+                        done:
+                        return $x;
+                    }',
+            ],
             'infiniteLoopInATryWhoseFinallyReturns' => [
                 'code' => '<?php
                     function f(): int {
@@ -5611,6 +5686,40 @@ final class ReturnTypeTest extends TestCase
                             return $t;
                         }
                         return $s;
+                    }',
+                'error_message' => 'NullableReturnStatement',
+            ],
+            'variableAssignedBeforeTheBlockOfALabelThatFollowsAReturn' => [
+                'code' => '<?php
+                    function f(bool $a, bool $b): int {
+                        if ($a) {
+                            goto inner;
+                        }
+                        $x = 1;
+                        if ($b) {
+                            return 0;
+                            inner:
+                            echo "in";
+                        }
+                        return $x;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'propertyNarrowedBetweenAGotoAndItsLabel' => [
+                'code' => '<?php
+                    final class A {
+                        public ?string $p = null;
+
+                        public function get(bool $b): string {
+                            if ($b) {
+                                goto end;
+                            }
+                            if ($this->p === null) {
+                                return "";
+                            }
+                            end:
+                            return $this->p;
+                        }
                     }',
                 'error_message' => 'NullableReturnStatement',
             ],
