@@ -954,6 +954,14 @@ final class ClassLikes
     /**
      * @psalm-external-mutation-free
      */
+    public function clearTraitNodes(): void
+    {
+        $this->trait_nodes = [];
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
     public function addClassAlias(string $fq_class_name, string $alias_name): void
     {
         $this->classlike_aliases_map[strtolower($alias_name)] = $fq_class_name;

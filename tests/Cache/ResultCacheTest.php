@@ -323,6 +323,19 @@ final class ResultCacheTest extends TestCase
             ['C.php'],
         ];
 
+        yield 'traitAnalysedBeforeForAnotherClass' => [
+            [
+                'A.php' => '<?php class A { use T; }',
+                'B.php' => '<?php class B { use T; }',
+                'C.php' => $unrelated,
+                'T.php' => '<?php trait T {
+                    public function f(string $s): mixed { return unpack("Vhash", $s)["hash"]; }
+                }',
+            ],
+            ['A.php' => '<?php class A { public function a(): int { return "a"; } }'],
+            ['A.php'],
+        ];
+
         yield 'interfaceMethodAdded' => [
             [
                 'A.php' => '<?php interface A {}',

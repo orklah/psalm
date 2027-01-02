@@ -7,6 +7,7 @@ namespace Psalm\Internal\Incremental;
 use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\Internal\Analyzer\NamespaceAnalyzer;
+use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Cache;
 use Psalm\Internal\CacheMode;
 use Psalm\Internal\Codebase\Analyzer;
@@ -198,6 +199,10 @@ final class ResultCache
     {
         RuntimeCaches::clearAnalysisMemos();
         NamespaceAnalyzer::clearCache();
+        // the analysis leaves attributes in the statements of the traits and of the other files it reads
+        $this->codebase->classlikes->clearTraitNodes();
+        ProjectAnalyzer::getInstance()->clearStatementsForMutations();
+        $this->codebase->statements_provider->evictAllStatements();
         $this->clearData();
         ReadRecorder::start();
 
