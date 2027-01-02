@@ -108,6 +108,8 @@ final class MissingPropertyTypeTest extends FileManipulationTestCase
                         public /* height */ $h = 2;
                         public // depth
                             $c = 3;
+                        public // weight
+$d = 4;
                     }',
                 'output' => '<?php
                     class A {
@@ -115,6 +117,8 @@ final class MissingPropertyTypeTest extends FileManipulationTestCase
                         public /* height */ int $h = 2;
                         public // depth
                             int $c = 3;
+                        public // weight
+int $d = 4;
                     }',
                 'php_version' => '7.4',
                 'issues_to_fix' => ['MissingPropertyType'],

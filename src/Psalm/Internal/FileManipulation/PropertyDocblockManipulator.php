@@ -28,7 +28,7 @@ final class PropertyDocblockManipulator extends DocblockManipulator
 
     private readonly int $typehint_area_start;
 
-    /** @var ''|' ' what separates the type from the modifier before it */
+    /** @var ''|' ' what separates the type from what precedes it */
     private readonly string $typehint_prefix;
 
     private readonly int $name_end;
