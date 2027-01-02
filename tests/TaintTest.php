@@ -35067,6 +35067,61 @@ final class TaintTest extends TestCase
                     load((string) getmypid());',
                 'error_message' => 'TaintedHtml',
             ],
+            'taintBeforeACallThatThrowsReachesTheOuterCatchThroughAnInnerFinally' => [
+                'code' => '<?php // --taint-analysis
+                    function risky(): void {
+                        if (rand(0, 1) === 1) {
+                            throw new LogicException();
+                        }
+                    }
+
+                    function load(string $name): void {
+                        $shown = "";
+
+                        try {
+                            try {
+                                $shown = $name;
+                                risky();
+                                $shown = "loaded";
+                            } finally {
+                                foreach ([1, 2] as $_) {
+                                    $shown = $shown;
+                                }
+                            }
+                        } catch (LogicException $e) {
+                            echo $shown;
+                        }
+                    }
+
+                    load((string) $_GET["name"]);',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintBeforeACallThatThrowsReachesTheOuterCatchThroughAnEmptyInnerFinally' => [
+                'code' => '<?php // --taint-analysis
+                    function risky(): void {
+                        if (rand(0, 1) === 1) {
+                            throw new LogicException();
+                        }
+                    }
+
+                    function load(string $name): void {
+                        $shown = "";
+
+                        try {
+                            try {
+                                $shown = $name;
+                                risky();
+                                $shown = "loaded";
+                            } finally {
+                            }
+                        } catch (LogicException $e) {
+                            echo $shown;
+                        }
+                    }
+
+                    load((string) $_GET["name"]);',
+                'error_message' => 'TaintedHtml',
+            ],
             'taintOfTheBranchTypingAVariableAnotherBranchAssignsBeforeABreakIsKept' => [
                 'code' => '<?php // --taint-analysis
                     /** @param list<string> $list */

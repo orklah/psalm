@@ -2400,6 +2400,225 @@ final class TryCatchTest extends TestCase
                         return null;
                     }',
             ],
+            'outerCatchSeesWhatACallLeftBeforeAnInnerFinallyThatEndsWithALoop' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                $status = "importing";
+                                import();
+                                $status = 1;
+                            } finally {
+                                foreach ([1, 2] as $_) {
+                                    $status = $status;
+                                }
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = "importing"|1|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesWhatACallLeftBeforeAnEmptyInnerFinally' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                $status = "importing";
+                                import();
+                                $status = 1;
+                            } finally {
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = "importing"|1|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesWhatTheInnerFinallyMakesOfWhatACallLeft' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                $status = "importing";
+                                import();
+                                $status = 1;
+                            } finally {
+                                $status = [$status];
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = list{"importing"|1|null}|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesWhatACallLeftBeforeTwoFinallyBlocks' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                try {
+                                    $status = "importing";
+                                    import();
+                                    $status = 1;
+                                } finally {
+                                    $imported = true;
+                                }
+                            } finally {
+                                $closed = true;
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = "importing"|1|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'catchesAroundSeeWhatACallLeftBeforeAnInnerFinally' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                try {
+                                    $status = "importing";
+                                    import();
+                                    $status = 1;
+                                } finally {
+                                    $imported = true;
+                                }
+                            } catch (LogicException $e) {
+                                /** @psalm-check-type-exact $status = "importing"|1|null */
+                                echo $e->getMessage();
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = "importing"|1|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesWhatACallInAnInnerCatchLeftBeforeTheInnerFinally' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function report(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                import();
+                            } catch (Throwable $e) {
+                                $status = "reporting";
+                                report();
+                                $status = 1;
+                            } finally {
+                                $closed = true;
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = "reporting"|1|null */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesTheItemACallLeftBeforeAnInnerFinally' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    /** @param array{name: ?string} $file */
+                    function run(array $file): void
+                    {
+                        $file["name"] = "a";
+
+                        try {
+                            try {
+                                $file["name"] = null;
+                                import();
+                                $file["name"] = "b";
+                            } finally {
+                                $closed = true;
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $file = array{name: "a"|"b"|null} */
+                            echo $e->getMessage();
+                        }
+                    }',
+            ],
+            'outerCatchSeesWhatACallLeftBeforeAnInnerFinallyThatContinues' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        while (rand(0, 1)) {
+                            try {
+                                try {
+                                    $status = "importing";
+                                    import();
+                                    $status = 1;
+                                } finally {
+                                    if ($status === 1) {
+                                        continue;
+                                    }
+                                }
+                            } catch (RuntimeException $e) {
+                                /** @psalm-check-type-exact $status = "importing"|1|null */
+                                echo $e->getMessage();
+                            }
+                        }
+                    }',
+            ],
+            'outerCatchDoesNotSeeWhatACallLeftWhenTheInnerFinallyReturns' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        $status = null;
+
+                        try {
+                            try {
+                                $status = "importing";
+                                import();
+                                $status = null;
+                            } finally {
+                                return;
+                            }
+                        } catch (RuntimeException $e) {
+                            /** @psalm-check-type-exact $status = null */
+                            echo $e->getMessage();
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DeprecatedSyntax'],
+            ],
             'outerCatchDoesNotSeeWhatABranchAssignedWhenTheInnerFinallyReturns' => [
                 'code' => '<?php
                     function import(bool $missing): void
@@ -6368,6 +6587,53 @@ final class TryCatchTest extends TestCase
                         return "imported";
                     }',
                 'error_message' => 'UndefinedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:14:36',
+            ],
+            'propertyACallLeftNullBeforeAnInnerFinallyIsPossiblyNullInTheOuterCatch' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    final class Importer
+                    {
+                        public ?string $name = null;
+
+                        public function run(): void
+                        {
+                            $this->name = "a";
+
+                            try {
+                                try {
+                                    $this->name = null;
+                                    import();
+                                    $this->name = "b";
+                                } finally {
+                                    $closed = true;
+                                }
+                            } catch (RuntimeException $e) {
+                                echo strlen($this->name);
+                            }
+                        }
+                    }',
+                'error_message' => 'PossiblyNullArgument',
+            ],
+            'variableOnlyAnInnerFinallyAssignsIsPossiblyUndefinedInTheOuterCatch' => [
+                'code' => '<?php
+                    function import(): void {}
+
+                    function run(): void
+                    {
+                        try {
+                            import();
+
+                            try {
+                                import();
+                            } finally {
+                                $closed = true;
+                            }
+                        } catch (RuntimeException $e) {
+                            echo $closed ? "closed" : "open";
+                        }
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
             ],
             'variableNotAssignedByEveryCaseOfASwitchInTry' => [
                 'code' => '<?php
