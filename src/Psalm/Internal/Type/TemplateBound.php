@@ -158,7 +158,7 @@ final class TemplateBound
 
     /**
      * True for such a fallback if the argument is omitted or `null`: the call has no value of the template to return
-     * instead of one of another type
+     * instead of one of another template
      */
     public bool $is_missing = false;
 

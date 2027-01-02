@@ -11699,7 +11699,7 @@ final class FunctionTemplateTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
-            'omittedOrNullDefaultIsNotReturnedInsteadOfAnotherType' => [
+            'omittedOrNullDefaultIsNotReturnedInsteadOfAnotherTemplate' => [
                 'code' => '<?php
                     abstract class Model {}
                     final class User extends Model {}
@@ -11821,7 +11821,7 @@ final class FunctionTemplateTest extends TestCase
                 'ignored_issues' => [],
                 'php_version' => '8.1',
             ],
-            'templatesGivenNothingAreAllReturnedAtTheirBoundWithoutAnotherType' => [
+            'templatesGivenNothingAreReturnedAtTheirBoundWithoutAnotherTemplateGivenOne' => [
                 'code' => '<?php
                     class Model {}
                     class Other {}
@@ -11842,11 +11842,33 @@ final class FunctionTemplateTest extends TestCase
                      */
                     function find(?Model $model = null): Model|false { return $model ?? false; }
 
+                    /**
+                     * @template T of Model
+                     * @param class-string<T>|null $class
+                     * @return T|string
+                     */
+                    function render(?string $class = null): Model|string { throw new Exception(); }
+
+                    /**
+                     * @template T of Model
+                     * @param T|null $model
+                     * @return T|list<T>
+                     */
+                    function oneOrMany(?Model $model = null): Model|array { throw new Exception(); }
+
+                    $string_omitted = render();
+                    $string_null = render(null);
+                    $list_omitted = oneOrMany();
+                    $list_null = oneOrMany(null);
                     $both_omitted = firstOf();
                     $both_null = firstOf(null, null);
                     $false_omitted = find();
                     $false_null = find(null);',
                 'assertions' => [
+                    '$string_omitted===' => 'Model|string',
+                    '$string_null===' => 'Model|string',
+                    '$list_omitted===' => 'Model|list<Model>',
+                    '$list_null===' => 'Model|list<Model>',
                     '$both_omitted===' => 'Model|Other|null',
                     '$both_null===' => 'Model|Other|null',
                     '$false_omitted===' => 'Model|false',

@@ -25,13 +25,11 @@ use Psalm\Type\Atomic\TArray;
 use Psalm\Type\Atomic\TCallable;
 use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TConditional;
-use Psalm\Type\Atomic\TFalse;
 use Psalm\Type\Atomic\TGenericObject;
 use Psalm\Type\Atomic\TIterable;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TNever;
 use Psalm\Type\Atomic\TNonEmptyArray;
-use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Union;
@@ -191,9 +189,10 @@ final class ReturnTypeVariables
 
     /**
      * The return type without the templates the call was given nothing for ({@see TemplateBound::$is_missing}), where
-     * that leaves a type: `V|T` is `V`. Without any value of the template ({@see TemplateBound::$has_no_value}),
-     * `T|null` is `null`, `list<T>` is empty and `Box<T>` is a `Box<never>` too. Elsewhere (`T`, `array{item: T}`,
-     * `Closure(): T`) the call returns a value anyway: one of the bound.
+     * that leaves another template: `V|T` is `V`. Without any value of the template
+     * ({@see TemplateBound::$has_no_value}), `T|string` is `string`, `list<T>` is empty and `Box<T>` is a
+     * `Box<never>` too. Elsewhere (`T`, `array{item: T}`, `Closure(): T`) the call returns a value anyway: one of the
+     * bound.
      *
      * @param bool $may_be_empty whether the type is one an array or an object may hold nothing of
      * @psalm-capabilities read-props
@@ -280,10 +279,13 @@ final class ReturnTypeVariables
             $atomic_types[] = $atomic_type;
         }
 
-        // `T|null` and `T|false` are the value the call is about or none
-        if (array_all(
+        // the value of another template is returned instead (`V|T`), but `T|string` may still be a value of the bound
+        if ($missing_templates !== [] && !array_any(
             $atomic_types,
-            static fn(Atomic $atomic_type): bool => $atomic_type instanceof TNull || $atomic_type instanceof TFalse,
+            static fn(Atomic $atomic_type): bool => array_any(
+                (new Union([$atomic_type]))->getTemplateTypes(),
+                static fn(TTemplateParam $template): bool => !self::isMissing($template, $template_result),
+            ),
         )) {
             $atomic_types = [...$atomic_types, ...$missing_templates];
         }
