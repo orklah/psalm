@@ -19768,6 +19768,26 @@ final class PropertyTypeTest extends TestCase
                     }',
                 'error_message' => 'PropertyNotSetInConstructor',
             ],
+            'notSetOnTheWayOfAGotoPastTheAssignmentAndTheReturn' => [
+                'code' => '<?php
+                    final class A {
+                        public int $a;
+
+                        public function __construct(bool $b) {
+                            if ($b) {
+                                goto end;
+                            }
+
+                            $this->a = 1;
+
+                            return;
+
+                            end:
+                            echo "end";
+                        }
+                    }',
+                'error_message' => 'PropertyNotSetInConstructor',
+            ],
             'notSetBeforeReturnOfConstructor' => [
                 'code' => '<?php
                     final class A {

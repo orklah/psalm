@@ -4375,6 +4375,67 @@ final class TryCatchTest extends TestCase
                         return $s;
                     }',
             ],
+            'variableTheFinallyAssignsIsDefinedAfterAGotoOutOfTheTry' => [
+                'code' => '<?php
+                    function f(bool $b): int
+                    {
+                        try {
+                            if ($b) {
+                                goto end;
+                            }
+
+                            return 0;
+                        } finally {
+                            $x = 1;
+                        }
+
+                        end:
+
+                        return $x;
+                    }',
+            ],
+            'variableTheFinallyReassignsAfterAGotoOutOfTheTry' => [
+                'code' => '<?php
+                    function f(bool $b): int
+                    {
+                        $x = "s";
+
+                        try {
+                            if ($b) {
+                                goto end;
+                            }
+
+                            return 0;
+                        } finally {
+                            $x = 1;
+                        }
+
+                        end:
+
+                        return $x;
+                    }',
+            ],
+            'labelAfterATryWhoseFinallyStopsTheGoto' => [
+                'code' => '<?php
+                    function f(bool $b): int
+                    {
+                        try {
+                            if ($b) {
+                                goto end;
+                            }
+
+                            return 0;
+                        } finally {
+                            return 2;
+                        }
+
+                        end:
+
+                        return "never";
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['DeprecatedSyntax'],
+            ],
             'variableAssignedInTryIsDefinedWhenTheCatchBreaksOrReturns' => [
                 'code' => '<?php
                     function getData(int $test): int {

@@ -982,6 +982,32 @@ final class ReturnTypeTest extends TestCase
                         goto a;
                     }',
             ],
+            'typeNarrowedBeforeAGotoToALabelThatFollowsAReturn' => [
+                'code' => '<?php
+                    function f(?string $s): string {
+                        if ($s !== null) {
+                            goto found;
+                        }
+                        return "";
+                        found:
+                        return $s;
+                    }',
+            ],
+            'gotoToALabelThatFollowsAReturnInAnotherBranch' => [
+                'code' => '<?php
+                    function f(int $i): int {
+                        $x = 2;
+                        if ($i > 3) {
+                            goto big;
+                        }
+                        if ($i > 1) {
+                            return 1;
+                            big:
+                            return $x;
+                        }
+                        return 3;
+                    }',
+            ],
             'infiniteLoopInATryWhoseFinallyReturns' => [
                 'code' => '<?php
                     function f(): int {
@@ -5497,6 +5523,96 @@ final class ReturnTypeTest extends TestCase
                         return $x;
                     }',
                 'error_message' => 'InvalidReturnStatement',
+            ],
+            'labelThatFollowsAReturnHasTheTypesOfTheGoto' => [
+                'code' => '<?php
+                    function f(int $i): int {
+                        $x = "a";
+                        if ($i === 1) {
+                            goto end;
+                        }
+                        $x = 2;
+                        return $x;
+                        end:
+                        return $x;
+                    }',
+                'error_message' => 'InvalidReturnStatement',
+            ],
+            'returnAfterALabelThatFollowsAReturn' => [
+                'code' => '<?php
+                    function describe(bool $b) {
+                        if ($b) {
+                            goto invalid;
+                        }
+                        return "ok";
+                        invalid:
+                        return 1;
+                    }',
+                'error_message' => 'does not have a return type, expecting ' . "'ok'|1",
+            ],
+            'variableAssignedBetweenAGotoAndItsLabel' => [
+                'code' => '<?php
+                    function f(bool $b): int {
+                        if ($b) {
+                            goto end;
+                        }
+                        $x = 1;
+                        end:
+                        return $x;
+                    }',
+                'error_message' => 'PossiblyUndefinedVariable',
+            ],
+            'variableNarrowedBetweenAGotoAndItsLabel' => [
+                'code' => '<?php
+                    function f(?string $s, bool $b): string {
+                        if ($b) {
+                            goto end;
+                        }
+                        if ($s === null) {
+                            return "";
+                        }
+                        end:
+                        return $s;
+                    }',
+                'error_message' => 'NullableReturnStatement',
+            ],
+            'conditionKnownBetweenAGotoAndItsLabel' => [
+                'code' => '<?php
+                    function f(?string $a, ?string $b, bool $c): string {
+                        if ($c) {
+                            goto end;
+                        }
+                        if ($a === null && $b === null) {
+                            return "";
+                        }
+                        end:
+                        if ($a === null) {
+                            return $b;
+                        }
+                        return $a;
+                    }',
+                'error_message' => 'NullableReturnStatement',
+            ],
+            'conditionKnownBeforeTheBlockOfALabel' => [
+                'code' => '<?php
+                    function f(?string $s, ?string $t, bool $a, bool $b): string {
+                        if ($a) {
+                            goto inner;
+                        }
+                        if ($s === null && $t === null) {
+                            return "";
+                        }
+                        if ($b) {
+                            return "b";
+                            inner:
+                            echo "in";
+                        }
+                        if ($s === null) {
+                            return $t;
+                        }
+                        return $s;
+                    }',
+                'error_message' => 'NullableReturnStatement',
             ],
             'objectCastOfAnArrayIsNotAnotherClass' => [
                 'code' => '<?php

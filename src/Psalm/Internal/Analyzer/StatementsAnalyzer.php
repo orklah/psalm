@@ -57,6 +57,7 @@ use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Provider\TypeVariableResolvingNodeTypeProvider;
 use Psalm\Internal\Scanner\DocblockParser;
 use Psalm\Internal\Scanner\ParsedDocblock;
+use Psalm\Internal\Scope\TryScope;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\Type\TypeAlias;
 use Psalm\Internal\Type\TypeExpander;
@@ -238,6 +239,9 @@ final class StatementsAnalyzer extends SourceAnalyzer
 
     /** @var array<int, array{int, Context}> the offset of the label and the context at each goto that jumps back, by offset */
     private array $jumps_back = [];
+
+    /** @var array<string, list<Context>> the contexts at the gotos not known to jump back, by label */
+    private array $jumps_forward = [];
 
     private int $depth = 0;
 
@@ -731,6 +735,78 @@ final class StatementsAnalyzer extends SourceAnalyzer
             }
 
             $this->markJumpsBack($label, self::getNestedStatements($stmt));
+        }
+    }
+
+    /**
+     * The code after a label is also reached from the gotos before it, with what the variables hold there: the only
+     * way to it after a return, a throw, a break or a continue
+     */
+    private function addVarsOfJumpsForward(PhpParser\Node\Stmt\Label $label, Context $context): void
+    {
+        $jump_contexts = $this->jumps_forward[$label->name->name] ?? [];
+        unset($this->jumps_forward[$label->name->name]);
+
+        foreach ($jump_contexts as $jump_context) {
+            $left_try_scopes = [];
+
+            for ($scope = $jump_context->try_scope; $scope && $scope !== $context->try_scope; $scope = $scope->outer) {
+                $left_try_scopes[] = $scope;
+            }
+
+            $vars_at_jump = TryScope::getVarsAfterFinallyBlocks($jump_context->vars_in_scope, $left_try_scopes);
+
+            // a finally that always leaves stops the goto
+            if ($vars_at_jump === null) {
+                continue;
+            }
+
+            $clauses_at_jump = [];
+
+            foreach ($jump_context->clauses as $clause) {
+                $clauses_at_jump[$clause->hash] = true;
+            }
+
+            // what is known on one way only is not known after the label, nor after the block the label is in
+            foreach ($context->clauses as $clause) {
+                if (!isset($clauses_at_jump[$clause->hash])) {
+                    foreach ($clause->possibilities as $var_id => $_) {
+                        $context->removeVarFromConflictingClauses($var_id, is_written: false);
+                    }
+                }
+            }
+
+            if ($context->has_returned) {
+                $context->has_returned = false;
+                $context->vars_in_scope = $vars_at_jump;
+                $context->clauses = $jump_context->clauses;
+
+                continue;
+            }
+
+            foreach ($context->vars_in_scope as $var_id => $type) {
+                $type_at_jump = $vars_at_jump[$var_id] ?? null;
+
+                if ($type_at_jump === $type) {
+                    continue;
+                }
+
+                $context->removeVarFromConflictingClauses($var_id, is_written: false);
+
+                if ($type_at_jump !== null) {
+                    $context->vars_in_scope[$var_id] = Type::combineUnionTypes($type, $type_at_jump, $this->codebase);
+                } elseif (ExpressionIdentifier::isPlainVarId($var_id)) {
+                    $context->vars_in_scope[$var_id] = $type->setPossiblyUndefined(true);
+                } else {
+                    $context->remove($var_id, false);
+                }
+            }
+
+            foreach ($vars_at_jump as $var_id => $type_at_jump) {
+                if (!isset($context->vars_in_scope[$var_id]) && ExpressionIdentifier::isPlainVarId($var_id)) {
+                    $context->vars_in_scope[$var_id] = $type_at_jump->setPossiblyUndefined(true);
+                }
+            }
         }
     }
 
@@ -1631,9 +1707,13 @@ final class StatementsAnalyzer extends SourceAnalyzer
 
             if ($label_offset !== null) {
                 $this->jumps_back[$stmt->getStartFilePos()] = [$label_offset, clone $context];
+            } else {
+                $this->jumps_forward[$stmt->name->name][] = clone $context;
             }
         } elseif ($stmt instanceof PhpParser\Node\Stmt\Label) {
-            // a goto anywhere in the function may go to it
+            $this->addVarsOfJumpsForward($stmt, $context);
+
+            // a goto after it may go to it
             if ($context->collect_initializations) {
                 $context->has_returned = false;
             }
@@ -1762,7 +1842,8 @@ final class StatementsAnalyzer extends SourceAnalyzer
             && !$context->collect_initializations
             && !self::isDeclaration($stmt)
             && !$stmt instanceof PhpParser\Node\Stmt\HaltCompiler
-            && !$stmt instanceof PhpParser\Node\Stmt\Declare_;
+            && !$stmt instanceof PhpParser\Node\Stmt\Declare_
+            && !($stmt instanceof PhpParser\Node\Stmt\Label && isset($this->jumps_forward[$stmt->name->name]));
         $analysis_result = null;
 
         if (!$is_unevaluated) {

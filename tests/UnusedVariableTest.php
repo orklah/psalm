@@ -2266,6 +2266,64 @@ final class UnusedVariableTest extends TestCase
                         }
                     }',
             ],
+            'variableReadAfterALabelThatFollowsAReturn' => [
+                'code' => '<?php
+                    /** @param list<int> $numbers */
+                    function describe(array $numbers): string
+                    {
+                        $message = "negative number";
+
+                        foreach ($numbers as $number) {
+                            if ($number < 0) {
+                                goto invalid;
+                            }
+                        }
+
+                        return "ok";
+
+                        invalid:
+
+                        return $message;
+                    }',
+            ],
+            'variableReadAfterALabelThatFollowsAContinue' => [
+                'code' => '<?php
+                    /** @param array<string, list<string>> $tasks */
+                    function build(array $tasks): void
+                    {
+                        $build = static function (string $name): void {
+                            echo $name;
+                        };
+
+                        foreach ($tasks as $name => $group) {
+                            if ($group === []) {
+                                goto not_a_group;
+                            }
+
+                            echo count($group);
+                            continue;
+
+                            not_a_group:
+                            $build($name);
+                        }
+                    }',
+            ],
+            'variableAssignedBeforeAGotoThatSkipsAnotherAssignment' => [
+                'code' => '<?php
+                    function cut(string $line): string
+                    {
+                        if ($line === "") {
+                            $end = 0;
+                            goto cut;
+                        }
+
+                        $end = 1;
+
+                        cut:
+
+                        return substr($line, 0, $end);
+                    }',
+            ],
             'loopAssignmentAfterReferenceWithContinueInSwitch' => [
                 'code' => '<?php
                     $a = 0;
@@ -5924,6 +5982,36 @@ final class UnusedVariableTest extends TestCase
                         $a = 3;
                     }',
                 'error_message' => 'UnusedVariable',
+            ],
+            'variableReassignedBeforeAGotoAndOnTheWayToItsLabel' => [
+                'code' => '<?php
+                    function cut(string $line): string
+                    {
+                        $end = strlen($line);
+
+                        if ($line === "") {
+                            $end = 0;
+                            goto cut;
+                        }
+
+                        $end = 1;
+
+                        cut:
+
+                        return substr($line, 0, $end);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:25',
+            ],
+            'codeAfterAReturnAndALabelNoGotoGoesTo' => [
+                'code' => '<?php
+                    function f(): int
+                    {
+                        return 1;
+
+                        unused:
+                        echo "never";
+                    }',
+                'error_message' => 'UnevaluatedCode',
             ],
             'unusedConditionalCode' => [
                 'code' => '<?php
