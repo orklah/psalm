@@ -17359,6 +17359,35 @@ final class TaintTest extends TestCase
                     new Comments(["comment" => (string) $_GET["comment"]]);
                     (new Activity([]))->printIds();',
             ],
+            'dontTaintThePropertyOfASubclassWithWhatAPrivateMethodOfItsParentSetsOnAnotherSubclass' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function setTitle(string $title): void {
+                            $this->store($title);
+                        }
+
+                        private function store(string $title): void {
+                            $this->title = $title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+                    }
+
+                    final class News extends Page {
+                        protected string $title = "";
+
+                        public function show(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    (new Article())->setTitle((string) $_GET["title"]);
+                    (new News())->show();',
+            ],
             'dontTaintTheVariableAnInheritedMethodWritesByReferenceWithWhatAnotherSubclassGivesIt' => [
                 'code' => '<?php // --taint-analysis
                     class A {
@@ -45223,6 +45252,228 @@ final class TaintTest extends TestCase
                     $activity = new Activity();
                     $activity->setOption("ids", (string) $_GET["ids"]);
                     $activity->printIds();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainReadByAPrivateMethodOfItsParent' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function render(): void {
+                            $this->show();
+                        }
+
+                        private function show(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+                    }
+
+                    (new Article((string) $_GET["title"]))->render();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainReturnedByAPrivateMethodOfItsParent' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function render(): void {
+                            echo $this->getTitle();
+                        }
+
+                        private function getTitle(): string {
+                            return $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+                    }
+
+                    (new Article((string) $_GET["title"]))->render();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainReadByAPrivateMethodOfItsParentOfTheSameNameAsItsOwn' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function render(): void {
+                            $this->show();
+                        }
+
+                        private function show(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+
+                        public function preview(): void {
+                            $this->show();
+                        }
+
+                        private function show(): void {
+                            echo strlen($this->title);
+                        }
+                    }
+
+                    (new Article((string) $_GET["title"]))->render();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainReadByAPrivateMethodOfItsParentCalledOnAVariable' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public static function renderArticle(Article $article): void {
+                            $article->show();
+                        }
+
+                        private function show(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+                    }
+
+                    Page::renderArticle(new Article((string) $_GET["title"]));',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainReadByAPrivateMethodCalledByAnotherOfItsParent' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function render(): void {
+                            $this->show();
+                        }
+
+                        private function show(): void {
+                            $this->line();
+                        }
+
+                        private function line(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+                    }
+
+                    (new Article((string) $_GET["title"]))->render();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertyASubclassDeclaresAgainWrittenByReferenceByAPrivateMethodOfItsParent' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public function render(): void {
+                            $title = "";
+                            $this->fill($title);
+                            echo $title;
+                        }
+
+                        private function fill(string &$title): void {
+                            $title = $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+
+                        public function __construct(string $title) {
+                            $this->title = $title;
+                        }
+                    }
+
+                    (new Article((string) $_GET["title"]))->render();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintThePropertySetByAPrivateMethodCalledInTheArgumentsOfItsCallOnAnObjectOfASubclass' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        protected string $title = "";
+
+                        public static function copyTitle(Article $article, Page $page): void {
+                            $article->setTitle($page->setTitle((string) $_GET["title"]));
+                        }
+
+                        private function setTitle(string $title): string {
+                            $this->title = $title;
+                            return "";
+                        }
+
+                        public function show(): void {
+                            echo $this->title;
+                        }
+                    }
+
+                    final class Article extends Page {
+                        protected string $title = "";
+                    }
+
+                    (new Page())->show();',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintTheResultOfAPrivateMethodCalledOnAnObjectOfASubclass' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        public static function renderArticle(Article $article): void {
+                            echo $article->getTitle();
+                        }
+
+                        private function getTitle(): string {
+                            return (string) $_GET["title"];
+                        }
+                    }
+
+                    final class Article extends Page {}',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintTheResultOfAMethodCalledOnThisNarrowedToASubclass' => [
+                'code' => '<?php // --taint-analysis
+                    class Page {
+                        public function render(): void {
+                            if ($this instanceof Article) {
+                                echo $this->getTitle();
+                            }
+                        }
+
+                        public function getTitle(): string {
+                            return (string) $_GET["title"];
+                        }
+                    }
+
+                    final class Article extends Page {}',
                 'error_message' => 'TaintedHtml',
             ],
             'taintThePropertyOfAParentClassWithWhatIsSetThroughASubclassOfASubclass' => [

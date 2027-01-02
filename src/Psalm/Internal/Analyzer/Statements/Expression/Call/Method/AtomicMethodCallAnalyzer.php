@@ -11,6 +11,7 @@ use Psalm\Context;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeNameOptions;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\InheritedMethodTaints;
 use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\GuardedClasses;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
@@ -963,6 +964,19 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
             );
         }
 
+        // The private method of the class the code is in, run on an object of a class extending it (see
+        // Methods::getCalledMethodId()): like a call of self::, the call goes into the body of the method analyzed for
+        // the class of the object (see InheritedMethodTaints)
+        $body_class = $method_id->fq_class_name === $context->self && $fq_class_name !== $context->self
+            ? $fq_class_name
+            : null;
+
+        if ($statements_analyzer->data_flow_graph) {
+            foreach ($args as $arg) {
+                $arg->value->setAttribute(InheritedMethodTaints::BODY_CLASS_ATTRIBUTE, $body_class);
+            }
+        }
+
         $return_type_candidate = ExistingAtomicMethodCallAnalyzer::analyze(
             $statements_analyzer,
             $stmt,
@@ -985,6 +999,7 @@ final class AtomicMethodCallAnalyzer extends CallAnalyzer
             ),
             $mixin_user_type_params,
             $runs_on_mixin,
+            $body_class,
         );
 
         if ($result->check_visibility) {

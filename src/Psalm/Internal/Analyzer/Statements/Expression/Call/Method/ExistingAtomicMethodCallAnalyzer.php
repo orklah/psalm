@@ -10,6 +10,7 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
+use Psalm\Internal\Analyzer\InheritedMethodTaints;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentMapPopulator;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentsAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\BuiltinCallArguments;
@@ -82,6 +83,8 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
      * @param  bool $runs_on_mixin the method runs on the object as the mixin, not through the __call() of the class
      *                             using the mixin
      * @param non-falsy-string|null $lhs_var_id
+     * @param ?string $body_class the class of the object, when the method is the private one of the class the code is
+     *                            in, run on an object of a class extending it
      */
     public static function analyze(
         StatementsAnalyzer $statements_analyzer,
@@ -101,6 +104,7 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
         array $intersection_method_ids,
         ?array $mixin_user_type_params,
         bool $runs_on_mixin,
+        ?string $body_class,
     ): Union {
         $fq_class_name = $lhs_type_part->value;
 
@@ -110,8 +114,10 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
 
         $method_name_lc = $method_id->method_name;
 
-        // a call through __call() runs its body
-        $cased_method_id = $fq_class_name . '::'
+        // A call on an object of a class extending the one the code is in may run the method of the latter (see
+        // AtomicMethodCallAnalyzer): it is named by the class whose method it runs. A call through __call() runs its
+        // body.
+        $cased_method_id = ($method_id->fq_class_name === $context->self ? $context->self : $fq_class_name) . '::'
             . ($method_name_lc === strtolower($stmt_name->name) ? $stmt_name->name : '__call');
 
         $result->existent_method_ids[$method_id->__toString()] = true;
@@ -392,21 +398,28 @@ final class ExistingAtomicMethodCallAnalyzer extends CallAnalyzer
                 : null;
         }
 
-        $return_type_candidate = MethodCallReturnTypeFetcher::fetch(
-            $statements_analyzer,
-            $codebase,
-            $stmt,
-            $context,
-            $method_id,
-            $declaring_method_id,
-            $premixin_method_id,
-            $cased_method_id,
-            $lhs_type_part,
-            $static_type,
-            $args,
-            $template_result,
-            $overload,
-            $premixin_type_params,
+        // what the call returns comes out of the body of the method analyzed for the class of the object
+        $return_type_candidate = InheritedMethodTaints::withMethodSuffix(
+            $declaring_method_id ?? $method_id,
+            $body_class !== null && $declaring_method_id !== null
+                ? InheritedMethodTaints::getBodySuffix($statements_analyzer, $body_class, $declaring_method_id)
+                : null,
+            static fn(): Union => MethodCallReturnTypeFetcher::fetch(
+                $statements_analyzer,
+                $codebase,
+                $stmt,
+                $context,
+                $method_id,
+                $declaring_method_id,
+                $premixin_method_id,
+                $cased_method_id,
+                $lhs_type_part,
+                $static_type,
+                $args,
+                $template_result,
+                $overload,
+                $premixin_type_params,
+            ),
         );
 
         // set here rather than in fetch(), whose early returns (e.g. for a return type provider) would skip it
