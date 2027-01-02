@@ -503,6 +503,17 @@ final class ReturnTypeAnalyzer
             ? Type::combineUnionTypeArray($inferred_return_type_parts, $codebase)
             : Type::getVoid();
 
+        // Psalter neither writes a type without null for what is read from a property that may still be null, nor
+        // removes the null of a declared type (see ClassAnalyzer::initializeProperties())
+        if ($codebase->alter_code
+            && !$inferred_return_type->initialized
+            && !$inferred_return_type->isNullable()
+            && !$inferred_return_type->hasMixed()
+            && (!$return_type || $return_type->isNullable())
+        ) {
+            $inferred_return_type = $inferred_return_type->getBuilder()->addType(new TNull())->freeze();
+        }
+
         if ($function_always_exits) {
             $inferred_return_type = Type::getNever();
         }

@@ -3393,6 +3393,12 @@ final class ClassLikes
                     $possible_type = Type::combineUnionTypes($possible_type, $default_type);
                 }
 
+                // an argument was read from a property that may still be null (see
+                // ClassAnalyzer::initializeProperties())
+                if (!$possible_type->initialized && !$possible_type->isNullable()) {
+                    $possible_type = Type::combineUnionTypes($possible_type, Type::getNull());
+                }
+
                 if ($has_variable_calls) {
                     $possible_type = $possible_type->setProperties(['from_docblock' => true]);
                 }

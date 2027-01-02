@@ -1265,8 +1265,9 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
 
             $class_analyzer = $statements_analyzer->getClassLikeAnalyzer();
 
-            if ($class_analyzer instanceof ClassAnalyzer) {
-                $class_analyzer->addNullsOfUnsetProperties($codebase, $use_context);
+            // what a closure returns or passes is what its class may still hold then
+            if ($codebase->alter_code && $class_analyzer instanceof ClassAnalyzer) {
+                $class_analyzer->initializeProperties($codebase, $use_context);
             }
         }
 

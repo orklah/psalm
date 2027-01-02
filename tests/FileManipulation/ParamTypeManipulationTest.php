@@ -1904,6 +1904,171 @@ final class ParamTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingParamType'],
                 'safe_types' => false,
             ],
+            'addParamTypeWhenAClosureOfTheConstructorPassesAPropertyItSets' => [
+                'input' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        /** @var Closure():bool */
+                        private $check;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                            $this->check = function (): bool {
+                                return $this->isSet($this->port);
+                            };
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        /** @var Closure():bool */
+                        private $check;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                            $this->check = function (): bool {
+                                return $this->isSet($this->port);
+                            };
+                        }
+
+                        private function isSet(int $port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
+            'addParamTypeWhenTheConstructorPassesAPropertyAMethodItCallsSets' => [
+                'input' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        /** @var bool */
+                        private $valid;
+
+                        public function __construct(int $port)
+                        {
+                            $this->setPort($port);
+                            $this->valid = $this->isSet($this->port);
+                        }
+
+                        private function setPort(int $port): void
+                        {
+                            $this->port = $port;
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        /** @var bool */
+                        private $valid;
+
+                        public function __construct(int $port)
+                        {
+                            $this->setPort($port);
+                            $this->valid = $this->isSet($this->port);
+                        }
+
+                        private function setPort(int $port): void
+                        {
+                            $this->port = $port;
+                        }
+
+                        private function isSet(int $port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
+            'addParamTypeWhenTheConstructorPassesAPropertyTheParentConstructorSets' => [
+                'input' => '<?php
+                    class Base
+                    {
+                        /** @var int */
+                        protected $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+                    }
+
+                    final class Uri extends Base
+                    {
+                        /** @var bool */
+                        private $valid;
+
+                        public function __construct(int $port)
+                        {
+                            parent::__construct($port);
+                            $this->valid = $this->isSet($this->port);
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'output' => '<?php
+                    class Base
+                    {
+                        /** @var int */
+                        protected $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+                    }
+
+                    final class Uri extends Base
+                    {
+                        /** @var bool */
+                        private $valid;
+
+                        public function __construct(int $port)
+                        {
+                            parent::__construct($port);
+                            $this->valid = $this->isSet($this->port);
+                        }
+
+                        private function isSet(int $port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
             'addAParamTypeToAMethodTheInterfaceOnlyDocuments' => [
                 'input' => '<?php
                     /** @method void foo($a) */

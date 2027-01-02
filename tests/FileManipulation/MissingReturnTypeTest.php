@@ -2514,6 +2514,146 @@ final class MissingReturnTypeTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingClosureReturnType'],
                 'safe_types' => false,
             ],
+            'keepDeclaredReturnTypeOfAPropertyThatStartsAtNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['InvalidNullableReturnType', 'InvalidReturnType'],
+                'safe_types' => false,
+            ],
+            'keepNullableReturnTypeOfAPropertyThatStartsAtNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAnInheritedPropertyTheConstructorOfAnAbstractClassSets' => [
+                'input' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+                    }
+
+                    abstract class Client extends Base
+                    {
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+                    }
+
+                    abstract class Client extends Base
+                    {
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAClosureReadingATypedPropertyNoConstructorSets' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        private string $accessToken;
+
+                        public function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getReader(): Closure
+                        {
+                            $read = function () {
+                                return $this->accessToken;
+                            };
+
+                            return $read;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        private string $accessToken;
+
+                        public function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getReader(): Closure
+                        {
+                            $read = function (): string {
+                                return $this->accessToken;
+                            };
+
+                            return $read;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingClosureReturnType'],
+                'safe_types' => false,
+            ],
             'addSelfReturnType' => [
                 'input' => '<?php
                     class A {

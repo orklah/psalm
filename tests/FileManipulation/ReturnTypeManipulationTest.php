@@ -1037,7 +1037,7 @@ final class ReturnTypeManipulationTest extends FileManipulationTestCase
                         private $value;
 
                         /**
-                         * @return Missing
+                         * @return Missing|null
                          */
                         public function getValue()
                         {
