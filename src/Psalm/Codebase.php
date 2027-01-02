@@ -308,6 +308,15 @@ final class Codebase
     public array $global_constant_types_by_wildcard = [];
 
     /**
+     * The variables of the global scope the files read or write from elsewhere, since they were last scanned (see
+     * FileStorage::$global_variables)
+     *
+     * @internal
+     * @var array<string, true>|null
+     */
+    public ?array $global_variables_of_files = null;
+
+    /**
      * The names of the global constants by themselves and by CodeUseGraph::constantMemberId(), null until one is looked
      * up since the files were last scanned (see ConstFetchAnalyzer::getDeclaredName())
      *
@@ -1303,6 +1312,7 @@ final class Codebase
         );
         // the files scanned again may declare other constants
         $this->global_constant_types_by_wildcard = [];
+        $this->global_variables_of_files = null;
         $this->global_constant_names = null;
     }
 
@@ -1614,6 +1624,7 @@ final class Codebase
         $this->populator->populateCodebase(share_equal_values: $threads === 1);
         // the files scanned again may declare other constants
         $this->global_constant_types_by_wildcard = [];
+        $this->global_variables_of_files = null;
         $this->global_constant_names = null;
     }
 
@@ -2403,6 +2414,7 @@ final class Codebase
 
         $this->file_storage_provider->remove($file_path);
         $this->global_constant_types_by_wildcard = [];
+        $this->global_variables_of_files = null;
         $this->global_constant_names = null;
     }
 
