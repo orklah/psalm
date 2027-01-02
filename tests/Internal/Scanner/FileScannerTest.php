@@ -9,12 +9,17 @@ use Psalm\Aliases;
 use Psalm\Codebase;
 use Psalm\Config;
 use Psalm\Internal\Provider\FakeFileProvider;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\Scanner\FileScanner;
 use Psalm\Storage\FileStorage;
 use Psalm\Storage\FunctionStorage;
 use Psalm\Tests\TestCase;
 use Psalm\Tests\TestConfig;
+
+use function getcwd;
+
+use const DIRECTORY_SEPARATOR;
 
 final class FileScannerTest extends TestCase
 {
@@ -81,6 +86,39 @@ final class FileScannerTest extends TestCase
             $file_storage->referenced_classlikes,
         );
         self::assertSame(['only\body' => 'Only\Body', 'last' => 'Last'], $file_storage->references_of_bodies);
+    }
+
+    /**
+     * A file that only the body of a function includes is among the references of the bodies
+     */
+    public function testFileIncludedByABodyIsAReferenceOfTheBodies(): void
+    {
+        $file_provider = new FakeFileProvider();
+        $codebase = new Codebase(new TestConfig(), new Providers($file_provider));
+        $dir = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $file_provider->registerFile($dir . 'Lazy.php', '<?php');
+        $file_provider->registerFile($dir . 'Eager.php', '<?php');
+        $file_provider->registerFile($dir . 'file.php', <<<'PHP'
+            <?php
+
+            function load(): void
+            {
+                require_once __DIR__ . '/Lazy.php';
+            }
+
+            require_once __DIR__ . '/Eager.php';
+            PHP);
+
+        $file_storage = new FileStorage($dir . 'file.php');
+        (new FileScanner($dir . 'file.php', 'file.php', true))->scan($codebase, $file_storage);
+
+        $lazy = [FileStorageProvider::key($dir . 'Lazy.php') => $dir . 'Lazy.php'];
+
+        self::assertSame(
+            $lazy + [FileStorageProvider::key($dir . 'Eager.php') => $dir . 'Eager.php'],
+            $file_storage->required_file_paths,
+        );
+        self::assertSame($lazy, $file_storage->references_of_bodies);
     }
 
     public function testGlobalDocblockClassesAreQueuedForScanning(): void

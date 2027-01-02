@@ -211,17 +211,23 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
     private array $callables_of_variables = [];
 
     /**
-     * The $referenced_classlikes, $required_classes, $required_interfaces and $required_file_paths of the file up to
-     * the last call of collectReferences()
+     * The $referenced_classlikes, $required_classes and $required_interfaces of the file up to the last call of
+     * collectReferences()
      *
      * @var array{
      *     array<lowercase-string, string>,
      *     array<lowercase-string, string>,
      *     array<lowercase-string, string>,
-     *     array<string, string>,
      * }
      */
-    private array $references = [[], [], [], []];
+    private array $references = [[], [], []];
+
+    /**
+     * Its $required_file_paths up to that call
+     *
+     * @var array<string, string>
+     */
+    private array $required_file_paths = [];
 
     /**
      * @var array<string, true>
@@ -1735,10 +1741,10 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
             $this->file_storage->referenced_classlikes,
             $this->file_storage->required_classes,
             $this->file_storage->required_interfaces,
-            $this->file_storage->required_file_paths,
         ] = $this->references;
+        $this->file_storage->required_file_paths = $this->required_file_paths;
         $this->file_storage->references_of_bodies = array_diff_key(
-            array_replace(...$this->references),
+            array_replace(...$this->references) + $this->required_file_paths,
             $this->references_outside_bodies,
         );
 
@@ -1770,7 +1776,7 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
         }
 
         foreach ($this->file_storage->required_file_paths as $key => $path) {
-            $this->references[3][$key] = $path;
+            $this->required_file_paths[$key] = $path;
 
             if (!$in_body) {
                 $this->references_outside_bodies[$key] = true;
