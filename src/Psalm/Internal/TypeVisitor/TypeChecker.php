@@ -13,6 +13,7 @@ use Psalm\Exception\CircularReferenceException;
 use Psalm\Exception\TypeParseTreeException;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeNameOptions;
+use Psalm\Internal\Analyzer\ExperimentalCodeUse;
 use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Incremental\ReadRecorder;
@@ -532,6 +533,14 @@ final class TypeChecker extends TypeVisitor
                     );
                 }
             }
+
+            ExperimentalCodeUse::checkClass(
+                $this->source,
+                $this->context?->self,
+                $class_storage,
+                $this->code_location,
+                $this->getSuppressedIssues(),
+            );
         }
 
         if ($atomic instanceof TGenericObject) {
