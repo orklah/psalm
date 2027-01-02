@@ -2130,6 +2130,48 @@ final class UnusedVariableTest extends TestCase
                         return $count;
                     }',
             ],
+            'valueStoredInStaticVarThroughAReference' => [
+                'code' => '<?php
+                    function remember(string $name): string
+                    {
+                        /** @var string $last */
+                        static $last = "";
+
+                        $before = $last;
+                        $value = $name . rand(0, 9);
+                        $ref = &$last;
+                        $ref = $value;
+
+                        return $before;
+                    }',
+            ],
+            'valueStoredInItemOfGlobalReadByAFunction' => [
+                'code' => '<?php
+                    function read(): void
+                    {
+                        global $list;
+                        echo count((array) $list);
+                    }
+
+                    $list = [];
+                    $value = rand(0, 9);
+                    $list["a"] = $value;
+                    read();',
+            ],
+            'valueStoredInGlobalReadByAFunctionThroughAReference' => [
+                'code' => '<?php
+                    function read(): void
+                    {
+                        global $shared;
+                        echo (string) $shared;
+                    }
+
+                    $shared = "a";
+                    $value = "b" . rand(0, 9);
+                    $ref = &$shared;
+                    $ref = $value;
+                    read();',
+            ],
             'valueAppendedToStaticVar' => [
                 'code' => '<?php
                     function append(string $name): string

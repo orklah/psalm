@@ -2641,7 +2641,9 @@ final class AssignmentAnalyzer
         $context->references_in_scope[$lhs_var_id] = $referenced_var_id;
         $context->referenced_counts[$referenced_var_id] = ($context->referenced_counts[$referenced_var_id] ?? 0) + 1;
         $context->forgetReferencesReleasedFromBoundOnes($lhs_var_id);
-        if ($statements_analyzer->isReadThroughReference($rhs_var_id)) {
+        if ($statements_analyzer->isReadThroughReference($rhs_var_id)
+            || $statements_analyzer->isReadOutsideOfItsScope($rhs_var_id, $context)
+        ) {
             $statements_analyzer->markCapturedByReference($lhs_var_id, true);
         }
         self::constrainReferenceToProperty(

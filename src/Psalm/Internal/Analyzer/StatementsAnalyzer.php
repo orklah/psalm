@@ -2158,8 +2158,9 @@ final class StatementsAnalyzer extends SourceAnalyzer
     }
 
     /**
-     * Whether code that the data flow of these statements doesn't follow may read the variable: that of a reference to
-     * it, or of a function-like of the file that takes the global (`global $x`, `$GLOBALS['x']`)
+     * Whether code that the data flow of these statements doesn't follow may read the variable: the next call for a
+     * static variable, that of a reference to it, or of a function-like of the file that takes the global
+     * (`global $x`, `$GLOBALS['x']`)
      */
     public function isReadOutsideOfItsScope(string $var_id, Context $context): bool
     {
