@@ -9,6 +9,7 @@ use Psalm\Codebase;
 use Psalm\Internal\Type\Comparator\TypeComparisonResult;
 use Psalm\Internal\Type\Comparator\UnionTypeComparator;
 use Psalm\Internal\TypeVisitor\ContainsTypeVariableVisitor;
+use Psalm\Internal\TypeVisitor\GivenClosureSignatureRemover;
 use Psalm\Internal\TypeVisitor\OwnTemplatesRemover;
 use Psalm\Internal\TypeVisitor\TypeVariableResolver;
 use Psalm\Issue\ArgumentTypeCoercion;
@@ -19,6 +20,7 @@ use Psalm\Issue\MixedReturnTypeCoercion;
 use Psalm\Issue\PropertyTypeCoercion;
 use Psalm\IssueBuffer;
 use Psalm\Type\Atomic;
+use Psalm\Type\Atomic\TClosure;
 use Psalm\Type\Atomic\TTypeVariable;
 use Psalm\Type\Union;
 
@@ -139,6 +141,7 @@ final class TypeVariableTracker
     private function record(string $name, TemplateBound $bound, bool $is_lower): void
     {
         if ($is_lower) {
+            $this->removeSignaturesOfGivenClosures($name, $bound);
             $has_type_variable = self::hasTypeVariable($bound);
             $this->bounds[$name]->addLowerBound($bound);
 
@@ -162,6 +165,61 @@ final class TypeVariableTracker
                 }
             }
         }
+    }
+
+    /**
+     * A closure whose parameter is typed by the values of a variable takes the closures given to the variable before
+     * it, and may return them. Given to the variable in turn, it keeps them without their signature: with it, each
+     * closure would hold every closure given before it, which hold the ones given before them.
+     */
+    private function removeSignaturesOfGivenClosures(string $name, TemplateBound $bound): void
+    {
+        if (!array_any($bound->type->getAtomicTypes(), static fn(Atomic $type): bool => $type instanceof TClosure)) {
+            return;
+        }
+
+        $given_closure_ids = [];
+
+        foreach ($this->bounds[$name]->lower_bounds as $lower_bound) {
+            foreach ($lower_bound->type->getAtomicTypes() as $given_type) {
+                if ($given_type instanceof TClosure) {
+                    $given_closure_ids[$given_type->getId()] = true;
+                }
+            }
+        }
+
+        if ($given_closure_ids === []) {
+            return;
+        }
+
+        $signature_remover = new GivenClosureSignatureRemover($given_closure_ids);
+        $atomic_types = $bound->type->getAtomicTypes();
+
+        foreach ($atomic_types as &$atomic_type) {
+            if ($atomic_type instanceof TClosure && self::takesGivenClosure($atomic_type, $signature_remover)) {
+                $signature_remover->traverse($atomic_type);
+            }
+        }
+        unset($atomic_type);
+
+        $bound->type = $bound->type->setTypes($atomic_types);
+    }
+
+    private static function takesGivenClosure(TClosure $closure, GivenClosureSignatureRemover $signature_remover): bool
+    {
+        foreach ($closure->params ?? [] as $param) {
+            $param_type = $param->type;
+
+            if ($param_type !== null) {
+                $signature_remover->traverse($param_type);
+
+                if ($param_type !== $param->type) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

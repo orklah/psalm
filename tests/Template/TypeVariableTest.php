@@ -4373,6 +4373,138 @@ final class TypeVariableTest extends TestCase
                 'ignored_issues' => ['MissingClosureReturnType'],
                 'php_version' => '8.1',
             ],
+            'closuresGivenToTheCollectionTheirParameterComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    $collection = new Collection([new DateTime()]);
+                    $collection->contains(fn($_model) => 0);
+                    $collection->contains(fn($_model) => 1);
+                    $collection->contains(fn($_model) => 2);
+                    $collection->contains(fn($_model) => 3);',
+                'assertions' => [
+                    '$collection===' => 'Collection<`_0:Closure[pure](Closure[impure]|DateTime):1|Closure[pure](Closure[impure]|DateTime):2|Closure[pure](Closure[impure]|DateTime):3|Closure[pure](DateTime):0|DateTime>',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
+            'closuresReturningTheirParameterGivenToTheCollectionItComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    $collection = new Collection([new DateTime()]);
+                    $collection->contains(fn($model) => [$model, 0]);
+                    $collection->contains(fn($model) => [$model, 1]);
+                    $collection->contains(fn($model) => [$model, 2]);
+                    $collection->contains(fn($model) => [$model, 3]);',
+                'assertions' => [
+                    '$collection===' => 'Collection<`_0:Closure[pure](Closure[impure]|DateTime):list{Closure[impure]|DateTime, 1}|Closure[pure](Closure[impure]|DateTime):list{Closure[impure]|DateTime, 2}|Closure[pure](Closure[impure]|DateTime):list{Closure[impure]|DateTime, 3}|Closure[pure](DateTime):list{DateTime, 0}|DateTime>',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
+            'closuresReturningTheClosuresGivenToTheCollectionTheirParameterComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    $collection = new Collection([new DateTime()]);
+                    $collection->contains(fn($_model) => 0);
+                    $collection->contains(fn($model) => $model instanceof DateTime ? 1 : $model);
+                    $collection->contains(fn($model) => $model instanceof DateTime ? 2 : $model);
+                    $collection->contains(fn($model) => $model instanceof DateTime ? 3 : $model);',
+                'assertions' => [
+                    '$collection===' => 'Collection<`_0:Closure[pure](Closure[impure]|DateTime):(1|Closure[impure])|Closure[pure](Closure[impure]|DateTime):(2|Closure[impure])|Closure[pure](Closure[impure]|DateTime):(3|Closure[impure])|Closure[pure](DateTime):0|DateTime>',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
+            'closuresGivenToTheCollectionTheirListParameterComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(list<T>): bool)|T $key */
+                        public function containsAll(mixed $key): bool { return $key === $this->items; }
+                    }
+
+                    $collection = new Collection([new DateTime()]);
+                    $collection->containsAll(fn($models) => [$models, 0]);
+                    $collection->containsAll(fn($models) => [$models, 1]);
+                    $collection->containsAll(fn($models) => [$models, 2]);',
+                'assertions' => [
+                    '$collection===' => 'Collection<`_0:Closure[pure](list<Closure[impure]|DateTime>):list{list<Closure[impure]|DateTime>, 1}|Closure[pure](list<Closure[impure]|DateTime>):list{list<Closure[impure]|DateTime>, 2}|Closure[pure](list<DateTime>):list{list<DateTime>, 0}|DateTime>',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
+            'itemOfACollectionGivenClosuresTheirParameterComesFrom' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param (callable(T): bool)|T $key */
+                        public function contains(mixed $key): bool { return $key === $this->items; }
+
+                        /** @return T */
+                        public function first(): mixed { return $this->items[0]; }
+                    }
+
+                    $collection = new Collection([new DateTime()]);
+                    $collection->contains(fn($model) => [$model, 0]);
+                    $collection->contains(fn($model) => [$model, 1]);
+                    $collection->contains(fn($model) => [$model, 2]);
+                    $first = $collection->first();',
+                'assertions' => [
+                    '$first===' => 'Closure[pure](Closure[impure]|DateTime):list{Closure[impure]|DateTime, 1}|Closure[pure](Closure[impure]|DateTime):list{Closure[impure]|DateTime, 2}|Closure[pure](DateTime):list{DateTime, 0}|DateTime',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
+            'closureReturningAClosureGivenToTheCollection' => [
+                'code' => '<?php
+                    /** @template T */
+                    final class Collection {
+                        /** @param list<T> $items */
+                        public function __construct(private array $items) {}
+
+                        /** @param T $item */
+                        public function add(mixed $item): void { $this->items[] = $item; }
+                    }
+
+                    $increment = fn(int $i): int => $i + 1;
+                    $collection = new Collection([$increment]);
+                    $collection->add(fn(): Closure => $increment);',
+                'assertions' => [
+                    '$collection===' => 'Collection<`_0:Closure[pure]():Closure[pure](int):int|Closure[pure](int):int>',
+                ],
+                'ignored_issues' => ['MissingClosureReturnType'],
+                'php_version' => '8.1',
+            ],
             'mixedConstructorArgumentKeepsPlainMixedParam' => [
                 'code' => '<?php
                     abstract class Base {}
