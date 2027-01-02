@@ -280,12 +280,10 @@ final class ReturnTypeVariables
         }
 
         // the value of another template is returned instead (`V|T`), but `T|string` may still be a value of the bound
-        if ($missing_templates !== [] && !array_any(
+        if (!array_any(
             $atomic_types,
-            static fn(Atomic $atomic_type): bool => array_any(
-                (new Union([$atomic_type]))->getTemplateTypes(),
-                static fn(TTemplateParam $template): bool => !self::isMissing($template, $template_result),
-            ),
+            static fn(Atomic $atomic_type): bool => $atomic_type instanceof TTemplateParam
+                && self::hasValue($atomic_type, $template_result),
         )) {
             $atomic_types = [...$atomic_types, ...$missing_templates];
         }
@@ -307,6 +305,20 @@ final class ReturnTypeVariables
             static fn(Atomic $atomic_type): bool => $atomic_type instanceof TTemplateParam
                 && self::hasNoValue($atomic_type, $template_result),
         );
+    }
+
+    /**
+     * Whether the class or an argument binds the template: one no parameter names is unbound, or `never` by no argument
+     *
+     * @psalm-mutation-free
+     */
+    private static function hasValue(TTemplateParam $template, TemplateResult $template_result): bool
+    {
+        return !str_starts_with($template->defining_class, 'fn-')
+            || array_any(
+                $template_result->lower_bounds[$template->param_name][$template->defining_class] ?? [],
+                static fn(TemplateBound $bound): bool => $bound->arg_offset !== null || !$bound->type->isNever(),
+            );
     }
 
     /**

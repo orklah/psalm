@@ -11782,6 +11782,12 @@ final class FunctionTemplateTest extends TestCase
                          * @return T|D|null
                          */
                         public function first(?object $default = null): mixed { return $this->items[0] ?? $default; }
+
+                        /** @return T|null */
+                        public function firstOmitted(): mixed { return $this->first(); }
+
+                        /** @return T|null */
+                        public function firstNull(): mixed { return $this->first(null); }
                     }
 
                     $value_omitted = firstOf(new User());
@@ -11856,6 +11862,48 @@ final class FunctionTemplateTest extends TestCase
                      */
                     function oneOrMany(?Model $model = null): Model|array { throw new Exception(); }
 
+                    /**
+                     * @template V
+                     * @template T of Model
+                     * @param V $value
+                     * @param T|null $model
+                     * @return T|list<V>
+                     */
+                    function modelOrList(mixed $value, ?Model $model = null): Model|array { throw new Exception(); }
+
+                    /**
+                     * @template T of Model
+                     * @param T|null $model
+                     * @return T|($flag is true ? string : int)
+                     */
+                    function modelOrScalar(bool $flag, ?Model $model = null): Model|string|int { throw new Exception(); }
+
+                    /**
+                     * @template V
+                     * @template T of Model
+                     * @param T|null $model
+                     * @return V|T
+                     */
+                    function modelOrUnbound(?Model $model = null): mixed { throw new Exception(); }
+
+                    final class Repository {
+                        /**
+                         * @template V
+                         * @template T of Model
+                         * @param T|null $model
+                         * @return V|T
+                         */
+                        public function modelOrUnbound(?Model $model = null): mixed { throw new Exception(); }
+                    }
+
+                    $method_unbound_omitted = (new Repository())->modelOrUnbound();
+                    $method_unbound_null = (new Repository())->modelOrUnbound(null);
+                    $other_list_omitted = modelOrList(5);
+                    $other_list_null = modelOrList(5, null);
+                    $conditional_omitted = modelOrScalar(true);
+                    $conditional_null = modelOrScalar(true, null);
+                    $unbound_omitted = modelOrUnbound();
+                    $unbound_null = modelOrUnbound(null);
                     $string_omitted = render();
                     $string_null = render(null);
                     $list_omitted = oneOrMany();
@@ -11865,6 +11913,14 @@ final class FunctionTemplateTest extends TestCase
                     $false_omitted = find();
                     $false_null = find(null);',
                 'assertions' => [
+                    '$method_unbound_omitted===' => 'Model',
+                    '$method_unbound_null===' => 'Model',
+                    '$other_list_omitted===' => 'Model|list<5>',
+                    '$other_list_null===' => 'Model|list<5>',
+                    '$conditional_omitted===' => 'Model|string',
+                    '$conditional_null===' => 'Model|string',
+                    '$unbound_omitted===' => 'Model',
+                    '$unbound_null===' => 'Model',
                     '$string_omitted===' => 'Model|string',
                     '$string_null===' => 'Model|string',
                     '$list_omitted===' => 'Model|list<Model>',
