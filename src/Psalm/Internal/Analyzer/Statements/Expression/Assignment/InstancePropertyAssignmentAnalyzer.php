@@ -1951,7 +1951,7 @@ final class InstancePropertyAssignmentAnalyzer
             // what a condition said of the property no longer holds: a later read is a fetch on the mixed value again.
             // A write to an item of it leaves the updated array in the scope
             if ($direct_assignment && $var_id !== null) {
-                unset($context->vars_in_scope[$var_id]);
+                $context->forgetTypeOfWrittenProperty($var_id, $assignment_value_type);
             }
 
             return [];
@@ -2123,7 +2123,7 @@ final class InstancePropertyAssignmentAnalyzer
             if ($can_cache_read) {
                 $context->vars_in_scope[$var_id] = $context_type;
             } else {
-                unset($context->vars_in_scope[$var_id]);
+                $context->forgetTypeOfWrittenProperty($var_id, $assignment_value_type);
             }
         }
 

@@ -35381,6 +35381,23 @@ final class TaintTest extends TestCase
                     }',
                 'error_message' => 'TaintedHtml',
             ],
+            'taintAReferenceToAPropertyOfAMixedValueWithWhatIsWrittenToTheProperty' => [
+                'code' => '<?php // --taint-analysis
+                    /**
+                     * @param mixed $m
+                     * @psalm-suppress MixedPropertyFetch
+                     * @psalm-suppress MixedPropertyAssignment
+                     * @psalm-suppress MixedAssignment
+                     * @psalm-suppress MixedArgument
+                     * @psalm-suppress UnsupportedPropertyReferenceUsage
+                     */
+                    function f($m): void {
+                        $r = &$m->p;
+                        $m->p = $_GET["x"];
+                        echo $r;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
             'taintAnItemOfAStaticPropertyPassedByReference' => [
                 'code' => '<?php // --taint-analysis
                     final class Box {

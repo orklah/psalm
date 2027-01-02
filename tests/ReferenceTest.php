@@ -3899,6 +3899,90 @@ final class ReferenceTest extends TestCase
                 ',
                 'assertions' => [],
             ],
+            'conditionOnReferenceToPropertyOfMixedAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param mixed $m */
+                    function f($m): void {
+                        $r = &$m->p;
+                        $m->p = 1;
+                        if ($r === null) {
+                            echo 'null';
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'referenceToPropertyOfMixedIsMixedAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param mixed $m */
+                    function f($m): void {
+                        $r = &$m->p;
+                        if (is_string($r)) {
+                            $m->p = 1;
+                            /** @psalm-check-type-exact $r = mixed */
+                            echo 'written';
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'conditionOnReferenceToPropertyOfMixedWrittenInALoop' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param mixed $m */
+                    function f($m): void {
+                        $r = &$m->p;
+                        foreach ([1, 2] as $v) {
+                            $m->p = $v;
+                            if ($r === null) {
+                                echo 'null';
+                            }
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'variableBoundToPropertyOfMixedIsMixedAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param mixed $m */
+                    function f($m): void {
+                        $x = 'a';
+                        $m->p = &$x;
+                        $m->p = 1;
+                        /** @psalm-check-type-exact $x = mixed */
+                        if ($x === null) {
+                            echo 'null';
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'conditionOnReferenceToSetOnlyPropertyAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    interface HasSetOnlyProperty {
+                        public int $p { set; }
+                    }
+
+                    function f(HasSetOnlyProperty $i): void {
+                        $r = &$i->p;
+                        $i->p = 1;
+                        if ($r !== 0) {
+                            echo 'set';
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['NoInterfaceProperties', 'UnsupportedPropertyReferenceUsage'],
+                'php_version' => '8.4',
+            ],
             'allowDocblockTypingOtherVariable' => [
                 'code' => '<?php
                     $a = 1;
