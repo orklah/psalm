@@ -1319,14 +1319,48 @@ final class LoopTypeWidener
     }
 
     /**
-     * Whether the ints of a type are bounded where those of another one go further
+     * Whether the ints of a type, or of the items of an array, are bounded where those of another one go further
      *
      * @psalm-pure
      */
     public static function hasNarrowerInts(Union $type, Union $wider_type): bool
     {
-        [$min, $max] = self::getIntBounds($type) ?? [null, null];
-        [$wider_min, $wider_max] = self::getIntBounds($wider_type) ?? [$min, $max];
+        if (self::isNarrower(self::getIntBounds($type), self::getIntBounds($wider_type))) {
+            return true;
+        }
+
+        $array = $type->hasArray() ? $type->getArray() : null;
+        $wider_array = $wider_type->hasArray() ? $wider_type->getArray() : null;
+
+        if (!$array instanceof TKeyedArray || !$wider_array instanceof TKeyedArray) {
+            return false;
+        }
+
+        foreach (array_intersect_key($array->properties, $wider_array->properties) as $key => $item) {
+            if (self::isNarrower(
+                self::getIntBounds($item),
+                self::getIntBounds($wider_array->properties[$key]),
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param ?array{?int, ?int} $bounds
+     * @param ?array{?int, ?int} $wider_bounds
+     * @psalm-pure
+     */
+    private static function isNarrower(?array $bounds, ?array $wider_bounds): bool
+    {
+        if ($bounds === null || $wider_bounds === null) {
+            return false;
+        }
+
+        [$min, $max] = $bounds;
+        [$wider_min, $wider_max] = $wider_bounds;
 
         return ($min !== null && ($wider_min === null || $wider_min < $min))
             || ($max !== null && ($wider_max === null || $wider_max > $max));

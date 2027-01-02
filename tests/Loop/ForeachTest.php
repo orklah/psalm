@@ -2506,6 +2506,86 @@ final class ForeachTest extends TestCase
                     }
                     PHP,
             ],
+            'counterComingBackToItsFirstValueInAnInnerLoopStaysAnOffset' => [
+                'code' => <<<'PHP'
+                    <?php
+                    $letters = ["a", "b", "c"];
+                    $modulo = 0;
+                    while (rand(0, 1)) {
+                        while (rand(0, 1)) {
+                            echo $letters[$modulo];
+                            $modulo = ($modulo + 1) % 3;
+                        }
+                    }
+                    $compound = 0;
+                    while (rand(0, 1)) {
+                        while (rand(0, 1)) {
+                            echo $letters[$compound];
+                            $compound++;
+                            $compound %= 3;
+                        }
+                    }
+                    $reset = 0;
+                    while (rand(0, 1)) {
+                        while (rand(0, 1)) {
+                            echo $letters[$reset];
+                            $reset++;
+                            if ($reset >= 3) {
+                                $reset = 0;
+                            }
+                        }
+                    }
+                    PHP,
+            ],
+            'copyOfACounterComingBackToItsFirstValueStaysAnOffset' => [
+                'code' => <<<'PHP'
+                    <?php
+                    $letters = ["a", "b", "c"];
+                    $counter = $copy = $copyOfCopy = 0;
+                    while (rand(0, 1)) {
+                        echo $letters[$copyOfCopy];
+                        if (rand(0, 1)) {
+                            $copyOfCopy = $copy;
+                        }
+                        if (rand(0, 1)) {
+                            $copy = $counter;
+                        }
+                        $counter++;
+                        $counter = $counter < 3 ? $counter : 0;
+                    }
+                    PHP,
+            ],
+            'itemComingBackToItsFirstValueStaysAnOffset' => [
+                'code' => <<<'PHP'
+                    <?php
+                    $letters = ["a", "b", "c"];
+                    $named = ["at" => 0];
+                    while (rand(0, 1)) {
+                        echo $letters[$named["at"]];
+                        $named["at"]++;
+                        if ($named["at"] >= 3) {
+                            $named["at"] = 0;
+                        }
+                    }
+                    $listed = [0, 0];
+                    while (rand(0, 1)) {
+                        echo $letters[$listed[0]];
+                        $listed[0] = ($listed[0] + 1) % 3;
+                    }
+                    PHP,
+            ],
+            'remainderOfANegativeCounterStaysNegative' => [
+                'code' => <<<'PHP'
+                    <?php
+                    $counter = -5;
+                    while (rand(0, 1)) {
+                        $counter = ($counter + 1) % 3;
+                    }
+                    PHP,
+                'assertions' => [
+                    '$counter===' => '-5|int<-2, 2>',
+                ],
+            ],
             'counterIsAnOffsetUntilTheLimitOfAJump' => [
                 'code' => <<<'PHP'
                     <?php
@@ -9223,7 +9303,7 @@ final class ForeachTest extends TestCase
                         }
                     }
                     PHP,
-                'error_message' => 'RedundantCondition - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:15',
+                'error_message' => 'RedundantCondition - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:13',
             ],
             'counterOnlyIncrementedPastWhatItStartsWithKeepsItsValue' => [
                 'code' => <<<'PHP'

@@ -280,6 +280,10 @@ final class LoopStartTypes
             );
         }
 
+        if ($value instanceof Expr\AssignOp\Mod) {
+            return self::getTypeOfRemainder($value->expr);
+        }
+
         $step = match (true) {
             $value instanceof Expr\PreInc, $value instanceof Expr\PostInc => 1,
             $value instanceof Expr\PreDec, $value instanceof Expr\PostDec => -1,
@@ -348,6 +352,18 @@ final class LoopStartTypes
         return new Union([$step > 0 ? new TIntRange($bound, $last) : new TIntRange($last, $bound)]);
     }
 
+    /**
+     * What a counter that starts over goes through (`$a = ($a + 1) % 3`): a pass adds the negative ints, if any
+     *
+     * @psalm-mutation-free
+     */
+    private static function getTypeOfRemainder(Expr $divisor): ?Union
+    {
+        return $divisor instanceof Node\Scalar\Int_ && $divisor->value > 1
+            ? new Union([new TIntRange(0, $divisor->value - 1)])
+            : null;
+    }
+
     private function getTypeOf(Expr $expr): ?Union
     {
         if ($expr instanceof Node\Scalar\Int_) {
@@ -396,6 +412,16 @@ final class LoopStartTypes
 
         if ($expr instanceof Expr\Assign) {
             return $expr->var instanceof Expr\Variable ? $this->getTypeOf($expr->expr) : null;
+        }
+
+        if ($expr instanceof Expr\BinaryOp\Mod) {
+            $left = $expr->left instanceof Expr\BinaryOp\Plus && $expr->left->right instanceof Node\Scalar\Int_
+                ? $expr->left->left
+                : $expr->left;
+
+            return $left instanceof Expr\Variable || self::getPlace($left) !== null
+                ? self::getTypeOfRemainder($expr->right)
+                : null;
         }
 
         return match (true) {

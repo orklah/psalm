@@ -397,8 +397,12 @@ final class LoopCarriedVars
 
             if ($ends[0] === null) {
                 $this->conditions[] = [$stmt->cond, false];
-                $this->addLimitsOnceFalse($stmt->cond);
             }
+
+            $this->addLimitsOnceFalse(
+                $stmt->cond,
+                $ends[0] === null ? null : self::getNamesStartingOver($stmt->stmts),
+            );
 
             return self::merge($ends);
         }
@@ -649,10 +653,15 @@ final class LoopCarriedVars
     }
 
     /**
+     * @param array<string, true>|null $names those it may be the limit of, null for any
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function addLimit(Expr $expr, bool $is_true = true, bool $is_after_writes = false): void
-    {
+    private function addLimit(
+        Expr $expr,
+        bool $is_true = true,
+        bool $is_after_writes = false,
+        ?array $names = null,
+    ): void {
         [$lower, $higher, $is_strict] = match (true) {
             $expr instanceof Expr\BinaryOp\Smaller => [$expr->left, $expr->right, true],
             $expr instanceof Expr\BinaryOp\SmallerOrEqual => [$expr->left, $expr->right, false],
@@ -682,7 +691,9 @@ final class LoopCarriedVars
                 $counter = $counter->var;
             }
 
-            if ($limit === null || !$counter instanceof Expr\Variable || !is_string($counter->name)) {
+            if ($limit === null || !$counter instanceof Expr\Variable || !is_string($counter->name)
+                || ($names !== null && !isset($names[$counter->name]))
+            ) {
                 continue;
             }
 
@@ -696,18 +707,41 @@ final class LoopCarriedVars
     }
 
     /**
-     * The iteration goes on past an `if` ending with a jump (`if ($a >= 10) break;`) once its condition is false
+     * The iteration goes on past an `if` ending with a jump (`if ($a >= 10) break;`), or with what a counter starting
+     * over in it was (`if ($a >= 10) $a = 0;`), once its condition is false
      *
+     * @param array<string, true>|null $names the counters that start over, null for any after a jump
      * @psalm-capabilities read-props|write-this-props|write-refs
      */
-    private function addLimitsOnceFalse(Expr $condition): void
+    private function addLimitsOnceFalse(Expr $condition, ?array $names): void
     {
         if ($condition instanceof Expr\BinaryOp\BooleanOr) {
-            $this->addLimitsOnceFalse($condition->left);
-            $this->addLimitsOnceFalse($condition->right);
+            $this->addLimitsOnceFalse($condition->left, $names);
+            $this->addLimitsOnceFalse($condition->right, $names);
         } else {
-            $this->addLimit($condition, false, true);
+            $this->addLimit($condition, false, true, $names);
         }
+    }
+
+    /**
+     * @param array<Stmt> $stmts
+     * @return array<string, true>
+     * @psalm-mutation-free
+     */
+    private static function getNamesStartingOver(array $stmts): array
+    {
+        $names = [];
+
+        foreach ($stmts as $stmt) {
+            if ($stmt instanceof Stmt\Expression && $stmt->expr instanceof Expr\Assign
+                && $stmt->expr->var instanceof Expr\Variable && is_string($stmt->expr->var->name)
+                && self::getInt($stmt->expr->expr) !== null
+            ) {
+                $names[$stmt->expr->var->name] = true;
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -843,7 +877,16 @@ final class LoopCarriedVars
         }
 
         if ($expr instanceof Expr\AssignOp) {
-            $state = $this->addWrite($expr->var, $expr, $this->expr($expr->expr, $state));
+            $state = $this->expr($expr->expr, $state);
+
+            // the remainder doesn't grow with what the writes before it added
+            if ($expr instanceof Expr\AssignOp\Mod && $expr->var instanceof Expr\Variable
+                && is_string($expr->var->name) && self::getInt($expr->expr) !== null
+            ) {
+                $state = $this->removeWritesOf($expr->var->name, $state);
+            }
+
+            $state = $this->addWrite($expr->var, $expr, $state);
 
             return $this->expr($expr->var, $state);
         }
@@ -1058,11 +1101,7 @@ final class LoopCarriedVars
     private function assign(Expr $target, array $state, array $offsets = [], ?Expr $value = null): array
     {
         if ($target instanceof Expr\Variable && is_string($target->name)) {
-            foreach ($this->writes[$target->name] ?? [] as $index => $_) {
-                unset($state[self::getWriteKey($target->name, $index)]);
-            }
-
-            $state = $this->addWrite($target, $value, $state);
+            $state = $this->addWrite($target, $value, $this->removeWritesOf($target->name, $state));
             $state[$target->name] = true;
 
             return $state;
@@ -1093,6 +1132,20 @@ final class LoopCarriedVars
         }
 
         return $this->expr($target, $this->addWrite($target, $value, $state));
+    }
+
+    /**
+     * @param array<string, true> $state
+     * @return array<string, true>
+     * @psalm-mutation-free
+     */
+    private function removeWritesOf(string $name, array $state): array
+    {
+        foreach ($this->writes[$name] ?? [] as $index => $_) {
+            unset($state[self::getWriteKey($name, $index)]);
+        }
+
+        return $state;
     }
 
     /**

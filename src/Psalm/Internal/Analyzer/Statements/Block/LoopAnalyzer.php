@@ -478,7 +478,7 @@ final class LoopAnalyzer
             $max_passes = 12;
             $changed_start_types = [];
             $growing_var_ids = [];
-            $is_narrowed = false;
+            $narrowed_count = 0;
             // what the code not analysed writes may no longer be in the context, which is no change of its own
             $force_pass = $statements_analyzer->analysis_stopped || $is_draft_partial;
             // what the variables held where the pass being checked started, before the conditions
@@ -788,12 +788,13 @@ final class LoopAnalyzer
                     $has_changes = true;
                 }
 
-                $narrows = !$has_changes && !$force_pass && !$is_in_draft && !$is_narrowed && $narrower_types !== [];
+                $narrows = !$has_changes && !$force_pass && !$is_in_draft && $narrowed_count < 3
+                    && $narrower_types !== [];
 
                 // the types supposed before the body was analysed cover too much (`$a = ($a + 1) % 3`): one more pass
-                // starts with what the iterations really leave
+                // starts with what the iterations really leave, and another one for what copies it
                 if ($narrows) {
-                    $is_narrowed = true;
+                    $narrowed_count++;
 
                     foreach ($narrower_types as $var_id => $type) {
                         $loop_context->vars_in_scope[$var_id] = $next_pass_types[$var_id] = $type;
@@ -864,8 +865,9 @@ final class LoopAnalyzer
                     $not_carried_var_ids,
                     $carried_vars->copies ?? [],
                     $carried_vars->tested ?? [],
-                    // one of another variable may stop this one too early
-                    $i === 0 ? self::getClamps($loop_nodes) : [0],
+                    // one of another variable may stop this one too early, and a copy changes one pass after what it
+                    // copies
+                    $i < 2 ? self::getClamps($loop_nodes) : [0],
                     $i === 0 ? $carried_vars?->getUncalculatedVarIds() ?? [] : [],
                     $flag_var_ids,
                     $type_variable_tracker,
@@ -972,7 +974,8 @@ final class LoopAnalyzer
                         $not_carried_var_ids,
                         [],
                         [],
-                        null,
+                        // the passes after the draft confirm it
+                        $is_in_draft ? self::getClamps($loop_nodes) : null,
                         [],
                         $flag_var_ids,
                         $type_variable_tracker,
