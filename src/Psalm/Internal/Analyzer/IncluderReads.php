@@ -78,19 +78,16 @@ final class IncluderReads
      */
     public static function mayRead(Codebase $codebase, string $included_file_path, string $var_id): bool
     {
-        if (self::$answers === null) {
-            /** @var WeakMap<FileStorage, array<string, bool>> */
-            self::$answers = new WeakMap();
-        }
-
+        /** @var WeakMap<FileStorage, array<string, bool>> */
+        $all_answers = self::$answers ??= new WeakMap();
         $included_file_storage = $codebase->file_storage_provider->get($included_file_path);
-        $answers = self::$answers[$included_file_storage] ?? [];
+        $answers = $all_answers[$included_file_storage] ?? [];
 
         if (!isset($answers[$var_id])) {
             // files including each other may read it
-            self::$answers[$included_file_storage] = [$var_id => true] + $answers;
+            $all_answers[$included_file_storage] = [$var_id => true] + $answers;
             $answers[$var_id] = self::findRead($codebase, $included_file_storage, $var_id);
-            self::$answers[$included_file_storage] = $answers;
+            $all_answers[$included_file_storage] = $answers;
         }
 
         return $answers[$var_id];
@@ -104,7 +101,7 @@ final class IncluderReads
         $is_included_without_once = false;
         $is_reached_again = false;
 
-        foreach ($included_file_storage->required_by_file_paths as $includer_path) {
+        foreach ($included_file_storage->required_by_file_paths as $includer_path_lc => $includer_path) {
             if (!$file_storage_provider->has($includer_path)) {
                 continue;
             }
@@ -114,6 +111,13 @@ final class IncluderReads
             // a file that only uses the classes of this one
             if (!isset($files[$included_file_path_lc])) {
                 continue;
+            }
+
+            // the code including it by a path the scan doesn't resolve goes on with the variable
+            if (self::getFilesThatMayInclude($includer_path_lc) !== []
+                && self::mayRead($codebase, $includer_path, $var_id)
+            ) {
+                return true;
             }
 
             foreach ([strtolower($includer_path) => $includer_path] + $files as $file_path_lc => $file_path) {

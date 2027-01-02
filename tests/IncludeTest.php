@@ -5153,6 +5153,39 @@ final class IncludeTest extends TestCase
             'expected_issues' => ['inc.php: UnusedVariable@3'],
         ];
 
+        yield 'read by a file whose include path starts with a variable, for the file including it' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'bootstrap.php' => '<?php
+                    require __DIR__ . "/inc.php";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/bootstrap.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read through files included in turn by paths starting with a variable or not' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'page.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";',
+                'bootstrap.php' => '<?php
+                    require __DIR__ . "/page.php";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/bootstrap.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
         yield 'may be read again by files including each other by paths starting with a variable' => [
             'files' => [
                 'inc.php' => '<?php
