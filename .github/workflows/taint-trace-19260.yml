@@ -1,6 +1,6 @@
 name: "Taint traces of vimeo/psalm#19260 (merge-base vs PR head)"
 
-# One-off: the taint issues of laravel that differ, with their traces, with the limits of the resolver as they are, with
+# One-off: the taint issues that differ, with their traces, with the limits of the resolver as they are, with
 # them raised (fewer approximations), and between two runs of the merge-base whose limit only differs slightly.
 on:
   push:
@@ -11,21 +11,23 @@ permissions:
   contents: read
 
 env:
-  BASE: 785cb1c77d11816b65dc66b538225edd9da299fc
-  HEAD: cf7e6212c0a11c486ec229cc3bc4486669569461
+  BASE: 77d42f64bcff1a409e89ae1ee30b731201bf8730
+  HEAD: b61f75b481b602e86b1702d96616b48ef018e40a
 
 jobs:
   trace:
-    name: Trace ${{ matrix.variant }}
+    name: Trace ${{ matrix.project }} ${{ matrix.variant }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        variant: [plain, base-shuffled-3, base-shuffled-4, base-shuffled-5, head-shuffled-3, head-shuffled-4, head-shuffled-5]
+        project: [laravel, symfony, drupal, wordpress]
+        variant: [plain, base-shuffled-3]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
+      PROJECT: ${{ matrix.project }}
     steps:
       - name: Checkout Psalm
         run: |
@@ -62,24 +64,24 @@ jobs:
           composer install --working-dir=psalm-head --no-dev --no-scripts --no-interaction --no-progress
       - name: Run
         run: |
-          psalm-base/bin/perf/run-shard.sh --job laravel --base "$PWD/psalm-base" --head "$PWD/psalm-head" \
+          psalm-base/bin/perf/run-shard.sh --job "$PROJECT" --base "$PWD/psalm-base" --head "$PWD/psalm-head" \
             --base-sha "$BASE" --head-sha "$HEAD" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" || true
           cat "$RUNNER_TEMP"/out/*/*.json | grep -aE '"(project|rev|status|reason|psalm_mb|issue_count)"' | head -60
-          jq -c '.caps' "$RUNNER_TEMP"/out/*/laravel.profile.json || true
+          jq -c '.caps' "$RUNNER_TEMP"/out/*/"$PROJECT".profile.json || true
       - name: Differences
         run: |
           cat > diff.php <<'PHP'
           <?php
           ini_set('memory_limit', '-1');
           $node = static fn(array $n): string => ($n['label'] ?? '') . ' @ '
-              . preg_replace('~^.*?(?=src/Illuminate/|vendor/)~', '', $n['file_path'] ?? $n['file_name'] ?? '')
+              . preg_replace('~^.*/' . $argv[2] . '/~', '', $n['file_path'] ?? $n['file_name'] ?? '')
               . ':' . ($n['line_from'] ?? '');
           $sides = $counts = $sources = [];
           foreach (['base', 'head'] as $side) {
-              $file = "$argv[1]/runs/laravel/$side-1.report.json";
+              $file = "$argv[1]/runs/$argv[2]/$side-1.report.json";
               foreach (json_decode(file_get_contents($file), true) as $issue) {
                   if (str_starts_with($issue['type'], 'Tainted')) {
-                      $key = $issue['type'] . ' ' . preg_replace('~^.*?(?=src/Illuminate/)~', '', $issue['file_path'])
+                      $key = $issue['type'] . ' ' . preg_replace('~^.*/' . $argv[2] . '/~', '', $issue['file_path'])
                           . ':' . $issue['line_from'] . ':' . $issue['column_from'];
                       $trace = $issue['taint_trace'] ?? [];
                       $source = $trace ? $node($trace[0]) : '?';
@@ -93,6 +95,11 @@ jobs:
               count($sides['head'], 1) - count($sides['head']), ', pairs of a place and a source ', count($sides['base']), ' => ',
               count($sides['head']), ', sources ', count(array_filter($sources, static fn($c) => isset($c['base']))), ' => ',
               count(array_filter($sources, static fn($c) => isset($c['head']))), "\n";
+          foreach ($counts as $key => $c) {
+              if (!isset($c['base'], $c['head'])) {
+                  echo '## place only on ', isset($c['base']) ? 'base' : 'head', " $key\n";
+              }
+          }
           foreach ($counts as $key => $c) {
               if (($c['base'] ?? 0) !== ($c['head'] ?? 0)) {
                   echo "## count $key ", $c['base'] ?? 0, ' => ', $c['head'] ?? 0, "\n";
@@ -110,13 +117,13 @@ jobs:
               }
           }
           PHP
-          php diff.php "$RUNNER_TEMP/work"
+          php diff.php "$RUNNER_TEMP/work" "$PROJECT"
       - name: Keep the taint issues
         run: |
           for side in base head; do
-            jq -c '[.[] | select(.type | startswith("Tainted"))]' "$RUNNER_TEMP/work/runs/laravel/$side-1.report.json" > "$side.taints.json"
+            jq -c '[.[] | select(.type | startswith("Tainted"))]' "$RUNNER_TEMP/work/runs/$PROJECT/$side-1.report.json" > "$side.taints.json"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: taints-${{ matrix.variant }}
+          name: taints-${{ matrix.project }}-${{ matrix.variant }}
           path: "*.taints.json"
