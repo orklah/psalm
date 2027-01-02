@@ -1,26 +1,18 @@
 {
-    "sha": "ce1222436045b40d891881e51010c37120e77caf",
+    "sha": "a4e7936af8bf2ddcd5f9f002e6e8f572f650afa2",
     "projects": [
-        "w15-Twig",
-        "w15-predis",
-        "w15-FreshRSS",
-        "w15-laravel-framework",
-        "w15-symfony",
-        "w15-nextcloud-server",
-        "w15-grav",
-        "w15-phpunit",
-        "w15-filament",
-        "w15-PhpSpreadsheet",
-        "w15-yii2",
-        "w15-uuid",
-        "w15-Slim",
-        "w15-YOURLS",
-        "w15-roundcubemail",
-        "w15-comparator",
-        "w15-exporter",
-        "w15-global-state",
-        "w15-environment",
-        "w15-commonmark"
+        "w16-Twig",
+        "w16-predis",
+        "w16-FreshRSS",
+        "w16-composer",
+        "w16-monolog",
+        "w16-PHP-Parser",
+        "w16-maker-bundle",
+        "w16-commonmark",
+        "w16-uuid",
+        "w16-Slim",
+        "w16-prophecy",
+        "w16-grav"
     ],
     "modes": [
         "plain"
@@ -29,172 +21,312 @@
     "minutes": 50,
     "commits": 0,
     "mutations": 0,
-    "seed": 15,
+    "seed": 16,
     "threads": 4,
     "setups": {
-        "w15-Twig": {
+        "w16-Twig": {
             "modes": [
                 "all"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-predis": {
+        "w16-predis": {
             "modes": [
                 "unused"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-FreshRSS": {
+        "w16-FreshRSS": {
             "modes": [
                 "all"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-laravel-framework": {
+        "w16-composer": {
             "modes": [
                 "plain"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-symfony": {
+        "w16-monolog": {
             "modes": [
-                "plain"
+                "all"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-nextcloud-server": {
+        "w16-PHP-Parser": {
             "modes": [
-                "plain"
+                "all"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-grav": {
+        "w16-maker-bundle": {
+            "modes": [
+                "all"
+            ],
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
+        },
+        "w16-commonmark": {
+            "modes": [
+                "all"
+            ],
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
+        },
+        "w16-uuid": {
+            "modes": [
+                "all"
+            ],
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
+        },
+        "w16-Slim": {
             "modes": [
                 "taint"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-phpunit": {
+        "w16-prophecy": {
             "modes": [
-                "unused"
+                "all"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         },
-        "w15-filament": {
+        "w16-grav": {
             "modes": [
                 "plain"
             ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-PhpSpreadsheet": {
-            "modes": [
-                "plain"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-yii2": {
-            "modes": [
-                "plain"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-uuid": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-Slim": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-YOURLS": {
-            "modes": [
-                "taint"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-roundcubemail": {
-            "modes": [
-                "plain"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-comparator": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-exporter": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-global-state": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-environment": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
-        },
-        "w15-commonmark": {
-            "modes": [
-                "all"
-            ],
-            "mutations": 400,
-            "batch": 3,
-            "minutes": 45
+            "mutations": 300,
+            "batch": 2,
+            "minutes": 40,
+            "kinds": [
+                "class_shadow",
+                "class_duplicate",
+                "function_shadow",
+                "class_renamed",
+                "class_moved",
+                "class_casing",
+                "class_added",
+                "delete_file",
+                "rename_file",
+                "method_moved",
+                "body_return",
+                "shift_lines",
+                "constant_value",
+                "use_removed",
+                "touched"
+            ]
         }
     },
     "extra_projects": {
-        "w15-Twig": {
+        "w16-Twig": {
             "repo": "https://github.com/twigphp/Twig",
             "ref": "3.x",
             "tag": "dev-3.x",
@@ -204,7 +336,7 @@
                 ]
             }
         },
-        "w15-predis": {
+        "w16-predis": {
             "repo": "https://github.com/predis/predis",
             "ref": "main",
             "tag": "dev-main",
@@ -214,7 +346,7 @@
                 ]
             }
         },
-        "w15-FreshRSS": {
+        "w16-FreshRSS": {
             "repo": "https://github.com/FreshRSS/FreshRSS",
             "ref": "edge",
             "tag": "dev-edge",
@@ -225,94 +357,57 @@
                 ]
             }
         },
-        "w15-laravel-framework": {
-            "repo": "https://github.com/laravel/framework",
-            "ref": "13.x",
-            "tag": "dev-13.x",
+        "w16-composer": {
+            "repo": "https://github.com/composer/composer",
+            "ref": "main",
+            "tag": "dev-main",
             "psalm": {
                 "dirs": [
-                    "src/Illuminate"
+                    "src/Composer"
                 ]
             }
         },
-        "w15-symfony": {
-            "repo": "https://github.com/symfony/symfony",
-            "ref": "8.3",
-            "tag": "dev-8.3",
+        "w16-monolog": {
+            "repo": "https://github.com/Seldaek/monolog",
+            "ref": "main",
+            "tag": "dev-main",
             "psalm": {
                 "dirs": [
-                    "src/Symfony"
-                ],
-                "ignore": [
-                    "src/Symfony/Component/*/Tests"
+                    "src/Monolog"
                 ]
             }
         },
-        "w15-nextcloud-server": {
-            "repo": "https://github.com/nextcloud/server",
+        "w16-PHP-Parser": {
+            "repo": "https://github.com/nikic/PHP-Parser",
             "ref": "master",
             "tag": "dev-master",
             "psalm": {
                 "dirs": [
-                    "lib",
-                    "core"
+                    "lib/PhpParser"
                 ]
             }
         },
-        "w15-grav": {
-            "repo": "https://github.com/getgrav/grav",
-            "ref": "develop",
-            "tag": "dev-develop",
-            "psalm": {
-                "dirs": [
-                    "system/src"
-                ]
-            }
-        },
-        "w15-phpunit": {
-            "repo": "https://github.com/sebastianbergmann/phpunit",
-            "ref": "main",
-            "tag": "dev-main",
+        "w16-maker-bundle": {
+            "repo": "https://github.com/symfony/maker-bundle",
+            "ref": "1.x",
+            "tag": "dev-1.x",
             "psalm": {
                 "dirs": [
                     "src"
                 ]
             }
         },
-        "w15-filament": {
-            "repo": "https://github.com/filamentphp/filament",
-            "ref": "5.x",
-            "tag": "dev-5.x",
+        "w16-commonmark": {
+            "repo": "https://github.com/thephpleague/commonmark",
+            "ref": "2.13",
+            "tag": "dev-2.13",
             "psalm": {
                 "dirs": [
-                    "packages"
-                ],
-                "ignore": [
-                    "tests"
+                    "src"
                 ]
             }
         },
-        "w15-PhpSpreadsheet": {
-            "repo": "https://github.com/PHPOffice/PhpSpreadsheet",
-            "ref": "master",
-            "tag": "dev-master",
-            "psalm": {
-                "dirs": [
-                    "src/PhpSpreadsheet"
-                ]
-            }
-        },
-        "w15-yii2": {
-            "repo": "https://github.com/yiisoft/yii2",
-            "ref": "master",
-            "tag": "dev-master",
-            "psalm": {
-                "dirs": [
-                    "framework"
-                ]
-            }
-        },
-        "w15-uuid": {
+        "w16-uuid": {
             "repo": "https://github.com/ramsey/uuid",
             "ref": "4.x",
             "tag": "dev-4.x",
@@ -322,7 +417,7 @@
                 ]
             }
         },
-        "w15-Slim": {
+        "w16-Slim": {
             "repo": "https://github.com/slimphp/Slim",
             "ref": "4.x",
             "tag": "dev-4.x",
@@ -332,73 +427,23 @@
                 ]
             }
         },
-        "w15-YOURLS": {
-            "repo": "https://github.com/YOURLS/YOURLS",
+        "w16-prophecy": {
+            "repo": "https://github.com/phpspec/prophecy",
             "ref": "master",
             "tag": "dev-master",
             "psalm": {
                 "dirs": [
-                    "includes"
+                    "src/Prophecy"
                 ]
             }
         },
-        "w15-roundcubemail": {
-            "repo": "https://github.com/roundcube/roundcubemail",
-            "ref": "master",
-            "tag": "dev-master",
+        "w16-grav": {
+            "repo": "https://github.com/getgrav/grav",
+            "ref": "develop",
+            "tag": "dev-develop",
             "psalm": {
                 "dirs": [
-                    "program"
-                ]
-            }
-        },
-        "w15-comparator": {
-            "repo": "https://github.com/sebastianbergmann/comparator",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            }
-        },
-        "w15-exporter": {
-            "repo": "https://github.com/sebastianbergmann/exporter",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            }
-        },
-        "w15-global-state": {
-            "repo": "https://github.com/sebastianbergmann/global-state",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            }
-        },
-        "w15-environment": {
-            "repo": "https://github.com/sebastianbergmann/environment",
-            "ref": "main",
-            "tag": "dev-main",
-            "psalm": {
-                "dirs": [
-                    "src"
-                ]
-            }
-        },
-        "w15-commonmark": {
-            "repo": "https://github.com/thephpleague/commonmark",
-            "ref": "2.13",
-            "tag": "dev-2.13",
-            "psalm": {
-                "dirs": [
-                    "src"
+                    "system/src"
                 ]
             }
         }

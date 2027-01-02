@@ -398,7 +398,7 @@ foreach (explode("\n", trim(sh("git ls-files -- $paths $ignored", $dir))) as $fi
         $files[] = $file;
     }
 }
-$names = array_keys(MUTATIONS);
+$names = array_values(array_intersect(array_keys(MUTATIONS), $setup['kinds'] ?? array_keys(MUTATIONS)));
 shuffle($names);
 $deadline = time() + 60 * (int) ($setup["minutes"] ?? $request["minutes"] ?? 60);
 $batch = (int) ($setup['batch'] ?? 1);
