@@ -66,6 +66,83 @@ final class MissingPropertyTypeTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingPropertyType'],
                 'safe_types' => true,
             ],
+            'addTheTypesOfPropertiesWithoutASpaceAfterTheirModifier' => [
+                'input' => '<?php
+                    class A {
+                        public$a = 1;
+                        protected$b = "x";
+                        private$c = 1.5;
+                        static$d = 2;
+                        var$e = 3;
+                        public static$f = 4;
+                        private$g;
+
+                        public function __construct() {
+                            echo $this->g === null ? "first" : "";
+                            $this->g = 5;
+                        }
+                    }',
+                'output' => '<?php
+                    class A {
+                        public int $a = 1;
+                        protected string $b = "x";
+                        private float $c = 1.5;
+                        static int $d = 2;
+                        var int $e = 3;
+                        public static int $f = 4;
+                        private ?int $g = null;
+
+                        public function __construct() {
+                            echo $this->g === null ? "first" : "";
+                            $this->g = 5;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingPropertyType'],
+                'safe_types' => true,
+            ],
+            'addTheTypesOfPropertiesWithACommentAfterTheirModifier' => [
+                'input' => '<?php
+                    class A {
+                        public /* width */$w = 1;
+                        public /* height */ $h = 2;
+                        public // depth
+                            $c = 3;
+                        public // weight
+$d = 4;
+                    }',
+                'output' => '<?php
+                    class A {
+                        public /* width */ int $w = 1;
+                        public /* height */ int $h = 2;
+                        public // depth
+                            int $c = 3;
+                        public // weight
+int $d = 4;
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingPropertyType'],
+                'safe_types' => true,
+            ],
+            'addTheTypesOfPropertiesAfterTheSpaceThatFollowsTheirModifier' => [
+                'input' => '<?php
+                    class A {
+                        public  $a = 1;
+                        public' . "\t" . '$b = 2;
+                        public
+                            $c = 3;
+                    }',
+                'output' => '<?php
+                    class A {
+                        public  int $a = 1;
+                        public' . "\t" . 'int $b = 2;
+                        public
+                            int $c = 3;
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingPropertyType'],
+                'safe_types' => true,
+            ],
             'addTheDocblocksOfPropertiesOnTheSameLine' => [
                 'input' => '<?php
                     class A {
