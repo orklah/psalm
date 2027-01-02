@@ -188,10 +188,11 @@ final class IncluderReads
                     }
 
                     $files = [strtolower($includer_path) => $includer_path] + $includer_storage->required_file_paths;
-                }
-
-                foreach ($scope['includes'] as $path => $_) {
-                    $files += [strtolower($path) => $path] + $file_storage_provider->get($path)->required_file_paths;
+                } else {
+                    foreach ($scope['includes'] as $path => $_) {
+                        $files += [strtolower($path) => $path]
+                            + $file_storage_provider->get($path)->required_file_paths;
+                    }
                 }
 
                 foreach ($files as $file_path) {
