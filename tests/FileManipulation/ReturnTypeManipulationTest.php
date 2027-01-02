@@ -4705,6 +4705,428 @@ final class ReturnTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['InvalidReturnType'],
                 'safe_types' => false,
             ],
+            'keepNativeStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    final class Page
+                    {
+                        private ?Url $url = null;
+
+                        public function url(): ?string
+                        {
+                            return $this->url;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    final class Page
+                    {
+                        private ?Url $url = null;
+
+                        public function url(): ?string
+                        {
+                            return $this->url;
+                        }
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'keepNativeStringOfClosureThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    $f = function (?Url $u): ?string {
+                        return $u;
+                    };
+                    $g = fn(?Url $u): ?string => $u;',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    $f = function (?Url $u): ?string {
+                        return $u;
+                    };
+                    $g = fn(?Url $u): ?string => $u;',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'keepNativeStringThatConvertsTemplate' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url
+                     * @param T $u
+                     */
+                    function foo(Url $u): string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url
+                     * @param T $u
+                     */
+                    function foo(Url $u): string {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificNullableStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u): ?string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u): string {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificUnionWithStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u, bool $b): int|string|null {
+                        return $b ? $u : 1;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u, bool $b): int|string {
+                        return $b ? $u : 1;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificStringOrStringableThatConvertsNothing' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u): string|Stringable {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u): Url {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificSelfOrStringThatConvertsNothing' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+
+                        public function same(): self|string
+                        {
+                            return $this;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+
+                        public function same(): self
+                        {
+                            return $this;
+                        }
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificDocblockStringThatConvertsNothing' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /** @return string|null */
+                    function foo(Url $u) {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url $u): Url {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixInvalidNullableReturnTypeOfStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(?Url $u): string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(?Url $u): string|null {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['InvalidNullableReturnType'],
+                'safe_types' => false,
+            ],
+            'fixInvalidFalsableReturnTypeOfStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /** @return Url|false */
+                    function bar() {
+                        return rand(0, 1) ? new Url() : false;
+                    }
+
+                    function foo(): string {
+                        return bar();
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /** @return Url|false */
+                    function bar() {
+                        return rand(0, 1) ? new Url() : false;
+                    }
+
+                    function foo(): string|false {
+                        return bar();
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['InvalidFalsableReturnType'],
+                'safe_types' => false,
+            ],
+            'fixInvalidReturnTypeOfStringThatConvertsObject' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url|array $u): string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(Url|array $u): array|string {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['InvalidReturnType'],
+                'safe_types' => false,
+            ],
+            'fixInvalidReturnTypeRemovesNativeStringThatConvertsObject74' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /** @param Url|array $u */
+                    function foo($u): string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @param Url|array $u
+                     *
+                     * @return Url|array
+                     */
+                    function foo($u) {
+                        return $u;
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['InvalidReturnType'],
+                'safe_types' => false,
+            ],
+            'fixInvalidReturnTypeOfNativeStringThatRejectsObjectWithStrictTypes' => [
+                'input' => '<?php
+                    declare(strict_types=1);
+
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(?Url $u): ?string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    declare(strict_types=1);
+
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    function foo(?Url $u): Url|null {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['InvalidReturnType'],
+                'safe_types' => false,
+            ],
             'fixLessSpecificReturnTypeWithTheBoundsOfAParamNarrowedInBetween' => [
                 'input' => '<?php
                     /**

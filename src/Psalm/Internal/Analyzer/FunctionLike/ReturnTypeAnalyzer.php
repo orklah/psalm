@@ -73,6 +73,7 @@ use Psalm\Type\Atomic\TGenericObject;
 use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNull;
+use Psalm\Type\Atomic\TString;
 use Psalm\Type\Union;
 
 use function array_any;
@@ -841,10 +842,11 @@ final class ReturnTypeAnalyzer
                 $type_match_found = false;
             }
 
-            $converted_return_type = self::getTypeConvertedToFloat(
+            $converted_return_type = self::getConvertedType(
                 $codebase,
                 $inferred_return_type,
                 $function_like_storage?->signature_return_type,
+                $source,
             );
 
             if (!$type_match_found) {
@@ -1479,11 +1481,23 @@ final class ReturnTypeAnalyzer
 
     /**
      * The type a function with the native return type $signature_type returns for a value of $type: PHP converts an
-     * int to a float, also with strict_types
+     * int to a float, also with strict_types, and an object with __toString() to a string without strict_types
      */
-    private static function getTypeConvertedToFloat(Codebase $codebase, Union $type, ?Union $signature_type): Union
-    {
-        if ($signature_type === null || !$signature_type->hasFloat() || $signature_type->hasInt()) {
+    private static function getConvertedType(
+        Codebase $codebase,
+        Union $type,
+        ?Union $signature_type,
+        StatementsSource $source,
+    ): Union {
+        if ($signature_type === null) {
+            return $type;
+        }
+
+        $converts_to_float = $signature_type->hasFloat() && !$signature_type->hasInt();
+        $converts_to_string = $signature_type->hasString()
+            && !DeclareAnalyzer::declaresStrictTypes($codebase, $source->getFilePath());
+
+        if (!$converts_to_float && !$converts_to_string) {
             return $type;
         }
 
@@ -1494,8 +1508,10 @@ final class ReturnTypeAnalyzer
 
         foreach ($type->getAtomicTypes() as $atomic_type) {
             $atomic_union = new Union([$atomic_type]);
+            $comparison_result = new TypeComparisonResult();
 
-            if (UnionTypeComparator::isContainedBy($codebase, $atomic_union, $int_or_float)
+            if ($converts_to_float
+                && UnionTypeComparator::isContainedBy($codebase, $atomic_union, $int_or_float)
                 && !UnionTypeComparator::isContainedBy(
                     $codebase,
                     $atomic_union,
@@ -1504,6 +1520,17 @@ final class ReturnTypeAnalyzer
                 )
             ) {
                 $atomic_type = new TFloat($atomic_type->from_docblock);
+                $is_converted = true;
+            } elseif ($converts_to_string
+                && UnionTypeComparator::isContainedBy(
+                    $codebase,
+                    $atomic_union,
+                    $signature_type,
+                    union_comparison_result: $comparison_result,
+                )
+                && $comparison_result->to_string_cast
+            ) {
+                $atomic_type = new TString($atomic_type->from_docblock);
                 $is_converted = true;
             }
 
@@ -1612,10 +1639,11 @@ final class ReturnTypeAnalyzer
         $signature_return_type ??= $function_like_storage?->signature_return_type;
 
         $unconverted_return_type = $inferred_return_type;
-        $inferred_return_type = self::getTypeConvertedToFloat(
+        $inferred_return_type = self::getConvertedType(
             $codebase,
             $inferred_return_type,
             $signature_return_type,
+            $source,
         );
 
         $is_final = true;

@@ -323,6 +323,56 @@ final class ReturnTypeTest extends TestCase
         );
     }
 
+    public function testNativeStringThatConvertsAnObjectIsNotLessSpecific(): void
+    {
+        $config = $this->project_analyzer->getConfig();
+        $config->throw_exception = false;
+        $config->restrict_return_types = true;
+
+        $file_path = self::$src_dir_path . 'somefile.php';
+
+        $this->addFile(
+            $file_path,
+            '<?php
+                final class Url
+                {
+                    public function __toString(): string
+                    {
+                        return "/home";
+                    }
+                }
+
+                function converted(Url $u): string {
+                    return $u;
+                }
+
+                function nullable(Url $u): ?string {
+                    return $u;
+                }
+
+                /** @return string */
+                function notConverted(Url $u) {
+                    return $u;
+                }',
+        );
+
+        $this->analyzeFile($file_path, new Context());
+
+        self::assertSame(
+            [
+                'The declared return type for converted expects \'string\', \'Url\' provided with a __toString method',
+                'The inferred return type \'string\' for nullable is more specific than the declared return type'
+                    . ' \'null|string\'',
+                'The inferred return type \'Url\' for notConverted is more specific than the declared return type'
+                    . ' \'string\'',
+            ],
+            array_map(
+                static fn(IssueData $issue): string => $issue->message,
+                IssueBuffer::getIssuesDataForFile($file_path),
+            ),
+        );
+    }
+
     public function testUnicodeEscapeOfADocblockStringLiteralIsNotTheInternalEncoding(): void
     {
         $encoding = mb_internal_encoding();
