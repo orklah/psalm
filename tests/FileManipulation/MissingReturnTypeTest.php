@@ -1987,6 +1987,533 @@ final class MissingReturnTypeTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingReturnType'],
                 'safe_types' => false,
             ],
+            'addNullableReturnTypeOfAPropertyThatStartsAtNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAPropertyTheConstructorSets' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAPropertyTheConstructorMaySet' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            if ($accessToken !== "") {
+                                $this->accessToken = $accessToken;
+                            }
+                        }
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            if ($accessToken !== "") {
+                                $this->accessToken = $accessToken;
+                            }
+                        }
+
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAPropertyThatStartsAtNullCheckedForNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken()
+                        {
+                            if ($this->accessToken === null) {
+                                $this->accessToken = "none";
+                            }
+
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): string
+                        {
+                            if ($this->accessToken === null) {
+                                $this->accessToken = "none";
+                            }
+
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAPropertyThatStartsAtNullReadAfterACall' => [
+                'input' => '<?php
+                    class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var int */
+                        private $refreshes = 0;
+
+                        public function refresh(): void
+                        {
+                            $this->refreshes++;
+                        }
+
+                        public function getAccessToken()
+                        {
+                            $this->refresh();
+
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var int */
+                        private $refreshes = 0;
+
+                        public function refresh(): void
+                        {
+                            $this->refreshes++;
+                        }
+
+                        public function getAccessToken(): ?string
+                        {
+                            $this->refresh();
+
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAPropertyThatStartsAtNullCopiedToAVariable' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken()
+                        {
+                            $accessToken = $this->accessToken;
+
+                            return $accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): ?string
+                        {
+                            $accessToken = $this->accessToken;
+
+                            return $accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAnInheritedPropertyTheParentConstructorSets' => [
+                'input' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+                    }
+
+                    final class Client extends Base
+                    {
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+                    }
+
+                    final class Client extends Base
+                    {
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAnInheritedPropertyThatStartsAtNull' => [
+                'input' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+                    }
+
+                    final class Client extends Base
+                    {
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    class Base
+                    {
+                        /** @var string */
+                        protected $accessToken;
+                    }
+
+                    final class Client extends Base
+                    {
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAPropertySetByAMethodTheConstructorCalls' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->setAccessToken($accessToken);
+                        }
+
+                        private function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->setAccessToken($accessToken);
+                        }
+
+                        private function setAccessToken(string $accessToken): void
+                        {
+                            $this->accessToken = $accessToken;
+                        }
+
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAPropertyReadBeforeTheConstructorSetsIt' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var string|null */
+                        private $previous;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->previous = $this->getAccessToken();
+                            $this->accessToken = $accessToken;
+                        }
+
+                        private function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var string|null */
+                        private $previous;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->previous = $this->getAccessToken();
+                            $this->accessToken = $accessToken;
+                        }
+
+                        private function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAPropertyWithADefaultValue' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken = "";
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken = "";
+
+                        public function getAccessToken(): string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableReturnTypeOfAClosureReadingAPropertyThatStartsAtNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken()
+                        {
+                            $read = function () {
+                                return $this->accessToken;
+                            };
+
+                            return $read();
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): ?string
+                        {
+                            $read = function (): ?string {
+                                return $this->accessToken;
+                            };
+
+                            return $read();
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType', 'MissingClosureReturnType'],
+                'safe_types' => false,
+            ],
+            'addNullableDocblockReturnTypeOfAPropertyThatStartsAtNullWithSafeTypes' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /**
+                         * @return null|string
+                         */
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => true,
+            ],
+            'addReturnTypeOfAClosureOfTheConstructorReadingAPropertyItSets' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var Closure():string */
+                        private $reader;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                            $this->reader = function () {
+                                return $this->accessToken;
+                            };
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @var Closure():string */
+                        private $reader;
+
+                        public function __construct(string $accessToken)
+                        {
+                            $this->accessToken = $accessToken;
+                            $this->reader = function (): string {
+                                return $this->accessToken;
+                            };
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingClosureReturnType'],
+                'safe_types' => false,
+            ],
             'addSelfReturnType' => [
                 'input' => '<?php
                     class A {
