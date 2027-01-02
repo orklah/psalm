@@ -1,0 +1,38 @@
+name: Include once, same scope
+on:
+  push:
+    branches: ["perf-probe/include-once-19407"]
+permissions: {contents: read}
+env: {BASE: beb326dee8, HEAD: 78534fcb5450062df72731cc4cd86059a877f99d, PSALM_ALLOW_XDEBUG: "1"}
+defaults: {run: {shell: bash}}
+jobs:
+  ends:
+    name: ${{ matrix.id }} ${{ matrix.v }} ${{ matrix.once }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: "102", v: base, once: "-"}
+          - {id: "102", v: new, once: "-"}
+          - {id: "102", v: new, once: once}
+          - {id: "017", v: base, once: "-"}
+          - {id: "017", v: new, once: "-"}
+          - {id: "017", v: new, once: once}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", ini-file: production, tools: "composer:v2", coverage: none, extensions: "intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache"}
+      - run: |
+          ref=$BASE; [ "${{ matrix.v }}" = base ] || ref=$HEAD
+          git clone -q https://github.com/orklah/psalm psalm-${{ matrix.v }}
+          git -C psalm-${{ matrix.v }} fetch -q https://github.com/vimeo/psalm master
+          git -C psalm-${{ matrix.v }} -c advice.detachedHead=false checkout -q "$ref"
+          COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm-${{ matrix.v }} --no-dev --no-scripts --no-interaction --no-progress -q
+          bash h/setup.sh ${{ matrix.id }} ${{ matrix.once }}
+      - run: bash h/ab.sh 4 5400 ${{ matrix.v }}-off
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ends-${{ matrix.id }}-${{ matrix.v }}-${{ matrix.once }}", path: out, retention-days: 30, if-no-files-found: ignore}
