@@ -306,6 +306,26 @@ final class ParamTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingParamType'],
                 'safe_types' => true,
             ],
+            'addMissingParamTypeWithoutThePathOfTheProject' => [
+                'input' => '<?php
+                    final class C {
+                        public function fooFoo($a): void {}
+                    }
+
+                    (new C)->fooFoo(__DIR__ . "/views");',
+                'output' => '<?php
+                    final class C {
+                        /**
+                         * @psalm-param non-falsy-string $a
+                         */
+                        public function fooFoo(string $a): void {}
+                    }
+
+                    (new C)->fooFoo(__DIR__ . "/views");',
+                'php_version' => '7.1',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => true,
+            ],
             'noNativeParamTypeWhenAParentIsCalledByAVariableName' => [
                 'input' => '<?php
                     abstract class Base {}

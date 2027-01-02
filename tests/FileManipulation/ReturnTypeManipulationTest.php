@@ -1550,6 +1550,115 @@ final class ReturnTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['LessSpecificReturnType'],
                 'safe_types' => false,
             ],
+            'fixLessSpecificReturnTypeWithoutThePathOfTheProject' => [
+                'input' => '<?php
+                    final class Paths
+                    {
+                        /** @return string[] */
+                        public function views(): array
+                        {
+                            return [__DIR__ . "/views", "/views"];
+                        }
+                    }',
+                'output' => '<?php
+                    final class Paths
+                    {
+                        /**
+                         * @return string[]
+                         *
+                         * @psalm-return list{non-falsy-string, \'/views\'}
+                         */
+                        public function views(): array
+                        {
+                            return [__DIR__ . "/views", "/views"];
+                        }
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificReturnTypeWithoutThePathOfTheFile' => [
+                'input' => '<?php
+                    /** @return string */
+                    function file_path(): string {
+                        return __FILE__;
+                    }',
+                'output' => '<?php
+                    /**
+                     * @return string
+                     *
+                     * @psalm-return non-falsy-string
+                     */
+                    function file_path(): string {
+                        return __FILE__;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificReturnTypeWithoutTheRootOfTheProject' => [
+                'input' => '<?php
+                    /** @return string[] */
+                    function roots(): array {
+                        return [dirname(__DIR__), dirname(__DIR__) . "-backup", "file://" . dirname(__DIR__)];
+                    }',
+                'output' => '<?php
+                    /**
+                     * @return string[]
+                     *
+                     * @psalm-return list{non-falsy-string, non-falsy-string, non-falsy-string}
+                     */
+                    function roots(): array {
+                        return [dirname(__DIR__), dirname(__DIR__) . "-backup", "file://" . dirname(__DIR__)];
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificReturnTypeWithoutAPathOfTheProjectAsKey' => [
+                'input' => '<?php
+                    /** @return array<array<string, int|string>> */
+                    function maps(): array {
+                        return [[__DIR__ . "/a.php" => 1, "b" => 2], ["a" => __DIR__]];
+                    }',
+                'output' => '<?php
+                    /**
+                     * @return (int|string)[][]
+                     *
+                     * @psalm-return list{non-empty-array<non-falsy-string, 1|2>, array{a: non-falsy-string}}
+                     */
+                    function maps(): array {
+                        return [[__DIR__ . "/a.php" => 1, "b" => 2], ["a" => __DIR__]];
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificReturnTypeWithoutThePathOfAProjectDirectoryOutOfTheBaseDirectory' => [
+                'input' => '<?php
+                    /** @return string[] */
+                    function paths(): array {
+                        return [__DIR__, "a/b"];
+                    }',
+                'output' => '<?php
+                    /**
+                     * @return string[]
+                     *
+                     * @psalm-return list{non-falsy-string, \'a/b\'}
+                     */
+                    function paths(): array {
+                        return [__DIR__, "a/b"];
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+                'allow_backwards_incompatible_changes' => true,
+                'other_files' => [],
+                'configure' => static function (TestConfig $config): void {
+                    $config->base_dir = '/';
+                    $config->project_directories = [self::$src_dir_path];
+                },
+            ],
             'fixLessSpecificReturnTypeOfMixedCaseIsset' => [
                 'input' => '<?php
                     final class Request

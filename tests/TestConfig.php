@@ -24,6 +24,9 @@ final class TestConfig extends Config
     /** Whether to reuse the scans of the stubs the earlier test cases did (see MemoizedStubScanner) */
     public bool $memoize_stub_scans = true;
 
+    /** @var list<string> */
+    public array $project_directories = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -97,11 +100,11 @@ final class TestConfig extends Config
     }
 
     /**
-     * @psalm-pure
+     * @psalm-mutation-free
      */
     #[Override]
     public function getProjectDirectories(): array
     {
-        return [];
+        return $this->project_directories;
     }
 }
