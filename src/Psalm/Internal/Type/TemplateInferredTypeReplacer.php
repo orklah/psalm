@@ -15,6 +15,7 @@ use Psalm\Internal\TypeVisitor\ContainsCallableOrGenericObjectVisitor;
 use Psalm\Internal\TypeVisitor\ContainsConditionalVisitor;
 use Psalm\Internal\TypeVisitor\ContainsStaticVisitor;
 use Psalm\Internal\TypeVisitor\DecidedConditionalReplacer;
+use Psalm\Internal\TypeVisitor\ProjectPathGeneralizer;
 use Psalm\Internal\TypeVisitor\RecursionToMixedReplacer;
 use Psalm\Internal\TypeVisitor\TemplateTypeCollector;
 use Psalm\Internal\TypeVisitor\TypeLocalizer;
@@ -203,7 +204,8 @@ final class TemplateInferredTypeReplacer
     /**
      * The type as a docblock can name it, or null if there is none to write: a mixed type, or one that promises more
      * than $type once its generated templates are replaced (`Closure(Closure[_]): int` doesn't accept the impure
-     * closures `Closure(Closure[impure]): int` does)
+     * closures `Closure(Closure[impure]): int` does). A literal string holding the path of the project is written as
+     * `non-falsy-string`.
      */
     public static function getWritableType(Union $type, Codebase $codebase): ?Union
     {
@@ -230,6 +232,8 @@ final class TemplateInferredTypeReplacer
                 $writable_type = $unfolded_type;
             }
         }
+
+        (new ProjectPathGeneralizer($codebase))->traverse($writable_type);
 
         // a template generated for a mixed parameter is no mixed type before it is replaced
         return $writable_type->hasMixed() ? null : $writable_type;

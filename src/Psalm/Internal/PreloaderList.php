@@ -1276,6 +1276,7 @@ final class PreloaderList {
         \Psalm\Internal\TypeVisitor\MixedToTypeVariableReplacer::class,
         \Psalm\Internal\TypeVisitor\OverriddenTemplateReplacer::class,
         \Psalm\Internal\TypeVisitor\OwnTemplatesRemover::class,
+        \Psalm\Internal\TypeVisitor\ProjectPathGeneralizer::class,
         \Psalm\Internal\TypeVisitor\PurityWildcardBinder::class,
         \Psalm\Internal\TypeVisitor\PurityWildcardFinder::class,
         \Psalm\Internal\TypeVisitor\RecursionToMixedReplacer::class,

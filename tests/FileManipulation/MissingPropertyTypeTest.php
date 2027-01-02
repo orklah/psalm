@@ -126,6 +126,32 @@ final class MissingPropertyTypeTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingPropertyType'],
                 'safe_types' => true,
             ],
+            'addMissingTypeWithoutThePathOfTheProject56' => [
+                'input' => '<?php
+                    class A {
+                        public $v;
+
+                        public function __construct() {
+                            $this->v = rand(0, 1) ? __DIR__ . "/views" : "/views";
+                        }
+                    }',
+                'output' => '<?php
+                    class A {
+                        /**
+                         * @var string
+                         *
+                         * @psalm-var non-falsy-string
+                         */
+                        public $v;
+
+                        public function __construct() {
+                            $this->v = rand(0, 1) ? __DIR__ . "/views" : "/views";
+                        }
+                    }',
+                'php_version' => '5.6',
+                'issues_to_fix' => ['MissingPropertyType'],
+                'safe_types' => true,
+            ],
             'addAnArrayOfItsValuesForABigDefault' => [
                 'input' => '<?php
                     class A {
