@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psalm\Internal\Provider\FakeFileProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
 
 use function array_keys;
@@ -44,6 +45,7 @@ final class FileStorageProviderTest extends TestCase
 
         self::assertFalse($provider->has('/src/Release.php'));
         self::assertNull($provider->find('/src/Release.php'));
+        self::assertFalse($provider->isCached('/src/Release.php', new FakeFileProvider()));
 
         $upper = $provider->create('/src/Release.php');
 
@@ -54,6 +56,15 @@ final class FileStorageProviderTest extends TestCase
             ['/src/release.php' => $lower, '/src/Release.php' => $upper],
             $provider->findByLowercasePath('/src/release.php'),
         );
+
+        $provider->setHasVisitorIssues('/src/Release.php');
+
+        self::assertFalse($lower->has_visitor_issues);
+        self::assertTrue($upper->has_visitor_issues);
+
+        $provider->orderScanned([], [], ['/src/Release.php' => '', '/src/release.php' => '']);
+
+        self::assertSame(['/src/Release.php', '/src/release.php'], array_keys(FileStorageProvider::getAll()));
 
         $provider->remove('/src/Release.php');
 

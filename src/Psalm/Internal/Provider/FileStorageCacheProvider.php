@@ -91,7 +91,7 @@ final readonly class FileStorageCacheProvider
     /**
      * Makes the next writeToCache() of the file store its storage, even if the contents are the same.
      *
-     * @psalm-capabilities read-props|write-props|write-refs
+     * @psalm-capabilities read-props|write-props|write-refs|read-globals
      */
     public function forget(string $file_path): void
     {
@@ -101,7 +101,7 @@ final readonly class FileStorageCacheProvider
     /**
      * Makes the storage that the cache holds in memory for the file, if any, the one another process scanned
      *
-     * @psalm-capabilities read-props|write-props|write-refs
+     * @psalm-capabilities read-props|write-props|write-refs|read-globals
      */
     public function replace(FileStorage $storage): void
     {
@@ -112,7 +112,7 @@ final readonly class FileStorageCacheProvider
      * Drops the storage that the cache holds in memory, which may have been populated in place since it was
      * saved. The copy on disk is from before that.
      *
-     * @psalm-capabilities read-props|write-props|write-refs
+     * @psalm-capabilities read-props|write-props|write-refs|read-globals
      */
     public function evict(string $file_path): void
     {

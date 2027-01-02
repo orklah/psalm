@@ -45,6 +45,7 @@ use Psalm\Internal\Codebase\VariableUseGraph;
 use Psalm\Internal\DataFlow\DataFlowNode;
 use Psalm\Internal\FileManipulation\FileManipulationBuffer;
 use Psalm\Internal\MethodIdentifier;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Type\CallableTemplates;
 use Psalm\Internal\Type\Comparator\CallableTypeComparator;
 use Psalm\Internal\Type\PatternCharacters;
@@ -1922,6 +1923,12 @@ final class FunctionCallReturnTypeFetcher
         $file_path = substr($file_path, 0, (int) strrpos($file_path, ':'));
 
         $file_storages = $statements_analyzer->codebase->file_storage_provider->findByLowercasePath($file_path);
+        $file_key = FileStorageProvider::key($statements_analyzer->getFilePath());
+
+        // the closures of two files whose paths differ only in case can have the same id
+        if (isset($file_storages[$file_key]->functions[$closure_id])) {
+            return $file_storages[$file_key]->functions[$closure_id];
+        }
 
         foreach ($file_storages as $file_storage) {
             if (isset($file_storage->functions[$closure_id])) {

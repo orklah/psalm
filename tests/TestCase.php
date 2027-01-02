@@ -13,6 +13,7 @@ use Psalm\Internal\Analyzer\FileAnalyzer;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Codebase\MutationLevelResolver;
 use Psalm\Internal\Provider\FakeFileProvider;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\RuntimeCaches;
 use Psalm\Internal\Type\TypeParser;
@@ -136,6 +137,7 @@ abstract class TestCase extends BaseTestCase
     {
         unset($this->project_analyzer, $this->file_provider, $this->testConfig);
         RuntimeCaches::clearAll();
+        FileStorageProvider::$case_sensitive_paths = null;
     }
 
     /**

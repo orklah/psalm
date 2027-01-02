@@ -90,7 +90,6 @@ final class ScanFromCacheTest extends TestCase
     public function tearDown(): void
     {
         RuntimeCaches::clearAll();
-        FileStorageProvider::$case_sensitive_paths = null;
 
         parent::tearDown();
     }

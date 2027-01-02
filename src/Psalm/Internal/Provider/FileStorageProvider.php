@@ -10,14 +10,15 @@ use Psalm\Internal\Codebase\Functions;
 use Psalm\Storage\FileStorage;
 
 use function array_intersect_key;
-use function file_exists;
 use function getcwd;
 use function in_array;
+use function lstat;
 use function scandir;
 use function strtolower;
 use function strtoupper;
 
 use const DIRECTORY_SEPARATOR;
+use const PHP_OS_FAMILY;
 
 /**
  * @internal
@@ -61,7 +62,7 @@ final class FileStorageProvider
      * What the tables of files know a file by: the other spellings of its path share it where the file system ignores
      * case
      *
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-globals
      */
     public static function key(string $file_path): string
     {
@@ -80,15 +81,17 @@ final class FileStorageProvider
             $other_name = strtoupper($name) === $name ? strtolower($name) : strtoupper($name);
 
             if ($other_name !== $name) {
-                return in_array($other_name, $names, true) || !file_exists($dir . DIRECTORY_SEPARATOR . $other_name);
+                // a link is not followed: one to a missing file would look like a missing entry
+                return in_array($other_name, $names, true)
+                    || @lstat($dir . DIRECTORY_SEPARATOR . $other_name) === false;
             }
         }
 
-        return DIRECTORY_SEPARATOR === '/';
+        return !in_array(PHP_OS_FAMILY, ['Windows', 'Darwin'], true);
     }
 
     /**
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-globals
      */
     public function get(string $file_path): FileStorage
     {
@@ -115,10 +118,15 @@ final class FileStorageProvider
      */
     public function findByLowercasePath(string $lowercase_path): array
     {
-        return array_intersect_key(
-            self::$storage,
-            [$lowercase_path => true] + (self::$keys_by_lowercase_path[$lowercase_path] ?? []),
-        );
+        $storages = [];
+
+        foreach ([$lowercase_path => true] + (self::$keys_by_lowercase_path[$lowercase_path] ?? []) as $key => $_) {
+            if (isset(self::$storage[$key])) {
+                $storages[$key] = self::$storage[$key];
+            }
+        }
+
+        return $storages;
     }
 
     /**
@@ -262,7 +270,7 @@ final class FileStorageProvider
     }
 
     /**
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-globals|write-globals
      */
     public function create(string $file_path): FileStorage
     {
@@ -275,7 +283,7 @@ final class FileStorageProvider
     }
 
     /**
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-globals|write-globals
      */
     private static function add(string $key, FileStorage $storage): void
     {
@@ -285,7 +293,7 @@ final class FileStorageProvider
     }
 
     /**
-     * @psalm-external-mutation-free
+     * @psalm-capabilities read-globals|write-globals
      */
     private static function indexKey(string $key): void
     {

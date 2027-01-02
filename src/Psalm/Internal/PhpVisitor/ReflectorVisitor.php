@@ -1757,7 +1757,6 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
             $this->file_storage->referenced_classlikes,
             $this->file_storage->required_classes,
             $this->file_storage->required_interfaces,
-            $this->file_storage->required_file_paths,
         ];
 
         foreach ($found_references as $i => $references) {
@@ -1767,6 +1766,14 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
                 if (!$in_body) {
                     $this->references_outside_bodies[$key] = true;
                 }
+            }
+        }
+
+        foreach ($this->file_storage->required_file_paths as $key => $path) {
+            $this->references[3][$key] = $path;
+
+            if (!$in_body) {
+                $this->references_outside_bodies[$key] = true;
             }
         }
 

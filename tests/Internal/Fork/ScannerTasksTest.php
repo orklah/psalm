@@ -10,6 +10,7 @@ use Psalm\Config;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Fork\InitScannerTask;
 use Psalm\Internal\Fork\ShutdownScannerTask;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\Scanner\UnresolvedConstant\ScalarValue;
 use Psalm\Storage\FunctionStorage;
@@ -124,7 +125,7 @@ final class ScannerTasksTest extends TestCase
 
         $a = $result['classlike_storage']['a'];
         $b = $result['classlike_storage']['b'];
-        $a_function = $result['file_storage']['a.php']->functions['a_function'];
+        $a_function = $result['file_storage'][FileStorageProvider::key('A.php')]->functions['a_function'];
 
         $this->assertNotNull($a->methods['f']->params[0]->type);
         $this->assertSame($a->methods['f']->params[0]->type, $b->methods['f']->params[0]->type);

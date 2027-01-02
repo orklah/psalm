@@ -16,6 +16,7 @@ use Psalm\Internal\Provider\ClassLikeStorageCacheProvider;
 use Psalm\Internal\Provider\FileProvider;
 use Psalm\Internal\Provider\FileReferenceCacheProvider;
 use Psalm\Internal\Provider\FileStorageCacheProvider;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\ParserCacheProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\RuntimeCaches;
@@ -35,7 +36,6 @@ use function mkdir;
 use function realpath;
 use function rmdir;
 use function sort;
-use function strtolower;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -177,7 +177,6 @@ final class ShallowThenDeepScanTest extends TestCase
         [$config, $providers] = $this->createProject(CacheMode::Memory);
         $codebase = (new ProjectAnalyzer($config, $providers))->getCodebase();
         [$model, $contents] = self::model();
-        $model_lc = strtolower($model);
 
         $shallow = $providers->file_storage_provider->create($model);
         $shallow->functions['shallowthendeep\helper'] = new FunctionStorage();
@@ -192,7 +191,7 @@ final class ShallowThenDeepScanTest extends TestCase
         $deep_class = new ClassLikeStorage('ShallowThenDeep\Model');
         $deep_class->stmt_location = $shallow_class->stmt_location;
 
-        $providers->file_storage_provider->addMore([$model_lc => $deep], $codebase->functions);
+        $providers->file_storage_provider->addMore([FileStorageProvider::key($model) => $deep], $codebase->functions);
         $providers->classlike_storage_provider->addMore(
             ['shallowthendeep\model' => $deep_class],
             $codebase->analysis_php_version_id,

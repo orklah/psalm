@@ -69,7 +69,6 @@ final class ClassLikeStorageCacheTest extends TestCase
     public function tearDown(): void
     {
         RuntimeCaches::clearAll();
-        FileStorageProvider::$case_sensitive_paths = null;
 
         parent::tearDown();
     }
@@ -117,15 +116,18 @@ final class ClassLikeStorageCacheTest extends TestCase
         self::assertSame([], $this->analyze($config, $providers));
 
         $cache = $providers->file_storage_provider->cache;
+        self::assertNotNull($cache);
 
         self::assertSame(
             $dir . 'release.php',
-            $cache?->getLatestFromCache($dir . 'release.php', '<?php echo 1;')?->file_path,
+            $cache->getLatestFromCache($dir . 'release.php', '<?php echo 1;')?->file_path,
         );
         self::assertSame(
             $dir . 'Release.php',
-            $cache?->getLatestFromCache($dir . 'Release.php', '<?php echo 2;')?->file_path,
+            $cache->getLatestFromCache($dir . 'Release.php', '<?php echo 2;')?->file_path,
         );
+        self::assertTrue($cache->hasEntry($dir . 'release.php', $file_provider));
+        self::assertTrue($cache->hasEntry($dir . 'Release.php', $file_provider));
     }
 
     public function testClassLikeStorageCacheLost(): void

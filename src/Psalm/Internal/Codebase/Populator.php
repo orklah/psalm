@@ -2863,7 +2863,7 @@ final class Populator
      * @param array<string, array<string, FileStorage>> $reached_by those and the other ones it reaches directly
      * @param array<string, array<string, string>> $completed the tables of the files completed earlier
      * @return array<string, array<string, string>>
-     * @psalm-pure
+     * @psalm-capabilities read-globals
      */
     private static function mergeDeclaringTables(
         array $tables,
@@ -3003,7 +3003,7 @@ final class Populator
     /**
      * The file declaring a class-like, or null for an anonymous class and for a file that is not scanned
      *
-     * @psalm-capabilities read-props|write-props
+     * @psalm-capabilities read-props|write-props|read-globals
      */
     private function getFileStorageOf(ClassLikeStorage $storage): ?FileStorage
     {

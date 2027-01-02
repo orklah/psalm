@@ -1036,7 +1036,7 @@ final class Analyzer
      * (re-)analysed, except the references of methods whose cached analysis
      * is still valid and which will therefore be skipped.
      *
-     * @psalm-capabilities read-props|write-this-props|write-props|write-refs
+     * @psalm-capabilities read-props|write-this-props|write-props|write-refs|read-globals
      */
     private function removeCodeUseReferencesForFile(Codebase $codebase, string $file_path): void
     {

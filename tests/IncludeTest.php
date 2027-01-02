@@ -4131,15 +4131,11 @@ final class IncludeTest extends TestCase
         FileStorageProvider::$case_sensitive_paths = true;
         $this->project_analyzer->getCodebase()->reportUnusedVariables();
 
-        try {
-            foreach ($files as $name => $code) {
-                $this->addFile((string) getcwd() . DIRECTORY_SEPARATOR . $name, $code);
-            }
-
-            $this->assertSame($expected_issues, $this->analyzeFilesInOrder(array_keys($files)));
-        } finally {
-            FileStorageProvider::$case_sensitive_paths = null;
+        foreach ($files as $name => $code) {
+            $this->addFile((string) getcwd() . DIRECTORY_SEPARATOR . $name, $code);
         }
+
+        $this->assertSame($expected_issues, $this->analyzeFilesInOrder(array_keys($files)));
     }
 
     public function testBodiesOfAnIncludedFileWithCapitalsInItsPathAreAnalysedOnce(): void
@@ -4167,22 +4163,18 @@ final class IncludeTest extends TestCase
         // it analyses again the bodies that are not
         IncludedBodies::$check = null;
 
-        try {
-            $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
-            $this->addFile($directory . 'Library.php', '<?php
-                function length(string $s): int { return strlen($s); }');
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile($directory . 'Library.php', '<?php
+            function length(string $s): int { return strlen($s); }');
 
-            foreach (['first.php', 'second.php'] as $name) {
-                $this->addFile($directory . $name, '<?php
-                    require_once __DIR__ . "/Library.php";
-                    echo length("a");');
-            }
-
-            $this->assertSame([], $this->analyzeFilesInOrder(['Library.php', 'first.php', 'second.php']));
-            $this->assertSame(1, $hook::$count);
-        } finally {
-            FileStorageProvider::$case_sensitive_paths = null;
+        foreach (['first.php', 'second.php'] as $name) {
+            $this->addFile($directory . $name, '<?php
+                require_once __DIR__ . "/Library.php";
+                echo length("a");');
         }
+
+        $this->assertSame([], $this->analyzeFilesInOrder(['Library.php', 'first.php', 'second.php']));
+        $this->assertSame(1, $hook::$count);
     }
 
     /**
@@ -4299,6 +4291,18 @@ final class IncludeTest extends TestCase
                     print_r(array_map($f, [1]));',
             ],
             'expected_issues' => ['release.php: TooManyArguments@4'],
+        ];
+
+        yield 'closures of both, with the same id' => [
+            'files' => [
+                'release.php' => '<?php
+                    $f = function (): int { return 1; };
+                    print_r(array_map($f, [1]));',
+                'Release.php' => '<?php
+                    $f = function (): int { return count(func_get_args()); };
+                    print_r(array_map($f, [1]));',
+            ],
+            'expected_issues' => ['release.php: TooManyArguments@3'],
         ];
     }
 

@@ -550,7 +550,7 @@ final class ConstFetchAnalyzer
      * Whether the constant also exists outside the file: a native one (the file then only polyfills it), or one a
      * stub or another file declares
      *
-     * @psalm-capabilities read-props|write-this-props|write-refs
+     * @psalm-capabilities read-props|write-this-props|write-refs|read-globals
      */
     private static function isDeclaredElsewhere(Codebase $codebase, string $file_path, string $const_name): bool
     {

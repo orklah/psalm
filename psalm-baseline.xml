@@ -680,11 +680,6 @@
   </file>
   <file src="src/Psalm/Internal/Provider/FileStorageProvider.php">
     <ImpureStaticProperty>
-      <code><![CDATA[self::$new_storage]]></code>
-      <code><![CDATA[self::$new_storage]]></code>
-      <code><![CDATA[self::$storage]]></code>
-      <code><![CDATA[self::$storage]]></code>
-      <code><![CDATA[self::$storage]]></code>
       <code><![CDATA[self::$storage]]></code>
     </ImpureStaticProperty>
   </file>

@@ -104,7 +104,7 @@ final class ClassReferencesMigrator extends NodeVisitorAbstract
     private ?Aliases $destination_aliases = null;
 
     /**
-     * @psalm-capabilities read-props|write-this-props|write-props|write-refs
+     * @psalm-capabilities read-props|write-this-props|write-props|write-refs|read-globals
      */
     private function __construct(
         private readonly Codebase $codebase,

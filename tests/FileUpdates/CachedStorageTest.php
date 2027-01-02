@@ -227,10 +227,19 @@ final class CachedStorageTest extends TestCase
     /**
      * @param array<string, string> $files
      * @param array<string, string> $expected the file whose shared() and SHARED each file uses
+     * @param ?bool $case_sensitive_paths whether paths that differ only in case are two files, null for what the file
+     *        system does
      */
     #[DataProvider('providerCyclesWithHomonyms')]
-    public function testFileOfACycleUsesTheSameHomonymWhateverItsName(array $files, array $expected): void
-    {
+    public function testFileOfACycleUsesTheSameHomonymWhateverItsName(
+        array $files,
+        array $expected,
+        ?bool $case_sensitive_paths = null,
+    ): void {
+        if ($case_sensitive_paths !== null) {
+            FileStorageProvider::$case_sensitive_paths = $case_sensitive_paths;
+        }
+
         $codebase = $this->project_analyzer->getCodebase();
         $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
         $paths = [];
@@ -255,7 +264,7 @@ final class CachedStorageTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<string, string>, array<string, string>}>
+     * @return iterable<string, array{0: array<string, string>, 1: array<string, string>, 2?: bool}>
      * @psalm-pure
      */
     public static function providerCyclesWithHomonyms(): iterable
@@ -317,6 +326,18 @@ final class CachedStorageTest extends TestCase
                 ],
             ];
         }
+
+        yield 'a fallback included after the file that reaches a declaration with capitals in its path' => [
+            [
+                'main.php' => '<?php require_once __DIR__ . "/load.php"; require_once __DIR__ . "/fallback.php";',
+                'load.php' => '<?php require_once __DIR__ . "/Deep.php";',
+                'Deep.php' => '<?php require_once __DIR__ . "/main.php";
+                    function shared(): int { return 1; } const SHARED = 1;',
+                'fallback.php' => '<?php function shared(): string { return ""; } const SHARED = "";',
+            ],
+            ['main.php' => 'Deep.php'],
+            true,
+        ];
     }
 
     public function testReloadedIncluderDoesNotKeepTheOldFunctionsOfTheFileItIncludes(): void
