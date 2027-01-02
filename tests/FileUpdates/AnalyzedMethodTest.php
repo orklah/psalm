@@ -19,6 +19,7 @@ use Psalm\Tests\Internal\Provider\ProjectCacheProvider;
 use Psalm\Tests\TestCase;
 use Psalm\Tests\TestConfig;
 
+use function array_column;
 use function array_key_first;
 use function array_keys;
 use function getcwd;
@@ -29,6 +30,12 @@ use const DIRECTORY_SEPARATOR;
 
 final class AnalyzedMethodTest extends TestCase
 {
+    private const PARENT_WITH_AN_ADDED_METHOD = '<?php class Base { public function added(): int { return 1; } }';
+
+    private const CHILD_CALLING_AN_ADDED_METHOD = '<?php
+        final class Child extends Base {}
+        function callAdded(Child $child): int { return $child->added(); }';
+
     #[Override]
     public function setUp(): void
     {
@@ -1685,6 +1692,74 @@ final class AnalyzedMethodTest extends TestCase
         IssueBuffer::clear();
         FailingPlugin::$fails = false;
         $codebase->reloadFiles($this->project_analyzer, ['somefile.php']);
+        $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+
+        $this->assertSame([], IssueBuffer::clear());
+    }
+
+    public function testAServerReloadsTheFilesInheritingFromAFileChangedBeforeItsFirstAnalysis(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->enterServerMode();
+        $codebase->diff_methods = true;
+        $codebase->config->throw_exception = false;
+
+        $this->file_provider->registerFile('parent.php', '<?php class Base {}');
+        $this->file_provider->registerFile('child.php', self::CHILD_CALLING_AN_ADDED_METHOD);
+        $codebase->addFilesToAnalyze(['parent.php' => 'parent.php', 'child.php' => 'child.php']);
+        $codebase->scanFiles();
+
+        $this->file_provider->setOpenContents('parent.php', self::PARENT_WITH_AN_ADDED_METHOD);
+        $codebase->reloadFiles($this->project_analyzer, ['parent.php']);
+        $codebase->analyzer->addFilesToAnalyze(['child.php' => 'child.php']);
+        $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+
+        $this->assertSame([], IssueBuffer::clear());
+    }
+
+    public function testAServerReloadsTheFilesInheritingFromAFileDeletedBeforeItsFirstAnalysis(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->enterServerMode();
+        $codebase->diff_methods = true;
+        $codebase->config->throw_exception = false;
+
+        $this->file_provider->registerFile('parent.php', self::PARENT_WITH_AN_ADDED_METHOD);
+        $this->file_provider->registerFile('child.php', self::CHILD_CALLING_AN_ADDED_METHOD);
+        $codebase->addFilesToAnalyze(['parent.php' => 'parent.php', 'child.php' => 'child.php']);
+        $codebase->scanFiles();
+
+        $this->file_provider->deleteFile('parent.php');
+        $codebase->invalidateInformationForFile('parent.php');
+        $codebase->reloadFiles($this->project_analyzer, []);
+        $codebase->analyzer->addFilesToAnalyze(['child.php' => 'child.php']);
+        $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+
+        $this->assertSame(
+            ['MissingDependency', 'UnanalyzedCode', 'UndefinedClass'],
+            array_column(IssueBuffer::clear()['child.php'] ?? [], 'type'),
+        );
+    }
+
+    public function testAServerReloadsTheFilesInheritingFromAFileSinceItsLastAnalysis(): void
+    {
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->enterServerMode();
+        $codebase->diff_methods = true;
+        $codebase->config->throw_exception = false;
+
+        $this->file_provider->registerFile('parent.php', '<?php class Base {}');
+        $codebase->addFilesToAnalyze(['parent.php' => 'parent.php']);
+        $codebase->scanFiles();
+        $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
+
+        // the MCP server reloads a file created since, and a lookup of its classes does not analyse it
+        $this->file_provider->registerFile('child.php', self::CHILD_CALLING_AN_ADDED_METHOD);
+        $codebase->reloadFiles($this->project_analyzer, ['child.php']);
+
+        $this->file_provider->setOpenContents('parent.php', self::PARENT_WITH_AN_ADDED_METHOD);
+        $codebase->reloadFiles($this->project_analyzer, ['parent.php']);
+        $codebase->analyzer->addFilesToAnalyze(['child.php' => 'child.php']);
         $codebase->analyzer->analyzeFiles($this->project_analyzer, 1, false);
 
         $this->assertSame([], IssueBuffer::clear());

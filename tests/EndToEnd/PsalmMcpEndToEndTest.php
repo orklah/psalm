@@ -106,6 +106,28 @@ final class PsalmMcpEndToEndTest extends PsalmMcpEndToEndTestCase
         $this->assertStringContainsString('No issues found in 1 file.', $output);
     }
 
+    public function testTheFilesInheritingFromAFileChangedBeforeTheFirstAnalysisAreLoadedAgain(): void
+    {
+        $this->initPsalm();
+        $base = "<?php\nclass Base { public function f(): int { return 1; } }\n";
+        file_put_contents(self::$tmpDir . '/src/Base.php', $base);
+        file_put_contents(
+            self::$tmpDir . '/src/Child.php',
+            "<?php\nfinal class Child extends Base {}\necho (new Child())->f();\n",
+        );
+        $this->startServer();
+
+        // scans the project without analysing it
+        $output = $this->callTool('psalm_members', ['type' => 'Base']);
+        $this->assertStringContainsString('public function f(): int', $output);
+
+        file_put_contents(self::$tmpDir . '/src/Base.php', $base . "// changed\n");
+
+        $output = $this->callTool('psalm_check', []);
+        $this->assertStringContainsString('InvalidReturnType - src/FileWithErrors.php:5:', $output);
+        $this->assertStringNotContainsString('ClassMustBeFinal', $output);
+    }
+
     public function testAChangedFileThatAPluginReadsIsLoadedAgain(): void
     {
         $this->initPsalm();

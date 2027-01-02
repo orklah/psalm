@@ -1298,6 +1298,8 @@ final class Codebase
         // the classes scanned again may make other `new`
         $this->constructor_argument_starts = null;
         $this->populator->populateCodebase();
+        // the next reload may come before an analysis records the files that inherit from a file since this one
+        $this->file_reference_provider->updateInheritingFiles($this, $this->scanner->getScannedFiles());
         $this->file_reference_provider->forgetAnalysisOfNodes(
             $this->file_reference_provider->getNodesReferencingRedeclaredClassLikes($this, $previous_classlikes),
         );
@@ -1615,6 +1617,11 @@ final class Codebase
         // the files scanned again may declare other constants
         $this->global_constant_types_by_wildcard = [];
         $this->global_constant_names = null;
+
+        if ($this->server_mode) {
+            // a server may reload a file before any analysis records the files inheriting from it
+            $this->file_reference_provider->updateInheritingFiles($this, $this->scanner->getScannedFiles());
+        }
     }
 
     /**

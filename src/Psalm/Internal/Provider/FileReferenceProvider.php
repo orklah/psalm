@@ -850,8 +850,7 @@ final class FileReferenceProvider
 
     /**
      * Records the files inheriting from each of the files, which updateReferenceCache() does for the files it visits
-     * after an analysis: a language server needs them to scan the files inheriting from a file again before its
-     * first analysis
+     * after an analysis: a server needs them to scan the files inheriting from a file again before its next analysis
      *
      * @param array<string, mixed> $files
      */
