@@ -43,9 +43,11 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: "${{ needs.plan.outputs.sha }}", path: psalm, persist-credentials: false}
       - run: echo 'connect-timeout = 10' | sudo tee /root/.curlrc
+      - id: s
+        run: echo "php=$(jq -r --arg p "${{ matrix.project }}" '.setups[$p].php // "8.6"' harness/diff-request.json)" >> "$GITHUB_OUTPUT"
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.6"
+          php-version: "${{ steps.s.outputs.php }}"
           ini-file: production
           tools: composer:v2
           coverage: none
@@ -56,6 +58,13 @@ jobs:
           package=$(jq -r --arg p "${{ matrix.project }}" '.setups[$p].package // empty' harness/diff-request.json)
           if [ -n "$package" ]; then composer require --working-dir=psalm --update-no-dev --no-scripts --no-interaction --no-progress "$package"; fi
           composer show --working-dir=psalm | grep -iE 'plugin|webmozart' || true
+      - name: Without igbinary
+        run: |
+          if [ "$(jq -r --arg p "${{ matrix.project }}" '.setups[$p].no_igbinary // false' harness/diff-request.json)" = true ]; then
+            sudo phpdismod -v ALL igbinary || sudo find /etc/php -name '*igbinary*' -path '*conf.d*' -delete
+            if php -m | grep -qi igbinary; then exit 1; fi
+          fi
+          php -v; php -m | grep -i igbinary || echo "no igbinary"
       - name: Replay
         run: |
           yq -o=json harness/bin/perf/corpus.yml > "$RUNNER_TEMP/corpus.json"
