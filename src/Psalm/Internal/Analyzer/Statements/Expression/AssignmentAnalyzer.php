@@ -4654,9 +4654,11 @@ final class AssignmentAnalyzer
                 if (($graph = $statements_analyzer->data_flow_graph)
                     && $assign_value_type->parent_nodes
                 ) {
-                    // a closure capturing the variable by reference, or an array holding one to it, reads what is
-                    // assigned to it later
-                    if ($statements_analyzer->isReadThroughReference($var_id)) {
+                    // a closure capturing the variable by reference, an array holding one to it, or code outside of
+                    // its scope (the next call, for a static variable) reads what is assigned to it later
+                    if ($statements_analyzer->isReadThroughReference($var_id)
+                        || $statements_analyzer->isReadOutsideOfItsScope($var_id, $context)
+                    ) {
                         $graph->addPath(
                             DataFlowNode::getForAssignment(
                                 $var_id,

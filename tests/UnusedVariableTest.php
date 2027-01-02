@@ -2095,6 +2095,110 @@ final class UnusedVariableTest extends TestCase
                         return -1;
                     }',
             ],
+            'savedValueOfStaticVarRestoredAtTheEnd' => [
+                'code' => '<?php
+                    /** @return list<string> */
+                    function visit(string $name, int $depth): array
+                    {
+                        /** @var string $path */
+                        static $path = "";
+
+                        $previous = $path;
+                        $path .= "/" . $name;
+                        $visited = [$path];
+                        if ($depth > 0) {
+                            $visited = array_merge($visited, visit("child", $depth - 1));
+                        }
+                        $path = $previous;
+
+                        return $visited;
+                    }
+
+                    echo json_encode([visit("a", 1), visit("b", 0)]);',
+            ],
+            'valueStoredInItemOfStaticVar' => [
+                'code' => '<?php
+                    function remember(string $name): int
+                    {
+                        /** @var array<string, string> $cache */
+                        static $cache = [];
+
+                        $count = count($cache);
+                        $value = $name . rand(0, 9);
+                        $cache[$name] = $value;
+
+                        return $count;
+                    }',
+            ],
+            'valueAppendedToStaticVar' => [
+                'code' => '<?php
+                    function append(string $name): string
+                    {
+                        /** @var string $all */
+                        static $all = "";
+
+                        $before = $all;
+                        $suffix = "/" . $name;
+                        $all .= $suffix;
+
+                        return $before;
+                    }',
+            ],
+            'valueStoredInStaticVarOfMethodAndClosure' => [
+                'code' => '<?php
+                    final class Registry
+                    {
+                        public function swap(string $name): string
+                        {
+                            /** @var string $last */
+                            static $last = "";
+
+                            $before = $last;
+                            $next = $name . rand(0, 9);
+                            $last = $next;
+
+                            return $before;
+                        }
+                    }
+
+                    $swap = function (string $name): string {
+                        /** @var string $last */
+                        static $last = "";
+
+                        $before = $last;
+                        $next = $name . rand(0, 9);
+                        $last = $next;
+
+                        return $before;
+                    };
+
+                    echo (new Registry())->swap("a"), $swap("a");',
+            ],
+            'paramStoredInStaticVar' => [
+                'code' => '<?php
+                    function setDefault(string $name): void
+                    {
+                        /** @var string $default */
+                        static $default = "";
+
+                        echo $default;
+                        $default = $name;
+                    }',
+            ],
+            'savedValueOfGlobalRestoredInTheFileScope' => [
+                'code' => '<?php
+                    function read(): void
+                    {
+                        global $config;
+                        echo (string) $config;
+                    }
+
+                    $config = "a";
+                    $previous = $config;
+                    $config = "b";
+                    read();
+                    $config = $previous;',
+            ],
             'variableABranchThatThrowsAssignsIsUsedInTheCatch' => [
                 'code' => '<?php
                     function import(string $path): string
@@ -6770,6 +6874,21 @@ final class UnusedVariableTest extends TestCase
                     $bar = foo();
                 ',
                 'error_message' => 'UnusedVariable',
+            ],
+            'savedValueOfStaticVarNeverRestored' => [
+                'code' => '<?php
+                    function visit(string $name): string
+                    {
+                        /** @var string $path */
+                        static $path = "";
+
+                        $previous = $path;
+                        $path .= "/" . $name;
+
+                        return $path;
+                    }
+                ',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25 - $previous',
             ],
             'unusedPassByReference' => [
                 'code' => '<?php

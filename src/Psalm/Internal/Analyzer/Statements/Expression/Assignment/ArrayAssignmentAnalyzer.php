@@ -4178,11 +4178,12 @@ final class ArrayAssignmentAnalyzer
     ): void {
         if ($statements_analyzer->data_flow_graph
             && $root_var_id !== null
-            && isset($context->references_to_external_scope[$root_var_id])
             && $root_var instanceof Variable && is_string($root_var->name)
             && $root_var_id === '$' . $root_var->name
+            && (isset($context->references_to_external_scope[$root_var_id])
+                || $statements_analyzer->isReadOutsideOfItsScope($root_var_id, $context))
         ) {
-            // Array is a reference to an external scope, mark it as used
+            // Array is a reference to an external scope, or read outside of its scope: mark it as used
             $statements_analyzer->data_flow_graph->addPath(
                 DataFlowNode::getForAssignment(
                     $root_var_id,

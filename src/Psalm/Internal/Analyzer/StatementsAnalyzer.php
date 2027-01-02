@@ -2161,7 +2161,7 @@ final class StatementsAnalyzer extends SourceAnalyzer
      * Whether code that the data flow of these statements doesn't follow may read the variable: that of a reference to
      * it, or of a function-like of the file that takes the global (`global $x`, `$GLOBALS['x']`)
      */
-    private function isReadOutsideOfItsScope(string $var_id, Context $context): bool
+    public function isReadOutsideOfItsScope(string $var_id, Context $context): bool
     {
         if (isset($this->byref_uses[$var_id])
             || isset($context->referenced_globals[$var_id])
