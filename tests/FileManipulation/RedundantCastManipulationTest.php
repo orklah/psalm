@@ -286,6 +286,40 @@ final class RedundantCastManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['RedundantCastGivenDocblockType'],
                 'safe_types' => true,
             ],
+            'keepCastOfAParamWhoseDocblockLeavesOutANativeType' => [
+                'input' => '<?php
+                    /** @param string[] $close */
+                    function options(string|array $close): string {
+                        return implode(",", (array) $close);
+                    }
+                ',
+                'output' => '<?php
+                    /** @param string[] $close */
+                    function options(string|array $close): string {
+                        return implode(",", (array) $close);
+                    }
+                ',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['RedundantCast'],
+                'safe_types' => true,
+            ],
+            'RemoveRedundantCastGivenDocblockTypeLeavingOutANativeType' => [
+                'input' => '<?php
+                    /** @param string[] $close */
+                    function options(string|array $close): string {
+                        return implode(",", (array) $close);
+                    }
+                ',
+                'output' => '<?php
+                    /** @param string[] $close */
+                    function options(string|array $close): string {
+                        return implode(",", $close);
+                    }
+                ',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['RedundantCastGivenDocblockType'],
+                'safe_types' => true,
+            ],
             'dontRemoveRedundantCastGivenDocblockTypeSuppressedByTheConfig' => [
                 'input' => '<?php
                     /** @param int $test */

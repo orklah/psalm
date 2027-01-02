@@ -156,7 +156,8 @@ class Union implements TypeNode
      * Whether a condition that says nothing of the kind of the value (`if ($s)`, `isset($a[$k])`) narrowed a type
      * that originated in a docblock: the value is not empty, but only the docblock says that it is a string or an array
      *
-     * Also whether it is the result of an operation whose kind depends on such types (`$a | $b`, `max(1, $a)`)
+     * Also whether it is the result of an operation whose kind depends on such types (`$a | $b`, `max(1, $a)`), or
+     * a declared type whose docblock leaves out some of its native types (`@param string[]` of a `string|array`)
      *
      * On never, whether only a docblock says that the conditions leave no value
      */

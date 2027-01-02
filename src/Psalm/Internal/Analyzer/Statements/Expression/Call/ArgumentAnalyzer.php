@@ -2825,7 +2825,7 @@ final class ArgumentAnalyzer
 
         if ($input_type->getId() === $param_type->getId()) {
             // PHP doesn't check the type of a param that only a docblock gives, as `int<1, 10>`
-            if ($input_type->from_docblock && !$param_type->from_docblock) {
+            if ($input_type->from_docblock && !$param_type->from_docblock && !$param_type->kind_from_docblock) {
                 $input_type = $input_type->setFromDocblock(false);
             }
         } elseif ($input_type->hasMixed() && $signature_param_type) {
@@ -2844,7 +2844,11 @@ final class ArgumentAnalyzer
             && !$input_type_changed
             && ($unpack || ($context->vars_in_scope[$var_id] ?? null) === $input_type)
         ) {
-            if (!$unpack && $input_type->kind_from_docblock && !$param_type->from_docblock) {
+            if (!$unpack
+                && $input_type->kind_from_docblock
+                && !$param_type->from_docblock
+                && !$param_type->kind_from_docblock
+            ) {
                 $context->vars_in_scope[$var_id] = $input_type->setProperties(['kind_from_docblock' => false]);
             }
 
