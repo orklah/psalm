@@ -6,6 +6,7 @@ namespace Psalm\Internal\Incremental;
 
 use Psalm\Codebase;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
+use Psalm\Internal\Analyzer\ClosureAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Fetch\ConstFetchAnalyzer;
 use Psalm\Internal\Analyzer\TraitAnalyzer;
 use Psalm\Internal\Codebase\CodeUseGraph;
@@ -131,13 +132,22 @@ final class Fingerprints
                     : '';
 
             case self::CLOSURES:
-                return $codebase->file_storage_provider->has($name)
-                    ? $this->hasher->hash(array_values(array_filter(
-                        $codebase->file_storage_provider->get($name)->functions,
-                        static fn(string $function_id): bool => str_contains($function_id, ':'),
-                        ARRAY_FILTER_USE_KEY,
-                    )))
-                    : '';
+                if (!$codebase->file_storage_provider->has($name)) {
+                    return '';
+                }
+
+                $closures = array_values(array_filter(
+                    $codebase->file_storage_provider->get($name)->functions,
+                    static fn(string $function_id): bool => str_contains($function_id, ':'),
+                    ARRAY_FILTER_USE_KEY,
+                ));
+
+                // the analysis, which save() follows, leaves in them what it infers from their calls
+                foreach ($closures as $closure) {
+                    ClosureAnalyzer::resetInferredParamTypes($closure);
+                }
+
+                return $this->hasher->hash($closures);
 
             case self::CONTENTS:
                 try {

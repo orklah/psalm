@@ -6,6 +6,7 @@ namespace Psalm\Tests\Cache;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psalm\Config;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\CacheMode;
@@ -702,6 +703,20 @@ final class ResultCacheTest extends TestCase
 
         [$analyzed_files, $issues] = $this->runPsalm($files, '', true);
         self::assertSame($first, $issues);
+        self::assertSame([], $analyzed_files);
+    }
+
+    /**
+     * The analysis gives these parameters the types of the arguments of the calls
+     */
+    #[TestWith(['<?php function a(): void { array_map(fn($i) => $i + 1, [1, 2]); }'])]
+    #[TestWith(['<?php function a(): void { $f = function ($i) { return $i + 1; }; echo $f(1); }'])]
+    public function testClosureWithAParameterWithoutType(string $code): void
+    {
+        $files = ['A.php' => $code, 'B.php' => '<?php require_once __DIR__ . "/A.php"; a();'];
+        $this->runPsalm($files, '', true);
+
+        [$analyzed_files] = $this->runPsalm($files, '', true);
         self::assertSame([], $analyzed_files);
     }
 
