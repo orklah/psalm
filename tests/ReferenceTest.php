@@ -3996,6 +3996,58 @@ final class ReferenceTest extends TestCase
                 'ignored_issues' => ['NoInterfaceProperties', 'UnsupportedPropertyReferenceUsage'],
                 'php_version' => '8.4',
             ],
+            'propertyOfMixedBoundToVariableIsBoundAgainAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /** @param mixed $m */
+                    function f($m): void {
+                        $x = 'a';
+                        $y = 'b';
+                        $m->p = &$x;
+                        $m->p = 1;
+                        $m->p = &$y;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'propertyOfMixedBoundToVariableAndWrittenInALoop' => [
+                'code' => <<<'PHP'
+                    <?php
+                    /**
+                     * @param mixed $m
+                     * @param list<int> $a
+                     */
+                    function f($m, array $a): void {
+                        $x = 0;
+                        foreach ($a as $v) {
+                            $m->p = &$x;
+                            $m->p = $v;
+                        }
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+            ],
+            'setOnlyPropertyBoundToVariableIsBoundAgainAfterWriteToTheProperty' => [
+                'code' => <<<'PHP'
+                    <?php
+                    interface HasSetOnlyProperty {
+                        public int $p { set; }
+                    }
+
+                    function f(HasSetOnlyProperty $i): void {
+                        $x = 1;
+                        $y = 2;
+                        $i->p = &$x;
+                        $i->p = 3;
+                        $i->p = &$y;
+                    }
+                    PHP,
+                'assertions' => [],
+                'ignored_issues' => ['NoInterfaceProperties', 'UnsupportedPropertyReferenceUsage'],
+                'php_version' => '8.4',
+            ],
             'allowDocblockTypingOtherVariable' => [
                 'code' => '<?php
                     $a = 1;

@@ -3382,7 +3382,8 @@ final class Context
 
     /**
      * Forgets the type of a property (`$a->p`) after a write that leaves what it then holds unknown. One that
-     * variables reference stays in the scope, bound to them, and is mixed
+     * variables reference stays in the scope, bound to them, and is mixed. One that references a variable is no
+     * longer bound to it
      *
      * @internal
      * @psalm-external-mutation-free
@@ -3395,6 +3396,12 @@ final class Context
             $this->vars_in_scope[$property_id] = Type::getMixed()->setParentNodes(
                 $this->vars_in_scope[$property_id]->parent_nodes + $written_type->parent_nodes,
             );
+
+            return;
+        }
+
+        if (isset($this->references_in_scope[$property_id])) {
+            $this->removePossibleReference($property_id);
 
             return;
         }
