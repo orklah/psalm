@@ -18,6 +18,7 @@ use function array_filter;
 use function array_map;
 use function array_unique;
 use function array_values;
+use function explode;
 use function sort;
 use function sprintf;
 use function str_starts_with;
@@ -971,6 +972,229 @@ final class RedundantConditionTest extends TestCase
              */
             function f($v, $w): void { ' . $statement . '; echo (' . $cast . ') $v; }',
         ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     * @psalm-pure
+     */
+    public static function nativeTypeLeftOutByADocblockProvider(): iterable
+    {
+        yield 'cast to array' => [
+            '/** @param string[] $v */
+            function f(string|array $v): void { echo count((array) $v); }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'cast to int' => [
+            '/** @param int $v */
+            function f(string|int $v): void { echo (int) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'cast of a list' => [
+            '/** @param list<string> $v */
+            function f(string|array $v): void { echo count((array) $v); }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'cast to float' => [
+            '/** @param float $v */
+            function f(int|float $v): void { echo (float) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'type check' => [
+            '/** @param string[] $v */
+            function f(string|array $v): void { if (is_array($v)) {} }',
+            'RedundantConditionGivenDocblockType',
+        ];
+        yield 'other type check' => [
+            '/** @param string[] $v */
+            function f(string|array $v): void { if (is_string($v)) {} }',
+            'DocblockTypeContradiction',
+        ];
+        yield 'nullable type' => [
+            '/** @param int $v */
+            function f(int|string|null $v): void { if ($v !== null) { echo (int) $v; } }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'default value' => [
+            '/** @param string[] $v */
+            function f(string|array $v = []): void { echo count((array) $v); }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'variadic parameter' => [
+            '/** @param int ...$v */
+            function f(string|int ...$v): void { foreach ($v as $i) { echo (int) $i; } }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'copy' => [
+            '/** @param int $v */
+            function f(string|int $v): void { $w = $v; echo (int) $w; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'narrowed value' => [
+            '/** @param int $v */
+            function f(string|int $v): void { if ($v > 5) { echo (int) $v; } }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'closure' => [
+            '$f = /** @param int $v */ static fn(string|int $v): int => (int) $v;
+            echo $f(1);',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'property' => [
+            'final class A {
+                /** @var int */
+                public int|string $p = 0;
+                public function f(): int { return (int) $this->p; }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'promoted property' => [
+            'final class A {
+                public function __construct(
+                    /** @var int */
+                    public int|string $p,
+                ) {}
+                public function f(): int { return (int) $this->p; }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'parameter of a promoted property' => [
+            'final class A {
+                /** @param int $p */
+                public function __construct(public int|string $p) {}
+                public function f(): int { return (int) $this->p; }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'type check of a property' => [
+            'final class A {
+                /** @var int */
+                public int|string $p = 0;
+                public function f(): bool { return is_int($this->p); }
+            }',
+            'RedundantConditionGivenDocblockType',
+        ];
+        yield 'return type' => [
+            '/** @return int */
+            function g(): int|string { return 1; }
+            echo (int) g();',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'return type of a method' => [
+            'final class A {
+                /** @return int */
+                public function g(): int|string { return 1; }
+                public function f(): int { return (int) $this->g(); }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'type check of a result' => [
+            '/** @return int */
+            function g(): int|string { return 1; }
+            if (is_int(g())) {}',
+            'RedundantConditionGivenDocblockType',
+        ];
+        yield 'parameter of an override without a docblock' => [
+            'class A {
+                /** @param int $v */
+                public function f(int|string $v): void { echo $v; }
+            }
+            final class B extends A {
+                public function f(int|string $v): void { echo (int) $v; }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        // PHP only checks the native type of the parameter
+        yield 'docblock value given to such a parameter' => [
+            '/** @param int $v */
+            function g(int|string $v): void { echo $v; }
+            /** @param int $v */
+            function f($v): void { g($v); echo (int) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'such a parameter given to another one' => [
+            '/** @param int $v */
+            function g(int|string $v): void { echo $v; }
+            /** @param int $v */
+            function f(int|string $v): void { g($v); echo (int) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+    }
+
+    /**
+     * Only the docblock says which of the native types the value has
+     */
+    #[DataProvider('nativeTypeLeftOutByADocblockProvider')]
+    public function testCheckOfAValueWhoseDocblockLeavesOutANativeType(string $code, string $issue): void
+    {
+        $this->project_analyzer->setPhpVersion('8.0', 'tests');
+
+        self::assertSame([$issue], $this->getTypeCheckIssues($code));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     * @psalm-pure
+     */
+    public static function nativeTypeKeptByADocblockProvider(): iterable
+    {
+        yield 'same native type' => [
+            '/** @param string[] $v */
+            function f(array $v): void { echo count((array) $v); }',
+            'RedundantCast',
+        ];
+        yield 'null the docblock leaves out' => [
+            '/** @param int $v */
+            function f(?int $v): void { if ($v !== null) { echo (int) $v; } }',
+            'RedundantCast',
+        ];
+        yield 'every native type' => [
+            '/** @param int|string $v */
+            function f(int|string|null $v): void { if (is_string($v)) { echo (string) $v; } }',
+            'RedundantCast',
+        ];
+        yield 'type check of every native type' => [
+            '/** @param array<string>|string $v */
+            function f(string|array $v): void { if (is_string($v) || is_array($v)) {} }',
+            'RedundantCondition',
+        ];
+        yield 'value checked by a native parameter' => [
+            'function g(int $v): void { echo $v; }
+            /** @param int $v */
+            function f(int|string $v): void { g($v); echo (int) $v; }',
+            'RedundantCast',
+        ];
+        yield 'value checked by a condition' => [
+            '/** @param int $v */
+            function f(int|string $v): void { if (is_int($v)) { echo (int) $v; } }',
+            'RedundantConditionGivenDocblockType, RedundantCast',
+        ];
+        yield 'null a return docblock leaves out' => [
+            '/** @return int */
+            function g(): ?int { return 1; }
+            $r = g();
+            if ($r !== null) { echo (int) $r; }',
+            'RedundantCast',
+        ];
+        yield 'null a property docblock leaves out' => [
+            'final class A {
+                /** @var int */
+                public ?int $p = 0;
+                public function f(): int { return $this->p !== null ? (int) $this->p : 0; }
+            }',
+            'RedundantCast',
+        ];
+    }
+
+    /**
+     * PHP guarantees the type the docblock refines
+     */
+    #[DataProvider('nativeTypeKeptByADocblockProvider')]
+    public function testCheckOfAValueWhoseDocblockKeepsTheNativeTypes(string $code, string $issues): void
+    {
+        $this->project_analyzer->setPhpVersion('8.0', 'tests');
+
+        self::assertSame(explode(', ', $issues), $this->getTypeCheckIssues($code));
     }
 
     /**

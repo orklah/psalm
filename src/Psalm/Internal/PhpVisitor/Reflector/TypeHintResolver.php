@@ -26,6 +26,7 @@ use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Union;
 use UnexpectedValueException;
 
+use function array_diff_key;
 use function strtolower;
 
 /**
@@ -297,6 +298,15 @@ final class TypeHintResolver
         if ($all_typehint_types_match) {
             /** @psalm-suppress InaccessibleProperty We just created this type */
             $docblock_type->from_docblock = false;
+
+            // `@param string[]` of a `string|array`: only the docblock says which of the native types the value has
+            // (the callers add a `null` it leaves out back)
+            /** @psalm-suppress InaccessibleProperty We just created this type */
+            $docblock_type->kind_from_docblock = array_diff_key(
+                $signature_atomic_types,
+                $docblock_type->getAtomicTypes(),
+                ['null' => true],
+            ) !== [];
         }
 
         // what a shape or list adds to a native `array` is the docblock's (see Reconciler)
