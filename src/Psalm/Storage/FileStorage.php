@@ -62,7 +62,7 @@ final class FileStorage
      * of functions and methods give: a scan that skips them doesn't queue those
      *
      * @internal
-     * @var array<lowercase-string, string>
+     * @var array<string, string>
      */
     public array $references_of_bodies = [];
 
@@ -122,7 +122,7 @@ final class FileStorage
      */
     public array $unresolved_constants = [];
 
-    /** @var array<lowercase-string, string> */
+    /** @var array<string, string> */
     public array $required_file_paths = [];
 
     /**
@@ -135,7 +135,7 @@ final class FileStorage
      */
     public array $include_path_lookups = [];
 
-    /** @var array<lowercase-string, string> */
+    /** @var array<string, string> */
     public array $required_by_file_paths = [];
 
     public bool $populated = false;

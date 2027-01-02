@@ -558,8 +558,7 @@ final class ConstFetchAnalyzer
             return true;
         }
 
-        // the storages are keyed by the lowercase path
-        $file_path = strtolower($file_path);
+        $file_path = FileStorageProvider::key($file_path);
         $const_id = CodeUseGraph::constantMemberId($const_name);
 
         foreach (FileStorageProvider::getAll() as $other_file_path => $file_storage) {

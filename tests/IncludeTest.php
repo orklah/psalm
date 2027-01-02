@@ -20,6 +20,7 @@ use Psalm\Internal\Analyzer\NamespaceAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Codebase\TaintFlowGraph;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Issue\InvalidArgument;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
@@ -4116,6 +4117,189 @@ final class IncludeTest extends TestCase
         }
 
         return $issues;
+    }
+
+    /**
+     * Two files where the file system tells apart the paths that differ only in case
+     *
+     * @param array<string, string> $files
+     * @param list<string> $expected_issues
+     */
+    #[DataProvider('providerFilesWhosePathsDifferOnlyInCase')]
+    public function testFilesWhosePathsDifferOnlyInCase(array $files, array $expected_issues): void
+    {
+        FileStorageProvider::$case_sensitive_paths = true;
+        $this->project_analyzer->getCodebase()->reportUnusedVariables();
+
+        try {
+            foreach ($files as $name => $code) {
+                $this->addFile((string) getcwd() . DIRECTORY_SEPARATOR . $name, $code);
+            }
+
+            $this->assertSame($expected_issues, $this->analyzeFilesInOrder(array_keys($files)));
+        } finally {
+            FileStorageProvider::$case_sensitive_paths = null;
+        }
+    }
+
+    public function testBodiesOfAnIncludedFileWithCapitalsInItsPathAreAnalysedOnce(): void
+    {
+        FileStorageProvider::$case_sensitive_paths = true;
+
+        $hook = new class implements AfterExpressionAnalysisInterface {
+            public static int $count = 0;
+
+            #[Override]
+            public static function afterExpressionAnalysis(AfterExpressionAnalysisEvent $event): ?bool
+            {
+                $expr = $event->getExpr();
+
+                if ($expr instanceof FuncCall && $expr->name instanceof Name && $expr->name->toString() === 'strlen') {
+                    self::$count++;
+                }
+
+                return null;
+            }
+        };
+
+        $hook::$count = 0;
+        $this->project_analyzer->getCodebase()->config->eventDispatcher->after_expression_checks[] = $hook::class;
+        // it analyses again the bodies that are not
+        IncludedBodies::$check = null;
+
+        try {
+            $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+            $this->addFile($directory . 'Library.php', '<?php
+                function length(string $s): int { return strlen($s); }');
+
+            foreach (['first.php', 'second.php'] as $name) {
+                $this->addFile($directory . $name, '<?php
+                    require_once __DIR__ . "/Library.php";
+                    echo length("a");');
+            }
+
+            $this->assertSame([], $this->analyzeFilesInOrder(['Library.php', 'first.php', 'second.php']));
+            $this->assertSame(1, $hook::$count);
+        } finally {
+            FileStorageProvider::$case_sensitive_paths = null;
+        }
+    }
+
+    /**
+     * @return iterable<string, array{files: array<string, string>, expected_issues: list<string>}>
+     * @psalm-pure
+     */
+    public static function providerFilesWhosePathsDifferOnlyInCase(): iterable
+    {
+        yield 'closure in one of them' => [
+            'files' => [
+                'release.php' => '<?php
+                    $versions = ["2.0", "1.0"];
+                    usort($versions, static fn (string $a, string $b): int => version_compare($a, $b));',
+                'Release.php' => '<?php
+                    final class Release {}',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'functions of both, included by another file' => [
+            'files' => [
+                'main.php' => '<?php
+                    require "Release.php";
+                    require "release.php";
+                    echo upper() + lower();',
+                'Release.php' => '<?php
+                    function upper(): int { return 1; }',
+                'release.php' => '<?php
+                    function lower(): int { return 2; }',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'functions of both, reached through their classes' => [
+            'files' => [
+                'main.php' => '<?php
+                    new Upper();
+                    new Lower();
+                    echo upper() + lower();',
+                'Release.php' => '<?php
+                    final class Upper {}
+                    function upper(): int { return 1; }',
+                'release.php' => '<?php
+                    final class Lower {}
+                    function lower(): int { return 2; }',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'function with the same name in both, including each other' => [
+            'files' => [
+                'Release.php' => '<?php
+                    require_once __DIR__ . "/release.php";
+                    function shared(): int { return 1; }
+                    echo shared() + 1;',
+                'release.php' => '<?php
+                    require_once __DIR__ . "/Release.php";
+                    function shared(): string { return "a"; }
+                    echo shared() . "b";',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'variable left through one including the other' => [
+            'files' => [
+                'main.php' => '<?php
+                    require __DIR__ . "/Release.php";
+                    echo $title;',
+                'Release.php' => '<?php
+                    require __DIR__ . "/release.php";',
+                'release.php' => '<?php
+                    require __DIR__ . "/deep.php";',
+                'deep.php' => '<?php
+                    require __DIR__ . "/deeper.php";',
+                'deeper.php' => '<?php
+                    $title = "a";',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'variable that only one of them leaves to its includer' => [
+            'files' => [
+                'main.php' => '<?php
+                    require __DIR__ . "/Release.php";
+                    echo $title;',
+                'Release.php' => '<?php
+                    $title = "a";',
+                'release.php' => '<?php
+                    $title = "b";',
+            ],
+            'expected_issues' => ['release.php: UnusedVariable@2'],
+        ];
+
+        yield 'constant of one of them read before its declaration' => [
+            'files' => [
+                'Release.php' => '<?php
+                    echo VALUE;
+                    const VALUE = 1;',
+                'release.php' => '<?php
+                    const OTHER = 2;
+                    echo OTHER;',
+            ],
+            'expected_issues' => ['Release.php: UndefinedConstant@2'],
+        ];
+
+        yield 'closures of both, found from their ids' => [
+            'files' => [
+                'Release.php' => '<?php
+                    $f = function (): int { return count(func_get_args()); };
+                    print_r(array_map($f, [1]));',
+                'release.php' => '<?php
+
+                    $f = function (): int { return 1; };
+                    print_r(array_map($f, [1]));',
+            ],
+            'expected_issues' => ['release.php: TooManyArguments@4'],
+        ];
     }
 
     /**

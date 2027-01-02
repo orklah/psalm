@@ -13,6 +13,7 @@ use Psalm\Internal\Provider\ClassLikeStorageCacheProvider;
 use Psalm\Internal\Provider\FakeFileProvider;
 use Psalm\Internal\Provider\FileReferenceCacheProvider;
 use Psalm\Internal\Provider\FileStorageCacheProvider;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\ParserCacheProvider;
 use Psalm\Internal\Provider\Providers;
 use Psalm\Internal\RuntimeCaches;
@@ -68,6 +69,7 @@ final class ClassLikeStorageCacheTest extends TestCase
     public function tearDown(): void
     {
         RuntimeCaches::clearAll();
+        FileStorageProvider::$case_sensitive_paths = null;
 
         parent::tearDown();
     }
@@ -97,6 +99,32 @@ final class ClassLikeStorageCacheTest extends TestCase
         self::assertSame(
             $dir . 'Sqlite.php',
             $providers->file_storage_provider->cache?->getLatestFromCache($dir . 'Sqlite.php', self::CODE)?->file_path,
+        );
+    }
+
+    /**
+     * Two files where the file system tells apart the paths that differ only in case: each has its own entry.
+     */
+    public function testFilesWhosePathsDifferOnlyInCaseAreCachedApart(): void
+    {
+        FileStorageProvider::$case_sensitive_paths = true;
+        [$config, $file_provider, $providers] = $this->createProviders();
+
+        $dir = $config->base_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR;
+        $file_provider->registerFile($dir . 'release.php', '<?php echo 1;');
+        $file_provider->registerFile($dir . 'Release.php', '<?php echo 2;');
+
+        self::assertSame([], $this->analyze($config, $providers));
+
+        $cache = $providers->file_storage_provider->cache;
+
+        self::assertSame(
+            $dir . 'release.php',
+            $cache?->getLatestFromCache($dir . 'release.php', '<?php echo 1;')?->file_path,
+        );
+        self::assertSame(
+            $dir . 'Release.php',
+            $cache?->getLatestFromCache($dir . 'Release.php', '<?php echo 2;')?->file_path,
         );
     }
 

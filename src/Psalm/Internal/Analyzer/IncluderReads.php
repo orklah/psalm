@@ -11,11 +11,11 @@ use Psalm\Codebase;
 use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\PhpVisitor\ReadVariablesVisitor;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionScanner;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Storage\FileStorage;
 use WeakMap;
 
 use function spl_object_id;
-use function strtolower;
 use function substr;
 
 /**
@@ -84,8 +84,8 @@ final class IncluderReads
     private static function findRead(Codebase $codebase, FileStorage $included_file_storage, string $var_id): bool
     {
         $file_storage_provider = $codebase->file_storage_provider;
-        $included_file_path_lc = strtolower($included_file_storage->file_path);
-        $checked_files = [$included_file_path_lc => true];
+        $included_file_key = FileStorageProvider::key($included_file_storage->file_path);
+        $checked_files = [$included_file_key => true];
         $is_included_without_once = false;
         $is_reached_again = false;
 
@@ -97,16 +97,16 @@ final class IncluderReads
             $files = $file_storage_provider->get($includer_path)->required_file_paths;
 
             // a file that only uses the classes of this one
-            if (!isset($files[$included_file_path_lc])) {
+            if (!isset($files[$included_file_key])) {
                 continue;
             }
 
-            foreach ([strtolower($includer_path) => $includer_path] + $files as $file_path_lc => $file_path) {
-                if (isset($checked_files[$file_path_lc])) {
+            foreach ([FileStorageProvider::key($includer_path) => $includer_path] + $files as $file_key => $file_path) {
+                if (isset($checked_files[$file_key])) {
                     continue;
                 }
 
-                $checked_files[$file_path_lc] = true;
+                $checked_files[$file_key] = true;
 
                 if (!$file_storage_provider->has($file_path)) {
                     return true;
@@ -124,13 +124,11 @@ final class IncluderReads
                     $runs = null;
 
                     foreach ($scope['includes'] as $path => $path_runs) {
-                        $path_lc = strtolower($path);
-
-                        if ($path_lc === $included_file_path_lc) {
+                        if (FileStorageProvider::key($path) === $included_file_key) {
                             $is_included_without_once = $is_included_without_once
                                 || isset($scope['without_once'][$path]);
                         } elseif (!isset(
-                            $file_storage_provider->get($path)->required_file_paths[$included_file_path_lc],
+                            $file_storage_provider->get($path)->required_file_paths[$included_file_key],
                         )) {
                             continue;
                         }

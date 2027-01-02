@@ -90,6 +90,7 @@ final class ScanFromCacheTest extends TestCase
     public function tearDown(): void
     {
         RuntimeCaches::clearAll();
+        FileStorageProvider::$case_sensitive_paths = null;
 
         parent::tearDown();
     }
@@ -240,6 +241,7 @@ final class ScanFromCacheTest extends TestCase
 
     public function testFileStorageInMemoryIsCached(): void
     {
+        FileStorageProvider::$case_sensitive_paths = false;
         $file_provider = new HashRecordingFileProvider([]);
         $provider = new FileStorageProvider();
         $provider->create('/src/A.php');
@@ -262,6 +264,7 @@ final class ScanFromCacheTest extends TestCase
 
     public function testFileStorageCachedForTheContents(): void
     {
+        FileStorageProvider::$case_sensitive_paths = false;
         $cache = new FileStorageCacheProvider(new TestConfig(), '', CacheMode::Memory);
         $cache->writeToCache(new FileStorage('/src/A.php'), 'old');
         $provider = new FileStorageProvider($cache);

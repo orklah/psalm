@@ -10,7 +10,14 @@ use Psalm\Internal\Codebase\Functions;
 use Psalm\Storage\FileStorage;
 
 use function array_intersect_key;
+use function file_exists;
+use function getcwd;
+use function in_array;
+use function scandir;
 use function strtolower;
+use function strtoupper;
+
+use const DIRECTORY_SEPARATOR;
 
 /**
  * @internal
@@ -21,7 +28,7 @@ final class FileStorageProvider
      * A list of data useful to analyse files
      * Storing this statically is much faster (at least in PHP 7.2.1)
      *
-     * @var array<lowercase-string, FileStorage>
+     * @var array<string, FileStorage>
      */
     private static array $storage = [];
 
@@ -34,10 +41,50 @@ final class FileStorageProvider
     private static array $new_storage = [];
 
     /**
-     * @psalm-mutation-free
+     * The keys that are not the lowercase path of their file
+     *
+     * @var array<lowercase-string, array<string, true>>
      */
+    private static array $keys_by_lowercase_path = [];
+
+    /**
+     * Whether two paths that differ only in case are two files: null until the file system is asked
+     */
+    public static ?bool $case_sensitive_paths = null;
+
     public function __construct(public ?FileStorageCacheProvider $cache = null)
     {
+        self::$case_sensitive_paths ??= self::isFileSystemCaseSensitive();
+    }
+
+    /**
+     * What the tables of files know a file by: the other spellings of its path share it where the file system ignores
+     * case
+     *
+     * @psalm-external-mutation-free
+     */
+    public static function key(string $file_path): string
+    {
+        return self::$case_sensitive_paths ? $file_path : strtolower($file_path);
+    }
+
+    /**
+     * Whether the working directory holds two entries if their names differ only in case
+     */
+    private static function isFileSystemCaseSensitive(): bool
+    {
+        $dir = (string) getcwd();
+        $names = @scandir($dir) ?: [];
+
+        foreach ($names as $name) {
+            $other_name = strtoupper($name) === $name ? strtolower($name) : strtoupper($name);
+
+            if ($other_name !== $name) {
+                return in_array($other_name, $names, true) || !file_exists($dir . DIRECTORY_SEPARATOR . $other_name);
+            }
+        }
+
+        return DIRECTORY_SEPARATOR === '/';
     }
 
     /**
@@ -45,7 +92,7 @@ final class FileStorageProvider
      */
     public function get(string $file_path): FileStorage
     {
-        return self::$storage[strtolower($file_path)]
+        return self::$storage[self::$case_sensitive_paths ? $file_path : strtolower($file_path)]
             ?? throw new InvalidArgumentException('Could not get file storage for ' . $file_path);
     }
 
@@ -57,7 +104,21 @@ final class FileStorageProvider
      */
     public function find(string $file_path): ?FileStorage
     {
-        return self::$storage[strtolower($file_path)] ?? null;
+        return self::$storage[self::$case_sensitive_paths ? $file_path : strtolower($file_path)] ?? null;
+    }
+
+    /**
+     * The storages of the files with this path in lowercase, which the ids of their closures start with
+     *
+     * @return array<string, FileStorage>
+     * @psalm-capabilities read-globals
+     */
+    public function findByLowercasePath(string $lowercase_path): array
+    {
+        return array_intersect_key(
+            self::$storage,
+            [$lowercase_path => true] + (self::$keys_by_lowercase_path[$lowercase_path] ?? []),
+        );
     }
 
     /**
@@ -65,7 +126,7 @@ final class FileStorageProvider
      */
     public function remove(string $file_path): void
     {
-        unset(self::$storage[strtolower($file_path)]);
+        unset(self::$storage[self::key($file_path)]);
 
         // the copy in the cache's memory was populated in place, a rescan of the file must not get it back
         $this->cache?->evict($file_path);
@@ -74,7 +135,7 @@ final class FileStorageProvider
     public function has(string $file_path, ?string $file_contents = null): bool
     {
         $original_file_path = $file_path;
-        $file_path = strtolower($file_path);
+        $file_path = self::key($file_path);
 
         if (isset(self::$storage[$file_path])) {
             return true;
@@ -105,8 +166,7 @@ final class FileStorageProvider
             return false;
         }
 
-        self::$storage[$file_path] = $cached_value;
-        self::$new_storage[$file_path] = $cached_value;
+        self::add($file_path, $cached_value);
 
         return true;
     }
@@ -116,12 +176,12 @@ final class FileStorageProvider
      */
     public function isCached(string $file_path, FileProvider $file_provider): bool
     {
-        return isset(self::$storage[strtolower($file_path)])
+        return isset(self::$storage[self::key($file_path)])
             || ($this->cache !== null && $this->cache->hasEntry($file_path, $file_provider));
     }
 
     /**
-     * @return array<lowercase-string, FileStorage>
+     * @return array<string, FileStorage>
      * @psalm-external-mutation-free
      */
     public static function getAll(): array
@@ -139,15 +199,17 @@ final class FileStorageProvider
     }
 
     /**
-     * @param array<lowercase-string, FileStorage> $more the storages another process scanned
+     * @param array<string, FileStorage> $more the storages another process scanned
      * @psalm-capabilities read-props|write-props|write-refs|read-globals|write-globals
      */
     public function addMore(array $more, Functions $functions): void
     {
-        foreach ($more as $file_path_lc => $storage) {
-            if (isset(self::$storage[$file_path_lc])) {
-                $functions->replaceGlobalFunctions(self::$storage[$file_path_lc], $storage);
+        foreach ($more as $key => $storage) {
+            if (isset(self::$storage[$key])) {
+                $functions->replaceGlobalFunctions(self::$storage[$key], $storage);
             }
+
+            self::indexKey($key);
 
             $this->cache?->replace($storage);
         }
@@ -161,7 +223,7 @@ final class FileStorageProvider
      */
     public function setHasVisitorIssues(string $file_path): void
     {
-        $storage = self::$storage[strtolower($file_path)] ?? null;
+        $storage = self::$storage[self::key($file_path)] ?? null;
 
         if ($storage !== null) {
             $storage->has_visitor_issues = true;
@@ -173,7 +235,7 @@ final class FileStorageProvider
      * Puts the storages in the order a single process would have created them, once those of the scanning processes
      * are added: which of several declarations of a constant is used depends on it.
      *
-     * @param array<lowercase-string, FileStorage> $earlier the storages from before the scanning processes started
+     * @param array<string, FileStorage> $earlier the storages from before the scanning processes started
      * @param array<string, FileStorage> $earlier_new the new ones among them
      * @param array<string, string> $scanned_files the paths of the scanned files as keys, in the order of the scan
      * @psalm-capabilities read-globals|write-globals
@@ -184,14 +246,14 @@ final class FileStorageProvider
         $ordered_new = array_intersect_key(self::$new_storage, $earlier_new);
 
         foreach ($scanned_files as $file_path => $_) {
-            $file_path_lc = strtolower($file_path);
+            $key = self::key($file_path);
 
-            if (isset(self::$storage[$file_path_lc])) {
-                $ordered[$file_path_lc] = self::$storage[$file_path_lc];
+            if (isset(self::$storage[$key])) {
+                $ordered[$key] = self::$storage[$key];
             }
 
-            if (isset(self::$new_storage[$file_path_lc])) {
-                $ordered_new[$file_path_lc] = self::$new_storage[$file_path_lc];
+            if (isset(self::$new_storage[$key])) {
+                $ordered_new[$key] = self::$new_storage[$key];
             }
         }
 
@@ -204,13 +266,34 @@ final class FileStorageProvider
      */
     public function create(string $file_path): FileStorage
     {
-        $file_path_lc = strtolower($file_path);
+        $key = self::key($file_path);
 
         $storage = new FileStorage($file_path);
-        self::$storage[$file_path_lc] = $storage;
-        self::$new_storage[$file_path_lc] = $storage;
+        self::add($key, $storage);
 
         return $storage;
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    private static function add(string $key, FileStorage $storage): void
+    {
+        self::$storage[$key] = $storage;
+        self::$new_storage[$key] = $storage;
+        self::indexKey($key);
+    }
+
+    /**
+     * @psalm-external-mutation-free
+     */
+    private static function indexKey(string $key): void
+    {
+        $lowercase_path = strtolower($key);
+
+        if ($lowercase_path !== $key) {
+            self::$keys_by_lowercase_path[$lowercase_path][$key] = true;
+        }
     }
 
     /**
@@ -219,6 +302,7 @@ final class FileStorageProvider
     public static function deleteAll(): void
     {
         self::$storage = [];
+        self::$keys_by_lowercase_path = [];
     }
 
     /**

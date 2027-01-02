@@ -218,13 +218,13 @@ final class ReflectorVisitor extends PhpParser\NodeVisitorAbstract implements Fi
      *     array<lowercase-string, string>,
      *     array<lowercase-string, string>,
      *     array<lowercase-string, string>,
-     *     array<lowercase-string, string>,
+     *     array<string, string>,
      * }
      */
     private array $references = [[], [], [], []];
 
     /**
-     * @var array<lowercase-string, true>
+     * @var array<string, true>
      */
     private array $references_outside_bodies = [];
 

@@ -264,7 +264,7 @@ final class Pass
             while ($included) {
                 $required = [];
                 foreach ($included as $path) {
-                    $required[strtolower($path)] = true;
+                    $required[FileStorageProvider::key($path)] = true;
                 }
 
                 $included = [];

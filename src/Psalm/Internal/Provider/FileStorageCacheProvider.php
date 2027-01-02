@@ -11,7 +11,6 @@ use Psalm\Storage\FileStorage;
 
 use function dirname;
 use function hash;
-use function strtolower;
 
 use const DIRECTORY_SEPARATOR;
 
@@ -86,7 +85,7 @@ final readonly class FileStorageCacheProvider
     
     public function writeToCache(FileStorage $storage, string $file_contents): void
     {
-        $this->cache->saveItem(strtolower($storage->file_path), $storage, hash('xxh128', $file_contents));
+        $this->cache->saveItem(FileStorageProvider::key($storage->file_path), $storage, hash('xxh128', $file_contents));
     }
 
     /**
@@ -96,7 +95,7 @@ final readonly class FileStorageCacheProvider
      */
     public function forget(string $file_path): void
     {
-        $this->cache->forgetItem(strtolower($file_path));
+        $this->cache->forgetItem(FileStorageProvider::key($file_path));
     }
 
     /**
@@ -106,7 +105,7 @@ final readonly class FileStorageCacheProvider
      */
     public function replace(FileStorage $storage): void
     {
-        $this->cache->replaceItem(strtolower($storage->file_path), $storage);
+        $this->cache->replaceItem(FileStorageProvider::key($storage->file_path), $storage);
     }
 
     /**
@@ -117,12 +116,12 @@ final readonly class FileStorageCacheProvider
      */
     public function evict(string $file_path): void
     {
-        $this->cache->evictItem(strtolower($file_path));
+        $this->cache->evictItem(FileStorageProvider::key($file_path));
     }
 
     public function getLatestFromCache(string $file_path, string $file_contents): ?FileStorage
     {
-        return $this->cache->getItem(strtolower($file_path), hash('xxh128', $file_contents));
+        return $this->cache->getItem(FileStorageProvider::key($file_path), hash('xxh128', $file_contents));
     }
 
     /**
@@ -131,7 +130,7 @@ final readonly class FileStorageCacheProvider
      */
     public function hasEntry(string $file_path, FileProvider $file_provider): bool
     {
-        $hash = $this->cache->getHash(strtolower($file_path));
+        $hash = $this->cache->getHash(FileStorageProvider::key($file_path));
 
         return $hash !== null && $hash === $file_provider->getContentsHash($file_path);
     }

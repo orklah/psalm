@@ -459,7 +459,7 @@ final class LAZY {}',
             $codebase->scanner->addFileToShallowScan($file_path);
             $codebase->scanner->scanFiles($codebase->classlikes);
             $worker_classes = [$class_lc => ClassLikeStorageProvider::getAll()[$class_lc]];
-            $worker_files = [strtolower($file_path) => $codebase->file_storage_provider->get($file_path)];
+            $worker_files = [FileStorageProvider::key($file_path) => $codebase->file_storage_provider->get($file_path)];
             $codebase->scanner->removeClassLike($class_lc);
             ClassLikeStorageProvider::deleteAll();
             FileStorageProvider::deleteAll();

@@ -99,7 +99,7 @@ use const SORT_STRING;
  *     errors:array<string, bool>,
  *     classlike_storage:array<string, ClassLikeStorage>,
  *     duplicate_classlikes: array<string, array<string, array{string, CodeLocation}>>,
- *     file_storage:array<lowercase-string, FileStorage>,
+ *     file_storage:array<string, FileStorage>,
  *     taint_data: ?TaintFlowGraph,
  *     global_constants: array<string, Union>,
  *     unresolved_global_constants: array<string, UnresolvedConstantComponent>,

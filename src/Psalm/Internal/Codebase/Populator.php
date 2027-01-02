@@ -2696,13 +2696,13 @@ final class Populator
 
         $this->registerDeclarationDependencies($storage);
 
-        $file_path_lc = strtolower($storage->file_path);
+        $key = FileStorageProvider::key($storage->file_path);
 
-        if (isset($dependent_file_paths[$file_path_lc])) {
+        if (isset($dependent_file_paths[$key])) {
             return;
         }
 
-        $dependent_file_paths[$file_path_lc] = true;
+        $dependent_file_paths[$key] = true;
 
         $all_required_file_paths = $storage->required_file_paths;
 
@@ -2727,7 +2727,7 @@ final class Populator
                 continue;
             }
 
-            $required_file_storage->required_by_file_paths += [$file_path_lc => $storage->file_path];
+            $required_file_storage->required_by_file_paths += [$key => $storage->file_path];
         }
 
         foreach ($storage->required_classes as $required_classlike) {
@@ -2740,7 +2740,7 @@ final class Populator
             $required_file_storage = $this->getFileStorageOf($classlike_storage);
 
             if ($required_file_storage !== null) {
-                $required_file_storage->required_by_file_paths += [$file_path_lc => $storage->file_path];
+                $required_file_storage->required_by_file_paths += [$key => $storage->file_path];
             }
         }
 
@@ -2897,7 +2897,7 @@ final class Populator
             $own[$path] = isset($tables[$path])
                 ? array_filter(
                     $sources[$path],
-                    static fn(string $declaring_path): bool => strtolower($declaring_path) === $path,
+                    static fn(string $declaring_path): bool => FileStorageProvider::key($declaring_path) === $path,
                 )
                 : $sources[$path];
         }
@@ -2958,17 +2958,17 @@ final class Populator
      * The files it includes, then those of the class-likes it references and of the traits these use. A file populated
      * earlier already has what its class-likes reach, except through the files scanned since.
      *
-     * @return array<lowercase-string, FileStorage>
+     * @return array<string, FileStorage>
      */
     private function getDirectlyReachedFiles(FileStorage $storage): array
     {
         $reached = [];
 
-        foreach ($storage->required_file_paths as $file_path_lc => $_) {
-            $included_storage = $this->file_storage_provider->find($file_path_lc);
+        foreach ($storage->required_file_paths as $key => $_) {
+            $included_storage = $this->file_storage_provider->find($key);
 
             if ($included_storage !== null) {
-                $reached[$file_path_lc] = $included_storage;
+                $reached[$key] = $included_storage;
             }
         }
 
@@ -2992,7 +2992,7 @@ final class Populator
                 $file_storage = $this->getFileStorageOf($reached_classlike_storage);
 
                 if ($file_storage !== null && !($storage->populated && $file_storage->populated)) {
-                    $reached[strtolower($file_storage->file_path)] = $file_storage;
+                    $reached[FileStorageProvider::key($file_storage->file_path)] = $file_storage;
                 }
             }
         }

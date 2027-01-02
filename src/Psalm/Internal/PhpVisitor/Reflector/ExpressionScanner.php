@@ -23,6 +23,7 @@ use Psalm\Internal\Analyzer\Statements\Expression\SimpleTypeInferer;
 use Psalm\Internal\Analyzer\Statements\GlobalAnalyzer;
 use Psalm\Internal\Codebase\InternalCallMapHandler;
 use Psalm\Internal\PhpVisitor\FuncGetArgsVisitor;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Scanner\ExtensionStubSymbols;
 use Psalm\Internal\Scanner\FileScanner;
@@ -1231,7 +1232,7 @@ final class ExpressionScanner
                 $codebase->scanner->addFileToShallowScan($path_to_file);
             }
 
-            $file_storage->required_file_paths[strtolower($path_to_file)] = $path_to_file;
+            $file_storage->required_file_paths[FileStorageProvider::key($path_to_file)] = $path_to_file;
         }
     }
 

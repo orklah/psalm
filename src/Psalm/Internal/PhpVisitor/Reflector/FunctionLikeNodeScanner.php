@@ -34,6 +34,7 @@ use Psalm\Internal\PhpVisitor\AssignmentMapVisitor;
 use Psalm\Internal\PhpVisitor\FuncGetArgsVisitor;
 use Psalm\Internal\PhpVisitor\KeptReferenceVisitor;
 use Psalm\Internal\PhpVisitor\ThisReturnVisitor;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Internal\Provider\NodeDataProvider;
 use Psalm\Internal\Provider\StatementsProvider;
 use Psalm\Internal\Scanner\FileScanner;
@@ -464,7 +465,7 @@ final class FunctionLikeNodeScanner
         }
 
         $this->file_storage->functions[$function_id] = $storage;
-        $this->file_storage->declaring_function_ids[$function_id] = strtolower($this->file_path);
+        $this->file_storage->declaring_function_ids[$function_id] = FileStorageProvider::key($this->file_path);
     }
 
     private static function registerMethod(

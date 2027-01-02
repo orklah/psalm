@@ -1907,7 +1907,7 @@ final class FunctionCallReturnTypeFetcher
 
     /**
      * The storage of a closure from its id (see ClosureAnalyzer::getClosureId()), which starts with the
-     * path of the file it is in.
+     * lowercase path of the file it is in.
      */
     public static function getClosureStorage(
         StatementsAnalyzer $statements_analyzer,
@@ -1921,11 +1921,15 @@ final class FunctionCallReturnTypeFetcher
         $file_path = substr($file_path, 0, (int) strrpos($file_path, ':'));
         $file_path = substr($file_path, 0, (int) strrpos($file_path, ':'));
 
-        try {
-            return $statements_analyzer->codebase->getClosureStorage($file_path, $closure_id);
-        } catch (UnexpectedValueException) {
-            return null;
+        $file_storages = $statements_analyzer->codebase->file_storage_provider->findByLowercasePath($file_path);
+
+        foreach ($file_storages as $file_storage) {
+            if (isset($file_storage->functions[$closure_id])) {
+                return $file_storage->functions[$closure_id];
+            }
         }
+
+        return null;
     }
 
     private static function analyzeProxyCalls(
