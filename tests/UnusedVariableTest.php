@@ -466,6 +466,22 @@ final class UnusedVariableTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['MixedAssignment', 'MixedReturnStatement'],
             ],
+            'nullPassedToAMethodThatIsNotKnownIsUsed' => [
+                'code' => '<?php
+                    final class Stats {
+                        public function total(int $from, ?int $to): string {
+                            return $from . "-" . ($to ?? "now");
+                        }
+                    }
+
+                    function run(Stats $stats, string $method): mixed {
+                        $end = null;
+                        return $stats->$method(5, $end);
+                    }',
+                'assertions' => [],
+                'ignored_issues' => [],
+                'php_version' => '8.0',
+            ],
             'variableAssignedTheResultOfAVoidFunctionIsUsedWhereItIsRead' => [
                 'code' => '<?php
                     /** @return void */
@@ -5250,6 +5266,17 @@ final class UnusedVariableTest extends TestCase
                         return $vars;
                     }',
                 'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:25',
+            ],
+            'valueOverwrittenByTheNullPassedToAMethodThatIsNotKnownIsUnused' => [
+                'code' => '<?php
+                    function run(object $o, string $method): mixed {
+                        $end = 5;
+                        $end = null;
+                        return $o->$method($end);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:3:25',
+                'error_levels' => ['MixedMethodCall'],
+                'php_version' => '8.0',
             ],
             'variableAssignedTheResultOfAVoidFunctionAndNeverReadIsUnused' => [
                 'code' => '<?php
