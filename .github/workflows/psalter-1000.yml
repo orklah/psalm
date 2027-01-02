@@ -1,12 +1,12 @@
 name: Psalter on more projects
 on:
   push:
-    branches: [all-1000/psalter-2]
+    branches: [all-1000/psalter-3]
     paths: [bins.json]
 permissions:
   contents: read
 env:
-  PSALM_REF: 8e6810b62387a08a145e1df30b6f36802836d785
+  PSALM_REF: d6f7a725f6d4efec4fb67ff02febcebfa93d2149
 defaults:
   run:
     shell: bash
@@ -42,7 +42,7 @@ jobs:
           extensions: intl, bcmath, gmp, mbstring, pcntl, posix, sodium, zip, xml, dom, simplexml, tokenizer, curl, gd, soap, ldap, pdo_mysql, mysqli, redis, opcache
       - run: |
           git init -q psalm
-          git -C psalm fetch -q --depth 1 https://github.com/vimeo/psalm "$PSALM_REF"
+          git -C psalm fetch -q --depth 1 https://github.com/orklah/psalm "$PSALM_REF"
           git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
           COMPOSER_ROOT_VERSION=dev-master composer install --working-dir=psalm --no-dev --no-scripts --no-interaction --no-progress
       - env:
@@ -56,3 +56,18 @@ jobs:
           path: out
           compression-level: 0
           retention-days: 30
+  self:
+    name: psalm on the merged fixes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.4", tools: "composer:v2", coverage: none}
+      - run: |
+          git init -q psalm
+          git -C psalm fetch -q --depth 1 https://github.com/orklah/psalm "$PSALM_REF"
+          git -C psalm -c advice.detachedHead=false checkout -q FETCH_HEAD
+          cd psalm
+          COMPOSER_ROOT_VERSION=dev-master composer install --no-interaction --no-progress
+          sed -i 's/runTaintAnalysis="true"/runTaintAnalysis="false"/' psalm.xml.dist
+          timeout 900 ./psalm --no-cache --output-format=compact --no-progress
