@@ -1,12 +1,12 @@
 name: Psalter on more projects
 on:
   push:
-    branches: [all-1000/psalter-4]
+    branches: [all-1000/psalter-5]
     paths: [bins.json]
 permissions:
   contents: read
 env:
-  PSALM_REF: 1ce63f9636630679c959802fdd719981241229d0
+  PSALM_REF: 4882cca1355bbbedb3e4dcb2271e551d45c7fd5c
 defaults:
   run:
     shell: bash
