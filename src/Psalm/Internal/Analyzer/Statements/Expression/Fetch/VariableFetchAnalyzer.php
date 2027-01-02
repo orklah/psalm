@@ -310,6 +310,13 @@ final class VariableFetchAnalyzer
             self::taintArgv($statements_analyzer, $context, $stmt);
         }
 
+        if (($context->references_in_scope || $context->references_possibly_bound_to)
+            && !$array_assignment
+            && $stmt->getAttribute(ArrayFetchAnalyzer::FETCHED_ARRAY_ATTRIBUTE) !== true
+        ) {
+            AssignmentAnalyzer::markItemReferencesAsRead($statements_analyzer, $context, $var_name);
+        }
+
         $type = $context->vars_in_scope[$var_name];
         $type = self::taintVariable($statements_analyzer, $context, $var_name, $type, $stmt);
         $type = self::addDataFlowToVariable($statements_analyzer, $stmt, $var_name, $type, $context);

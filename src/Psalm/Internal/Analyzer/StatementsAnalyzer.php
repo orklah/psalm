@@ -155,14 +155,6 @@ final class StatementsAnalyzer extends SourceAnalyzer
     private array $vars_captured_by_reference = [];
 
     /**
-     * Variable id => the nodes the arrays holding an item bound by reference to the variable come from, as their copies
-     * do: they read what is assigned to the variable from then on
-     *
-     * @var array<string, array<string, DataFlowNode>>
-     */
-    private array $reference_holders = [];
-
-    /**
      * @var array<string, int>
      */
     private array $var_branch_points = [];
@@ -2341,26 +2333,6 @@ final class StatementsAnalyzer extends SourceAnalyzer
     public function isReadThroughReference(string $var_id): bool
     {
         return $this->vars_captured_by_reference[$var_id] ?? false;
-    }
-
-    /**
-     * @param array<string, DataFlowNode> $holder_nodes
-     * @psalm-external-mutation-free
-     */
-    public function addReferenceHolders(string $var_id, array $holder_nodes): void
-    {
-        if ($holder_nodes !== []) {
-            $this->reference_holders[$var_id] = $holder_nodes + ($this->reference_holders[$var_id] ?? []);
-        }
-    }
-
-    /**
-     * @return array<string, DataFlowNode>
-     * @psalm-mutation-free
-     */
-    public function getReferenceHolders(string $var_id): array
-    {
-        return $this->reference_holders[$var_id] ?? [];
     }
 
     /**

@@ -300,35 +300,6 @@ final class AssignmentAnalyzer
 
         // what is written through the item can't be tracked
         self::markReferencedLocationAsUsed($statements_analyzer, $item, $context);
-
-        if (!$statements_analyzer->variable_use_graph) {
-            return;
-        }
-
-        // a copy of an array holding the item holds the reference too: it reads what is assigned to the variable later
-        $holder_node = DataFlowNode::getForAssignment(
-            $lhs_var_id . ' by reference',
-            new CodeLocation($statements_analyzer, $item),
-        );
-        $holder_nodes = [$holder_node->id => $holder_node];
-        $array = $item;
-
-        while ($array instanceof ArrayDimFetch) {
-            $array = $array->var;
-            $array_id = ExpressionIdentifier::getExtendedVarId(
-                $array,
-                $statements_analyzer->getFQCLN(),
-                $statements_analyzer,
-            );
-
-            if ($array_id !== null && isset($context->vars_in_scope[$array_id])) {
-                $context->vars_in_scope[$array_id] = $context->vars_in_scope[$array_id]->addParentNodes($holder_nodes);
-            }
-        }
-
-        foreach ([$rhs_var_id, ...$context->getVarsPossiblyBoundWith($rhs_var_id)] as $bound_var_id) {
-            $statements_analyzer->addReferenceHolders($bound_var_id, $holder_nodes);
-        }
     }
 
     /**
@@ -383,6 +354,28 @@ final class AssignmentAnalyzer
     ): void {
         foreach ([$var_id, ...$context->getVarsPossiblyBoundWith($var_id)] as $bound_var_id) {
             $statements_analyzer->markCapturedByReference($bound_var_id, true);
+        }
+    }
+
+    /**
+     * A copy of an array holds the references its items are bound by: what is assigned later to the variables they are
+     * bound to is read there. Called where the array is read: `isset()` and `unset()` make no copy of it.
+     */
+    public static function markItemReferencesAsRead(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        string $array_id,
+    ): void {
+        if ($context->inside_isset || $context->inside_unset) {
+            return;
+        }
+
+        $item_prefix = $array_id . '[';
+
+        foreach ($context->references_in_scope + $context->references_possibly_bound_to as $reference_id => $_) {
+            if (str_starts_with($reference_id, $item_prefix)) {
+                self::markReadThroughReference($statements_analyzer, $context, $reference_id);
+            }
         }
     }
 
@@ -2673,7 +2666,6 @@ final class AssignmentAnalyzer
         if ($statements_analyzer->isReadThroughReference($rhs_var_id)) {
             $statements_analyzer->markCapturedByReference($lhs_var_id, true);
         }
-        $statements_analyzer->addReferenceHolders($lhs_var_id, $statements_analyzer->getReferenceHolders($rhs_var_id));
         self::constrainReferenceToProperty(
             $statements_analyzer,
             $stmt,
@@ -4694,17 +4686,6 @@ final class AssignmentAnalyzer
                             ),
                             DataFlowNode::getForVariableUse(),
                             'variable-use',
-                        );
-                    }
-
-                    foreach ($statements_analyzer->getReferenceHolders($var_id) as $holder_node) {
-                        $statements_analyzer->variable_use_graph?->addPath(
-                            DataFlowNode::getForAssignment(
-                                $var_id,
-                                new CodeLocation($statements_analyzer, $assign_var),
-                            ),
-                            $holder_node,
-                            '=',
                         );
                     }
 

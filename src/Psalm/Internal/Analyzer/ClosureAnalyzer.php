@@ -1418,6 +1418,7 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
             $use_type = $context->vars_in_scope[$use_var_id];
             $use_context->vars_in_scope[$use_var_id] = self::getCapturedType($use_type);
             self::addClosureUsePaths($statements_analyzer, $use_type);
+            AssignmentAnalyzer::markItemReferencesAsRead($statements_analyzer, $context, $use_var_id);
 
             $property_prefix = $use_var_id . '->';
             $offset_prefix = $use_var_id . '[';
@@ -1705,6 +1706,8 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
 
                 continue;
             }
+
+            AssignmentAnalyzer::markItemReferencesAsRead($statements_analyzer, $context, $use_var_id);
 
             if ($context->hasVariable($use_var_id)) {
                 self::checkPossiblyUndefinedUse(

@@ -4721,6 +4721,15 @@ final class UnusedVariableTest extends TestCase
                         $x = 2;
                         return $closure;
                     }
+
+                    function g(): Closure {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $closure = fn(): array => $out;
+                        $x = 2;
+                        return $closure;
+                    }
                 ',
             ],
             'writeToVariableAnArrayItemIsBoundToIsUsedByTheYieldedArray' => [
@@ -4813,6 +4822,41 @@ final class UnusedVariableTest extends TestCase
                         foreach ([1, 2] as $x) {
                             echo "a";
                         }
+                        return $copy;
+                    }
+                ',
+            ],
+            'compoundWritesToVariableAnArrayItemIsBoundToAreUsedByACopyOfTheArray' => [
+                'code' => '<?php
+                    function concatenated(): array {
+                        $x = "a";
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $x .= "b";
+                        return $copy;
+                    }
+
+                    function incremented(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $x++;
+                        return $copy;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsPossiblyBoundToIsUsedByACopyOfTheArray' => [
+                'code' => '<?php
+                    function f(bool $b): array {
+                        $x = 1;
+                        $out = [];
+                        if ($b) {
+                            $out["a"] = &$x;
+                        }
+                        $copy = $out;
+                        $x = 2;
                         return $copy;
                     }
                 ',
@@ -5390,6 +5434,93 @@ final class UnusedVariableTest extends TestCase
                         $x = 2;
                     }',
                 'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenOnlyTheItemIsReadBefore' => [
+                'code' => '<?php
+                    function f(): void {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        echo $out["a"];
+                        $x = 2;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
+            ],
+            'writeToVariableANestedArrayItemIsBoundToIsUnusedWhenOnlyTheItemIsReadBefore' => [
+                'code' => '<?php
+                    function f(): void {
+                        $x = 1;
+                        $out = ["s" => []];
+                        $out["s"]["a"] = &$x;
+                        echo $out["s"]["a"];
+                        $x = 2;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenTheArrayIsOnlyCheckedBefore' => [
+                'code' => '<?php
+                    function f(): void {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        if (isset($out)) {
+                            echo "a";
+                        }
+                        $x = 2;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:25',
+                'error_levels' => ['RedundantCondition'],
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenTheArrayIsUnsetBefore' => [
+                'code' => '<?php
+                    function f(): void {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        unset($out);
+                        $x = 2;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenOnlyAnotherItemIsCopied' => [
+                'code' => '<?php
+                    function f(): int {
+                        $x = 1;
+                        $out = ["b" => 3];
+                        $out["a"] = &$x;
+                        $b = $out["b"];
+                        $x = 2;
+
+                        return $b;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenAnotherItemIsBoundAfter' => [
+                'code' => '<?php
+                    function f(): int {
+                        $x = 1;
+                        $y = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $out["b"] = &$y;
+                        $x = 2;
+
+                        return $y;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25',
+            ],
+            'writeToVariableUnsetAfterAnArrayItemWasBoundToItIsUnused' => [
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        unset($x);
+                        $x = 2;
+
+                        return $out;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:25',
             ],
             'writeToVariableAnArrayItemIsBoundToIsUnusedWhenTheCopyIsOfAnotherArray' => [
                 'code' => '<?php

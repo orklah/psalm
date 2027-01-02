@@ -11,6 +11,7 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\ArrayAssignmentAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\CoalesceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
@@ -151,6 +152,11 @@ use function strtolower;
  */
 final class ArrayFetchAnalyzer
 {
+    /**
+     * Marks the array of an item being fetched: only its item is read, the array is not copied
+     */
+    public const FETCHED_ARRAY_ATTRIBUTE = 'psalmFetchedArray';
+
     /**
      * What a message names as the array: the variable, an item by its offsets or, as an expression with no
      * variable id, its constant, else a placeholder
@@ -316,6 +322,15 @@ final class ArrayFetchAnalyzer
         $context->inside_by_ref_offset = $was_inside_by_ref_offset
             && $stmt->var instanceof PhpParser\Node\Expr\ArrayDimFetch;
 
+        if (($context->references_in_scope || $context->references_possibly_bound_to)
+            && $keyed_array_var_id !== null
+            && $stmt->getAttribute(self::FETCHED_ARRAY_ATTRIBUTE) !== true
+        ) {
+            AssignmentAnalyzer::markItemReferencesAsRead($statements_analyzer, $context, $keyed_array_var_id);
+        }
+
+        $stmt->var->setAttribute(self::FETCHED_ARRAY_ATTRIBUTE, true);
+
         $analyzed_var = ExpressionAnalyzer::analyze(
             $statements_analyzer,
             $stmt->var,
@@ -329,6 +344,7 @@ final class ArrayFetchAnalyzer
                 && !$context->is_global,
         );
 
+        $stmt->var->setAttribute(self::FETCHED_ARRAY_ATTRIBUTE, false);
         $context->inside_by_ref_offset = $was_inside_by_ref_offset;
 
         if ($analyzed_var === false) {
