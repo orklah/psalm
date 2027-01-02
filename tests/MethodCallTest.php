@@ -11297,6 +11297,14 @@ final class MethodCallTest extends TestCase
                     }',
                 'error_message' => 'PossiblyNullArgument',
             ],
+            'nullOfATernaryWhoseOtherBranchHasNoType' => [
+                'code' => '<?php
+                    /** @psalm-suppress UndefinedFunction, MixedArgument */
+                    function f(bool $c): int {
+                        return strlen($c ? null : undefined_function());
+                    }',
+                'error_message' => 'PossiblyNullArgument',
+            ],
             'ignoredNullInALoopDoesNotHideTheNullBeforeIt' => [
                 'code' => '<?php
                     /** @psalm-ignore-nullable-return */
