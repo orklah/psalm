@@ -83,8 +83,8 @@ final class ScannerTasksTest extends TestCase
         $this->addFile(
             $file_path,
             '<?php
-                use Other\A;
                 class A {}
+                }
             ',
         );
         $codebase->scanner->addFileToDeepScan($file_path);

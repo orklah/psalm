@@ -5279,6 +5279,30 @@ final class IncludeTest extends TestCase
     }
 
     /**
+     * A file outside the project is known to be included by one of the project once the scan is over
+     */
+    public function testMethodAndFunctionDeclaredTwiceInAnIncludedFileOutsideTheProject(): void
+    {
+        $directory = (string) getcwd() . DIRECTORY_SEPARATOR;
+        $this->addFile($directory . 'main.php', '<?php require __DIR__ . "/inc.php";');
+        $this->addFile(
+            $directory . 'inc.php',
+            '<?php
+                final class A {
+                    public function f(): void {}
+                    public function f(): void {}
+                }
+                function g(): void {}
+                function g(): void {}',
+        );
+
+        $this->assertSame(
+            ['inc.php: DuplicateMethod@4', 'inc.php: DuplicateFunction@7'],
+            $this->analyzeIncluder(false),
+        );
+    }
+
+    /**
      * Analyses main.php only, with the files it includes
      *
      * @return list<string> the issues of the analysis, as "file: type@line"
