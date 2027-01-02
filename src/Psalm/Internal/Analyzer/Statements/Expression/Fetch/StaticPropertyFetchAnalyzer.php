@@ -11,6 +11,7 @@ use Psalm\Context;
 use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\ClassLikeNameOptions;
+use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\NewAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\NullsafeAnalyzer;
@@ -441,7 +442,10 @@ final class StaticPropertyFetchAnalyzer
         );
 
         if ($var_id !== null) {
-            $context->vars_in_scope[$var_id] = $stmt_type;
+            // the references bound to the property share its type in scope, with the nodes of their bindings
+            $context->vars_in_scope[$var_id] = $stmt_type->addParentNodes(
+                AssignmentAnalyzer::getNodesSharedWithReferences($context, $var_id),
+            );
 
             if ($codebase->store_node_types
                 && !$context->collect_initializations

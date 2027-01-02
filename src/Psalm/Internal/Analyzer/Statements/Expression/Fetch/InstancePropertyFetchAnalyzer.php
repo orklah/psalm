@@ -12,6 +12,7 @@ use Psalm\Internal\Analyzer\ClassLikeAnalyzer;
 use Psalm\Internal\Analyzer\FunctionLikeAnalyzer;
 use Psalm\Internal\Analyzer\MethodAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\InstancePropertyAssignmentAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\AssignmentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\CastAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\Expression\NullsafeAnalyzer;
@@ -748,6 +749,9 @@ final class InstancePropertyFetchAnalyzer
                 ? Type::combineUnionTypes($stmt_type, Type::getNull())
                 : $stmt_type,
         );
+
+        // the references bound to the property share its type in scope, with the nodes of their bindings
+        $stmt_type = $stmt_type->addParentNodes(AssignmentAnalyzer::getNodesSharedWithReferences($context, $var_id));
 
         // isset() on a property doesn't initialize it where it is false: the branch where it is true does (see
         // SimpleAssertionReconciler), so the context keeps what it knew, as after the read of a property that a write

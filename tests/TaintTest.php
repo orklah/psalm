@@ -15535,6 +15535,19 @@ final class TaintTest extends TestCase
                         }
                     }',
             ],
+            'taintFreeReferenceToAPropertyAssignedAfterAWriteThroughTheReference' => [
+                'code' => '<?php
+                    final class Holder {
+                        public string $value = "";
+                    }
+
+                    function show(Holder $holder): void {
+                        $value = &$holder->value;
+                        $value = (string) $_GET["x"];
+                        $holder->value = "safe";
+                        echo $value;
+                    }',
+            ],
             'keyOfAnArrayGivenToAValueSink' => [
                 // Only the values of the array are a sink: its keys (the names of the templates here) aren't.
                 'code' => '<?php
@@ -30906,6 +30919,21 @@ final class TaintTest extends TestCase
                     }',
                 'error_message' => 'TaintedInclude',
             ],
+            'taintWrittenThroughAReferenceToAPropertyReadAfterAReadOfTheProperty' => [ // #19359
+                'code' => '<?php
+                    final class Holder {
+                        public string $value = "";
+                    }
+
+                    function show(Holder $holder): void {
+                        $value = &$holder->value;
+                        $value = (string) $_GET["x"];
+                        echo strlen($holder->value);
+                        echo $value;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+
             'arrayWalkCallbackWritingTaintedValuesByReference' => [
                 'code' => '<?php
                     $items = ["a"];

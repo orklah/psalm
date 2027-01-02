@@ -1310,6 +1310,11 @@ final class AssignmentAnalyzer
             $assign_value_type,
         );
 
+        // the nodes a variable shares with its references flow into its assignment already
+        $shared_parent_nodes = $assign_var instanceof PhpParser\Node\Expr\Variable
+            ? []
+            : self::getNodesSharedWithReferences($context, $var_id);
+
         if (self::analyzeAssignment(
             $assign_var,
             $statements_analyzer,
@@ -1380,6 +1385,8 @@ final class AssignmentAnalyzer
                 $context,
                 $removed_taints,
             );
+
+            self::linkSharedNodesToWrite($statements_analyzer, $context, $var_id, $assign_var, $shared_parent_nodes);
 
             if ($is_void || $stays_never) {
                 return $context->vars_in_scope[$var_id];
@@ -2348,6 +2355,56 @@ final class AssignmentAnalyzer
             : $type->getBuilder()->addType(new TNull())->freeze();
     }
 
+    /**
+     * The data-flow nodes $var_id shares with the references bound to it: those of their bindings and of what was
+     * written through them. A read or a write of a property under its own name gives its type in scope other nodes.
+     *
+     * @return array<string, DataFlowNode>
+     * @psalm-mutation-free
+     */
+    public static function getNodesSharedWithReferences(Context $context, ?string $var_id): array
+    {
+        return $var_id !== null && ($context->referenced_counts[$var_id] ?? 0) > 0
+            ? ($context->vars_in_scope[$var_id]->parent_nodes ?? [])
+            : [];
+    }
+
+    /**
+     * Gives $var_id, which $stmt writes under its own name, a node that $shared_parent_nodes flow into: a read of a
+     * reference bound to it then uses the binding of the reference and what was written through it
+     *
+     * @param array<string, DataFlowNode> $shared_parent_nodes see getNodesSharedWithReferences()
+     */
+    public static function linkSharedNodesToWrite(
+        StatementsAnalyzer $statements_analyzer,
+        Context $context,
+        ?string $var_id,
+        PhpParser\Node\Expr $stmt,
+        array $shared_parent_nodes,
+    ): void {
+        if ($shared_parent_nodes === []
+            || $var_id === null
+            || !isset($context->vars_in_scope[$var_id])
+            || !$statements_analyzer->variable_use_graph
+        ) {
+            return;
+        }
+
+        // not the node of the write, which flows into the property: a read of the property uses no reference to it
+        $write_node = DataFlowNode::getForAssignment(
+            $var_id . ' shared with references',
+            new CodeLocation($statements_analyzer, $stmt),
+        );
+
+        foreach ($shared_parent_nodes as $parent_node) {
+            $statements_analyzer->variable_use_graph->addPath($parent_node, $write_node, '&=');
+        }
+
+        $context->vars_in_scope[$var_id] = $context->vars_in_scope[$var_id]->addParentNodes([
+            $write_node->id => $write_node,
+        ]);
+    }
+
     public static function analyzeAssignmentRef(
         StatementsAnalyzer $statements_analyzer,
         PhpParser\Node\Expr\AssignRef $stmt,
@@ -3245,6 +3302,13 @@ final class AssignmentAnalyzer
             $operands = IncDecExpressionAnalyzer::getOperands($stmt);
             $statements_analyzer->node_data->markEvaluated($operands);
 
+            $property_var_id = ExpressionIdentifier::getExtendedVarId(
+                $stmt,
+                $statements_analyzer->getFQCLN(),
+                $statements_analyzer,
+            );
+            $shared_parent_nodes = self::getNodesSharedWithReferences($context, $property_var_id);
+
             try {
                 InstancePropertyAssignmentAnalyzer::analyze(
                     $statements_analyzer,
@@ -3259,11 +3323,7 @@ final class AssignmentAnalyzer
                 $statements_analyzer->node_data->unmarkEvaluated($operands);
             }
 
-            $property_var_id = ExpressionIdentifier::getExtendedVarId(
-                $stmt,
-                $statements_analyzer->getFQCLN(),
-                $statements_analyzer,
-            );
+            self::linkSharedNodesToWrite($statements_analyzer, $context, $property_var_id, $stmt, $shared_parent_nodes);
 
             if ($property_var_id !== null) {
                 $context->releaseKeysBoundToList($property_var_id);

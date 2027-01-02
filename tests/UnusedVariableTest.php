@@ -4577,6 +4577,155 @@ final class UnusedVariableTest extends TestCase
                     echo $a;
                 ',
             ],
+            'referenceToAPropertyCapturedByAClosureAfterAReadOfThePropertyIsUsed' => [ // #19359
+                'code' => '<?php
+                    final class Journal {
+                        /** @var list<int> */
+                        public array $times = [1];
+
+                        /** @return Closure():void */
+                        public function resetter(): Closure {
+                            $times = &$this->times;
+                            $last = count($this->times) - 1;
+
+                            return function () use (&$times, $last): void {
+                                $times[$last] = 0;
+                            };
+                        }
+                    }',
+            ],
+            'referenceToAPropertyReadAfterAReadOfThePropertyIsUsed' => [
+                'code' => '<?php
+                    final class Box {
+                        /** @var list<int> */
+                        public array $value = [1, 2];
+                    }
+
+                    function last(Box $box): int {
+                        $items = &$box->value;
+                        $max = count($box->value) - 1;
+
+                        return $items[$max] ?? 0;
+                    }
+
+                    function first(Box $box): int {
+                        $items = &$box->value;
+                        echo $box->value[1] ?? 0;
+                        echo count($box->value);
+
+                        return $items[0] ?? 0;
+                    }
+
+                    function inALoop(Box $box): int {
+                        $items = &$box->value;
+
+                        foreach ([0, 1] as $i) {
+                            echo $box->value[$i] ?? 0;
+                        }
+
+                        return $items[0] ?? 0;
+                    }',
+            ],
+            'referenceToAPropertyReadAfterAnAssignmentOfThePropertyIsUsed' => [
+                'code' => '<?php
+                    final class Counter {
+                        public int $count = 0;
+                    }
+
+                    function resetCount(Counter $counter): int {
+                        $count = &$counter->count;
+                        $counter->count = 1;
+
+                        return $count;
+                    }
+
+                    function incrementCount(Counter $counter): int {
+                        $count = &$counter->count;
+                        $counter->count++;
+
+                        return $count;
+                    }
+
+                    function addToCount(Counter $counter): int {
+                        $count = &$counter->count;
+                        $counter->count += 2;
+
+                        return $count;
+                    }',
+            ],
+            'referenceToAPropertyReadAfterAWriteOfAnItemOfThePropertyIsUsed' => [
+                'code' => '<?php
+                    final class Box {
+                        /** @var list<int> */
+                        public array $value = [1, 2];
+                        /** @var array<string, list<int>> */
+                        public array $groups = [];
+                    }
+
+                    function appendItem(Box $box): int {
+                        $items = &$box->value;
+                        $box->value[] = 3;
+
+                        return $items[0];
+                    }
+
+                    function appendToAGroup(Box $box): int {
+                        $groups = &$box->groups;
+                        $box->groups["a"][] = 1;
+
+                        return count($groups);
+                    }',
+            ],
+            'referenceToAPropertyReadAfterThePropertyIsPassedByReferenceIsUsed' => [
+                'code' => '<?php
+                    final class Box {
+                        /** @var list<int> */
+                        public array $value = [2, 1];
+                    }
+
+                    function smallest(Box $box): int {
+                        $items = &$box->value;
+                        sort($box->value);
+
+                        return $items[0] ?? 0;
+                    }',
+            ],
+            'referenceToAStaticPropertyReadAfterAReadOfThePropertyIsUsed' => [
+                'code' => '<?php
+                    final class Registry {
+                        /** @var list<int> */
+                        public static array $ids = [1, 2];
+                    }
+
+                    function last(): int {
+                        $ids = &Registry::$ids;
+                        $max = count(Registry::$ids) - 1;
+
+                        return $ids[$max] ?? 0;
+                    }',
+            ],
+            'referenceToAStaticPropertyReadAfterAWriteOfThePropertyIsUsed' => [
+                'code' => '<?php
+                    final class Registry {
+                        /** @var list<int> */
+                        public static array $ids = [1, 2];
+                    }
+
+                    function replaceIds(): int {
+                        $ids = &Registry::$ids;
+                        Registry::$ids = [3];
+
+                        return $ids[0];
+                    }
+
+                    function appendId(): int {
+                        $ids = &Registry::$ids;
+                        Registry::$ids[] = 3;
+
+                        return $ids[0];
+                    }',
+            ],
+
             'referenceBoundInACaseIsUsedByAnotherCaseOfTheSwitchInALoop' => [ // #17046
                 'code' => '<?php
                     /** @param list<string> $tokens */
@@ -6732,6 +6881,70 @@ final class UnusedVariableTest extends TestCase
                     $b = &$a;
                 ',
                 'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:4:21 - $b',
+            ],
+            'unusedReferenceToAPropertyReadAfterIt' => [
+                'code' => '<?php
+                    final class Box {
+                        /** @var list<int> */
+                        public array $value = [1, 2];
+                    }
+
+                    function size(Box $box): int {
+                        $items = &$box->value;
+
+                        return count($box->value);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25 - $items',
+            ],
+            'unusedReferenceToAPropertyWrittenAfterIt' => [
+                'code' => '<?php
+                    final class Box {
+                        /** @var list<int> */
+                        public array $value = [1, 2];
+                    }
+
+                    function replaceItems(Box $box): int {
+                        $items = &$box->value;
+                        $box->value = [3];
+                        $box->value[] = 4;
+                        sort($box->value);
+
+                        return count($box->value);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25 - $items',
+            ],
+            'unusedReferenceToAStaticPropertyReadAndWrittenAfterIt' => [
+                'code' => '<?php
+                    final class Registry {
+                        /** @var list<int> */
+                        public static array $ids = [1, 2];
+                    }
+
+                    function replaceIds(): int {
+                        $ids = &Registry::$ids;
+                        Registry::$ids = [3];
+                        Registry::$ids[] = 4;
+
+                        return count(Registry::$ids);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25 - $ids',
+            ],
+
+            'unusedReferenceToAPropertyReboundAfterAReadOfTheProperty' => [
+                'code' => '<?php
+                    final class Counter {
+                        public int $count = 0;
+                    }
+
+                    function rebound(Counter $counter): int {
+                        $other = 1;
+                        $count = &$counter->count;
+                        echo $counter->count;
+                        $count = &$other;
+
+                        return $count;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25 - $count',
             ],
             'SKIPPED-unusedReferenceToSubsequentlyUsedVariable' => [ // #13916
                 'code' => '<?php
