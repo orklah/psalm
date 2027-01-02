@@ -22,12 +22,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [symfony, drupal]
-        variant: [graph, raised, raised-more]
+        include:
+          - {project: symfony, variant: only-cookies, only: 'serverrequestinterface::getcookieparams'}
+          - {project: symfony, variant: only-getenv, only: 'getenv.*phpexecutablefinder'}
+          - {project: symfony, variant: only-autowiring, only: 'autowiringfailedexception::getmessage'}
+          - {project: symfony, variant: only-throwable, only: '^throwable::getmessage'}
+          - {project: symfony, variant: only-get, only: '^\$_get.*nativerequesthandler'}
+          - {project: drupal, variant: only-getbody, only: 'responseinterface::getbody'}
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
       PROJECT: ${{ matrix.project }}
+      ONLY: ${{ matrix.only }}
     steps:
       - name: Checkout Psalm
         run: |
@@ -65,6 +71,25 @@ jobs:
                             }
                         }
                         \\fclose(\$edges_file);
+
+                CODE . $at, $s));' "$side"; php -l "psalm-$side/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; done ;;
+            only-*) # the sources of one kind alone, so that no other one is reported in their place
+              for side in base head; do php -r '
+                $f = "psalm-$argv[1]/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; $s = file_get_contents($f);
+                $at = "        \$specialization_links = TaintFlowResolution::linkSpecializations(";
+                if (substr_count($s, $at) !== 1) { exit(1); }
+                file_put_contents($f, str_replace($at, <<<"CODE"
+                        \$all_sources = \count(\$this->sources);
+                        \$only = "~" . \\str_replace("~", "", (string) \\getenv("ONLY")) . "~i";
+                        foreach (\$this->sources as \$source_id => \$_) {
+                            if (!\\preg_match(\$only, \$source_id)) {
+                                unset(\$this->sources[\$source_id]);
+                            }
+                        }
+                        \\file_put_contents(
+                            \\dirname(__DIR__, 4) . "/sources.txt",
+                            "\$all_sources sources, kept:\\n" . \\implode("\\n", \\array_keys(\$this->sources)) . "\\n",
+                        );
 
                 CODE . $at, $s));' "$side"; php -l "psalm-$side/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; done ;;
             control) rm -rf psalm-head; cp -R psalm-base psalm-head; limits head 60 8 1 ;;
@@ -139,6 +164,7 @@ jobs:
             LC_ALL=C comm -23 base.edges head.edges > only-base.edges.txt; LC_ALL=C comm -13 base.edges head.edges > only-head.edges.txt
             wc -l only-*.edges.txt; gzip -k base.edges head.edges
           fi
+          for side in base head; do [ -f "psalm-$side/sources.txt" ] && { echo "# $side"; head -40 "psalm-$side/sources.txt"; }; done
           php diff.php "$RUNNER_TEMP/work" "$PROJECT"
       - name: Keep the taint issues
         run: |
