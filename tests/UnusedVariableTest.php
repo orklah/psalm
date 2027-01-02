@@ -4672,6 +4672,63 @@ final class UnusedVariableTest extends TestCase
                     }
                 ',
             ],
+            'referenceToAnItemOfAnArrayGivenToAFunctionIsUsedAfterTheCall' => [ // #19365
+                'code' => '<?php
+                    /** @param array{rates: list<int>, size: int} $config */
+                    function rate(array $config, int $n): int {
+                        $rates = &$config["rates"];
+                        $index = position($config, $n);
+
+                        return $rates[$index];
+                    }
+
+                    /** @param array{rates: list<int>, size: int} $config */
+                    function position(array $config, int $n): int {
+                        return $n % $config["size"];
+                    }
+                ',
+                'assertions' => [],
+                'ignored_issues' => ['MixedReturnStatement'],
+            ],
+            'referenceToAnItemOfAnArrayGivenToAMethodIsUsedAfterTheCall' => [
+                'code' => '<?php
+                    final class Log {
+                        /** @param array<string, int> $row */
+                        public function add(array $row): void {
+                            echo count($row);
+                        }
+                    }
+
+                    /** @param array{total: int} $row */
+                    function total(array $row, Log $log): int {
+                        $total = &$row["total"];
+                        $log->add($row);
+
+                        return (int) $total;
+                    }
+                ',
+            ],
+            'referencePossiblyBoundToAnItemOfAnArrayGivenToAFunctionIsUsedAfterTheCall' => [
+                'code' => '<?php
+                    /** @param array<string, int> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    /** @param array{total: int} $row */
+                    function total(array $row, int $default): int {
+                        $total = $default;
+
+                        if ($default === 0) {
+                            $total = &$row["total"];
+                        }
+
+                        add($row);
+
+                        return (int) $total;
+                    }
+                ',
+            ],
             'assignmentAfterAnArrayLiteralTookAReferenceToTheVariableIsUsed' => [
                 'code' => '<?php
                     function add(array $post): string
@@ -5219,6 +5276,20 @@ final class UnusedVariableTest extends TestCase
                         return $reference;
                     }',
                 'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:5:25',
+            ],
+            'referenceToAnItemOfAnArrayGivenToAFunctionIsUnusedWhenNothingReadsItAfterTheCall' => [
+                'code' => '<?php
+                    /** @param array<string, int> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    /** @param array{total: int} $row */
+                    function total(array $row): void {
+                        $total = &$row["total"];
+                        add($row);
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:25',
             ],
             'assignmentAfterAClosureOnlyWritingTheVariableByReferenceIsUnused' => [
                 'code' => '<?php

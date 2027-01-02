@@ -499,7 +499,9 @@ abstract class CallAnalyzer
             $bound_type = $context->vars_in_scope[$bound_id];
 
             $context->removeDescendents($bound_id, $bound_type, null, $statements_analyzer);
-            $context->vars_in_scope[$bound_id] = $bound_type->isArray() ? Type::getArray() : Type::getMixed();
+            // the callee may leave the value as it is: what reads it next still reads what the variable held
+            $context->vars_in_scope[$bound_id] = ($bound_type->isArray() ? Type::getArray() : Type::getMixed())
+                ->setParentNodes($bound_type->parent_nodes);
         }
     }
 

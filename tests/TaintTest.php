@@ -27285,6 +27285,71 @@ final class TaintTest extends TestCase
                     }',
                 'error_message' => 'TaintedHtml',
             ],
+            'taintAReferenceToAnItemOfAnArrayACallLeavesAsItWas' => [ // #19365
+                'code' => '<?php
+                    /** @param array<string, mixed> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    function show(): void {
+                        $row = ["name" => (string) $_GET["name"]];
+                        $name = &$row["name"];
+                        add($row);
+                        echo (string) $name;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintAVariableBoundToAnItemOfAnArrayACallLeavesAsItWas' => [
+                'code' => '<?php
+                    /** @param array<string, mixed> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    function show(): void {
+                        $row = [];
+                        $name = (string) $_GET["name"];
+                        $row["name"] = &$name;
+                        add($row);
+                        echo (string) $name;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintAVariablePossiblyBoundToAnItemOfAnArrayACallLeavesAsItWas' => [
+                'code' => '<?php
+                    /** @param array<string, mixed> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    function show(bool $bind): void {
+                        $row = [];
+                        $name = (string) $_GET["name"];
+
+                        if ($bind) {
+                            $row["name"] = &$name;
+                        }
+
+                        add($row);
+                        echo (string) $name;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
+            'taintAVariableAnArrayLiteralTookAReferenceTo' => [
+                'code' => '<?php
+                    /** @param list<mixed> $row */
+                    function add(array $row): void {
+                        echo count($row);
+                    }
+
+                    function show(): void {
+                        $name = (string) $_GET["name"];
+                        add([&$name]);
+                        echo (string) $name;
+                    }',
+                'error_message' => 'TaintedHtml',
+            ],
             'taintAContainerWhoseOverrideCallsItsBuiltinParent' => [
                 'code' => '<?php
                     /**

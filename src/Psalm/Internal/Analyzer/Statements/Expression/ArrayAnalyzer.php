@@ -827,7 +827,9 @@ final class ArrayAnalyzer
                         );
                     }
 
-                    $context->vars_in_scope[$var_id] = Type::getMixed();
+                    // what holds the array may leave the value as it is: what reads it next still reads it
+                    $context->vars_in_scope[$var_id] = Type::getMixed()
+                        ->setParentNodes($context->vars_in_scope[$var_id]->parent_nodes ?? []);
 
                     if ($item->value instanceof PhpParser\Node\Expr\Variable) {
                         AssignmentAnalyzer::markReadThroughReference($statements_analyzer, $context, $var_id);
