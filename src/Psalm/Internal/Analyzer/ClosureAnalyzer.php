@@ -1262,6 +1262,12 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
                 false,
                 $takes_this_properties,
             );
+
+            $class_analyzer = $statements_analyzer->getClassLikeAnalyzer();
+
+            if ($class_analyzer instanceof ClassAnalyzer) {
+                $class_analyzer->addNullsOfUnsetProperties($codebase, $use_context);
+            }
         }
 
         if ($enclosing_this_type === null) {

@@ -525,6 +525,10 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $class_context->analysed_closures = new AnalysedClosures();
         }
 
+        if ($codebase->alter_code && $class instanceof PhpParser\Node\Stmt\Class_) {
+            $this->findPropertiesSetByConstructor($codebase, $storage, $class_context, $global_context);
+        }
+
         $constructor_analyzer = null;
         $member_stmts = [];
 
@@ -2259,6 +2263,73 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             && (!class_exists($storage->name, false) || !(new ReflectionClass($storage->name))->isInternal());
     }
 
+    /**
+     * Runs the initialisation pass before the methods are analysed, and drops its issues and edits: Psalter reads
+     * the properties that it finds unset as nullable there
+     */
+    private function findPropertiesSetByConstructor(
+        Codebase $codebase,
+        ClassLikeStorage $storage,
+        Context $class_context,
+        ?Context $global_context,
+    ): void {
+        $constructor_analyzer = null;
+
+        foreach ($this->class->stmts as $stmt) {
+            if ($stmt instanceof PhpParser\Node\Stmt\ClassMethod && strtolower($stmt->name->name) === '__construct') {
+                $constructor_analyzer = new MethodAnalyzer($stmt, $this);
+            }
+        }
+
+        $edits_before = IssueBuffer::startDiscardedRecording();
+
+        try {
+            $this->checkPropertyInitialization(
+                $codebase,
+                Config::getInstance(),
+                $storage,
+                $class_context,
+                $global_context,
+                $constructor_analyzer,
+            );
+        } finally {
+            IssueBuffer::stopDiscardedRecording($edits_before);
+        }
+    }
+
+    /**
+     * Adds null to the types that a method or a closure starts with for the properties of `$this` that have no native
+     * type, so that PHP starts them at null, and that no constructor sets: PHP enforces the native types Psalter
+     * writes from what it reads
+     */
+    public function addNullsOfUnsetProperties(Codebase $codebase, Context $context): void
+    {
+        if (!$codebase->alter_code) {
+            return;
+        }
+
+        foreach ($context->vars_in_scope as $var_id => $type) {
+            if (!$type->from_property
+                || !str_starts_with($var_id, '$this->')
+                || isset($this->properties_set_by_constructor[substr($var_id, 7)])
+                || $type->isNullable()
+                || $type->hasMixed()
+            ) {
+                continue;
+            }
+
+            $property_storage = $codebase->properties->findStorage($this->fq_class_name . '::$' . substr($var_id, 7));
+
+            if ($property_storage !== null
+                && $property_storage->signature_type === null
+                && !$property_storage->is_static
+                && $property_storage->hook_get === null
+            ) {
+                $context->vars_in_scope[$var_id] = $type->getBuilder()->addType(new TNull())->freeze();
+            }
+        }
+    }
+
     private function checkPropertyInitialization(
         Codebase $codebase,
         Config $config,
@@ -2267,16 +2338,12 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         ?Context $global_context = null,
         ?MethodAnalyzer $constructor_analyzer = null,
     ): void {
-        // Psalter gives a default value to the properties that the constructor doesn't set
-        $fixes_property_types = $codebase->shouldFixIssueType(
-            'MissingPropertyType',
-            $this->getFilePath(),
-            $this->getSuppressedIssues(),
-        );
+        // Psalter reads the properties that the constructor doesn't set as nullable, and gives them a default value
+        $finds_unset_properties = $codebase->alter_code;
         $runs_initialization_pass = $config->reportIssueInFile(
             'PropertyNotSetInConstructor',
             $this->getFilePath(),
-        ) || $fixes_property_types;
+        ) || $finds_unset_properties;
 
         if ((!$runs_initialization_pass || !isset($storage->declaring_method_ids['__construct']))
             && !$config->reportIssueInFile('MissingConstructor', $this->getFilePath())
@@ -2305,7 +2372,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             true,
         );
 
-        if ($method_already_analyzed && !$codebase->diff_methods && !$fixes_property_types) {
+        if ($method_already_analyzed && !$codebase->diff_methods && !$finds_unset_properties) {
             // this can happen when re-analysing a class that has been include()d inside another
             return;
         }
@@ -2522,7 +2589,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                 $constructor_analyzer->getFunctionLikeStorage(),
             );
 
-            if ($fixes_property_types) {
+            if ($finds_unset_properties) {
                 $method_context->reads_of_unset_properties = new ReadsOfUnsetProperties();
             }
 
@@ -3844,6 +3911,8 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
                         = $context_type->setProperties(['initialized' => true]);
                 }
             }
+
+            $this->addNullsOfUnsetProperties($codebase, $method_context);
         }
 
         $method_context->collect_exceptions = $config->check_for_throws_docblock;

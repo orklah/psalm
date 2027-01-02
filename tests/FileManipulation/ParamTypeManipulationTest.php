@@ -1804,6 +1804,106 @@ final class ParamTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingParamType'],
                 'safe_types' => false,
             ],
+            'addNullableParamTypeWhenAPropertyThatStartsAtNullIsPassed' => [
+                'input' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        public function withPort(int $port): self
+                        {
+                            $new = clone $this;
+                            $new->port = $port;
+
+                            return $new;
+                        }
+
+                        public function hasPort(): bool
+                        {
+                            return $this->isSet($this->port);
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port !== null;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        public function withPort(int $port): self
+                        {
+                            $new = clone $this;
+                            $new->port = $port;
+
+                            return $new;
+                        }
+
+                        public function hasPort(): bool
+                        {
+                            return $this->isSet($this->port);
+                        }
+
+                        private function isSet(?int $port): bool
+                        {
+                            return $port !== null;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
+            'addParamTypeWhenAPropertyTheConstructorSetsIsPassed' => [
+                'input' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+
+                        public function hasPort(): bool
+                        {
+                            return $this->isSet($this->port);
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Uri
+                    {
+                        /** @var int */
+                        private $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+
+                        public function hasPort(): bool
+                        {
+                            return $this->isSet($this->port);
+                        }
+
+                        private function isSet(int $port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
             'addAParamTypeToAMethodTheInterfaceOnlyDocuments' => [
                 'input' => '<?php
                     /** @method void foo($a) */
