@@ -2298,6 +2298,25 @@ final class ForeachTest extends TestCase
                 'ignored_issues' => ['MixedAssignment'],
                 'php_version' => '8.0',
             ],
+            'itemOfAKeyNoPassAddsYetIsMixedAfterATruthinessCheck' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $v = [];
+                        foreach ($names as $name) {
+                            if (isset($v["b"])) {
+                                $y = $v["b"];
+                                if ($y) {
+                                    echo "t";
+                                }
+                                /** @psalm-check-type-exact $y = mixed */;
+                                echo $name;
+                            }
+                        }
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['MixedAssignment'],
+            ],
             'propertyOfMixedTypeIteratedByForeachIsMixedAfterIt' => [
                 'code' => '<?php
                     final class Holder {
@@ -4404,6 +4423,63 @@ final class ForeachTest extends TestCase
                             $a = $arr["b"]["c"];
                         }
                     }',
+            ],
+            'itemReadBeforeTheLoopAddsItsKeyIsNotMixed' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): int {
+                        $v = ["a" => 1];
+                        $x = 0;
+                        $seen = false;
+                        foreach ($names as $name) {
+                            if ($seen) {
+                                $x = $v["b"] + 1;
+                            }
+                            $v["b"] = $x;
+                            $seen = $name !== "";
+                        }
+                        /** @psalm-check-type-exact $v = array{a: 1, b?: int<0, max>} */;
+                        /** @psalm-check-type-exact $x = int<0, max> */;
+                        return $x;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyUndefinedArrayOffset', 'PossiblyNullOperand'],
+            ],
+            'itemDestructuredBeforeTheLoopAddsItsKeyIsNotMixed' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): int {
+                        $v = ["a" => 1];
+                        $x = 0;
+                        $seen = false;
+                        foreach ($names as $name) {
+                            if ($seen) {
+                                ["b" => $x] = $v;
+                            }
+                            $v["b"] = $x + 1;
+                            $seen = $name !== "";
+                        }
+                        /** @psalm-check-type-exact $v = array{a: 1, b?: int<1, max>} */;
+                        /** @psalm-check-type-exact $x = int<0, max> */;
+                        return $x;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyUndefinedArrayOffset'],
+            ],
+            'itemReadAtAKeyTheLoopNeverAddsStaysMixedAfterTheLoop' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): int {
+                        $v = ["a" => 1];
+                        $x = 0;
+                        foreach ($names as $_) {
+                            $x = $v["b"] + 1;
+                        }
+                        /** @psalm-check-type-exact $x = mixed */;
+                        return $x;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['InvalidArrayOffset', 'MixedAssignment', 'MixedOperand', 'MixedReturnStatement'],
             ],
             'updateExistingValueAfterLoopContinue' => [
                 'code' => '<?php
@@ -8386,6 +8462,33 @@ final class ForeachTest extends TestCase
                 'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:20:34',
                 'error_levels' => [],
                 'php_version' => '8.1',
+            ],
+            'itemReadAtAKeyTheLoopNeverAddsToTheArrayItChangesIsInvalid' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $v = ["a" => 1];
+                        foreach ($names as $name) {
+                            $v["a"]++;
+                            echo $v["b"];
+                            echo $name;
+                        }
+                    }',
+                'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:7:34',
+            ],
+            'itemReadAtAnOffsetTheLoopChangesToKeysTheArrayNeverHasIsInvalid' => [
+                'code' => '<?php
+                    /** @param list<string> $names */
+                    function f(array $names): void {
+                        $v = [1 => 0];
+                        $k = -5;
+                        foreach ($names as $name) {
+                            $k--;
+                            echo $v[$k];
+                            echo $name;
+                        }
+                    }',
+                'error_message' => 'InvalidArrayOffset - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:34',
             ],
             'iteratorCurrentNullStaysWhenTheTemplateValueIsNullable' => [
                 'code' => '<?php

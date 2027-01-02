@@ -4004,7 +4004,11 @@ final class AssignmentAnalyzer
         $suppress_mixed_assignment = ($item_type === null || !$reports_mixed)
             && !isset($statements_analyzer->getSuppressedIssues()['MixedAssignment']);
 
-        $item_type = GlobalStateAnalyzer::propagateToItem($item_type ?? Type::getMixed(), $array_type);
+        // an item no array of the value can have is read as `$array[$key]` is
+        $item_type ??= $array_type->isArray()
+            ? ArrayFetchAnalyzer::getMissingItemType($array, $item->key, $context)
+            : Type::getMixed();
+        $item_type = GlobalStateAnalyzer::propagateToItem($item_type, $array_type);
 
         if ($adds_null) {
             $item_type = $item_type->getBuilder()->addType(new TNull)->freeze();

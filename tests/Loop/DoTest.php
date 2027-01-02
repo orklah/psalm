@@ -762,6 +762,33 @@ final class DoTest extends TestCase
                         /** @psalm-check-type-exact $a = "x"|null */;
                     }',
             ],
+            'itemReadInADoWhileBeforeTheLoopAddsItsKeyIsNotMixed' => [
+                'code' => '<?php
+                    /** @param list<int> $old */
+                    function f(int $max, int $n, array $old): int {
+                        $v = [1 => 0];
+                        $x = 0;
+                        $d = 0;
+                        while ($d <= $max) {
+                            $k = -$d;
+                            do {
+                                if ($k === -$d || ($k !== $d && $v[$k - 1] < $v[$k + 1])) {
+                                    $x = $v[$k + 1];
+                                } else {
+                                    $x = $v[$k - 1] + 1;
+                                }
+                                while ($x < $n && $old[$x] > 0) {
+                                    $x++;
+                                }
+                                $v[$k] = $x;
+                                $k += 2;
+                            } while ($k <= $d);
+                            $d++;
+                        }
+                        /** @psalm-check-type-exact $x = int<0, max> */;
+                        return $x;
+                    }',
+            ],
             'doWhileConditionOnUnsetPropertyIsNotRedundant' => [
                 'code' => '<?php
                     class Options {

@@ -1432,11 +1432,12 @@ final class TypeCombiner
             $combination->mixed_is_number = $combination->mixed_is_number && $type->is_number;
 
             if ($type->from_loop_isset) {
-                if ($combination->mixed_from_loop_isset === null) {
-                    $combination->mixed_from_loop_isset = true;
-                } else {
+                // it adds nothing to a mixed type that is no placeholder
+                if ($combination->mixed_from_loop_isset === false) {
                     return null;
                 }
+
+                $combination->mixed_from_loop_isset = true;
             } else {
                 $combination->mixed_from_loop_isset = false;
             }

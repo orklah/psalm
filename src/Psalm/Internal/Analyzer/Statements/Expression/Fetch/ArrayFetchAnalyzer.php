@@ -11,6 +11,7 @@ use Psalm\Codebase;
 use Psalm\Context;
 use Psalm\Internal\Analyzer\Statements\Expression\ArrayAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Assignment\ArrayAssignmentAnalyzer;
+use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\ArithmeticOpAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\BinaryOp\CoalesceAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ArgumentAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\Call\ClassTemplateParamCollector;
@@ -1756,7 +1757,7 @@ final class ArrayFetchAnalyzer
 
         if ($array_access_type === null) {
             // no part of the type can be read at this offset
-            return Type::getMixed();
+            return self::getMissingItemType($stmt->var, $stmt->dim, $context);
         }
 
         if ($array_type->by_ref) {
@@ -1764,6 +1765,23 @@ final class ArrayFetchAnalyzer
         }
 
         return $array_access_type;
+    }
+
+    /**
+     * What a read of an item the array can't have gives: `mixed`. Where a loop changes the array or the offset, the
+     * pass being analysed may not know the item yet, so its `mixed` gives way to the type the item has in the next pass
+     * (see SimpleAssertionReconciler::isLoopPlaceholder())
+     */
+    public static function getMissingItemType(
+        PhpParser\Node\Expr $array,
+        ?PhpParser\Node\Expr $offset,
+        Context $context,
+    ): Union {
+        return Type::getMixed(
+            $context->loop_scope !== null
+                && (ArithmeticOpAnalyzer::isChangeableByLoop($array, $context, false)
+                    || ($offset !== null && ArithmeticOpAnalyzer::isChangeableByLoop($offset, $context, false))),
+        );
     }
 
     /**
@@ -3173,7 +3191,9 @@ final class ArrayFetchAnalyzer
 
             // the offset of a key the shape has gives its value, the missing ones are reported (as null in isset())
             if ($is_key_missing && $array_access_type === null) {
-                $array_access_type = $context->inside_isset ? Type::getNull() : Type::getMixed();
+                $array_access_type = $context->inside_isset
+                    ? Type::getNull()
+                    : self::getMissingItemType($stmt->var, $stmt->dim, $context);
             }
 
             // a read leaves the shape as it is
@@ -3288,7 +3308,7 @@ final class ArrayFetchAnalyzer
                             ?? $type->getValueTypeOfUnknownKey(),
                     );
                 } else {
-                    $array_access_type = Type::getMixed();
+                    $array_access_type = self::getMissingItemType($stmt->var, $stmt->dim, $context);
                 }
             }
         }

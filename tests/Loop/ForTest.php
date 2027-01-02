@@ -472,6 +472,46 @@ final class ForTest extends TestCase
                         return $a["n"];
                     }',
             ],
+            'itemReadInNestedForsBeforeTheLoopAddsItsKeyIsNotMixed' => [
+                'code' => '<?php
+                    /** @param list<int> $old */
+                    function f(int $max, int $n, array $old): int {
+                        $v = [1 => 0];
+                        $x = 0;
+                        for ($d = 0; $d <= $max; $d++) {
+                            for ($k = -$d; $k <= $d; $k += 2) {
+                                if ($k === -$d || ($k !== $d && $v[$k - 1] < $v[$k + 1])) {
+                                    $x = $v[$k + 1];
+                                } else {
+                                    $x = $v[$k - 1] + 1;
+                                }
+                                while ($x < $n && $old[$x] > 0) {
+                                    $x++;
+                                }
+                                $v[$k] = $x;
+                            }
+                        }
+                        /** @psalm-check-type-exact $x = int<0, max> */;
+                        return $x;
+                    }',
+            ],
+            'listItemReadInAForBeforeTheLoopAddsItsKeyIsNotMixed' => [
+                'code' => '<?php
+                    function f(int $max): int {
+                        $v = [0];
+                        $x = 0;
+                        for ($i = 0; $i < $max; $i++) {
+                            if ($i > 0) {
+                                $x = $v[-1] + 1;
+                            }
+                            $v[-1] = $x;
+                        }
+                        /** @psalm-check-type-exact $x = int<0, max> */;
+                        return $x;
+                    }',
+                'assertions' => [],
+                'ignored_issues' => ['PossiblyUndefinedArrayOffset', 'PossiblyNullOperand'],
+            ],
             'forIntRangeComputedFromTheCounterIsNotWidened' => [
                 'code' => '<?php
                     function f(): int {

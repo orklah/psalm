@@ -894,7 +894,7 @@ final class SimpleNegatedAssertionReconciler extends Reconciler
 
         return match ($type::class) {
             TBool::class => [new TFalse()],
-            TMixed::class => [new TEmptyMixed()],
+            TMixed::class => [new TEmptyMixed($type->from_loop_isset)],
             TScalar::class => [new TEmptyScalar()],
             TArrayKey::class => [
                 new TLiteralInt(0),
