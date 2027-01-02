@@ -10932,15 +10932,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UndefinedPropertyFetch",
-            "file": "src/wp-login.php",
-            "message": "Instance property WP_Error::$ID is not defined",
-            "verdict": "expected",
-            "note": "consequence of 7.x newly checking functions after function_exists() (8e1b0d0158, PR #12657, #10179): the issue sits in the args of, or on a value from, a call that 7.x reports as UndefinedFunction in this file (6.x skipped such calls and their args once function_exists() had switched function checks off)"
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "PossiblyUndefinedGlobalVariable",
             "file": "src/wp-login.php",
             "message": "Possibly undefined global variable $user_login, first seen on line 889",
@@ -35014,15 +35005,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UndefinedPropertyFetch",
-            "file": "src/wp-admin/includes/theme.php",
-            "message": "Instance property WP_Error::$themes is not defined",
-            "verdict": "expected",
-            "note": "consequence of the parsed WordPress hash docblocks (d4dbda1817): themes_api() is documented object|array|WP_Error; $res->themes after a non-asserting is_wp_error() check is reported on the WP_Error member."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "MixedReturnStatement",
             "file": "src/wp-admin/includes/translation-install.php",
             "message": "Could not infer a return type",
@@ -35089,15 +35071,6 @@
             "type": "MixedArgument",
             "file": "src/wp-admin/includes/update-core.php",
             "message": "Argument 3 of WP_Filesystem_Base::copy cannot be mixed, expecting bool",
-            "verdict": "expected",
-            "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
-            "type": "UndefinedMagicPropertyFetch",
-            "file": "src/wp-admin/includes/upgrade.php",
-            "message": "Magic instance property wpdb::$categories is not defined",
             "verdict": "expected",
             "note": "consequence of 60cb4d3750 (globals keep their type across calls; @global as docblock type cfeae2cdc1/78248bf856): in this function 6.x lost the type of a global (gone MixedMethodCall/MixedPropertyFetch on it), 7.x keeps it (e.g. $wpdb stays wpdb), so the values derived from it are now checked."
         },
@@ -92716,15 +92689,6 @@
         {
             "project": "wordpress",
             "side": "new",
-            "type": "UndefinedMagicPropertyFetch",
-            "file": "src/wp-includes/taxonomy.php",
-            "message": "Magic instance property WP_Term::$object_id is not defined",
-            "verdict": "expected",
-            "note": "7.50.0 evaluates the key of an assignment target before the value, as PHP does (#18307). WP_Term does not declare object_id, which the query adds."
-        },
-        {
-            "project": "wordpress",
-            "side": "new",
             "type": "RiskyTruthyFalsyComparison",
             "file": "src/wp-includes/taxonomy.php",
             "message": "Operand of type array<array-key, mixed>|null contains type array<array-key, mixed>, which can be falsy and truthy. This can cause possibly unexpected behavior. Use strict comparison instead.",
@@ -99610,6 +99574,113 @@
             "message": "The declared return type 'Avifinfo\\Status' for Avifinfo\\Box::parse is incorrect, got '0|2|3|4'",
             "verdict": "better",
             "note": "The body is analysed on master: only the docblock of a parameter names a class that does not exist (#19097), so its own issues appear. The issue now gives the inferred type."
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedPropertyFetch",
+            "message_pattern": "/^(Instance|Magic instance) property (WP_Error|WP_Post_Type|WP_Upgrader_Skin|WP_Upgrader|WP_Customize_Setting)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedMagicPropertyFetch",
+            "message_pattern": "/^(Instance|Magic instance) property (WP_Term|wpdb|WP_Theme)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "UndefinedPropertyAssignment",
+            "message_pattern": "/^(Instance|Magic instance) property (WP_Error|WP_Upgrader_Skin|WP_Query)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "UndefinedPropertyFetch",
+            "message_pattern": "/^(Instance|Magic instance) property (Drupal\\\\Core\\\\Extension\\\\Extension|Drupal\\\\Core\\\\Extension\\\\Theme|Drupal\\\\views\\\\ResultRow|Drupal\\\\views\\\\ViewExecutable)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "UndefinedPropertyAssignment",
+            "message_pattern": "/^(Instance|Magic instance) property (Drupal\\\\Core\\\\Extension\\\\Extension|Drupal\\\\Core\\\\Extension\\\\Theme|Drupal\\\\views\\\\ViewExecutable)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "UndefinedThisPropertyAssignment",
+            "message_pattern": "/^(Instance|Magic instance) property (Drupal\\\\Core\\\\Entity\\\\EntityDisplayBase)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "drupal",
+            "side": "gone",
+            "type": "UndefinedThisPropertyFetch",
+            "message_pattern": "/^(Instance|Magic instance) property (Drupal\\\\Core\\\\Entity\\\\EntityDisplayBase)::\\$/",
+            "verdict": "fixed-false-positive",
+            "note": "The class, or a parent of it, has #[AllowDynamicProperties], so the property may exist: 7.63.0 no longer reports it (#19235).",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
+        },
+        {
+            "project": "drupal",
+            "side": "new",
+            "type": "InvalidArrayOffset",
+            "file": "core/modules/views/src/Plugin/views/filter/BooleanOperator.php",
+            "text": "$this->valueOptions[!empty($this->value)]",
+            "message": "Cannot access value on variable $this->valueOptions using a bool offset, expecting array-key",
+            "verdict": "expected",
+            "note": "A bool offset was already reported on a non-nullable array; 7.63.0 reports it on a nullable one too (#19150), psalm.dev/r/a810766aeb.",
+            "link": "https://github.com/vimeo/psalm/pull/19150"
+        },
+        {
+            "project": "part-db",
+            "side": "gone",
+            "type": "UndefinedClass",
+            "file": "src/State/Mcp/CreateStructuralElementProcessor.php",
+            "text": "new $class()",
+            "message": "Type null cannot be called as a class",
+            "verdict": "fixed-false-positive",
+            "note": "assertStructuralElementClass(string $class) throws on null, so $class is not null at new $class(): 7.63.0 removes null after the call although the param has a docblock type (#19128).",
+            "link": "https://github.com/vimeo/psalm/pull/19128"
+        },
+        {
+            "project": "symfony",
+            "side": "new",
+            "type": "InvalidArgument",
+            "file": "src/Symfony/Component/ObjectMapper/ObjectMapper.php",
+            "text": "$fn",
+            "message": "Argument 1 of Symfony\\Component\\ObjectMapper\\ObjectMapper::call expects callable[impure]():mixed, but callable[impure](mixed, object, null|object):bool provided",
+            "verdict": "true-positive",
+            "note": "call() documents @param callable(): mixed $fn, and ClassRuleConditionCallableInterface::__invoke() requires three arguments: 7.63.0 compares the __invoke() of an interface too (#16316).",
+            "link": "https://github.com/vimeo/psalm/pull/16316"
+        },
+        {
+            "project": "wordpress",
+            "side": "gone",
+            "type": "InvalidPropertyFetch",
+            "file": "src/wp-includes/customize/class-wp-customize-nav-menu-control.php",
+            "text": "$this->setting->term_id",
+            "message": "Cannot fetch property on non-object $this->setting of type string",
+            "verdict": "expected",
+            "note": "WP_Customize_Setting has #[AllowDynamicProperties] (#19235), so the fetch on string|WP_Customize_Setting|null is now valid for one part of the type: reported as PossiblyInvalidPropertyFetch at the same place.",
+            "link": "https://github.com/vimeo/psalm/pull/19235"
         }
     ]
 }
