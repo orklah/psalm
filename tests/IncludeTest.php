@@ -4988,6 +4988,232 @@ final class IncludeTest extends TestCase
             'expected_issues' => ['inc.php: UnusedVariable@2'],
         ];
 
+        yield 'read by a function including a file whose name it is given' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    function render(string $title, string $view): void {
+                        echo $title;
+                        require __DIR__ . "/" . $view . ".php";
+                    }',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@2'],
+        ];
+
+        yield 'read by a file whose include path starts with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read by a function whose include path starts with a constant' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $languages = ["fr", "en"];
+                    $unused = "b";',
+                'main.php' => '<?php
+                    define("LANGUAGES_DIR", __DIR__);
+                    function languages(): array {
+                        require LANGUAGES_DIR . "/inc.php";
+                        return $languages;
+                    }
+                    echo count(languages());',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read by a function of a file that only declares it' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $languages = ["fr", "en"];',
+                'main.php' => '<?php
+                    function languages(string $dir): array {
+                        require $dir . "/inc.php";
+                        return $languages;
+                    }',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'read by a file whose include path is an interpolated string' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require "$dir/inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read by a file whose include path goes through another directory' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/views/../inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'read by a file whose include path only ends the name of the file' => [
+            'files' => [
+                'fr_inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    $language = rand(0, 1) ? "fr" : "en";
+                    require __DIR__ . "/" . $language . "_inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'read by a file whose relative include path the scan does not find' => [
+            'files' => [
+                'www' . DIRECTORY_SEPARATOR . 'inc.php' => '<?php
+                    $title = "a";',
+                'www' . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . 'main.php' => '<?php
+                    require "inc.php";
+                    echo $title;',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'read by a file included after it, whose include path starts with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";
+                    require __DIR__ . "/view.php";',
+                'view.php' => '<?php
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read by a file a function includes after it, by a path starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    function page(string $dir): void {
+                        require $dir . "/inc.php";
+                        require __DIR__ . "/view.php";
+                    }',
+                'view.php' => '<?php
+                    echo $title;',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read as a global by a function of a file whose include path starts with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";
+                    $unused = "b";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";
+                    function title(): string {
+                        global $title;
+                        return (string) $title;
+                    }',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@3'],
+        ];
+
+        yield 'read by the file including one whose include path starts with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'page.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";',
+                'main.php' => '<?php
+                    require __DIR__ . "/page.php";
+                    echo $title;',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'may be read by a file psalm does not know, included after it by a path starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/inc.php";
+                    require $dir . "/generated.php";',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'may be read by the file a loop includes next, by a path starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    foreach ([__DIR__, dirname(__DIR__)] as $dir) {
+                        require $dir . "/inc.php";
+                    }',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'may be read by the other branch of a ternary include, by a path starting with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require rand(0, 1) ? $dir . "/inc.php" : $dir . "/generated.php";',
+            ],
+            'expected_issues' => [],
+        ];
+
+        yield 'not read by a function whose include path starts with a variable' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    function load(string $dir): void {
+                        require $dir . "/inc.php";
+                    }
+                    function render(string $title): void {
+                        echo $title;
+                    }',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@2'],
+        ];
+
+        yield 'not read by a file whose include path ends with another name' => [
+            'files' => [
+                'inc.php' => '<?php
+                    $title = "a";',
+                'main.php' => '<?php
+                    $dir = __DIR__;
+                    require $dir . "/other_inc.php";
+                    echo $title ?? "";',
+            ],
+            'expected_issues' => ['inc.php: UnusedVariable@2'],
+        ];
+
         yield 'left by a throw' => [
             'files' => [
                 'inc.php' => '<?php

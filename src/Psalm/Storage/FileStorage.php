@@ -135,6 +135,15 @@ final class FileStorage
      */
     public array $include_path_lookups = [];
 
+    /**
+     * The ends of the paths of the includes that the scan doesn't resolve, which the analysis may (see
+     * IncludeAnalyzer::getPathEnd()): such an include may run any file whose path ends the same
+     *
+     * @internal
+     * @var array<string, true>
+     */
+    public array $unresolved_include_ends = [];
+
     /** @var array<lowercase-string, string> */
     public array $required_by_file_paths = [];
 

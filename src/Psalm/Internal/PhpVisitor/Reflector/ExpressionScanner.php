@@ -1214,13 +1214,21 @@ final class ExpressionScanner
                 scanned_file: $file_storage,
             );
 
-            if ($path_to_file === null || $file_storage->file_path === $path_to_file) {
+            if ($file_storage->file_path === $path_to_file) {
                 continue;
             }
 
-            if (!$codebase->fileExists($path_to_file)) {
-                // the include has to be found once the file is there
-                $codebase->scanner->doNotCacheCurrentFile();
+            if ($path_to_file === null || !$codebase->fileExists($path_to_file)) {
+                $path_end = IncludeAnalyzer::getPathEnd($path_expr, $file_storage->file_path, $file_storage);
+
+                if ($path_end !== '') {
+                    $file_storage->unresolved_include_ends[$path_end] = true;
+                }
+
+                if ($path_to_file !== null) {
+                    // the include has to be found once the file is there
+                    $codebase->scanner->doNotCacheCurrentFile();
+                }
 
                 continue;
             }

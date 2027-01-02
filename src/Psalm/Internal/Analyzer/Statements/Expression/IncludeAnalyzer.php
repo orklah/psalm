@@ -37,14 +37,17 @@ use Symfony\Component\Filesystem\Path;
 use function array_filter;
 use function array_map;
 use function array_pop;
+use function array_reverse;
 use function array_values;
 use function constant;
+use function count;
 use function defined;
 use function dirname;
 use function explode;
 use function file_exists;
 use function get_include_path;
 use function get_included_files;
+use function implode;
 use function in_array;
 use function is_string;
 use function preg_last_error_msg;
@@ -54,6 +57,7 @@ use function preg_split;
 use function realpath;
 use function str_repeat;
 use function str_replace;
+use function strtolower;
 use function substr;
 
 use const DIRECTORY_SEPARATOR;
@@ -584,6 +588,91 @@ final class IncludeAnalyzer
         }
 
         return null;
+    }
+
+    /**
+     * The end of the path an include expression names, as far as it is known without types, in lowercase:
+     * `/common.php` for `$dir . "/common.php"`, which the analysis may resolve to a file. Empty when the path is
+     * absolute, and when it doesn't have the end of the name of the file: `.php` for `$name . ".php"`.
+     *
+     * @param ?FileStorage $scanned_file of the file during its scan, null during the analysis
+     */
+    public static function getPathEnd(
+        PhpParser\Node\Expr $path_expr,
+        string $file_path,
+        ?FileStorage $scanned_file = null,
+    ): string {
+        [$path_end, $is_whole_path] = self::getKnownEnd($path_expr, $file_path, $scanned_file);
+
+        if ($is_whole_path) {
+            if (!Path::isRelative($path_end)) {
+                return '';
+            }
+
+            // looked up in directories the scan doesn't all know, as the one of the entry script
+            $path_end = DIRECTORY_SEPARATOR . $path_end;
+        }
+
+        $all_names = explode(DIRECTORY_SEPARATOR, $path_end);
+        $names = [];
+
+        foreach ($all_names as $i => $name) {
+            if ($name === '..') {
+                // what is before names another directory
+                $names = [];
+            } elseif ($name !== '' && $name !== '.') {
+                $names[$i] = $name;
+            }
+        }
+
+        // a directory
+        if (!isset($names[count($all_names) - 1])) {
+            return '';
+        }
+
+        $path_end = strtolower(implode(DIRECTORY_SEPARATOR, $names));
+
+        // the first name may lack its start
+        if (isset($names[0])) {
+            return count($names) > 1 || preg_match('/^[^.]+\./', $path_end) ? $path_end : '';
+        }
+
+        return DIRECTORY_SEPARATOR . $path_end;
+    }
+
+    /**
+     * @return array{string, bool} the end of the path that is known, and whether it is the whole path
+     */
+    private static function getKnownEnd(
+        PhpParser\Node\Expr $path_expr,
+        string $file_path,
+        ?FileStorage $scanned_file,
+    ): array {
+        $path = self::getPathTo($path_expr, null, $file_path, $scanned_file);
+
+        if ($path !== null) {
+            return [$path, true];
+        }
+
+        $path_end = '';
+
+        if ($path_expr instanceof PhpParser\Node\Expr\BinaryOp\Concat) {
+            [$path_end, $is_whole_operand] = self::getKnownEnd($path_expr->right, $file_path, $scanned_file);
+
+            if ($is_whole_operand) {
+                $path_end = self::getKnownEnd($path_expr->left, $file_path, $scanned_file)[0] . $path_end;
+            }
+        } elseif ($path_expr instanceof PhpParser\Node\Scalar\InterpolatedString) {
+            foreach (array_reverse($path_expr->parts) as $part) {
+                if (!$part instanceof PhpParser\Node\InterpolatedStringPart) {
+                    break;
+                }
+
+                $path_end = str_replace('/', DIRECTORY_SEPARATOR, $part->value) . $path_end;
+            }
+        }
+
+        return [$path_end, false];
     }
 
     /**

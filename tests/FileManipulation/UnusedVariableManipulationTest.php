@@ -53,6 +53,24 @@ final class UnusedVariableManipulationTest extends FileManipulationTestCase
                         echo $title;',
                 ],
             ],
+            'dontRemoveVariableReadByAFileWhoseIncludePathStartsWithAVariable' => [
+                'input' => '<?php // common.php
+                    $title = "Home";
+                    $unused = 1;',
+                'output' => '<?php // common.php
+                    $title = "Home";
+                    ',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['UnusedVariable'],
+                'safe_types' => true,
+                'allow_backwards_incompatible_changes' => true,
+                'other_files' => [
+                    'page.php' => '<?php
+                        $dir = __DIR__;
+                        require $dir . "/somefile.php";
+                        echo $title;',
+                ],
+            ],
             'dontRemoveAnAssignmentWhoseValueIsStoredInAnUnusedArray' => [
                 'input' => '<?php
                     $array = [

@@ -11,10 +11,14 @@ use Psalm\Codebase;
 use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\PhpVisitor\ReadVariablesVisitor;
 use Psalm\Internal\PhpVisitor\Reflector\ExpressionScanner;
+use Psalm\Internal\Provider\FileStorageProvider;
 use Psalm\Storage\FileStorage;
 use WeakMap;
 
+use function array_any;
+use function array_sum;
 use function spl_object_id;
+use function str_ends_with;
 use function strtolower;
 use function substr;
 
@@ -22,13 +26,15 @@ use function substr;
  * What the files running in the same scope as an included file read there: those including it, directly or not, and the
  * other files these include
  *
- * A scope has the variables it reads, true for any, how many times it may run each file it includes (2 in a loop), and
- * those it doesn't only include with `include_once` or `require_once`.
+ * A scope has the variables it reads, true for any, how many times it may run each file it includes (2 in a loop),
+ * those it doesn't only include with `include_once` or `require_once`, and how many times it may run an include Psalm
+ * doesn't resolve, by the end of its path (see IncludeAnalyzer::getPathEnd()).
  *
  * @psalm-type Scope = array{
  *     reads: array<string, true>|true,
  *     includes: array<string, int>,
  *     without_once: array<string, true>,
+ *     unresolved: array<string, int>,
  * }
  * @internal
  */
@@ -50,12 +56,20 @@ final class IncluderReads
     private static ?WeakMap $answers = null;
 
     /**
+     * The files with an include the scan doesn't resolve, by the end of its path
+     *
+     * @var ?array<string, array<string, true>>
+     */
+    private static ?array $unresolved_includers = null;
+
+    /**
      * @psalm-capabilities write-globals
      */
     public static function clearCache(): void
     {
         self::$scopes = null;
         self::$answers = null;
+        self::$unresolved_includers = null;
     }
 
     /**
@@ -139,7 +153,7 @@ final class IncluderReads
                     }
 
                     // a function-like that doesn't include the file has other variables
-                    if (($i === 0 || $runs !== null) && self::reads($scope['reads'], $var_id)) {
+                    if (($i === 0 || $runs !== null) && self::reads($scope, $var_id)) {
                         return true;
                     }
 
@@ -148,19 +162,136 @@ final class IncluderReads
             }
         }
 
+        foreach (self::getFilesThatMayInclude($included_file_path_lc) as $includer_path => $_) {
+            $includer_storage = $file_storage_provider->get($includer_path);
+
+            foreach (self::getScopes($codebase, $includer_storage) as $i => $scope) {
+                if (!self::mayInclude($scope, $included_file_path_lc)) {
+                    continue;
+                }
+
+                // another include, or this one again in a loop, may run a file Psalm doesn't know
+                if (array_sum($scope['unresolved']) > 1
+                    || $scope['reads'] === true
+                    || isset($scope['reads'][$var_id])
+                ) {
+                    return true;
+                }
+
+                $files = [];
+
+                if ($i === 0) {
+                    // the code including the file goes on with the variable
+                    if (self::mayBeIncluded($codebase, $includer_storage)) {
+                        return true;
+                    }
+
+                    $files = [strtolower($includer_path) => $includer_path] + $includer_storage->required_file_paths;
+                }
+
+                foreach ($scope['includes'] as $path => $_) {
+                    $files += [strtolower($path) => $path] + $file_storage_provider->get($path)->required_file_paths;
+                }
+
+                foreach ($files as $file_path) {
+                    if (!$file_storage_provider->has($file_path)) {
+                        return true;
+                    }
+
+                    $file_storage = $file_storage_provider->get($file_path);
+
+                    // only the top-level code leaves globals
+                    if ($i === 0
+                        && ($file_storage->has_dynamic_global
+                            || isset($file_storage->global_variables[substr($var_id, 1)]))
+                    ) {
+                        return true;
+                    }
+
+                    if (($i !== 0 || $file_storage !== $includer_storage)
+                        && self::reads(self::getScopes($codebase, $file_storage)[0], $var_id)
+                    ) {
+                        return true;
+                    }
+                }
+            }
+        }
+
         // the file may read what it left the time before
         return $is_reached_again
             && $is_included_without_once
-            && self::reads(self::getScopes($codebase, $included_file_storage)[0]['reads'], $var_id);
+            && self::reads(self::getScopes($codebase, $included_file_storage)[0], $var_id);
     }
 
     /**
-     * @param array<string, true>|true $reads
+     * @param Scope $scope
      * @psalm-pure
      */
-    private static function reads(array|true $reads, string $var_id): bool
+    private static function reads(array $scope, string $var_id): bool
     {
-        return $reads === true || isset($reads[$var_id]);
+        // a file Psalm doesn't know may read any variable
+        return $scope['unresolved'] !== [] || $scope['reads'] === true || isset($scope['reads'][$var_id]);
+    }
+
+    /**
+     * Whether an include of the scope that Psalm doesn't resolve may run the file: its path ends the same
+     *
+     * @param Scope $scope
+     * @psalm-pure
+     */
+    private static function mayInclude(array $scope, string $file_path_lc): bool
+    {
+        foreach ($scope['unresolved'] as $path_end => $_) {
+            if ($path_end !== '' && str_ends_with($file_path_lc, $path_end)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The files with an include the scan doesn't resolve that may run the file
+     *
+     * @return array<string, true>
+     */
+    private static function getFilesThatMayInclude(string $file_path_lc): array
+    {
+        if (self::$unresolved_includers === null) {
+            self::$unresolved_includers = [];
+
+            foreach (FileStorageProvider::getAll() as $file_storage) {
+                foreach ($file_storage->unresolved_include_ends as $path_end => $_) {
+                    self::$unresolved_includers[$path_end][$file_storage->file_path] = true;
+                }
+            }
+        }
+
+        $includers = [];
+
+        foreach (self::$unresolved_includers as $path_end => $file_paths) {
+            if (str_ends_with($file_path_lc, $path_end)) {
+                $includers += $file_paths;
+            }
+        }
+
+        return $includers;
+    }
+
+    /**
+     * Whether a file may include this one, and doesn't only use its classes
+     */
+    private static function mayBeIncluded(Codebase $codebase, FileStorage $file_storage): bool
+    {
+        $file_storage_provider = $codebase->file_storage_provider;
+        $file_path_lc = strtolower($file_storage->file_path);
+
+        return self::getFilesThatMayInclude($file_path_lc) !== []
+            || array_any(
+                $file_storage->required_by_file_paths,
+                static fn(string $includer_path): bool => $file_storage_provider->has($includer_path)
+                    && isset($file_storage_provider->get($includer_path)->required_file_paths[$file_path_lc]),
+            );
     }
 
     /**
@@ -181,15 +312,18 @@ final class IncluderReads
      */
     private static function findScopes(Codebase $codebase, FileStorage $file_storage): array
     {
-        // it only declares functions and classes, which include no known file
-        if ($file_storage->only_includes === [] && $file_storage->required_file_paths === []) {
-            return [['reads' => [], 'includes' => [], 'without_once' => []]];
+        // it only declares functions and classes, which include no file that may be known
+        if ($file_storage->only_includes === []
+            && $file_storage->required_file_paths === []
+            && $file_storage->unresolved_include_ends === []
+        ) {
+            return [['reads' => [], 'includes' => [], 'without_once' => [], 'unresolved' => []]];
         }
 
         try {
             $stmts = $codebase->getStatementsForFile($file_storage->file_path);
         } catch (PhpParser\Error) {
-            return [['reads' => true, 'includes' => [], 'without_once' => []]];
+            return [['reads' => true, 'includes' => [], 'without_once' => [], 'unresolved' => []]];
         }
 
         $node_finder = new NodeFinder();
@@ -240,6 +374,7 @@ final class IncluderReads
         $reads = $variables->reads_every_variable ? true : $variables->read_variables;
         $includes = [];
         $without_once = [];
+        $unresolved = [];
 
         foreach ($variables->includes as $include) {
             $is_once = $include->type === Include_::TYPE_INCLUDE_ONCE || $include->type === Include_::TYPE_REQUIRE_ONCE;
@@ -253,7 +388,9 @@ final class IncluderReads
                 );
 
                 if ($file_path === null || !$codebase->file_storage_provider->has($file_path)) {
-                    $reads = true;
+                    $path_end = IncludeAnalyzer::getPathEnd($path_expr, $file_storage->file_path);
+                    $unresolved[$path_end] = ($unresolved[$path_end] ?? 0)
+                        + (isset($includes_in_loops[spl_object_id($include)]) ? 2 : 1);
 
                     continue;
                 }
@@ -267,6 +404,11 @@ final class IncluderReads
             }
         }
 
-        return ['reads' => $reads, 'includes' => $includes, 'without_once' => $without_once];
+        return [
+            'reads' => $reads,
+            'includes' => $includes,
+            'without_once' => $without_once,
+            'unresolved' => $unresolved,
+        ];
     }
 }
