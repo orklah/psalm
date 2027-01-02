@@ -534,7 +534,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
             $class_context->analysed_closures = new AnalysedClosures();
         }
 
-        if ($class instanceof PhpParser\Node\Stmt\Class_ && $this->fixesTypesReadFromProperties($codebase)) {
+        if ($class instanceof PhpParser\Node\Stmt\Class_ && self::fixesTypesReadFromProperties($codebase, $this)) {
             $this->keeps_unset_properties = true;
             $this->findPropertiesSetByConstructor($codebase, $storage, $class_context, $global_context);
         }
@@ -2274,16 +2274,16 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
     }
 
     /**
-     * Whether Psalter writes a type from what the code reads, or narrows a declared one to it
+     * Whether Psalter writes a type from what the code of $source reads, or narrows a declared one to it
      */
-    private function fixesTypesReadFromProperties(Codebase $codebase): bool
+    public static function fixesTypesReadFromProperties(Codebase $codebase, StatementsSource $source): bool
     {
-        return array_any(
+        return $codebase->alter_code && array_any(
             ['MissingReturnType', 'MissingClosureReturnType', 'MissingParamType', 'LessSpecificReturnType'],
-            fn(string $issue_type): bool => $codebase->shouldFixIssueType(
+            static fn(string $issue_type): bool => $codebase->shouldFixIssueType(
                 $issue_type,
-                $this->getFilePath(),
-                $this->getSuppressedIssues(),
+                $source->getFilePath(),
+                $source->getSuppressedIssues(),
             ),
         );
     }
@@ -2329,21 +2329,25 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
      * starts with.
      *
      * Psalter leaves out the properties of `$this` that may still be null: those without a native type, which PHP
-     * starts at null, that no constructor sets. It neither writes a type without null for what is read from them
-     * nor removes the null of a declared type, as PHP enforces the native types it writes.
+     * starts at null, that no constructor of $class_analyzer sets. It neither writes a type without null for what
+     * is read from them nor removes the null of a declared type, as PHP enforces the native types it writes.
      */
-    public function initializeProperties(Codebase $codebase, Context $context): void
+    public static function initializeProperties(Codebase $codebase, Context $context, ?self $class_analyzer): void
     {
         foreach ($context->vars_in_scope as $var_id => $type) {
             if ($type->from_property) {
                 $context->vars_in_scope[$var_id] = $type->setProperties([
-                    'initialized' => !str_starts_with($var_id, '$this->')
-                        || !$this->mayStillBeNull($codebase, substr($var_id, 7)),
+                    'initialized' => $class_analyzer === null
+                        || !str_starts_with($var_id, '$this->')
+                        || !$class_analyzer->mayStillBeNull($codebase, substr($var_id, 7)),
                 ]);
             }
         }
     }
 
+    /**
+     * @psalm-capabilities read-props
+     */
     private function mayStillBeNull(Codebase $codebase, string $property_name): bool
     {
         if (!$this->keeps_unset_properties
@@ -3942,7 +3946,7 @@ final class ClassAnalyzer extends ClassLikeAnalyzer
         );
 
         if (!$starts_uninitialized) {
-            $this->initializeProperties($codebase, $method_context);
+            self::initializeProperties($codebase, $method_context, $this);
         }
 
         $method_context->collect_exceptions = $config->check_for_throws_docblock;

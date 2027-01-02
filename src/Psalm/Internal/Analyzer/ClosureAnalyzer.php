@@ -1263,11 +1263,15 @@ final class ClosureAnalyzer extends FunctionLikeAnalyzer
                 $takes_this_properties,
             );
 
-            $class_analyzer = $statements_analyzer->getClassLikeAnalyzer();
+            // what a closure returns or passes is what its class may still hold then: a trait doesn't tell
+            if (ClassAnalyzer::fixesTypesReadFromProperties($codebase, $statements_analyzer)) {
+                $class_analyzer = $statements_analyzer->getClassLikeAnalyzer();
 
-            // what a closure returns or passes is what its class may still hold then
-            if ($codebase->alter_code && $class_analyzer instanceof ClassAnalyzer) {
-                $class_analyzer->initializeProperties($codebase, $use_context);
+                ClassAnalyzer::initializeProperties(
+                    $codebase,
+                    $use_context,
+                    $class_analyzer instanceof ClassAnalyzer ? $class_analyzer : null,
+                );
             }
         }
 

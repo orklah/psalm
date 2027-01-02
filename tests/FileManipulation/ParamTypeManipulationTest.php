@@ -2069,6 +2069,65 @@ final class ParamTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingParamType'],
                 'safe_types' => false,
             ],
+            'addParamTypeWhenAClosureOfATraitPassesATypedProperty' => [
+                'input' => '<?php
+                    trait Checks
+                    {
+                        public function check(): Closure
+                        {
+                            return function (): bool {
+                                return $this->isSet($this->port);
+                            };
+                        }
+                    }
+
+                    final class Uri
+                    {
+                        use Checks;
+
+                        private int $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+
+                        private function isSet($port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'output' => '<?php
+                    trait Checks
+                    {
+                        public function check(): Closure
+                        {
+                            return function (): bool {
+                                return $this->isSet($this->port);
+                            };
+                        }
+                    }
+
+                    final class Uri
+                    {
+                        use Checks;
+
+                        private int $port;
+
+                        public function __construct(int $port)
+                        {
+                            $this->port = $port;
+                        }
+
+                        private function isSet(int $port): bool
+                        {
+                            return $port > 0;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingParamType'],
+                'safe_types' => false,
+            ],
             'addAParamTypeToAMethodTheInterfaceOnlyDocuments' => [
                 'input' => '<?php
                     /** @method void foo($a) */

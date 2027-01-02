@@ -853,6 +853,16 @@ class Reconciler
                 ]);
             }
 
+            // in Psalter, what was read from a property that may still be null is set where it is not null (see
+            // ClassAnalyzer::initializeProperties())
+            if ($unset_property_null_check === null
+                && $codebase->alter_code
+                && !$result_type->initialized
+                && self::getNullCheck($new_type_parts)?->isNegation() === true
+            ) {
+                $result_type = $result_type->setProperties(['initialized' => true]);
+            }
+
             if ($undefined_reads_as_null) {
                 // where the value cannot be null the variable is set
                 $result_type = $result_type->setPossiblyUndefined(

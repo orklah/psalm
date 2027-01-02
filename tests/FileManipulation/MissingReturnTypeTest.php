@@ -2654,6 +2654,116 @@ final class MissingReturnTypeTest extends FileManipulationTestCase
                 'issues_to_fix' => ['MissingClosureReturnType'],
                 'safe_types' => false,
             ],
+            'addReturnTypeOfACopyOfAPropertyThatStartsAtNullCheckedForNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken()
+                        {
+                            $accessToken = $this->accessToken;
+
+                            if ($accessToken === null) {
+                                throw new LogicException("no token");
+                            }
+
+                            return $accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): string
+                        {
+                            $accessToken = $this->accessToken;
+
+                            if ($accessToken === null) {
+                                throw new LogicException("no token");
+                            }
+
+                            return $accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingReturnType'],
+                'safe_types' => false,
+            ],
+            'addReturnTypeOfAClosureCheckingAPropertyThatStartsAtNullForNull' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getReader(): Closure
+                        {
+                            $read = function () {
+                                if ($this->accessToken === null) {
+                                    throw new LogicException("no token");
+                                }
+
+                                return $this->accessToken;
+                            };
+
+                            return $read;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getReader(): Closure
+                        {
+                            $read = function (): string {
+                                if ($this->accessToken === null) {
+                                    throw new LogicException("no token");
+                                }
+
+                                return $this->accessToken;
+                            };
+
+                            return $read;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['MissingClosureReturnType'],
+                'safe_types' => false,
+            ],
+            'narrowDocblockReturnTypeOfAPropertyThatStartsAtNullToANullableType' => [
+                'input' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        /** @return string|int */
+                        public function getAccessToken()
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'output' => '<?php
+                    final class Client
+                    {
+                        /** @var string */
+                        private $accessToken;
+
+                        public function getAccessToken(): ?string
+                        {
+                            return $this->accessToken;
+                        }
+                    }',
+                'php_version' => '7.4',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
             'addSelfReturnType' => [
                 'input' => '<?php
                     class A {
