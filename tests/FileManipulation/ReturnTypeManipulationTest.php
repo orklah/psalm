@@ -4705,6 +4705,80 @@ final class ReturnTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['LessSpecificReturnType'],
                 'safe_types' => false,
             ],
+            'keepNativeStringThatConvertsTemplateOfObjectOrNull' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url|null
+                     * @param T $u
+                     */
+                    function foo(?Url $u): ?string {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url|null
+                     * @param T $u
+                     */
+                    function foo(?Url $u): ?string {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
+            'fixLessSpecificUnionWithStringThatConvertsTemplateOfObjectOrInt' => [
+                'input' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url|int
+                     * @param T $u
+                     */
+                    function foo(Url|int $u): int|string|null {
+                        return $u;
+                    }',
+                'output' => '<?php
+                    final class Url
+                    {
+                        public function __toString(): string
+                        {
+                            return "/home";
+                        }
+                    }
+
+                    /**
+                     * @template T of Url|int
+                     * @param T $u
+                     */
+                    function foo(Url|int $u): int|string {
+                        return $u;
+                    }',
+                'php_version' => '8.0',
+                'issues_to_fix' => ['LessSpecificReturnType'],
+                'safe_types' => false,
+            ],
             'fixLessSpecificNullableStringThatConvertsObject' => [
                 'input' => '<?php
                     final class Url
@@ -4792,31 +4866,51 @@ final class ReturnTypeManipulationTest extends FileManipulationTestCase
                 'issues_to_fix' => ['LessSpecificReturnType'],
                 'safe_types' => false,
             ],
-            'fixLessSpecificSelfOrStringThatConvertsNothing' => [
+            'fixLessSpecificParentOrStringThatConvertsNothing' => [
                 'input' => '<?php
-                    final class Url
+                    class Url
                     {
                         public function __toString(): string
                         {
                             return "/home";
                         }
+                    }
 
-                        public function same(): self|string
+                    final class Page extends Url
+                    {
+                        private Url $url;
+
+                        public function __construct(Url $url)
                         {
-                            return $this;
+                            $this->url = $url;
+                        }
+
+                        public function url(): parent|string|null
+                        {
+                            return $this->url;
                         }
                     }',
                 'output' => '<?php
-                    final class Url
+                    class Url
                     {
                         public function __toString(): string
                         {
                             return "/home";
                         }
+                    }
 
-                        public function same(): self
+                    final class Page extends Url
+                    {
+                        private Url $url;
+
+                        public function __construct(Url $url)
                         {
-                            return $this;
+                            $this->url = $url;
+                        }
+
+                        public function url(): Url
+                        {
+                            return $this->url;
                         }
                     }',
                 'php_version' => '8.0',

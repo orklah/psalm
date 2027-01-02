@@ -74,6 +74,7 @@ use Psalm\Type\Atomic\TInt;
 use Psalm\Type\Atomic\TNamedObject;
 use Psalm\Type\Atomic\TNull;
 use Psalm\Type\Atomic\TString;
+use Psalm\Type\Atomic\TTemplateParam;
 use Psalm\Type\Union;
 
 use function array_any;
@@ -1501,12 +1502,34 @@ final class ReturnTypeAnalyzer
             return $type;
         }
 
+        $fqcln = $source->getFQCLN();
+        $signature_type = TypeExpander::expandUnion(
+            $codebase,
+            $signature_type,
+            $fqcln,
+            $fqcln,
+            $source->getParentFQCLN(),
+        );
         $float = Type::getFloat();
         $int_or_float = new Union([new TInt(), new TFloat()]);
         $types = [];
         $is_converted = false;
 
         foreach ($type->getAtomicTypes() as $atomic_type) {
+            if ($atomic_type instanceof TTemplateParam) {
+                // PHP converts some types of the bound and returns the others as they are
+                $converted_bound = self::getConvertedType($codebase, $atomic_type->as, $signature_type, $source);
+
+                if ($converted_bound === $atomic_type->as) {
+                    $types[] = $atomic_type;
+                } else {
+                    $types = [...$types, ...array_values($converted_bound->getAtomicTypes())];
+                    $is_converted = true;
+                }
+
+                continue;
+            }
+
             $atomic_union = new Union([$atomic_type]);
             $comparison_result = new TypeComparisonResult();
 
