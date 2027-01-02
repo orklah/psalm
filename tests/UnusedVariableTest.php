@@ -4672,6 +4672,167 @@ final class UnusedVariableTest extends TestCase
                     }
                 ',
             ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByACopyOfTheArray' => [ // #19405
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $x = 2;
+                        return $copy;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByAnArrayHoldingTheArray' => [
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $all = [$out];
+                        $x = 2;
+                        return $all;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByAnObjectGivenTheArray' => [
+                'code' => '<?php
+                    /** @return ArrayObject<array-key, mixed> */
+                    function f(): ArrayObject {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $object = new ArrayObject($out);
+                        $x = 2;
+                        return $object;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByAClosureCapturingTheArray' => [
+                'code' => '<?php
+                    function f(): Closure {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $closure = function () use ($out): array {
+                            return $out;
+                        };
+                        $x = 2;
+                        return $closure;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByTheYieldedArray' => [
+                'code' => '<?php
+                    /** @return Generator<int, array, mixed, void> */
+                    function f(): Generator {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        yield $out;
+                        $x = 2;
+                    }
+                ',
+            ],
+            'writeToVariableANestedArrayItemIsBoundToIsUsedByACopyOfTheArrayOfTheItem' => [
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $out = ["s" => []];
+                        $out["s"]["a"] = &$x;
+                        $copy = $out["s"];
+                        $x = 2;
+                        return $copy;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemWasBoundToIsUsedByACopyOfTheArray' => [
+                'code' => '<?php
+                    function rebound(): array {
+                        $x = 1;
+                        $y = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $out["a"] = &$y;
+                        $x = 2;
+                        return $copy + [$y];
+                    }
+
+                    function reassigned(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $out = [];
+                        $x = 2;
+                        return $copy + $out;
+                    }
+                ',
+            ],
+            'writeToVariableBoundToOneAnArrayItemIsBoundToIsUsedByACopyOfTheArray' => [
+                'code' => '<?php
+                    function boundBefore(): array {
+                        $x = 1;
+                        $y = &$x;
+                        $out = [];
+                        $out["a"] = &$y;
+                        $copy = $out;
+                        $x = 2;
+                        return $copy;
+                    }
+
+                    function boundAfter(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $y = &$x;
+                        $y = 2;
+                        return $copy;
+                    }
+                ',
+            ],
+            'destructuringAndForeachIntoVariableAnArrayItemIsBoundToAreUsedByACopyOfTheArray' => [
+                'code' => '<?php
+                    function destructured(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        [$x] = [2];
+                        return $copy;
+                    }
+
+                    function iterated(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        foreach ([1, 2] as $x) {
+                            echo "a";
+                        }
+                        return $copy;
+                    }
+                ',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUsedByTheCopiesOfTheArrayMadeInALoop' => [
+                'code' => '<?php
+                    function f(): array {
+                        $copies = [];
+                        $x = 0;
+                        $out = [];
+                        $out["a"] = &$x;
+                        foreach ([1, 2] as $i) {
+                            $x = $i;
+                            $copies[] = $out;
+                        }
+                        $x = 3;
+                        return $copies;
+                    }
+                ',
+            ],
             'assignmentAfterAnArrayLiteralTookAReferenceToTheVariableIsUsed' => [
                 'code' => '<?php
                     function add(array $post): string
@@ -5219,6 +5380,45 @@ final class UnusedVariableTest extends TestCase
                         return $reference;
                     }',
                 'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:5:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenTheArrayIsNotRead' => [
+                'code' => '<?php
+                    function f(): void {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $x = 2;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:6:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToIsUnusedWhenTheCopyIsOfAnotherArray' => [
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $out = [];
+                        $copy = $out;
+                        $x = 2;
+
+                        return $copy;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:8:25',
+            ],
+            'writeToVariableAnArrayItemIsBoundToAfterTheCopyOfTheArrayIsUnused' => [
+                'code' => '<?php
+                    function f(): array {
+                        $x = 1;
+                        $y = 1;
+                        $out = [];
+                        $out["a"] = &$x;
+                        $copy = $out;
+                        $out["a"] = &$y;
+                        $y = 2;
+
+                        return $copy;
+                    }',
+                'error_message' => 'UnusedVariable - src' . DIRECTORY_SEPARATOR . 'somefile.php:9:25',
             ],
             'assignmentAfterAClosureOnlyWritingTheVariableByReferenceIsUnused' => [
                 'code' => '<?php
