@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [symfony, drupal]
-        variant: [normal, base-shuffled-1, head-shuffled-1]
+        variant: [graph, raised, raised-more]
     env:
       COMPOSER_ROOT_VERSION: dev-master
       VARIANT: ${{ matrix.variant }}
@@ -47,6 +47,26 @@ jobs:
               grep -c "md5('$seed'" "psalm-head/$R" ;;
             raised) limits base 1024 32 1; limits head 1024 32 1 ;;
             raised-more) limits base 4096 64 2; limits head 4096 64 2 ;;
+            graph)
+              for side in base head; do php -r '
+                $f = "psalm-$argv[1]/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; $s = file_get_contents($f);
+                $at = "        \$specialization_links = TaintFlowResolution::linkSpecializations(";
+                if (substr_count($s, $at) !== 1) { exit(1); }
+                file_put_contents($f, str_replace($at, <<<"CODE"
+                        \$edges_file = \\fopen(\\dirname(__DIR__, 4) . "/edges.txt", "w");
+                        foreach (\$this->forward_edges as \$from => \$tos) {
+                            foreach (\$tos as \$to => \$_) {
+                                \\fwrite(\$edges_file, "\$from ==> \$to\\n");
+                            }
+                        }
+                        foreach (\$this->specializations as \$from => \$tos) {
+                            foreach (\$tos as \$to) {
+                                \\fwrite(\$edges_file, "\$from ==spec==> \$to\\n");
+                            }
+                        }
+                        \\fclose(\$edges_file);
+
+                CODE . $at, $s));' "$side"; php -l "psalm-$side/src/Psalm/Internal/Codebase/TaintFlowGraph.php"; done ;;
             control) rm -rf psalm-head; cp -R psalm-base psalm-head; limits head 60 8 1 ;;
           esac
           git -C psalm-base diff | cat; git -C psalm-head diff | cat
@@ -112,6 +132,13 @@ jobs:
               }
           }
           PHP
+          if [ "$VARIANT" = graph ]; then
+            for side in base head; do
+              sed -E 's/psalm-(base|head)/psalm/g' "psalm-$side/edges.txt" | LC_ALL=C sort -u > "$side.edges"; wc -l "$side.edges"
+            done
+            LC_ALL=C comm -23 base.edges head.edges > only-base.edges.txt; LC_ALL=C comm -13 base.edges head.edges > only-head.edges.txt
+            wc -l only-*.edges.txt; gzip -k base.edges head.edges
+          fi
           php diff.php "$RUNNER_TEMP/work" "$PROJECT"
       - name: Keep the taint issues
         run: |
@@ -121,4 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: taints-${{ matrix.project }}-${{ matrix.variant }}
-          path: "*.taints.json"
+          path: |
+            *.taints.json
+            only-*.edges.txt
+            *.edges.gz
