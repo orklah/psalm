@@ -3381,19 +3381,17 @@ final class Context
     }
 
     /**
-     * Forgets the type of a property (`$a->p`) after a write that leaves what it then holds unknown. One bound to
-     * variables by reference stays bound to them, and is mixed
+     * Forgets the type of a property (`$a->p`) after a write that leaves what it then holds unknown. One that
+     * variables reference stays in the scope, bound to them, and is mixed
      *
      * @internal
      * @psalm-external-mutation-free
      */
     public function forgetTypeOfWrittenProperty(string $property_id, Union $written_type): void
     {
-        if (isset($this->vars_in_scope[$property_id])
-            && (isset($this->references_in_scope[$property_id]) || ($this->referenced_counts[$property_id] ?? 0))
-        ) {
-            // written through the binding: the variables bound to it get the type too. They hold the written value,
-            // or what they held if the write went elsewhere (`__set()`)
+        if (isset($this->vars_in_scope[$property_id]) && ($this->referenced_counts[$property_id] ?? 0)) {
+            // written through the binding: the references to it get the type too. They hold the written value, or
+            // what they held if the write went elsewhere (`__set()`)
             $this->vars_in_scope[$property_id] = Type::getMixed()->setParentNodes(
                 $this->vars_in_scope[$property_id]->parent_nodes + $written_type->parent_nodes,
             );

@@ -3947,22 +3947,35 @@ final class ReferenceTest extends TestCase
                 'assertions' => [],
                 'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
             ],
-            'variableBoundToPropertyOfMixedIsMixedAfterWriteToTheProperty' => [
+            'typedPropertyBoundToPropertyOfMixedKeepsItsTypeAfterWriteToThePropertyOfMixed' => [
                 'code' => <<<'PHP'
                     <?php
+                    final class Box {
+                        public int $value = 0;
+                    }
+
                     /** @param mixed $m */
-                    function f($m): void {
-                        $x = 'a';
-                        $m->p = &$x;
+                    function throughVariable(Box $box, $m): int {
+                        $r = &$box->value;
+                        $m->p = &$r;
                         $m->p = 1;
-                        /** @psalm-check-type-exact $x = mixed */
-                        if ($x === null) {
-                            echo 'null';
-                        }
+                        return $r;
+                    }
+
+                    /** @param mixed $m */
+                    function direct(Box $box, $m): int {
+                        $m->p = &$box->value;
+                        $m->p = 1;
+                        return $box->value;
                     }
                     PHP,
                 'assertions' => [],
-                'ignored_issues' => ['MixedPropertyFetch', 'MixedPropertyAssignment', 'UnsupportedPropertyReferenceUsage'],
+                'ignored_issues' => [
+                    'MixedPropertyFetch',
+                    'MixedPropertyAssignment',
+                    'UnsupportedPropertyReferenceUsage',
+                    'UnsupportedReferenceUsage',
+                ],
             ],
             'conditionOnReferenceToSetOnlyPropertyAfterWriteToTheProperty' => [
                 'code' => <<<'PHP'
