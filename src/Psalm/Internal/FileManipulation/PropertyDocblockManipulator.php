@@ -9,6 +9,7 @@ use Psalm\FileManipulation;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 
 use function array_shift;
+use function ctype_space;
 use function str_replace;
 use function strlen;
 use function strrpos;
@@ -26,6 +27,9 @@ final class PropertyDocblockManipulator extends DocblockManipulator
     private static array $manipulators = [];
 
     private readonly int $typehint_area_start;
+
+    /** @var ''|' ' what separates the type from the modifier before it */
+    private readonly string $typehint_prefix;
 
     private readonly int $name_end;
 
@@ -69,7 +73,8 @@ final class PropertyDocblockManipulator extends DocblockManipulator
 
         $prop = $stmt->props[0];
 
-        $this->typehint_area_start = (int)$prop->getAttribute('startFilePos') - 1;
+        $this->typehint_area_start = $prop->getStartFilePos();
+        $this->typehint_prefix = ctype_space($file_contents[$this->typehint_area_start - 1]) ? '' : ' ';
         $this->name_end = $prop->name->getEndFilePos() + 1;
 
         $stmt_start = (int)$stmt->getAttribute('startFilePos');
@@ -199,7 +204,7 @@ final class PropertyDocblockManipulator extends DocblockManipulator
                 $file_manipulations[$manipulator->typehint_area_start] = new FileManipulation(
                     $manipulator->typehint_area_start,
                     $manipulator->typehint_area_start,
-                    ' ' . $manipulator->new_php_type,
+                    $manipulator->typehint_prefix . $manipulator->new_php_type . ' ',
                 );
 
                 if ($manipulator->starts_as_null) {
