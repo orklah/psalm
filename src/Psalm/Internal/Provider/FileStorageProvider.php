@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Psalm\Internal\Provider;
 
 use InvalidArgumentException;
+use Psalm\CodeLocation;
 use Psalm\Internal\Analyzer\Statements\Expression\IncludeAnalyzer;
 use Psalm\Internal\Codebase\Functions;
+use Psalm\Issue\CodeIssue;
 use Psalm\Storage\FileStorage;
 
+use function array_filter;
 use function array_intersect_key;
+use function array_values;
 use function strtolower;
 
 /**
@@ -157,15 +161,22 @@ final class FileStorageProvider
     }
 
     /**
-     * Marks a file that is already scanned like one whose scan found an issue: it is not analysed
+     * Leaves the file of a class declaration dropped for another one as a process that knows the other one scans it:
+     * without the issues found in the declaration, and not to be analysed
      */
-    public function setHasVisitorIssues(string $file_path): void
+    public function dropDeclaration(CodeLocation $declaration): void
     {
-        $storage = self::$storage[strtolower($file_path)] ?? null;
+        $storage = self::$storage[strtolower($declaration->file_path)] ?? null;
 
         if ($storage !== null) {
             $storage->has_visitor_issues = true;
-            $this->cache?->forget($file_path);
+            $storage->scan_issues = array_values(array_filter(
+                $storage->scan_issues,
+                static fn(CodeIssue $issue): bool =>
+                    $issue->code_location->raw_file_start < $declaration->raw_file_start
+                    || $issue->code_location->raw_file_end > $declaration->raw_file_end,
+            ));
+            $this->cache?->forget($declaration->file_path);
         }
     }
 

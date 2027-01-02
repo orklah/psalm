@@ -281,12 +281,14 @@ final class PsalmThreadsEndToEndTest extends PsalmEndToEndTestCase
         for ($i = 0; $i < 20; $i++) {
             file_put_contents(self::$tmpDir . "/src/a$i.php", "<?php\nfinal class Item$i {}\n");
             // the process that scans this file without the other one keeps the first declaration, and drops the second
+            $members = '{ private final function f(): void {} }';
             file_put_contents(
                 self::$tmpDir . "/src/z$i.php",
-                "<?php\nfinal class Item$i {}\nfinal class Item$i {}\n",
+                "<?php\nfinal class Item$i $members\nfinal class Item$i $members\nfinal class Other$i $members\n",
             );
             $expected[] = "z$i.php:2: Item$i in a$i.php";
             $expected[] = "z$i.php:3: Item$i in a$i.php";
+            $expected[] = "z$i.php:4: PrivateFinalMethod";
         }
         sort($expected);
 
@@ -310,6 +312,8 @@ final class PsalmThreadsEndToEndTest extends PsalmEndToEndTestCase
                 if ($issue['type'] === 'DuplicateClass') {
                     $duplicates[] = basename($issue['file_name']) . ':' . $issue['line_from'] . ': '
                         . preg_replace('~^Class (\w+) has already been defined in .*/~', '$1 in ', $issue['message']);
+                } elseif ($issue['type'] === 'PrivateFinalMethod') {
+                    $duplicates[] = basename($issue['file_name']) . ":{$issue['line_from']}: PrivateFinalMethod";
                 }
             }
             sort($duplicates);

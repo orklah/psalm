@@ -9,9 +9,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Internal\Provider\ClassLikeStorageProvider;
 use Psalm\Internal\Provider\FileStorageProvider;
+use Psalm\Issue\CodeIssue;
 use Psalm\IssueBuffer;
 use Psalm\Storage\ClassLikeStorage;
 use Psalm\Tests\TestCase;
+use ReflectionClass;
 
 use function array_keys;
 use function array_map;
@@ -44,6 +46,26 @@ if (!class_exists(Lazy::class, false)) {
         'c' => '<?php
 namespace Lib;
 final class LAZY {}',
+        'd' => '<?php
+namespace Lib;
+use Foreign\Lazy;
+class Before { public const A = [1]; }
+class Lazy {
+    public const A = [1];
+    public int $p = 1;
+    public function __construct(public int $p) {}
+    public function f(): void {
+        function g(): void {}
+        function g(): void {}
+    }
+    public function f(): void {}
+}
+class After { public const A = [1]; }',
+        'e' => '<?php
+namespace Lib;
+class First { public const A = [1]; }
+enum Lazy: float { public const A = [1]; }
+class Last { public const A = [1]; }',
     ];
 
     private string $dir;
@@ -57,7 +79,7 @@ final class LAZY {}',
         $this->project_analyzer->getCodebase()->config->throw_exception = false;
 
         // the issues of the project files are the ones reported
-        foreach (['a', 'b', 'c'] as $name) {
+        foreach (array_keys(self::SOURCES) as $name) {
             $this->project_analyzer->getCodebase()->analyzer->addFilesToAnalyze(
                 [$this->dir . $name . '.php' => $this->dir . $name . '.php'],
             );
@@ -154,6 +176,88 @@ final class LAZY {}',
         yield 'the kept one alone, first' => [[['a'], ['b', 'c']]];
         yield 'three processes, in reverse order' => [[['c'], ['b'], ['a']]];
         yield 'three processes, the kept one in the middle' => [[['c'], ['a'], ['b']]];
+    }
+
+    /**
+     * The issues found while scanning a dropped declaration go with it, as the process that knows the kept one doesn't
+     * scan it. Those of the other classes of the file stay.
+     *
+     * @param list<list<string>> $processes the files of each process, in the order the processes finished in
+     */
+    #[DataProvider('providerProcessesOfScanIssues')]
+    public function testTheScanIssuesOfADroppedDeclarationAreDropped(array $processes): void
+    {
+        $this->project_analyzer->setPhpVersion('8.3', 'tests');
+        $scanner = $this->project_analyzer->getCodebase()->scanner;
+        // the bodies are only scanned in the files to analyse
+        $scanner->addFileToDeepScan($this->dir . 'd.php');
+        $scanner->addFileToDeepScan($this->dir . 'e.php');
+        $this->mergeProcesses($processes);
+
+        self::assertSame(['MissingClassConstType:4', 'MissingClassConstType:15'], $this->getScanIssues('d'));
+        self::assertSame(['MissingClassConstType:3', 'MissingClassConstType:5'], $this->getScanIssues('e'));
+        self::assertSame(
+            [
+                'd.php' => ['Class Lib\Lazy has already been defined in ' . $this->dir . 'a.php'],
+                'e.php' => ['Class Lib\Lazy has already been defined in ' . $this->dir . 'a.php'],
+            ],
+            $this->getMessages(),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{list<list<string>>}>
+     * @psalm-pure
+     */
+    public static function providerProcessesOfScanIssues(): iterable
+    {
+        yield 'one process' => [[['a', 'd', 'e']]];
+        yield 'the kept one first' => [[['a'], ['d'], ['e']]];
+        yield 'the kept one last' => [[['e'], ['d'], ['a']]];
+        yield 'two dropped ones in one process' => [[['d', 'e'], ['a']]];
+    }
+
+    /**
+     * @param list<string> $expected_issues
+     */
+    #[DataProvider('providerScanIssuesOfARedeclaredNativeClass')]
+    public function testTheScanIssuesOfARedeclaredNativeClassAreDroppedUnlessItIsAPolyfill(
+        int $since_php_version_id,
+        array $expected_issues,
+    ): void {
+        $this->project_analyzer->setPhpVersion('8.3', 'tests');
+        $native = new ClassLikeStorage('Lib\Lazy');
+        $native->stubbed = true;
+        $native->since_php_version_id = $since_php_version_id;
+        $codebase = $this->project_analyzer->getCodebase();
+        $codebase->scanner->addFileToDeepScan($this->dir . 'd.php');
+
+        // the process that scanned the file didn't know the native class, which the main process reflected since
+        $this->mergeProcesses([['d']]);
+        $storages = ClassLikeStorageProvider::getAll();
+        ClassLikeStorageProvider::deleteAll();
+        $codebase->classlike_storage_provider->addMore(['lib\lazy' => $native], $codebase->analysis_php_version_id);
+        $codebase->classlike_storage_provider->addMore($storages, $codebase->analysis_php_version_id);
+
+        self::assertSame($expected_issues, $this->getScanIssues('d'));
+    }
+
+    /**
+     * @return iterable<string, array{int, list<string>}>
+     * @psalm-pure
+     */
+    public static function providerScanIssuesOfARedeclaredNativeClass(): iterable
+    {
+        yield 'duplicate' => [8_03_00, ['MissingClassConstType:4', 'MissingClassConstType:15']];
+        yield 'polyfill' => [8_04_00, [
+            'MissingClassConstType:4',
+            'ParseError:5',
+            'MissingClassConstType:6',
+            'ParseError:8',
+            'DuplicateFunction:11',
+            'DuplicateMethod:13',
+            'MissingClassConstType:15',
+        ]];
     }
 
     /**
@@ -613,6 +717,7 @@ final class LAZY {}',
                 FileStorageProvider::getAll(),
                 ClassLikeStorageProvider::getAll(),
                 $provider->getDuplicates(),
+                IssueBuffer::getIssuesData(),
             ];
             $provider->reportDuplicates();
             ClassLikeStorageProvider::deleteAll();
@@ -622,13 +727,26 @@ final class LAZY {}',
 
         $provider->addMore($earlier, $codebase->analysis_php_version_id);
 
-        foreach ($results as [$file_storages, $classlike_storages, $duplicates]) {
+        foreach ($results as [$file_storages, $classlike_storages, $duplicates, $issues]) {
+            IssueBuffer::addIssues($issues);
             $codebase->file_storage_provider->addMore($file_storages, $codebase->functions);
             $provider->addMore($classlike_storages, $codebase->analysis_php_version_id);
             $provider->addDuplicates($duplicates);
         }
 
         $provider->reportDuplicates();
+    }
+
+    /**
+     * @return list<string> the issues found while scanning the file, as `Type:line`
+     */
+    private function getScanIssues(string $key): array
+    {
+        return array_map(
+            static fn(CodeIssue $issue): string => (new ReflectionClass($issue))->getShortName() . ':'
+                . $issue->code_location->getLineNumber(),
+            $this->project_analyzer->getCodebase()->file_storage_provider->get($this->dir . $key . '.php')->scan_issues,
+        );
     }
 
     /**

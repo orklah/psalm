@@ -231,7 +231,7 @@ final class ClassLikeStorageProvider
                         $this->addDuplicate($storage->name, $location);
                     }
 
-                    $codebase->file_storage_provider->setHasVisitorIssues($location->file_path);
+                    $codebase->file_storage_provider->dropDeclaration($storage->stmt_location ?? $location);
 
                     continue;
                 }
@@ -262,7 +262,7 @@ final class ClassLikeStorageProvider
                         $this->addDuplicate($dropped->name, $dropped_location);
                     }
 
-                    $codebase->file_storage_provider->setHasVisitorIssues($dropped_location->file_path);
+                    $codebase->file_storage_provider->dropDeclaration($dropped->stmt_location ?? $dropped_location);
 
                     if (!$new_is_kept) {
                         continue;

@@ -49,7 +49,6 @@ use Psalm\Issue\InvalidDocblock;
 use Psalm\Issue\MissingPropertyType;
 use Psalm\Issue\ParseError;
 use Psalm\Issue\PrivateFinalMethod;
-use Psalm\IssueBuffer;
 use Psalm\Storage\AttributeStorage;
 use Psalm\Storage\Capabilities;
 use Psalm\Storage\ClassLikeStorage;
@@ -531,11 +530,9 @@ final class FunctionLikeNodeScanner
                 && $existing_property->location->file_path === $this->file_path
                 && $param_storage->location
             ) {
-                IssueBuffer::maybeAdd(
-                    new ParseError(
-                        'Promoted property ' . $param_storage->name . ' clashes with an existing property',
-                        $param_storage->location,
-                    ),
+                $this->file_storage->scan_issues[] = new ParseError(
+                    'Promoted property ' . $param_storage->name . ' clashes with an existing property',
+                    $param_storage->location,
                 );
 
                 $storage->has_visitor_issues = true;
@@ -1735,12 +1732,10 @@ final class FunctionLikeNodeScanner
         } elseif ($declared_storage) {
             // the same declaration may be scanned twice
             if ($declared_storage->location?->getLineNumber() !== $stmt->getLine()) {
-                IssueBuffer::maybeAdd(
-                    new DuplicateFunction(
-                        'Method ' . $function_id . ' has already been defined'
-                        . ($declared_storage->location ? ' in ' . $declared_storage->location->file_path : ''),
-                        new CodeLocation($this->file_scanner, $stmt, null, true),
-                    ),
+                $this->file_storage->scan_issues[] = new DuplicateFunction(
+                    'Method ' . $function_id . ' has already been defined'
+                    . ($declared_storage->location ? ' in ' . $declared_storage->location->file_path : ''),
+                    new CodeLocation($this->file_scanner, $stmt, null, true),
                 );
 
                 $this->file_storage->has_visitor_issues = true;
@@ -1792,14 +1787,12 @@ final class FunctionLikeNodeScanner
 
         if ($declared_storage) {
             if (!$this->codebase->register_stub_files) {
-                IssueBuffer::maybeAdd(
-                    new DuplicateMethod(
-                        'Method ' . (string) $method_id . ' has already been defined'
-                        . ($declared_storage->location
-                            ? ' in ' . $declared_storage->location->file_path
-                            : ''),
-                        new CodeLocation($this->file_scanner, $stmt, null, true),
-                    ),
+                $this->file_storage->scan_issues[] = new DuplicateMethod(
+                    'Method ' . (string) $method_id . ' has already been defined'
+                    . ($declared_storage->location
+                        ? ' in ' . $declared_storage->location->file_path
+                        : ''),
+                    new CodeLocation($this->file_scanner, $stmt, null, true),
                 );
 
                 $this->file_storage->has_visitor_issues = true;

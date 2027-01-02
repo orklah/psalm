@@ -309,11 +309,9 @@ final class ClassLikeNodeScanner
             && isset($this->aliases->uses[strtolower($node->name->name)])
             && $this->aliases->uses[strtolower($node->name->name)] !== $fq_classlike_name
         ) {
-            IssueBuffer::maybeAdd(
-                new ParseError(
-                    'Class name ' . $node->name->name . ' clashes with a use statement alias',
-                    $docblock_location,
-                ),
+            $this->file_storage->scan_issues[] = new ParseError(
+                'Class name ' . $node->name->name . ' clashes with a use statement alias',
+                $docblock_location,
             );
 
             $storage->has_visitor_issues = true;
@@ -387,12 +385,10 @@ final class ClassLikeNodeScanner
                     );
                     $storage->appearing_method_ids['tryfrom'] = $storage->declaring_method_ids['tryfrom'];
                 } else {
-                    IssueBuffer::maybeAdd(
-                        new InvalidEnumBackingType(
-                            'Enums cannot be backed by ' . $node->scalarType->name . ', string or int expected',
-                            new CodeLocation($this->file_scanner, $node->scalarType),
-                            $fq_classlike_name,
-                        ),
+                    $this->file_storage->scan_issues[] = new InvalidEnumBackingType(
+                        'Enums cannot be backed by ' . $node->scalarType->name . ', string or int expected',
+                        new CodeLocation($this->file_scanner, $node->scalarType),
+                        $fq_classlike_name,
                     );
                     $this->file_storage->has_visitor_issues = true;
                     $storage->has_visitor_issues = true;
