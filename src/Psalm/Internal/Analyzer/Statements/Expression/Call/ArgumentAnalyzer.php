@@ -97,6 +97,7 @@ use Psalm\Type\TaintKind;
 use Psalm\Type\Union;
 use UnexpectedValueException;
 
+use function array_all;
 use function array_any;
 use function array_filter;
 use function array_key_last;
@@ -2848,6 +2849,7 @@ final class ArgumentAnalyzer
                 && $input_type->kind_from_docblock
                 && !$param_type->from_docblock
                 && !$param_type->kind_from_docblock
+                && self::takesOnlyTheKindsOf($statements_analyzer->codebase, $param_type, $input_type)
             ) {
                 $context->vars_in_scope[$var_id] = $input_type->setProperties(['kind_from_docblock' => false]);
             }
@@ -2884,6 +2886,22 @@ final class ArgumentAnalyzer
         } else {
             $context->vars_in_scope[$var_id] = $input_type;
         }
+    }
+
+    /**
+     * Whether each type a param takes holds one of the types of a value, as `string` does for a `non-empty-string`:
+     * PHP then proves what only a docblock said of the value. An `int|string` param proves nothing of an `int`
+     */
+    private static function takesOnlyTheKindsOf(Codebase $codebase, Union $param_type, Union $input_type): bool
+    {
+        return array_all(
+            $param_type->getAtomicTypes(),
+            static fn(Atomic $param_atomic_type): bool => UnionTypeComparator::canBeContainedBy(
+                $codebase,
+                $input_type,
+                new Union([$param_atomic_type]),
+            ),
+        );
     }
 
     /**

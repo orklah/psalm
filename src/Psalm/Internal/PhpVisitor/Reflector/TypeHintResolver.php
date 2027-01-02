@@ -300,7 +300,7 @@ final class TypeHintResolver
             $docblock_type->from_docblock = false;
 
             // `@param string[]` of a `string|array`: only the docblock says which of the native types the value has
-            // (the callers add a `null` it leaves out back)
+            // (a `null` it leaves out is not a kind of value, and most callers add it back)
             /** @psalm-suppress InaccessibleProperty We just created this type */
             $docblock_type->kind_from_docblock = array_diff_key(
                 $signature_atomic_types,

@@ -1088,6 +1088,22 @@ final class RedundantConditionTest extends TestCase
             }',
             'RedundantCastGivenDocblockType',
         ];
+        yield 'class constant in the docblock' => [
+            'final class A {
+                public const X = "x";
+                /** @param array<self::X, string> $v */
+                public function f(array|string $v): int { return count((array) $v); }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'static in the docblock' => [
+            'final class A {
+                /** @return list<static> */
+                public function g(): array|string { return []; }
+                public function f(): int { return count((array) $this->g()); }
+            }',
+            'RedundantCastGivenDocblockType',
+        ];
         yield 'type check of a result' => [
             '/** @return int */
             function g(): int|string { return 1; }
@@ -1117,6 +1133,18 @@ final class RedundantConditionTest extends TestCase
             function g(int|string $v): void { echo $v; }
             /** @param int $v */
             function f(int|string $v): void { g($v); echo (int) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'such a parameter given to a native one taking every native type' => [
+            'function g(int|string $v): void { echo $v; }
+            /** @param int $v */
+            function f(int|string $v): void { g($v); echo (int) $v; }',
+            'RedundantCastGivenDocblockType',
+        ];
+        yield 'narrowed docblock value given to a native parameter taking other types' => [
+            'function g(int|string $v): void { echo $v; }
+            /** @param string $v */
+            function f($v): void { if ($v) { g($v); echo (string) $v; } }',
             'RedundantCastGivenDocblockType',
         ];
     }
